@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,13 +8,22 @@ import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared
 import { mockNotifications } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { getDashboardSummary } from '@/data/mockData';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const notifTypes = [...new Set(mockNotifications.map(n => n.NotificationType))];
 const plants = [...new Set(mockNotifications.map(n => n.Plant))];
 const equipments = [...new Set(mockNotifications.map(n => n.Equipment))];
 const funcLocations = [...new Set(mockNotifications.map(n => n.FunctionalLocation))];
+
+const statusColors: Record<string, string> = {
+  ORNO: 'hsl(var(--primary))',
+  OSNO: 'hsl(var(--warning, 38 92% 50%))',
+  NOCO: 'hsl(var(--success, 142 71% 45%))',
+  NOPR: 'hsl(var(--info, 217 91% 60%))',
+};
+const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Outstanding', NOCO: 'Completed', NOPR: 'In Process' };
+const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
+const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -25,7 +34,6 @@ const Notifications = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
-  const summary = getDashboardSummary();
 
   const filtered = mockNotifications.filter(n => {
     const matchSearch = n.Description.toLowerCase().includes(search.toLowerCase()) || n.NotificationNumber.includes(search);
@@ -50,6 +58,30 @@ const Notifications = () => {
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
 
+  const statusData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(n => { counts[n.Status] = (counts[n.Status] || 0) + 1; });
+    return Object.entries(counts).map(([status, count]) => ({
+      name: statusLabels[status] || status, count, fill: statusColors[status] || 'hsl(var(--primary))',
+    }));
+  }, [filtered]);
+
+  const priorityData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(n => { counts[n.Priority] = (counts[n.Priority] || 0) + 1; });
+    return Object.entries(counts)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([p, count]) => ({
+        name: priorityLabels[p] || p, count, fill: priorityColors[Number(p) - 1] || 'hsl(var(--primary))',
+      }));
+  }, [filtered]);
+
+  const typeData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(n => { counts[n.NotificationType] = (counts[n.NotificationType] || 0) + 1; });
+    return Object.entries(counts).map(([type, count]) => ({ name: type, count, fill: 'hsl(var(--primary))' }));
+  }, [filtered]);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Notifications" description="Manage maintenance notifications">
@@ -57,34 +89,6 @@ const Notifications = () => {
           <Plus className="h-4 w-4 mr-1" /> Create Notification
         </Button>
       </PageHeader>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {summary.notifications.map(n => (
-          <Card key={n.status} className="glass-card">
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold">{n.count}</p>
-              <p className="text-xs text-muted-foreground mt-1">{n.status}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Notifications by Status</CardTitle></CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={summary.notifications}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="status" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                {summary.notifications.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
 
       {/* Filters */}
       <Card className="glass-card">
@@ -152,6 +156,73 @@ const Notifications = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Summary Count Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
+          </CardContent>
+        </Card>
+        {statusData.map(s => (
+          <Card key={s.name} className="glass-card">
+            <CardContent className="p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{s.name}</p>
+              <p className="text-2xl font-bold" style={{ color: s.fill }}>{s.count}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Charts - react to filters */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={statusData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {statusData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Priority ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={priorityData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {priorityData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Type ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={typeData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+                  {typeData.map((_, i) => <Cell key={i} fill={`hsl(${210 + i * 40}, 70%, 55%)`} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Grid */}
       <Card className="glass-card">
