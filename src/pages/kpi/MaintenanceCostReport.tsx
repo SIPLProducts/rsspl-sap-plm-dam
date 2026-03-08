@@ -21,12 +21,12 @@ const costByMonth = [
 ];
 
 const tableData = [
-  { order: 'WO-001', equip: 'EQ-1001', desc: 'Pump seal replacement', type: 'Corrective', labor: 5200, material: 8500, total: 13700 },
-  { order: 'WO-002', equip: 'EQ-1002', desc: 'Compressor overhaul', type: 'Overhaul', labor: 18000, material: 32000, total: 50000 },
-  { order: 'WO-003', equip: 'EQ-1003', desc: 'Motor bearing replacement', type: 'Corrective', labor: 3200, material: 4800, total: 8000 },
-  { order: 'WO-004', equip: 'EQ-1004', desc: 'Turbine PM service', type: 'Preventive', labor: 6500, material: 2200, total: 8700 },
-  { order: 'WO-005', equip: 'EQ-1005', desc: 'Conveyor belt replacement', type: 'Corrective', labor: 4500, material: 15000, total: 19500 },
-  { order: 'WO-006', equip: 'EQ-1006', desc: 'Heat exchanger cleaning', type: 'Preventive', labor: 2800, material: 500, total: 3300 },
+  { order: 'WO-001', notification: 'NF-10001', orderType: 'PM01', plant: 'PL-1000', funcLoc: 'FL-PUMP-01', equip: 'EQ-1001', desc: 'Pump seal replacement', type: 'Corrective', labor: 5200, material: 8500, total: 13700 },
+  { order: 'WO-002', notification: 'NF-10002', orderType: 'PM03', plant: 'PL-1000', funcLoc: 'FL-COMP-01', equip: 'EQ-1002', desc: 'Compressor overhaul', type: 'Overhaul', labor: 18000, material: 32000, total: 50000 },
+  { order: 'WO-003', notification: 'NF-10003', orderType: 'PM01', plant: 'PL-2000', funcLoc: 'FL-MOT-01', equip: 'EQ-1003', desc: 'Motor bearing replacement', type: 'Corrective', labor: 3200, material: 4800, total: 8000 },
+  { order: 'WO-004', notification: 'NF-10004', orderType: 'PM02', plant: 'PL-1000', funcLoc: 'FL-TURB-01', equip: 'EQ-1004', desc: 'Turbine PM service', type: 'Preventive', labor: 6500, material: 2200, total: 8700 },
+  { order: 'WO-005', notification: 'NF-10005', orderType: 'PM01', plant: 'PL-2000', funcLoc: 'FL-CONV-01', equip: 'EQ-1005', desc: 'Conveyor belt replacement', type: 'Corrective', labor: 4500, material: 15000, total: 19500 },
+  { order: 'WO-006', notification: 'NF-10006', orderType: 'PM02', plant: 'PL-1000', funcLoc: 'FL-HEX-01', equip: 'EQ-1006', desc: 'Heat exchanger cleaning', type: 'Preventive', labor: 2800, material: 500, total: 3300 },
 ];
 
 export default function MaintenanceCostReport() {
