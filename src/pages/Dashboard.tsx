@@ -23,7 +23,6 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
-  const [drillDialog, setDrillDialog] = useState<{ open: boolean; title: string; type: string }>({ open: false, title: '', type: '' });
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
