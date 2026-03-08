@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useToast } from '@/hooks/use-toast';
+
+const Login = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    await new Promise(r => setTimeout(r, 1200));
+    setIsLoading(false);
+    toast({ title: 'Login Successful', description: 'Welcome to SAP Plant Maintenance' });
+    navigate('/');
+  };
+
+  return (
+    <div className="min-h-screen flex">
+      {/* Left Panel - Branding */}
+      <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-[hsl(215,65%,20%)]">
+        {/* Animated background layers */}
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-gradient-to-br from-[hsl(215,65%,25%)] via-[hsl(215,65%,18%)] to-[hsl(220,70%,10%)]" />
+          <motion.div
+            className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full bg-[hsl(200,100%,60%)] opacity-[0.07] blur-3xl"
+            animate={{ scale: [1, 1.2, 1], x: [0, 30, 0], y: [0, -20, 0] }}
+            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.div
+            className="absolute bottom-0 right-0 w-[600px] h-[600px] rounded-full bg-[hsl(215,80%,55%)] opacity-[0.05] blur-3xl"
+            animate={{ scale: [1.2, 1, 1.2], x: [0, -40, 0] }}
+            transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          {/* Grid pattern */}
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: 'linear-gradient(hsl(200,100%,80%) 1px, transparent 1px), linear-gradient(90deg, hsl(200,100%,80%) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }} />
+        </div>
+
+        <div className="relative z-10 flex flex-col justify-between w-full p-12">
+          {/* Logo */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="flex items-center gap-3"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[hsl(200,100%,60%)] shadow-lg shadow-[hsl(200,100%,60%)]/20">
+              <Wrench className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <span className="text-lg font-bold text-white tracking-tight">SAP PM</span>
+              <p className="text-[11px] text-white/50">Plant Maintenance Suite</p>
+            </div>
+          </motion.div>
+
+          {/* Center content */}
+          <div className="flex-1 flex flex-col justify-center max-w-md">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+            >
+              <h1 className="text-4xl xl:text-5xl font-extrabold text-white leading-tight tracking-tight">
+                Intelligent
+                <br />
+                <span className="text-[hsl(200,100%,65%)]">Asset Management</span>
+              </h1>
+              <p className="mt-5 text-base text-white/55 leading-relaxed max-w-sm">
+                Streamline maintenance operations with real-time SAP integration, predictive analytics, and mobile-first workflows.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.5 }}
+              className="mt-10 grid grid-cols-1 gap-4"
+            >
+              {[
+                { icon: Globe, label: 'Real-Time SAP Integration', desc: 'OData & RFC connectivity' },
+                { icon: Shield, label: 'Enterprise Security', desc: 'Role-based access control' },
+                { icon: Zap, label: 'Predictive Maintenance', desc: 'AI-powered analytics' },
+              ].map((feat, i) => (
+                <motion.div
+                  key={feat.label}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.7 + i * 0.15 }}
+                  className="flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.06] px-4 py-3"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[hsl(200,100%,60%)]/10">
+                    <feat.icon className="h-4 w-4 text-[hsl(200,100%,65%)]" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white/90">{feat.label}</p>
+                    <p className="text-[11px] text-white/40">{feat.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+
+          {/* Bottom */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.2 }}
+            className="text-[11px] text-white/30"
+          >
+            © {new Date().getFullYear()} SAP Plant Maintenance · Enterprise Edition
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Right Panel - Login Form */}
+      <div className="flex-1 flex items-center justify-center bg-background p-6 sm:p-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-sm"
+        >
+          {/* Mobile logo */}
+          <div className="flex lg:hidden items-center gap-3 mb-10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md">
+              <Wrench className="h-5 w-5 text-primary-foreground" />
+            </div>
+            <span className="text-lg font-bold text-foreground">SAP PM</span>
+          </div>
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-foreground tracking-tight">Welcome back</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">Sign in to your SAP PM account</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="userId" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                User ID
+              </Label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Input
+                  id="userId"
+                  placeholder="Enter your SAP User ID"
+                  value={userId}
+                  onChange={(e) => setUserId(e.target.value)}
+                  className="pl-10 h-11 bg-muted/30 border-border/60 focus:bg-background transition-colors"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Password
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-10 h-11 bg-muted/30 border-border/60 focus:bg-background transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Checkbox id="remember" />
+                <label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer">
+                  Remember me
+                </label>
+              </div>
+              <button type="button" className="text-sm font-medium text-primary hover:underline">
+                Forgot password?
+              </button>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-11 font-semibold text-sm shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 transition-all"
+            >
+              {isLoading ? (
+                <motion.div
+                  className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                />
+              ) : (
+                <>
+                  Sign In
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-8 pt-6 border-t border-border/40">
+            <p className="text-center text-xs text-muted-foreground/60">
+              Secured by SAP Authentication Services
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-4">
+              <span className="text-[11px] text-muted-foreground/40">SAP ECC 6.0</span>
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20" />
+              <span className="text-[11px] text-muted-foreground/40">S/4HANA Ready</span>
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20" />
+              <span className="text-[11px] text-muted-foreground/40">v2.1.0</span>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+};
+
+export default Login;
