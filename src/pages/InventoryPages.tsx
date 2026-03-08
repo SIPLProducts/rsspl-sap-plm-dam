@@ -347,6 +347,7 @@ export const ChangePurchaseRequisition = () => {
   const navigate = useNavigate();
   const { prNumber } = useParams();
   const pr = mockPurchaseRequisitions.find(p => p.PRNumber === prNumber);
+  const [status, setStatus] = useState(pr?.Status || 'N');
 
   if (!pr) return (
     <div className="space-y-6">
@@ -356,10 +357,27 @@ export const ChangePurchaseRequisition = () => {
     </div>
   );
 
+  const handleApprove = () => {
+    setStatus('A');
+    pr.Status = 'A' as PRStatus;
+    toast.success(`PR ${pr.PRNumber} approved successfully`);
+  };
+
+  const handleReject = () => {
+    setStatus('R');
+    pr.Status = 'R' as PRStatus;
+    toast.error(`PR ${pr.PRNumber} rejected`);
+  };
+
+  const canApprove = status === 'N';
+  const canReject = status === 'N' || status === 'A';
+
   return (
     <div className="space-y-6">
       <PageHeader title={`Change PR: ${pr.PRNumber} (ME52N)`} description={pr.Description}>
-        <Badge variant="outline" className={cn("text-xs", prStatusColors[pr.Status])}>{PR_STATUS_LABELS[pr.Status]}</Badge>
+        <Badge variant="outline" className={cn("text-xs", prStatusColors[status])}>{PR_STATUS_LABELS[status as PRStatus]}</Badge>
+        {canApprove && <Button onClick={handleApprove} className="bg-green-600 hover:bg-green-700 text-white border-0 text-xs h-9">✓ Approve</Button>}
+        {canReject && <Button onClick={handleReject} variant="destructive" className="text-xs h-9">✗ Reject</Button>}
         <Button onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
