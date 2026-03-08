@@ -26,6 +26,7 @@ export default function KpiFilterPanel({
   showPlant = true,
   showDateRange = true,
   showWorkCenter = false,
+  showMaterialCode = false,
 }: KpiFilterPanelProps) {
   const [plant, setPlant] = useState('');
   const [equipment, setEquipment] = useState('');
