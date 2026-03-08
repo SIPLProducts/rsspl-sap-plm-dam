@@ -375,10 +375,10 @@ export default function SalientFeatures() {
         </Card>
       </section>
 
-      {/* 6 — SAP Module Integration */}
+      {/* 7 — SAP Module Integration */}
       <section>
         <SectionTitle sub="Seamless integration across SAP modules for end-to-end visibility">
-          6. SAP Module Integration
+          7. SAP Module Integration
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {moduleIntegrations.map(m => (
