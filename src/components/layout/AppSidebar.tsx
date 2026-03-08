@@ -1,0 +1,164 @@
+import {
+  Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
+  Settings, List, Package, ClipboardList, Calendar, BookOpen,
+  Shield, Truck, ShoppingCart, Archive, ArrowRightLeft, Search,
+  ChevronDown, ChevronRight,
+} from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
+import { useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarHeader, SidebarFooter, useSidebar,
+} from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
+
+interface NavSection {
+  label: string;
+  items: { title: string; url: string; icon: React.ElementType }[];
+}
+
+const navSections: NavSection[] = [
+  {
+    label: 'Overview',
+    items: [
+      { title: 'Dashboard', url: '/', icon: Home },
+    ],
+  },
+  {
+    label: 'Operations',
+    items: [
+      { title: 'Work Orders', url: '/work-orders', icon: Wrench },
+      { title: 'Notifications', url: '/notifications', icon: Bell },
+      { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
+    ],
+  },
+  {
+    label: 'Asset Management',
+    items: [
+      { title: 'Equipment', url: '/equipment', icon: HardDrive },
+      { title: 'Functional Locations', url: '/functional-locations', icon: MapPin },
+      { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
+      { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
+      { title: 'Work Centre', url: '/work-centres', icon: Factory },
+    ],
+  },
+  {
+    label: 'Planning',
+    items: [
+      { title: 'Maintenance Plans', url: '/maintenance-plans', icon: Calendar },
+      { title: 'Task Lists', url: '/task-lists', icon: List },
+      { title: 'BOM', url: '/bom', icon: Package },
+      { title: 'Characteristics', url: '/characteristics', icon: Settings },
+      { title: 'Class Management', url: '/classes', icon: BookOpen },
+      { title: 'Catalog', url: '/catalog', icon: Search },
+    ],
+  },
+  {
+    label: 'Inventory',
+    items: [
+      { title: 'Stock Lookup', url: '/stock', icon: Archive },
+      { title: 'Goods Receipt', url: '/goods-receipt', icon: Truck },
+      { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
+      { title: 'Stock Transfer', url: '/stock-transfer', icon: ArrowRightLeft },
+      { title: 'Permits', url: '/permits', icon: Shield },
+    ],
+  },
+];
+
+export function AppSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+  const location = useLocation();
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    navSections.forEach(s => { initial[s.label] = true; });
+    return initial;
+  });
+
+  const toggleSection = (label: string) => {
+    setOpenSections(prev => ({ ...prev, [label]: !prev[label] }));
+  };
+
+  return (
+    <Sidebar collapsible="icon" className="border-r-0">
+      <SidebarHeader className="p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg gradient-primary">
+            <Wrench className="h-5 w-5 text-white" />
+          </div>
+          {!collapsed && (
+            <div className="flex flex-col">
+              <span className="text-sm font-bold tracking-tight text-sidebar-foreground">SAP PM</span>
+              <span className="text-[10px] text-sidebar-foreground/60">Plant Maintenance</span>
+            </div>
+          )}
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent className="px-2">
+        {navSections.map((section) => {
+          const isOpen = openSections[section.label] ?? true;
+          const hasActive = section.items.some(i =>
+            i.url === '/' ? location.pathname === '/' : location.pathname.startsWith(i.url)
+          );
+
+          return (
+            <SidebarGroup key={section.label}>
+              {!collapsed && (
+                <button
+                  onClick={() => toggleSection(section.label)}
+                  className="flex w-full items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors"
+                >
+                  {section.label}
+                  {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                </button>
+              )}
+
+              {(collapsed || isOpen) && (
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {section.items.map((item) => {
+                      const isActive = item.url === '/'
+                        ? location.pathname === '/'
+                        : location.pathname.startsWith(item.url);
+
+                      return (
+                        <SidebarMenuItem key={item.title}>
+                          <SidebarMenuButton asChild isActive={isActive}>
+                            <NavLink
+                              to={item.url}
+                              end={item.url === '/'}
+                              className={cn(
+                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all',
+                                'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent',
+                              )}
+                              activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+                            >
+                              <item.icon className="h-4 w-4 shrink-0" />
+                              {!collapsed && <span>{item.title}</span>}
+                            </NavLink>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              )}
+            </SidebarGroup>
+          );
+        })}
+      </SidebarContent>
+
+      <SidebarFooter className="p-4">
+        {!collapsed && (
+          <div className="rounded-lg bg-sidebar-accent/50 p-3">
+            <p className="text-[10px] text-sidebar-foreground/50">Connected to</p>
+            <p className="text-xs font-medium text-sidebar-foreground/80">SAP ECC 6.0 (Mock)</p>
+          </div>
+        )}
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

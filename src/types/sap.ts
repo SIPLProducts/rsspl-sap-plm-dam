@@ -1,0 +1,314 @@
+// SAP Plant Maintenance Entity Types
+// Structured to mirror SAP OData entities for seamless future API integration
+
+export type OrderStatus = 'CRTD' | 'REL' | 'PCNF' | 'CNF' | 'TECO' | 'CLSD';
+export type NotificationStatus = 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO';
+export type Priority = '1' | '2' | '3' | '4';
+export type EquipmentStatus = 'ACTIVE' | 'INACTIVE' | 'DECOMMISSIONED';
+
+export const STATUS_LABELS: Record<OrderStatus, string> = {
+  CRTD: 'Created', REL: 'Released', PCNF: 'Partially Confirmed',
+  CNF: 'Confirmed', TECO: 'Technically Completed', CLSD: 'Closed',
+};
+export const NOTIF_STATUS_LABELS: Record<NotificationStatus, string> = {
+  OSNO: 'Outstanding', ORNO: 'In Process', NOPR: 'Completed', NOCO: 'Closed',
+};
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low',
+};
+export const PRIORITY_COLORS: Record<Priority, string> = {
+  '1': 'hsl(0, 72%, 51%)', '2': 'hsl(38, 92%, 50%)',
+  '3': 'hsl(215, 80%, 48%)', '4': 'hsl(142, 71%, 45%)',
+};
+
+export interface WorkOrder {
+  OrderNumber: string;
+  NotificationNumber: string;
+  OrderType: string;
+  Description: string;
+  Priority: Priority;
+  Status: OrderStatus;
+  PlanningPlant: string;
+  PlannerGroup: string;
+  WorkCenter: string;
+  FunctionalLocation: string;
+  Equipment: string;
+  StartDate: string;
+  EndDate: string;
+  CreatedDate: string;
+  Operations: Operation[];
+  Components: Component[];
+}
+
+export interface Operation {
+  OperationNumber: string;
+  OperationText: string;
+  ActivityType: string;
+  WorkHours: number;
+  NumberOfPersons: number;
+  Unit: string;
+}
+
+export interface Component {
+  ItemNumber: string;
+  ComponentNumber: string;
+  Description: string;
+  Quantity: number;
+  Unit: string;
+  ProductType: string;
+  StorageLocation: string;
+}
+
+export interface Notification {
+  NotificationNumber: string;
+  NotificationType: string;
+  Description: string;
+  Priority: Priority;
+  Status: NotificationStatus;
+  FunctionalLocation: string;
+  Equipment: string;
+  Plant: string;
+  WorkCenter: string;
+  PlannerGroup: string;
+  ReportedBy: string;
+  ReportedDate: string;
+  RequiredStartDate: string;
+  RequiredEndDate: string;
+  BreakdownIndicator: boolean;
+  Notes: string;
+  Items: NotificationItem[];
+}
+
+export interface NotificationItem {
+  ItemNumber: string;
+  ItemText: string;
+  DamageCode: string;
+  CauseCode: string;
+  PartNumber: string;
+}
+
+export interface Equipment {
+  EquipmentNumber: string;
+  Description: string;
+  Category: string;
+  ObjectType: string;
+  MaintenancePlant: string;
+  PlanningPlant: string;
+  StorageLocation: string;
+  WorkCenter: string;
+  FunctionalLocation: string;
+  Status: EquipmentStatus;
+  Manufacturer: string;
+  ManufacturingDate: string;
+  WarrantyEndDate: string;
+  CostCenter: string;
+}
+
+export interface FunctionalLocation {
+  LocationId: string;
+  Description: string;
+  ObjectType: string;
+  Category: string;
+  StartFrom: string;
+  CostCenter: string;
+  MaintenancePlant: string;
+  PlanningPlant: string;
+  ParentLocation: string;
+  Notes: string;
+}
+
+export interface MeasuringPoint {
+  MeasuringPointId: string;
+  Description: string;
+  FunctionalLocation: string;
+  Equipment: string;
+  Characteristic: string;
+  TargetValue: number;
+  Unit: string;
+  MeasuringCategory: string;
+  MeasuringPosition: string;
+  DecimalPlaces: number;
+  PointType: 'Temperature' | 'Pressure' | 'Flow Rate' | 'Vibration' | 'Level' | 'Speed';
+}
+
+export interface MeasuringDocument {
+  DocumentId: string;
+  MeasuringPoint: string;
+  Equipment: string;
+  Characteristic: string;
+  CountReading: number;
+  Unit: string;
+  MeasurementDate: string;
+  TotalCount: number;
+  Description: string;
+}
+
+export interface WorkCentre {
+  WorkCenterId: string;
+  Description: string;
+  StartDate: string;
+  Plant: string;
+  Category: string;
+  PersonalResponsibility: string;
+  ControlKey: string;
+  StandardKey: string;
+  Capacity: string;
+  CostCenter: string;
+}
+
+export interface CharacteristicDef {
+  CharacteristicId: string;
+  Group: string;
+  ValidFrom: string;
+  ValidTo: string;
+  Status: string;
+  DataType: string;
+  Length: number;
+  DecimalPlaces: number;
+  Description: string;
+}
+
+export interface BOMItem {
+  ItemNumber: string;
+  ItemCategory: string;
+  Material: string;
+  Description: string;
+  UOM: string;
+  Quantity: number;
+}
+
+export interface BillOfMaterials {
+  BOMId: string;
+  Equipment: string;
+  Plant: string;
+  Usage: string;
+  Category: string;
+  Description: string;
+  Items: BOMItem[];
+}
+
+export interface ClassDef {
+  ClassNumber: string;
+  ClassType: string;
+  ValidFrom: string;
+  ValidTo: string;
+  Status: string;
+  ClassGroup: string;
+  Description: string;
+}
+
+export interface MaintenancePlan {
+  PlanNumber: string;
+  Category: string;
+  Strategy: string;
+  FunctionalLocation: string;
+  PlanningPlant: string;
+  OrderType: string;
+  Priority: Priority;
+  SchedulingIndicator: string;
+  SchedulingPeriod: string;
+  CallHorizon: string;
+  Description: string;
+}
+
+export interface TaskList {
+  TaskListId: string;
+  PlanningPlant: string;
+  WorkCenter: string;
+  Usage: string;
+  Status: string;
+  MaintenanceStrategy: string;
+  InspectionPoint: string;
+  Description: string;
+  CreatedDate: string;
+  Operations: Operation[];
+  Components: Component[];
+}
+
+export interface CatalogEntry {
+  CatalogCode: string;
+  CatalogGroup: string;
+  Description: string;
+  Status: string;
+}
+
+export interface Permit {
+  PermitNumber: string;
+  PermitText: string;
+  PermitCategory: string;
+  OrderRelease: boolean;
+  OrderCompletion: boolean;
+}
+
+export interface GoodsReceipt {
+  DocumentNumber: string;
+  PONumber: string;
+  DocumentDate: string;
+  PostingDate: string;
+  VendorNumber: string;
+  VendorName: string;
+  Description: string;
+  Materials: GoodsReceiptMaterial[];
+}
+
+export interface GoodsReceiptMaterial {
+  ItemNumber: string;
+  MaterialNumber: string;
+  MovementType: string;
+  Description: string;
+  StorageLocation: string;
+  Quantity: number;
+  Unit: string;
+}
+
+export interface PurchaseRequisition {
+  PRNumber: string;
+  DocumentType: string;
+  Items: PRItem[];
+}
+
+export interface PRItem {
+  ItemNumber: string;
+  MaterialNumber: string;
+  Description: string;
+  PRGroup: string;
+  Currency: string;
+  Quantity: number;
+  BatchNumber: string;
+  Plant: string;
+  PurchasingGroup: string;
+  DeliveryDate: string;
+  ValuationPrice: number;
+}
+
+export interface StockItem {
+  Plant: string;
+  MaterialNumber: string;
+  Description: string;
+  StorageLocation: string;
+  UnrestrictedStock: number;
+  QualityInspection: number;
+  BlockedStock: number;
+  Unit: string;
+}
+
+export interface PhysicalInventory {
+  DocumentNumber: string;
+  Plant: string;
+  StorageLocation: string;
+  SpecialStock: string;
+  DocumentDate: string;
+  GoodsIssueDate: string;
+  MaterialNumber: string;
+  RequirementType: string;
+}
+
+// Dashboard summary types
+export interface DashboardSummary {
+  workOrders: { status: string; count: number; color: string }[];
+  notifications: { status: string; count: number; color: string }[];
+  workOrdersByPriority: { priority: string; count: number; color: string }[];
+  notificationsByPriority: { priority: string; count: number; color: string }[];
+  recentWorkOrders: WorkOrder[];
+  recentNotifications: Notification[];
+}

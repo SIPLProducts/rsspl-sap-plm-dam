@@ -1,0 +1,37 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PageHeader } from '@/components/shared/StatusBadges';
+import { useNavigate } from 'react-router-dom';
+import { Save, X } from 'lucide-react';
+import { toast } from 'sonner';
+
+const CreateWorkCentre = () => {
+  const navigate = useNavigate();
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Create Work Centre" description="Add a new maintenance work centre">
+        <Button onClick={() => { toast.success('Work Centre created (mock)'); navigate('/work-centres'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      </PageHeader>
+      <Card className="glass-card"><CardHeader><CardTitle className="text-base">Work Centre Details</CardTitle></CardHeader><CardContent>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-1.5"><Label className="text-xs">Work Centre ID</Label><Input placeholder="Work Centre" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Start Date</Label><Input type="date" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select><SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Category</Label><Select><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="A">A</SelectItem><SelectItem value="B">B</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Personal Responsibility</Label><Input placeholder="Name" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Control Key</Label><Input placeholder="Control Key" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Standard Key</Label><Input placeholder="Standard Key" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Capacity</Label><Input placeholder="Capacity" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="Cost Centre" /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Description" rows={2} /></div>
+        </div>
+      </CardContent></Card>
+    </div>
+  );
+};
+export default CreateWorkCentre;

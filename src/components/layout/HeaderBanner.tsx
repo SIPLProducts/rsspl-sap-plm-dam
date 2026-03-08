@@ -1,0 +1,43 @@
+import { useState, useEffect } from 'react';
+import { MapPin, Cloud, Clock } from 'lucide-react';
+
+export function HeaderBanner() {
+  const [time, setTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = time.toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+  const formattedTime = time.toLocaleTimeString('en-US', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+
+  return (
+    <div className="gradient-primary px-4 py-3 sm:px-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold text-white">SAP Plant Maintenance</h2>
+          <p className="text-xs text-white/70">{formattedDate}</p>
+        </div>
+        <div className="flex items-center gap-4 text-white/90">
+          <div className="flex items-center gap-1.5 text-xs">
+            <MapPin className="h-3.5 w-3.5" />
+            <span>Plant 1000 - Main</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs">
+            <Cloud className="h-3.5 w-3.5" />
+            <span>28°C</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-sm font-mono font-medium">
+            <Clock className="h-3.5 w-3.5" />
+            <span>{formattedTime}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
