@@ -467,10 +467,10 @@ export default function SalientFeatures() {
         </Card>
       </section>
 
-      {/* 9 — License Reduction */}
+      {/* 10 — License Reduction */}
       <section>
         <SectionTitle sub="How the web portal reduces SAP GUI license requirements">
-          9. User Convenience & SAP License Reduction
+          10. User Convenience & SAP License Reduction
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-3">
           {licenseCards.map(l => (
