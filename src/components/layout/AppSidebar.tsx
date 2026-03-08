@@ -75,6 +75,7 @@ const navSections: NavSection[] = [
       { title: 'Maintenance Cost', url: '/kpi/maintenance-cost', icon: DollarSign },
       { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
       { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
+      { title: 'Spare Life', url: '/kpi/spare-life', icon: Package },
     ],
   },
   {
