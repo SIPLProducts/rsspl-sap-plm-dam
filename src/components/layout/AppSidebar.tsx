@@ -1,7 +1,7 @@
 import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
-  Shield, ShoppingCart, Archive, Search,
+  Shield, ShoppingCart, Archive, Search, Users,
   ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
