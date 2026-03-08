@@ -65,24 +65,226 @@ export const CreatePermit = () => {
 
 
 
+// ============ PURCHASE REQUISITION (ME51N / ME52N / ME53N) ============
+const prPlants = [...new Set(mockPurchaseRequisitions.map(p => p.Plant))];
+const prStatuses = [...new Set(mockPurchaseRequisitions.map(p => p.Status))];
+const prPurchGroups = [...new Set(mockPurchaseRequisitions.map(p => p.PurchasingGroup))];
+const prChartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
+
+import { PR_STATUS_LABELS, type PRStatus } from '@/types/sap';
+import { PriorityBadge } from '@/components/shared/StatusBadges';
+import { useParams } from 'react-router-dom';
+
+const prStatusColors: Record<string, string> = {
+  N: 'bg-blue-100 text-blue-700', A: 'bg-green-100 text-green-700', B: 'bg-purple-100 text-purple-700',
+  R: 'bg-red-100 text-red-700', C: 'bg-muted text-muted-foreground',
+};
+const prStatusChartColors: Record<string, string> = {
+  N: 'hsl(210, 70%, 55%)', A: 'hsl(142, 71%, 45%)', B: 'hsl(270, 60%, 55%)', R: 'hsl(0, 70%, 55%)', C: 'hsl(215, 15%, 60%)',
+};
+
 export const PurchaseRequisitionPage = () => {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [plantFilter, setPlantFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all');
+
+  const filtered = mockPurchaseRequisitions.filter(pr => {
+    const matchSearch = pr.Description.toLowerCase().includes(search.toLowerCase()) || pr.PRNumber.toLowerCase().includes(search.toLowerCase()) || pr.CreatedBy.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'all' || pr.Status === statusFilter;
+    const matchPlant = plantFilter === 'all' || pr.Plant === plantFilter;
+    const matchGroup = groupFilter === 'all' || pr.PurchasingGroup === groupFilter;
+    const matchPriority = priorityFilter === 'all' || pr.Priority === priorityFilter;
+    return matchSearch && matchStatus && matchPlant && matchGroup && matchPriority;
+  });
+
+  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setGroupFilter('all'); setPriorityFilter('all'); };
+  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || groupFilter !== 'all' || priorityFilter !== 'all';
+
+  const totalValue = filtered.reduce((a, pr) => a + pr.TotalValue, 0);
+  const totalItems = filtered.reduce((a, pr) => a + pr.Items.length, 0);
+
+  const statusData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(pr => { counts[pr.Status] = (counts[pr.Status] || 0) + 1; });
+    return Object.entries(counts).map(([status, count]) => ({ name: PR_STATUS_LABELS[status as PRStatus], count, fill: prStatusChartColors[status] || prChartColors[0] }));
+  }, [filtered]);
+
+  const plantData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(pr => { counts[`Plant ${pr.Plant}`] = (counts[`Plant ${pr.Plant}`] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: prChartColors[i % prChartColors.length] }));
+  }, [filtered]);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Purchase Requisitions" description="Material procurement requests">
-        <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR</Button>
+      <PageHeader title="Purchase Requisitions (ME53N)" description="Display and manage purchase requisitions">
+        <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
       </PageHeader>
-      {mockPurchaseRequisitions.map(pr => (
-        <Card key={pr.PRNumber} className="glass-card">
-          <CardHeader><CardTitle className="text-base">{pr.PRNumber} <span className="text-xs text-muted-foreground ml-2">Type: {pr.DocumentType}</span></CardTitle></CardHeader>
-          <CardContent className="p-0">
-            <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Material</TableHead><TableHead>Description</TableHead><TableHead>Qty</TableHead><TableHead className="hidden md:table-cell">Price</TableHead><TableHead className="hidden md:table-cell">Delivery</TableHead></TableRow></TableHeader>
-              <TableBody>{pr.Items.map(i => (
-                <TableRow key={i.ItemNumber}><TableCell className="font-mono text-xs">{i.ItemNumber}</TableCell><TableCell className="text-xs">{i.MaterialNumber}</TableCell><TableCell className="text-sm">{i.Description}</TableCell><TableCell>{i.Quantity}</TableCell><TableCell className="hidden md:table-cell">{i.Currency} {i.ValuationPrice.toFixed(2)}</TableCell><TableCell className="hidden md:table-cell text-xs">{i.DeliveryDate}</TableCell></TableRow>
-              ))}</TableBody></Table>
+
+      {/* Filters */}
+      <Card className="glass-card">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search by PR number, description, or requester..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            </div>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
+                <RotateCcw className="h-3 w-3 mr-1" /> Reset
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {prStatuses.map(s => <SelectItem key={s} value={s}>{PR_STATUS_LABELS[s as PRStatus]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={plantFilter} onValueChange={setPlantFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Plants</SelectItem>
+                {prPlants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={groupFilter} onValueChange={setGroupFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Purch. Group" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Groups</SelectItem>
+                {prPurchGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Priority" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Priorities</SelectItem>
+                <SelectItem value="1">Emergency</SelectItem>
+                <SelectItem value="2">Urgent</SelectItem>
+                <SelectItem value="3">Normal</SelectItem>
+                <SelectItem value="4">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">PRs</p>
+            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
           </CardContent>
         </Card>
-      ))}
+        <Card className="glass-card border-l-4" style={{ borderLeftColor: 'hsl(142, 71%, 45%)' }}>
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Line Items</p>
+            <p className="text-2xl font-bold" style={{ color: 'hsl(142, 71%, 45%)' }}>{totalItems}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-l-4 border-l-warning">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Pending Approval</p>
+            <p className="text-2xl font-bold text-warning">{filtered.filter(pr => pr.Status === 'N').length}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Value</p>
+            <p className="text-lg font-bold text-primary">${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={statusData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {statusData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Plant</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={plantData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {plantData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* PR List Table */}
+      <Card className="glass-card">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-[10px] uppercase">PR Number</TableHead>
+                <TableHead className="text-[10px] uppercase">Description</TableHead>
+                <TableHead className="text-[10px] uppercase">Status</TableHead>
+                <TableHead className="text-[10px] uppercase">Priority</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Requester</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Date</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Items</TableHead>
+                <TableHead className="text-[10px] uppercase text-right">Value</TableHead>
+                <TableHead className="text-[10px] uppercase w-20">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center text-sm text-muted-foreground py-8">No purchase requisitions match the selected filters.</TableCell>
+                </TableRow>
+              ) : (
+                filtered.map(pr => (
+                  <TableRow key={pr.PRNumber} className="hover:bg-muted/50 cursor-pointer" onClick={() => navigate(`/purchase-requisition/${pr.PRNumber}`)}>
+                    <TableCell className="font-mono text-xs font-medium text-primary">{pr.PRNumber}</TableCell>
+                    <TableCell className="text-xs max-w-[200px] truncate">{pr.Description}</TableCell>
+                    <TableCell><Badge variant="outline" className={cn("text-[10px]", prStatusColors[pr.Status])}>{PR_STATUS_LABELS[pr.Status]}</Badge></TableCell>
+                    <TableCell><PriorityBadge priority={pr.Priority} /></TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{pr.Plant}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{pr.CreatedBy}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{pr.CreatedDate}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs text-center">{pr.Items.length}</TableCell>
+                    <TableCell className="text-right text-xs font-mono font-medium">{pr.Currency} {pr.TotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                    <TableCell>
+                      <Button size="sm" variant="outline" className="text-[10px] h-7" onClick={e => { e.stopPropagation(); navigate(`/purchase-requisition/${pr.PRNumber}`); }}>
+                        Change
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 };
@@ -92,21 +294,160 @@ export const CreatePurchaseRequisition = () => {
   const [items, setItems] = useState([{ num: '0010' }]);
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Purchase Requisition">
-        <Button onClick={() => { toast.success('PR created (mock)'); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+      <PageHeader title="Create Purchase Requisition (ME51N)" description="Create a new purchase requisition">
+        <Button onClick={() => { toast.success('PR created successfully (mock)'); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
-      <Card className="glass-card"><CardContent className="pt-6">
-        <div className="space-y-1.5 max-w-xs"><Label className="text-xs">Document Type</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="NB">NB - Standard</SelectItem></SelectContent></Select></div>
+      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="NB">NB - Standard</SelectItem><SelectItem value="ZNB">ZNB - MRO</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem><SelectItem value="3000">3000</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Purchasing Group</Label><Select><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="PG-MRO">PG-MRO</SelectItem><SelectItem value="PG-ELEC">PG-ELEC</SelectItem><SelectItem value="PG-INST">PG-INST</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Priority</Label><Select><SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Emergency</SelectItem><SelectItem value="2">2 - Urgent</SelectItem><SelectItem value="3">3 - Normal</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5 sm:col-span-2"><Label className="text-xs">Description</Label><Input placeholder="PR description" /></div>
+        </div>
       </CardContent></Card>
-      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Items</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setItems([...items, { num: String((items.length+1)*10).padStart(4,'0') }])}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-sm">Item Overview</CardTitle>
+        <Button size="sm" variant="outline" onClick={() => setItems([...items, { num: String((items.length + 1) * 10).padStart(4, '0') }])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
       </div></CardHeader><CardContent className="p-0">
-        <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Material No.</TableHead><TableHead>PR Group</TableHead><TableHead>Currency</TableHead><TableHead>Qty</TableHead><TableHead>Batch No.</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
-          <TableBody>{items.map((item, idx) => (
-            <TableRow key={idx}><TableCell className="font-mono text-xs">{item.num}</TableCell><TableCell><Input className="h-8 text-sm" /></TableCell><TableCell><Input className="h-8 text-sm w-20" /></TableCell><TableCell><Input className="h-8 text-sm w-16" defaultValue="USD" /></TableCell><TableCell><Input type="number" className="h-8 text-sm w-16" /></TableCell><TableCell><Input className="h-8 text-sm w-20" /></TableCell>
-              <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_,i)=>i!==idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell></TableRow>
-          ))}</TableBody></Table>
+        <div className="overflow-x-auto">
+          <Table><TableHeader><TableRow>
+            <TableHead className="text-[10px] uppercase">Item</TableHead>
+            <TableHead className="text-[10px] uppercase">Material No.</TableHead>
+            <TableHead className="text-[10px] uppercase">Description</TableHead>
+            <TableHead className="text-[10px] uppercase">Quantity</TableHead>
+            <TableHead className="text-[10px] uppercase">Unit</TableHead>
+            <TableHead className="text-[10px] uppercase">Delivery Date</TableHead>
+            <TableHead className="text-[10px] uppercase">Stor. Loc.</TableHead>
+            <TableHead className="text-[10px] uppercase">Price</TableHead>
+            <TableHead className="text-[10px] uppercase">Currency</TableHead>
+            <TableHead className="w-10"></TableHead>
+          </TableRow></TableHeader>
+            <TableBody>{items.map((item, idx) => (
+              <TableRow key={idx}>
+                <TableCell className="font-mono text-xs">{item.num}</TableCell>
+                <TableCell><Input className="h-8 text-xs w-28" placeholder="MAT-..." /></TableCell>
+                <TableCell><Input className="h-8 text-xs" placeholder="Description" /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-16" placeholder="Qty" /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-14" defaultValue="EA" /></TableCell>
+                <TableCell><Input type="date" className="h-8 text-xs" /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-16" placeholder="SLoc" /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-20" placeholder="0.00" /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-14" defaultValue="USD" /></TableCell>
+                <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+              </TableRow>
+            ))}</TableBody></Table>
+        </div>
+      </CardContent></Card>
+    </div>
+  );
+};
+
+export const ChangePurchaseRequisition = () => {
+  const navigate = useNavigate();
+  const { prNumber } = useParams();
+  const pr = mockPurchaseRequisitions.find(p => p.PRNumber === prNumber);
+
+  if (!pr) return (
+    <div className="space-y-6">
+      <PageHeader title="PR Not Found" description={`Purchase requisition ${prNumber} not found`}>
+        <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back to List</Button>
+      </PageHeader>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={`Change PR: ${pr.PRNumber} (ME52N)`} description={pr.Description}>
+        <Badge variant="outline" className={cn("text-xs", prStatusColors[pr.Status])}>{PR_STATUS_LABELS[pr.Status]}</Badge>
+        <Button onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      </PageHeader>
+
+      {/* Header Data */}
+      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="space-y-1.5"><Label className="text-xs">PR Number</Label><Input defaultValue={pr.PRNumber} disabled className="font-mono" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Input defaultValue={pr.DocumentType} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Input defaultValue={PR_STATUS_LABELS[pr.Status]} disabled /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Priority</Label>
+            <Select defaultValue={pr.Priority}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+              <SelectItem value="1">1 - Emergency</SelectItem><SelectItem value="2">2 - Urgent</SelectItem><SelectItem value="3">3 - Normal</SelectItem><SelectItem value="4">4 - Low</SelectItem>
+            </SelectContent></Select>
+          </div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input defaultValue={pr.Plant} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Purchasing Group</Label><Input defaultValue={pr.PurchasingGroup} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Created By</Label><Input defaultValue={pr.CreatedBy} disabled /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Created Date</Label><Input defaultValue={pr.CreatedDate} disabled /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-4"><Label className="text-xs">Description</Label><Input defaultValue={pr.Description} /></div>
+        </div>
+      </CardContent></Card>
+
+      {/* Totals */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Line Items</p>
+            <p className="text-2xl font-bold text-primary">{pr.Items.length}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-l-4" style={{ borderLeftColor: 'hsl(142, 71%, 45%)' }}>
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Quantity</p>
+            <p className="text-2xl font-bold" style={{ color: 'hsl(142, 71%, 45%)' }}>{pr.Items.reduce((a, i) => a + i.Quantity, 0)}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Value</p>
+            <p className="text-lg font-bold text-primary">{pr.Currency} {pr.TotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Item Overview */}
+      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Item Overview</CardTitle></CardHeader><CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table><TableHeader><TableRow>
+            <TableHead className="text-[10px] uppercase">Item</TableHead>
+            <TableHead className="text-[10px] uppercase">Material</TableHead>
+            <TableHead className="text-[10px] uppercase">Description</TableHead>
+            <TableHead className="text-[10px] uppercase">Qty</TableHead>
+            <TableHead className="text-[10px] uppercase">Unit</TableHead>
+            <TableHead className="text-[10px] uppercase hidden md:table-cell">PR Group</TableHead>
+            <TableHead className="text-[10px] uppercase hidden md:table-cell">Stor. Loc.</TableHead>
+            <TableHead className="text-[10px] uppercase hidden md:table-cell">Delivery Date</TableHead>
+            <TableHead className="text-[10px] uppercase text-right">Unit Price</TableHead>
+            <TableHead className="text-[10px] uppercase text-right">Total Price</TableHead>
+            <TableHead className="text-[10px] uppercase hidden lg:table-cell">Released</TableHead>
+          </TableRow></TableHeader>
+            <TableBody>
+              {pr.Items.map(item => (
+                <TableRow key={item.ItemNumber} className="hover:bg-muted/50">
+                  <TableCell className="font-mono text-xs">{item.ItemNumber}</TableCell>
+                  <TableCell className="font-mono text-xs text-primary font-medium">{item.MaterialNumber}</TableCell>
+                  <TableCell><Input defaultValue={item.Description} className="h-8 text-xs border-0 bg-transparent p-0 focus-visible:ring-1" /></TableCell>
+                  <TableCell><Input type="number" defaultValue={item.Quantity} className="h-8 text-xs w-16 border-0 bg-transparent p-0 text-center focus-visible:ring-1" /></TableCell>
+                  <TableCell className="text-xs">{item.Unit}</TableCell>
+                  <TableCell className="hidden md:table-cell text-xs">{item.PRGroup}</TableCell>
+                  <TableCell className="hidden md:table-cell text-xs">{item.StorageLocation}</TableCell>
+                  <TableCell className="hidden md:table-cell"><Input type="date" defaultValue={item.DeliveryDate} className="h-8 text-xs border-0 bg-transparent p-0 focus-visible:ring-1" /></TableCell>
+                  <TableCell className="text-right text-xs font-mono">{item.Currency} {item.ValuationPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                  <TableCell className="text-right text-xs font-mono font-medium">{item.Currency} {item.TotalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                  <TableCell className="hidden lg:table-cell text-center">{item.ReleaseIndicator ? <Badge variant="outline" className="text-[10px] bg-green-100 text-green-700">✓</Badge> : <span className="text-muted-foreground text-xs">—</span>}</TableCell>
+                </TableRow>
+              ))}
+              {/* Totals row */}
+              <TableRow className="bg-muted/30 font-semibold border-t-2">
+                <TableCell colSpan={3} className="text-xs text-right">Totals:</TableCell>
+                <TableCell className="text-xs text-center font-bold">{pr.Items.reduce((a, i) => a + i.Quantity, 0)}</TableCell>
+                <TableCell colSpan={4}></TableCell>
+                <TableCell className="text-right text-xs font-mono"></TableCell>
+                <TableCell className="text-right text-xs font-mono font-bold">{pr.Currency} {pr.TotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                <TableCell></TableCell>
+              </TableRow>
+            </TableBody></Table>
+        </div>
       </CardContent></Card>
     </div>
   );
