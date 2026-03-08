@@ -28,7 +28,7 @@ import {
   TaskLists, CreateTaskList, Catalog,
 } from "./pages/PlanningPages";
 import {
-  Permits, CreatePermit, GoodsReceipt, CreateGoodsReceipt,
+  Permits, CreatePermit,
   PurchaseRequisitionPage, CreatePurchaseRequisition, StockLookup,
   StockTransfer, CreatePhysicalInventory,
 } from "./pages/InventoryPages";
