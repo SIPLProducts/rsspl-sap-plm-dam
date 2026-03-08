@@ -36,6 +36,7 @@ import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
+import UserRoleManagement from "./pages/UserRoleManagement";
 
 const queryClient = new QueryClient();
 
