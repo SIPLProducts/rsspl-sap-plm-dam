@@ -2,7 +2,7 @@ import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
-  ChevronDown, ChevronRight,
+  ChevronDown, ChevronRight, Star,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -70,6 +70,7 @@ const navSections: NavSection[] = [
     items: [
       { title: 'User & Roles', url: '/user-management', icon: Users },
       { title: 'Help & Support', url: '/help', icon: HelpCircle },
+      { title: 'Salient Features', url: '/salient-features', icon: Star },
     ],
   },
 ];

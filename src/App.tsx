@@ -38,6 +38,7 @@ import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
 import UserRoleManagement from "./pages/UserRoleManagement";
 import HelpSupport from "./pages/HelpSupport";
+import SalientFeatures from "./pages/SalientFeatures";
 
 const queryClient = new QueryClient();
 
@@ -109,6 +110,7 @@ const App = () => (
             <Route path="/stock" element={<StockLookup />} />
             <Route path="/user-management" element={<UserRoleManagement />} />
             <Route path="/help" element={<HelpSupport />} />
+            <Route path="/salient-features" element={<SalientFeatures />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
