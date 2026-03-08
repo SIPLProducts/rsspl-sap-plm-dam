@@ -208,7 +208,7 @@ const Login = () => {
               </p>
             </motion.div>
 
-            {/* Refinery image with parallax float */}
+            {/* Sliding image carousel */}
             <motion.div
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
@@ -216,16 +216,47 @@ const Login = () => {
               className="mt-8 relative"
             >
               <motion.div
-                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4"
-                animate={{ y: [0, -8, 0] }}
+                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4 h-56"
+                animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
               >
-                <img
-                  src={plantRefinery}
-                  alt="Industrial plant"
-                  className="w-full h-52 object-contain opacity-70 mix-blend-lighten"
-                />
+                {slides.map((slide, i) => (
+                  <motion.img
+                    key={i}
+                    src={slide.src}
+                    alt={slide.label}
+                    className="absolute inset-0 w-full h-full object-contain p-2 mix-blend-lighten"
+                    initial={false}
+                    animate={{
+                      opacity: currentSlide === i ? 0.75 : 0,
+                      x: currentSlide === i ? 0 : currentSlide > i ? -60 : 60,
+                      scale: currentSlide === i ? 1 : 0.9,
+                    }}
+                    transition={{ duration: 0.8, ease: 'easeInOut' }}
+                  />
+                ))}
                 <div className="absolute inset-0 bg-gradient-to-t from-[hsl(215,65%,20%)] via-transparent to-transparent" />
+                {/* Slide label */}
+                <motion.div
+                  className="absolute bottom-3 left-4 right-4 flex items-center justify-between"
+                  key={currentSlide}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <span className="text-[11px] font-medium text-white/60">{slides[currentSlide].label}</span>
+                  <div className="flex gap-1.5">
+                    {slides.map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setCurrentSlide(i)}
+                        className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                          currentSlide === i ? 'bg-[hsl(200,100%,65%)] w-4' : 'bg-white/30'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </motion.div>
               </motion.div>
             </motion.div>
 
