@@ -39,6 +39,15 @@ export function HeaderBanner() {
             <Clock className="h-3.5 w-3.5" />
             <span>{formattedTime}</span>
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/login')}
+            className="text-white/80 hover:text-white hover:bg-white/10 gap-1.5 text-xs h-8"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Logout</span>
+          </Button>
         </div>
       </div>
     </div>
