@@ -101,7 +101,7 @@ const CalibrationDue = () => {
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
@@ -123,6 +123,28 @@ const CalibrationDue = () => {
                 {locations.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
               </SelectContent>
             </Select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("justify-start text-left text-xs font-normal", !dateFrom && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1 h-3.5 w-3.5" />
+                  {dateFrom ? format(dateFrom, "PP") : "Due From"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("justify-start text-left text-xs font-normal", !dateTo && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1 h-3.5 w-3.5" />
+                  {dateTo ? format(dateTo, "PP") : "Due To"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
           </div>
         </CardContent>
       </Card>
