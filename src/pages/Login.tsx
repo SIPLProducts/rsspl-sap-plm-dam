@@ -109,7 +109,7 @@ const Login = () => {
                 <img
                   src={plantRefinery}
                   alt="Industrial plant"
-                  className="w-full h-36 object-contain opacity-70 mix-blend-lighten"
+                  className="w-full h-52 object-contain opacity-70 mix-blend-lighten"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[hsl(215,65%,20%)] via-transparent to-transparent" />
               </motion.div>
