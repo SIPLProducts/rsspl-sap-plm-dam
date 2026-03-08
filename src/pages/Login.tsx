@@ -216,7 +216,7 @@ const Login = () => {
               className="mt-8 relative"
             >
               <motion.div
-                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4 h-56"
+                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4 h-64 w-full max-w-lg"
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
               >
@@ -225,15 +225,14 @@ const Login = () => {
                     key={i}
                     src={slide.src}
                     alt={slide.label}
-                    className="absolute inset-0 w-full h-full object-contain p-6 mix-blend-lighten mx-auto"
+                    className="absolute inset-0 w-full h-full object-contain p-6 mix-blend-lighten"
                     style={{ objectPosition: 'center center' }}
                     initial={false}
                     animate={{
-                      opacity: currentSlide === i ? 0.75 : 0,
-                      x: currentSlide === i ? 0 : currentSlide > i ? -60 : 60,
-                      scale: currentSlide === i ? 1 : 0.9,
+                      opacity: currentSlide === i ? 0.8 : 0,
+                      scale: currentSlide === i ? 1 : 1.05,
                     }}
-                    transition={{ duration: 0.8, ease: 'easeInOut' }}
+                    transition={{ duration: 1.2, ease: 'easeInOut' }}
                   />
                 ))}
                 <div className="absolute inset-0 bg-gradient-to-t from-[hsl(215,65%,20%)] via-transparent to-transparent" />
