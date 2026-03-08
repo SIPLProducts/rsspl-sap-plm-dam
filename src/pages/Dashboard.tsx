@@ -216,7 +216,7 @@ const Dashboard = () => {
           <Card
             key={s.label}
             className="glass-card cursor-pointer hover:shadow-md hover:scale-[1.02] transition-all"
-            onClick={() => setDrillDialog({ open: true, title: s.label, type: s.type })}
+            onClick={() => navigate(s.link)}
           >
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
