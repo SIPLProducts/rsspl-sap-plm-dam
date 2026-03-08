@@ -584,24 +584,38 @@ export default function SalientFeatures() {
       </section>
 
       {/* 5 — Smart Features */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Key capabilities of the digital maintenance platform">
           5. Smart Features
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {smartFeatures.map(f => (
-            <Card key={f.title} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="rounded-lg bg-accent/10 p-2 w-fit"><f.icon className="h-5 w-5 text-accent" /></div>
-                <CardTitle className="text-sm mt-2">{f.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted-foreground">{f.desc}</p>
-              </CardContent>
-            </Card>
+          {smartFeatures.map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
+              whileHover={{ y: -4 }}
+            >
+              <Card className="hover:shadow-lg transition-shadow h-full">
+                <CardHeader className="pb-2">
+                  <div className="rounded-lg bg-accent/10 p-2 w-fit"><f.icon className="h-5 w-5 text-accent" /></div>
+                  <CardTitle className="text-sm mt-2">{f.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-muted-foreground">{f.desc}</p>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
 
 
       {/* 7 — SAP Module Integration */}
