@@ -24,7 +24,7 @@ export function HeaderBanner() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-white">SAP Plant Maintenance</h2>
-          <p className="text-xs text-white/70">{formattedDate}</p>
+          <p className="text-xs text-white/70">Welcome, <span className="font-semibold text-white/90">SAP User</span> — {formattedDate}</p>
         </div>
         <div className="flex items-center gap-4 text-white/90">
           <div className="flex items-center gap-1.5 text-xs">
