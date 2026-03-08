@@ -66,6 +66,14 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20 p-5 mb-2">
+        <h1 className="text-xl font-bold text-foreground">
+          Welcome back, <span className="text-primary">SAP User</span> 👋
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — Plant Maintenance Overview
+        </p>
+      </div>
       <PageHeader title="Dashboard" description="Plant Maintenance Overview">
         <Button
           variant={showFilters ? 'default' : 'outline'}
