@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  Globe, Key, Send, FileJson, FileOutput, ChevronDown, Plus, Trash2,
-  CheckCircle2, XCircle, Loader2, Copy, Eye, EyeOff,
+  Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
+  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,540 +15,562 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from '@/components/ui/dialog';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
-interface Header { key: string; value: string; enabled: boolean }
+interface FieldMapping {
+  id: string;
+  uiFieldName: string;
+  sapParameter: string;
+  dataType: string;
+  required: boolean;
+}
 
-interface SavedEndpoint {
+interface ApiConfig {
   id: string;
   name: string;
-  method: string;
-  url: string;
   description: string;
-  module: string;
+  baseUrl: string;
+  endpointPath: string;
+  method: string;
+  authType: string;
+  sapClient: string;
+  timeout: string;
+  connectionMode: string;
+  status: 'Active' | 'Inactive';
+  username: string;
+  password: string;
+  fields: FieldMapping[];
+  responsePreview: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Static data                                                         */
+/* Seed data                                                           */
 /* ------------------------------------------------------------------ */
-const SAP_ENDPOINTS: SavedEndpoint[] = [
-  { id: '1', name: 'Get Work Orders', method: 'GET', url: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder', description: 'Retrieve all PM work orders', module: 'PM' },
-  { id: '2', name: 'Create Work Order', method: 'POST', url: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder', description: 'Create a new PM work order', module: 'PM' },
-  { id: '3', name: 'Get Notifications', method: 'GET', url: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification', description: 'Retrieve maintenance notifications', module: 'PM' },
-  { id: '4', name: 'Get Equipment', method: 'GET', url: '/sap/opu/odata/sap/API_EQUIPMENT/Equipment', description: 'Retrieve equipment master data', module: 'PM' },
-  { id: '5', name: 'Get Functional Locations', method: 'GET', url: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation', description: 'Retrieve functional location hierarchy', module: 'PM' },
-  { id: '6', name: 'Get Measuring Points', method: 'GET', url: '/sap/opu/odata/sap/API_MEASURINGPOINT/MeasuringPoint', description: 'Retrieve measuring points', module: 'PM' },
-  { id: '7', name: 'Create Notification', method: 'POST', url: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification', description: 'Create a maintenance notification', module: 'PM' },
-  { id: '8', name: 'Get BOM', method: 'GET', url: '/sap/opu/odata/sap/API_BILL_OF_MATERIAL_SRV/MaterialBOM', description: 'Retrieve bill of materials', module: 'PM' },
-];
-
 const METHOD_COLORS: Record<string, string> = {
-  GET: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-  POST: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  PUT: 'bg-blue-500/15 text-blue-700 dark:text-blue-400',
-  PATCH: 'bg-purple-500/15 text-purple-700 dark:text-purple-400',
-  DELETE: 'bg-red-500/15 text-red-700 dark:text-red-400',
+  GET: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-300',
+  POST: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-300',
+  PUT: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-300',
+  PATCH: 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-300',
+  DELETE: 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-300',
 };
 
-const SAMPLE_REQUEST = `{
-  "MaintenanceOrder": "",
-  "MaintenanceOrderType": "PM01",
-  "OrderDescription": "Pump seal replacement",
-  "MaintenancePlanningPlant": "1000",
-  "FunctionalLocation": "FL-PUMP-01",
-  "Equipment": "EQ-1001",
-  "Priority": "2",
-  "MaintPriority": "High"
-}`;
+const createId = () => Math.random().toString(36).slice(2, 10);
 
-const SAMPLE_RESPONSE = `{
-  "d": {
-    "results": [
-      {
-        "MaintenanceOrder": "000004001234",
-        "MaintenanceOrderType": "PM01",
-        "OrderDescription": "Pump seal replacement",
-        "OrderStatus": "REL",
-        "Priority": "2",
-        "FunctionalLocation": "FL-PUMP-01",
-        "Equipment": "EQ-1001",
-        "StartDate": "/Date(1709251200000)/",
-        "EndDate": "/Date(1709510400000)/"
-      }
-    ]
-  }
-}`;
+const INITIAL_CONFIGS: ApiConfig[] = [
+  {
+    id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'GET',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [
+      { id: '1', uiFieldName: 'Order Number', sapParameter: 'MaintenanceOrder', dataType: 'String', required: true },
+      { id: '2', uiFieldName: 'Description', sapParameter: 'MaintenanceOrderDesc', dataType: 'String', required: false },
+    ],
+    responsePreview: '{\n  "d": {\n    "results": [\n      {\n        "MaintenanceOrder": "000004001234",\n        "MaintenanceOrderType": "PM01",\n        "OrderDescription": "Pump seal replacement"\n      }\n    ]\n  }\n}',
+  },
+  {
+    id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [
+      { id: '1', uiFieldName: 'Order Type', sapParameter: 'MaintenanceOrderType', dataType: 'String', required: true },
+      { id: '2', uiFieldName: 'Description', sapParameter: 'OrderDescription', dataType: 'String', required: true },
+      { id: '3', uiFieldName: 'Equipment', sapParameter: 'Equipment', dataType: 'String', required: false },
+    ],
+    responsePreview: '',
+  },
+  {
+    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [
+      { id: '1', uiFieldName: 'Notification Number', sapParameter: 'MaintenanceNotification', dataType: 'String', required: true },
+    ],
+    responsePreview: '',
+  },
+  {
+    id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_EQUIPMENT/Equipment?sap-client=100', method: 'GET',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [],
+    responsePreview: '',
+  },
+  {
+    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [],
+    responsePreview: '',
+  },
+  {
+    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: 'https://sap-server:8000',
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    status: 'Active', username: '', password: '',
+    fields: [
+      { id: '1', uiFieldName: 'Notification Type', sapParameter: 'NotificationType', dataType: 'String', required: true },
+      { id: '2', uiFieldName: 'Description', sapParameter: 'NotificationText', dataType: 'String', required: true },
+    ],
+    responsePreview: '',
+  },
+];
 
 /* ================================================================== */
 /* Component                                                           */
 /* ================================================================== */
 export default function SapIntegration() {
+  const [configs, setConfigs] = useState<ApiConfig[]>(INITIAL_CONFIGS);
+  const [editingConfig, setEditingConfig] = useState<ApiConfig | null>(null);
   const [activeTab, setActiveTab] = useState('api-details');
-
-  // API details
-  const [selectedEndpoint, setSelectedEndpoint] = useState<SavedEndpoint | null>(SAP_ENDPOINTS[0]);
-  const [method, setMethod] = useState('GET');
-  const [url, setUrl] = useState(SAP_ENDPOINTS[0].url);
-
-  // Request
-  const [requestBody, setRequestBody] = useState(SAMPLE_REQUEST);
-  const [headers, setHeaders] = useState<Header[]>([
-    { key: 'Content-Type', value: 'application/json', enabled: true },
-    { key: 'Accept', value: 'application/json', enabled: true },
-    { key: 'X-CSRF-Token', value: 'Fetch', enabled: true },
-    { key: 'sap-client', value: '100', enabled: true },
-  ]);
-
-  // Response
-  const [responseBody, setResponseBody] = useState(SAMPLE_RESPONSE);
-  const [responseStatus, setResponseStatus] = useState<number | null>(null);
-  const [responseTime, setResponseTime] = useState<number | null>(null);
-
-  // Credentials
-  const [sapHost, setSapHost] = useState('');
-  const [sapPort, setSapPort] = useState('443');
-  const [sapClient, setSapClient] = useState('100');
-  const [sapUser, setSapUser] = useState('');
-  const [sapPass, setSapPass] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [authType, setAuthType] = useState('basic');
-
-  // Testing
   const [isTesting, setIsTesting] = useState(false);
+  const [testResponse, setTestResponse] = useState('');
+  const [testStatus, setTestStatus] = useState<number | null>(null);
+  const [testTime, setTestTime] = useState<number | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  /* helpers */
-  const selectEndpoint = (ep: SavedEndpoint) => {
-    setSelectedEndpoint(ep);
-    setMethod(ep.method);
-    setUrl(ep.url);
-    if (ep.method === 'POST') setRequestBody(SAMPLE_REQUEST);
+  /* ---- List actions ---- */
+  const openNew = () => {
+    const newConfig: ApiConfig = {
+      id: createId(), name: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
+      authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+      status: 'Active', username: '', password: '', fields: [], responsePreview: '',
+    };
+    setEditingConfig(newConfig);
+    setActiveTab('api-details');
   };
 
-  const addHeader = () => setHeaders(h => [...h, { key: '', value: '', enabled: true }]);
-  const removeHeader = (i: number) => setHeaders(h => h.filter((_, idx) => idx !== i));
-  const updateHeader = (i: number, field: keyof Header, val: string | boolean) =>
-    setHeaders(h => h.map((hdr, idx) => (idx === i ? { ...hdr, [field]: val } : hdr)));
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success('Copied to clipboard');
+  const openEdit = (cfg: ApiConfig) => {
+    setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
+    setActiveTab('api-details');
   };
 
+  const saveConfig = () => {
+    if (!editingConfig) return;
+    if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
+    setConfigs(prev => {
+      const idx = prev.findIndex(c => c.id === editingConfig.id);
+      if (idx >= 0) return prev.map(c => c.id === editingConfig.id ? editingConfig : c);
+      return [...prev, editingConfig];
+    });
+    toast.success('API configuration saved');
+    setEditingConfig(null);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteId) return;
+    setConfigs(prev => prev.filter(c => c.id !== deleteId));
+    setDeleteId(null);
+    toast.success('Configuration deleted');
+  };
+
+  const toggleStatus = (id: string) => {
+    setConfigs(prev => prev.map(c => c.id === id ? { ...c, status: c.status === 'Active' ? 'Inactive' : 'Active' } : c));
+  };
+
+  /* ---- Edit helpers ---- */
+  const update = (patch: Partial<ApiConfig>) => setEditingConfig(prev => prev ? { ...prev, ...patch } : prev);
+
+  const addField = () => {
+    if (!editingConfig) return;
+    update({ fields: [...editingConfig.fields, { id: createId(), uiFieldName: '', sapParameter: '', dataType: 'String', required: true }] });
+  };
+  const removeField = (fid: string) => {
+    if (!editingConfig) return;
+    update({ fields: editingConfig.fields.filter(f => f.id !== fid) });
+  };
+  const updateField = (fid: string, patch: Partial<FieldMapping>) => {
+    if (!editingConfig) return;
+    update({ fields: editingConfig.fields.map(f => f.id === fid ? { ...f, ...patch } : f) });
+  };
+
+  /* ---- Test API ---- */
   const runTest = async () => {
-    if (!sapHost) { toast.error('Please configure SAP host in Credentials tab first'); return; }
+    if (!editingConfig) return;
+    if (!editingConfig.baseUrl) { toast.error('Base URL is required'); return; }
     setIsTesting(true);
-    setResponseStatus(null);
-    setResponseTime(null);
-    setResponseBody('');
-
+    setTestResponse('');
+    setTestStatus(null);
+    setTestTime(null);
     const start = performance.now();
-
     try {
-      // Build full URL
-      const fullUrl = `https://${sapHost}:${sapPort}${url}?sap-client=${sapClient}&$format=json`;
-      const activeHeaders: Record<string, string> = {};
-      headers.filter(h => h.enabled && h.key).forEach(h => { activeHeaders[h.key] = h.value; });
-
-      if (authType === 'basic' && sapUser && sapPass) {
-        activeHeaders['Authorization'] = `Basic ${btoa(`${sapUser}:${sapPass}`)}`;
+      const fullUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      };
+      if (editingConfig.authType === 'Basic Auth' && editingConfig.username && editingConfig.password) {
+        headers['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
-
-      const fetchOpts: RequestInit = { method, headers: activeHeaders };
-      if (['POST', 'PUT', 'PATCH'].includes(method)) fetchOpts.body = requestBody;
-
-      const res = await fetch(fullUrl, fetchOpts);
+      const opts: RequestInit = { method: editingConfig.method, headers };
+      if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
+        const body: Record<string, string> = {};
+        editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(fullUrl, opts);
       const elapsed = Math.round(performance.now() - start);
       const text = await res.text();
-
-      setResponseStatus(res.status);
-      setResponseTime(elapsed);
-      try { setResponseBody(JSON.stringify(JSON.parse(text), null, 2)); } catch { setResponseBody(text); }
-
-      if (res.ok) toast.success(`API call successful — ${res.status}`);
-      else toast.error(`API returned ${res.status}`);
+      setTestStatus(res.status);
+      setTestTime(elapsed);
+      try { setTestResponse(JSON.stringify(JSON.parse(text), null, 2)); } catch { setTestResponse(text); }
+      if (res.ok) toast.success(`Success — ${res.status}`);
+      else toast.error(`Error — ${res.status}`);
     } catch (err: any) {
-      const elapsed = Math.round(performance.now() - start);
-      setResponseTime(elapsed);
-      setResponseStatus(0);
-      setResponseBody(JSON.stringify({ error: err.message || 'Network error — check CORS / connectivity' }, null, 2));
-      toast.error('API call failed — see Response tab');
+      setTestTime(Math.round(performance.now() - start));
+      setTestStatus(0);
+      setTestResponse(JSON.stringify({ error: err.message || 'Network error' }, null, 2));
+      toast.error('Request failed');
     } finally {
       setIsTesting(false);
-      setActiveTab('response');
     }
   };
 
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
+  /* LIST VIEW                                                         */
+  /* ================================================================ */
+  if (!editingConfig) {
+    return (
+      <div className="space-y-6 p-6 max-w-[1400px] mx-auto">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">SAP API Settings</h1>
+            <p className="text-sm text-muted-foreground">Manage SAP API endpoint configurations, field mappings, and connectivity.</p>
+          </div>
+          <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+        </div>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2">
+              <Globe className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base">API Configurations</CardTitle>
+            </div>
+            <CardDescription>{configs.length} configuration(s) found</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Endpoint</TableHead>
+                  <TableHead className="w-24">Method</TableHead>
+                  <TableHead className="w-20">Auth</TableHead>
+                  <TableHead className="w-24">Status</TableHead>
+                  <TableHead className="w-32 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {configs.map(cfg => (
+                  <TableRow key={cfg.id}>
+                    <TableCell className="font-medium text-sm">{cfg.name}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground max-w-[360px] truncate">{cfg.baseUrl}{cfg.endpointPath}</TableCell>
+                    <TableCell><Badge className={`font-mono text-[10px] border ${METHOD_COLORS[cfg.method] || ''}`}>{cfg.method}</Badge></TableCell>
+                    <TableCell className="text-xs">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</TableCell>
+                    <TableCell>
+                      <Badge variant={cfg.status === 'Active' ? 'default' : 'secondary'} className={cfg.status === 'Active' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}>
+                        {cfg.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(cfg)} title="Edit"><Pencil className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { openEdit(cfg); setActiveTab('test-api'); }} title="Test"><Play className="h-4 w-4 text-primary" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDeleteId(cfg.id)} title="Delete"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {configs.length === 0 && (
+                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No API configurations yet. Click "Add API Configuration" to get started.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Delete confirmation */}
+        <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Configuration</DialogTitle>
+              <DialogDescription>Are you sure you want to delete this API configuration? This action cannot be undone.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeleteId(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  /* ================================================================ */
+  /* DETAIL / EDIT VIEW                                                */
+  /* ================================================================ */
   return (
     <div className="space-y-6 p-6 max-w-[1400px] mx-auto">
-      {/* Page header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-lg bg-primary/10"><Globe className="h-6 w-6 text-primary" /></div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">SAP Integration</h1>
-          <p className="text-sm text-muted-foreground">Configure, test, and manage SAP OData API connections</p>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Button size="icon" variant="ghost" onClick={() => setEditingConfig(null)}><ArrowLeft className="h-5 w-5" /></Button>
+          <h1 className="text-2xl font-bold text-foreground">{editingConfig.name || 'New API Configuration'}</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Active</span>
+            <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
+          </div>
+          <Button variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
+          <Button className="gap-2" onClick={saveConfig}><Save className="h-4 w-4" /> Save</Button>
         </div>
       </div>
 
-      {/* Connection status bar */}
-      <Card>
-        <CardContent className="py-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              {sapHost ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
-              <span className="text-sm font-medium">{sapHost ? `Connected to ${sapHost}` : 'Not connected'}</span>
-            </div>
-            <Badge variant="outline" className="text-xs">SAP Client: {sapClient}</Badge>
-            <Badge variant="outline" className="text-xs">Auth: {authType === 'basic' ? 'Basic Auth' : 'OAuth 2.0'}</Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">{SAP_ENDPOINTS.length} Endpoints</Badge>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Main tabs */}
+      {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="api-details" className="gap-1.5 text-xs"><Globe className="h-3.5 w-3.5" /> API Details</TabsTrigger>
-          <TabsTrigger value="request" className="gap-1.5 text-xs"><FileJson className="h-3.5 w-3.5" /> Request Body</TabsTrigger>
-          <TabsTrigger value="response" className="gap-1.5 text-xs"><FileOutput className="h-3.5 w-3.5" /> Response</TabsTrigger>
-          <TabsTrigger value="credentials" className="gap-1.5 text-xs"><Key className="h-3.5 w-3.5" /> Credentials</TabsTrigger>
-          <TabsTrigger value="api-test" className="gap-1.5 text-xs"><Send className="h-3.5 w-3.5" /> API Test</TabsTrigger>
+        <TabsList>
+          <TabsTrigger value="api-details">API Details</TabsTrigger>
+          <TabsTrigger value="request">Request</TabsTrigger>
+          <TabsTrigger value="response">Response</TabsTrigger>
+          <TabsTrigger value="credentials">Credentials</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="test-api">Test API</TabsTrigger>
         </TabsList>
 
-        {/* ---- TAB 1: API Details ---- */}
-        <TabsContent value="api-details" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">SAP OData Endpoints</CardTitle>
-              <CardDescription>Available SAP Plant Maintenance API endpoints</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-24">Method</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="hidden md:table-cell">Endpoint URL</TableHead>
-                    <TableHead className="hidden lg:table-cell">Description</TableHead>
-                    <TableHead className="w-20">Module</TableHead>
-                    <TableHead className="w-20" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {SAP_ENDPOINTS.map(ep => (
-                    <TableRow key={ep.id} className={selectedEndpoint?.id === ep.id ? 'bg-muted/50' : ''}>
-                      <TableCell><Badge className={`font-mono text-[10px] ${METHOD_COLORS[ep.method]}`}>{ep.method}</Badge></TableCell>
-                      <TableCell className="text-xs font-medium">{ep.name}</TableCell>
-                      <TableCell className="hidden md:table-cell font-mono text-[10px] text-muted-foreground break-all">{ep.url}</TableCell>
-                      <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">{ep.description}</TableCell>
-                      <TableCell><Badge variant="outline" className="text-[10px]">{ep.module}</Badge></TableCell>
-                      <TableCell>
-                        <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => selectEndpoint(ep)}>Select</Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+        {/* ---- API Details ---- */}
+        <TabsContent value="api-details" className="mt-6 space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>API Name</Label>
+              <Input value={editingConfig.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. Get Work Orders" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP Client</Label>
+              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Description</Label>
+            <Textarea value={editingConfig.description} onChange={e => update({ description: e.target.value })} placeholder="Describe this API endpoint…" rows={3} />
+          </div>
+          <Separator />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Base URL</Label>
+              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="http://10.200.1.2:8000" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Endpoint Path</Label>
+              <Input value={editingConfig.endpointPath} onChange={e => update({ endpointPath: e.target.value })} placeholder="/sap/opu/odata/sap/…" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>HTTP Method</Label>
+              <Select value={editingConfig.method} onValueChange={v => update({ method: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Auth Type</Label>
+              <Select value={editingConfig.authType} onValueChange={v => update({ authType: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Basic Auth">Basic Auth</SelectItem>
+                  <SelectItem value="OAuth 2.0">OAuth 2.0</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Timeout (ms)</Label>
+              <Input value={editingConfig.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode</Label>
+              <Select value={editingConfig.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
+                  <SelectItem value="Direct">Direct</SelectItem>
+                  <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </TabsContent>
 
-          {selectedEndpoint && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Selected Endpoint</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Select value={method} onValueChange={setMethod}>
-                    <SelectTrigger className="w-28 h-9 text-xs font-mono"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => (
-                        <SelectItem key={m} value={m}>{m}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input value={url} onChange={e => setUrl(e.target.value)} className="flex-1 h-9 text-xs font-mono" placeholder="/sap/opu/odata/sap/..." />
-                  <Button size="sm" className="h-9 text-xs gap-1" onClick={() => copyToClipboard(url)}><Copy className="h-3.5 w-3.5" /> Copy</Button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Name</Label>
-                    <p className="text-sm font-medium">{selectedEndpoint.name}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Module</Label>
-                    <p className="text-sm">{selectedEndpoint.module}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Description</Label>
-                    <p className="text-sm text-muted-foreground">{selectedEndpoint.description}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        {/* ---- Request (field mappings) ---- */}
+        <TabsContent value="request" className="mt-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">Map UI fields to SAP request parameters.</p>
+            <Button className="gap-2" onClick={addField}><Plus className="h-4 w-4" /> Add Field</Button>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>UI Field Name</TableHead>
+                <TableHead>SAP Parameter</TableHead>
+                <TableHead className="w-40">Data Type</TableHead>
+                <TableHead className="w-24">Required</TableHead>
+                <TableHead className="w-16" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {editingConfig.fields.map(f => (
+                <TableRow key={f.id}>
+                  <TableCell><Input value={f.uiFieldName} onChange={e => updateField(f.id, { uiFieldName: e.target.value })} placeholder="Field name" /></TableCell>
+                  <TableCell><Input value={f.sapParameter} onChange={e => updateField(f.id, { sapParameter: e.target.value })} placeholder="SAP parameter" /></TableCell>
+                  <TableCell>
+                    <Select value={f.dataType} onValueChange={v => updateField(f.id, { dataType: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {['String', 'Integer', 'Decimal', 'Boolean', 'Date', 'DateTime'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell><Switch checked={f.required} onCheckedChange={v => updateField(f.id, { required: v })} /></TableCell>
+                  <TableCell><Button size="icon" variant="ghost" onClick={() => removeField(f.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+                </TableRow>
+              ))}
+              {editingConfig.fields.length === 0 && (
+                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">No fields mapped yet. Click "Add Field" to start.</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TabsContent>
+
+        {/* ---- Response ---- */}
+        <TabsContent value="response" className="mt-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">Preview or paste expected SAP response structure.</p>
+            <Button variant="outline" size="sm" className="gap-1" onClick={() => { navigator.clipboard.writeText(editingConfig.responsePreview); toast.success('Copied'); }}><Copy className="h-3.5 w-3.5" /> Copy</Button>
+          </div>
+          <Textarea
+            value={editingConfig.responsePreview}
+            onChange={e => update({ responsePreview: e.target.value })}
+            className="font-mono text-xs min-h-[360px] bg-muted/30"
+            placeholder='Paste sample response JSON here…'
+          />
+        </TabsContent>
+
+        {/* ---- Credentials ---- */}
+        <TabsContent value="credentials" className="mt-6 space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Username</Label>
+              <Input value={editingConfig.username} onChange={e => update({ username: e.target.value })} placeholder="SAP_USER" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Password</Label>
+              <div className="relative">
+                <Input
+                  type={showPass ? 'text' : 'password'}
+                  value={editingConfig.password}
+                  onChange={e => update({ password: e.target.value })}
+                  placeholder="••••••••"
+                  className="pr-10"
+                />
+                <Button type="button" size="icon" variant="ghost" className="absolute right-0 top-0 h-full w-10" onClick={() => setShowPass(p => !p)}>
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+          </div>
+          {editingConfig.authType === 'OAuth 2.0' && (
+            <>
+              <Separator />
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label>Client ID</Label><Input placeholder="OAuth Client ID" /></div>
+                <div className="space-y-1.5"><Label>Client Secret</Label><Input type="password" placeholder="••••••••" /></div>
+                <div className="space-y-1.5 sm:col-span-2"><Label>Token URL</Label><Input placeholder="https://sap-server/sap/bc/sec/oauth2/token" /></div>
+              </div>
+            </>
           )}
         </TabsContent>
 
-        {/* ---- TAB 2: Request Body ---- */}
-        <TabsContent value="request" className="space-y-4 mt-4">
-          {/* Headers */}
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Request Headers</CardTitle>
-                <Button size="sm" variant="outline" className="text-xs h-7 gap-1" onClick={addHeader}><Plus className="h-3 w-3" /> Add Header</Button>
+        {/* ---- Settings ---- */}
+        <TabsContent value="settings" className="mt-6 space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Timeout (ms)</Label>
+              <Input value={editingConfig.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode</Label>
+              <Select value={editingConfig.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
+                  <SelectItem value="Direct">Direct</SelectItem>
+                  <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP Client</Label>
+              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Status</Label>
+              <div className="flex items-center gap-2 pt-2">
+                <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
+                <span className="text-sm">{editingConfig.status}</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">On</TableHead>
-                    <TableHead>Key</TableHead>
-                    <TableHead>Value</TableHead>
-                    <TableHead className="w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {headers.map((h, i) => (
-                    <TableRow key={i}>
-                      <TableCell><Switch checked={h.enabled} onCheckedChange={v => updateHeader(i, 'enabled', v)} /></TableCell>
-                      <TableCell><Input value={h.key} onChange={e => updateHeader(i, 'key', e.target.value)} className="h-8 text-xs font-mono" /></TableCell>
-                      <TableCell><Input value={h.value} onChange={e => updateHeader(i, 'value', e.target.value)} className="h-8 text-xs font-mono" /></TableCell>
-                      <TableCell><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => removeHeader(i)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Body */}
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Request Body (JSON)</CardTitle>
-                <Button size="sm" variant="outline" className="text-xs h-7 gap-1" onClick={() => copyToClipboard(requestBody)}><Copy className="h-3 w-3" /> Copy</Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                value={requestBody}
-                onChange={e => setRequestBody(e.target.value)}
-                className="font-mono text-xs min-h-[280px] bg-muted/30"
-                placeholder='{ "key": "value" }'
-              />
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </TabsContent>
 
-        {/* ---- TAB 3: Response ---- */}
-        <TabsContent value="response" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <CardTitle className="text-base">Response</CardTitle>
-                  {responseStatus !== null && (
-                    <Badge className={responseStatus >= 200 && responseStatus < 300 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-700'}>
-                      {responseStatus === 0 ? 'Error' : responseStatus}
-                    </Badge>
-                  )}
-                  {responseTime !== null && <span className="text-xs text-muted-foreground">{responseTime} ms</span>}
-                </div>
-                <Button size="sm" variant="outline" className="text-xs h-7 gap-1" onClick={() => copyToClipboard(responseBody)}><Copy className="h-3 w-3" /> Copy</Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                value={responseBody}
-                readOnly
-                className="font-mono text-xs min-h-[400px] bg-muted/30"
-                placeholder="Response will appear here after running a test..."
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {/* ---- Test API ---- */}
+        <TabsContent value="test-api" className="mt-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Badge className={`font-mono text-xs border ${METHOD_COLORS[editingConfig.method] || ''}`}>{editingConfig.method}</Badge>
+            <code className="flex-1 text-xs bg-muted/50 rounded px-3 py-2 truncate">{editingConfig.baseUrl}{editingConfig.endpointPath}</code>
+            <Button className="gap-2" onClick={runTest} disabled={isTesting}>
+              {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {isTesting ? 'Sending…' : 'Send Request'}
+            </Button>
+          </div>
 
-        {/* ---- TAB 4: Credentials ---- */}
-        <TabsContent value="credentials" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">SAP Connection Settings</CardTitle>
-              <CardDescription>Configure authentication for the SAP OData gateway</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">SAP Host / IP</Label>
-                  <Input value={sapHost} onChange={e => setSapHost(e.target.value)} placeholder="sap-server.example.com" className="h-9 text-xs" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Port</Label>
-                  <Input value={sapPort} onChange={e => setSapPort(e.target.value)} placeholder="443" className="h-9 text-xs" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">SAP Client</Label>
-                  <Input value={sapClient} onChange={e => setSapClient(e.target.value)} placeholder="100" className="h-9 text-xs" />
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Authentication Type</Label>
-                  <Select value={authType} onValueChange={setAuthType}>
-                    <SelectTrigger className="w-48 h-9 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="basic">Basic Authentication</SelectItem>
-                      <SelectItem value="oauth">OAuth 2.0</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {authType === 'basic' && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Username</Label>
-                      <Input value={sapUser} onChange={e => setSapUser(e.target.value)} placeholder="SAP_USER" className="h-9 text-xs" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Password</Label>
-                      <div className="relative">
-                        <Input
-                          type={showPass ? 'text' : 'password'}
-                          value={sapPass}
-                          onChange={e => setSapPass(e.target.value)}
-                          placeholder="••••••••"
-                          className="h-9 text-xs pr-9"
-                        />
-                        <Button
-                          type="button" size="icon" variant="ghost"
-                          className="absolute right-0 top-0 h-9 w-9"
-                          onClick={() => setShowPass(p => !p)}
-                        >
-                          {showPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {authType === 'oauth' && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Client ID</Label>
-                      <Input placeholder="OAuth Client ID" className="h-9 text-xs" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Client Secret</Label>
-                      <Input type="password" placeholder="••••••••" className="h-9 text-xs" />
-                    </div>
-                    <div className="space-y-1.5 sm:col-span-2">
-                      <Label className="text-xs">Token URL</Label>
-                      <Input placeholder="https://sap-server/sap/bc/sec/oauth2/token" className="h-9 text-xs" />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <Button size="sm" className="text-xs">Save Credentials</Button>
-                <Button size="sm" variant="outline" className="text-xs" onClick={() => { toast.info('Testing connection…'); }}>Test Connection</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ---- TAB 5: API Test ---- */}
-        <TabsContent value="api-test" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">API Test Console</CardTitle>
-              <CardDescription>Execute SAP OData API calls and inspect results</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* URL bar */}
-              <div className="flex items-center gap-2">
-                <Select value={method} onValueChange={setMethod}>
-                  <SelectTrigger className="w-28 h-10 text-xs font-mono font-semibold"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => (
-                      <SelectItem key={m} value={m}>{m}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  value={sapHost ? `https://${sapHost}:${sapPort}${url}` : url}
-                  onChange={e => setUrl(e.target.value)}
-                  className="flex-1 h-10 text-xs font-mono"
-                  placeholder="Full SAP OData URL"
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm">Request Body</CardTitle></CardHeader>
+              <CardContent>
+                <Textarea
+                  value={(() => { const body: Record<string, string> = {}; editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; }); return JSON.stringify(body, null, 2); })()}
+                  readOnly className="font-mono text-xs min-h-[240px] bg-muted/30"
                 />
-                <Button className="h-10 gap-2 px-6" onClick={runTest} disabled={isTesting}>
-                  {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  {isTesting ? 'Sending…' : 'Send'}
-                </Button>
-              </div>
-
-              {/* Quick select */}
-              <div>
-                <Label className="text-xs text-muted-foreground mb-2 block">Quick Select Endpoint</Label>
-                <div className="flex flex-wrap gap-2">
-                  {SAP_ENDPOINTS.map(ep => (
-                    <Button
-                      key={ep.id}
-                      size="sm"
-                      variant={selectedEndpoint?.id === ep.id ? 'default' : 'outline'}
-                      className="text-xs h-7 gap-1"
-                      onClick={() => selectEndpoint(ep)}
-                    >
-                      <Badge className={`font-mono text-[9px] px-1 py-0 ${METHOD_COLORS[ep.method]}`}>{ep.method}</Badge>
-                      {ep.name}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Request / Response side-by-side */}
-              <div className="grid gap-4 lg:grid-cols-2">
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold">Request Body</Label>
-                  <Textarea
-                    value={requestBody}
-                    onChange={e => setRequestBody(e.target.value)}
-                    className="font-mono text-xs min-h-[260px] bg-muted/30"
-                    placeholder={method === 'GET' ? 'GET requests typically have no body' : '{ "key": "value" }'}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Response</Label>
-                    <div className="flex items-center gap-2">
-                      {responseStatus !== null && (
-                        <Badge className={responseStatus >= 200 && responseStatus < 300 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-700'}>
-                          {responseStatus === 0 ? 'Error' : responseStatus}
-                        </Badge>
-                      )}
-                      {responseTime !== null && <span className="text-[10px] text-muted-foreground">{responseTime} ms</span>}
-                    </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm">Response</CardTitle>
+                  <div className="flex items-center gap-2">
+                    {testStatus !== null && (
+                      <Badge className={testStatus >= 200 && testStatus < 300 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-700'}>
+                        {testStatus === 0 ? 'Error' : testStatus}
+                      </Badge>
+                    )}
+                    {testTime !== null && <span className="text-[10px] text-muted-foreground">{testTime} ms</span>}
                   </div>
-                  <Textarea
-                    value={responseBody}
-                    readOnly
-                    className="font-mono text-xs min-h-[260px] bg-muted/30"
-                    placeholder="Response will appear here…"
-                  />
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                <Textarea value={testResponse} readOnly className="font-mono text-xs min-h-[240px] bg-muted/30" placeholder="Response will appear here…" />
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
