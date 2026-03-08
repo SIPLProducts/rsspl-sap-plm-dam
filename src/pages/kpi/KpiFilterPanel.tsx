@@ -32,6 +32,7 @@ export default function KpiFilterPanel({
   const [equipment, setEquipment] = useState('');
   const [funcLoc, setFuncLoc] = useState('');
   const [workCenter, setWorkCenter] = useState('');
+  const [materialCode, setMaterialCode] = useState('');
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
 
