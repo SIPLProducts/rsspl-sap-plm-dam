@@ -462,24 +462,40 @@ export default function SalientFeatures() {
                 ],
               },
             ].map((phase, pi, arr) => (
-              <div key={phase.phase}>
+              <motion.div
+                key={phase.phase}
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: '-50px' }}
+                transition={{ duration: 0.5, delay: pi * 0.15 }}
+              >
                 <div className="flex items-stretch gap-4">
-                  <div className={`flex items-center justify-center rounded-xl bg-gradient-to-b ${phase.color} px-4 py-3 min-w-[140px] shadow-md`}>
+                  <motion.div
+                    className={`flex items-center justify-center rounded-xl bg-gradient-to-b ${phase.color} px-4 py-3 min-w-[140px] shadow-md`}
+                    whileHover={{ scale: 1.05 }}
+                    transition={{ type: 'spring', stiffness: 300 }}
+                  >
                     <span className="text-xs font-bold text-white text-center leading-tight">{phase.phase}</span>
-                  </div>
+                  </motion.div>
                   <div className="flex flex-1 items-center gap-2 overflow-x-auto">
                     {phase.steps.map((s, si) => (
                       <div key={s.num} className="flex items-center gap-2">
-                        <div className="relative flex flex-col items-center rounded-xl border bg-card p-4 shadow-sm hover:shadow-lg transition-all duration-200 min-w-[130px] group">
+                        <motion.div
+                          className="relative flex flex-col items-center rounded-xl border bg-card p-4 shadow-sm min-w-[130px] group cursor-pointer"
+                          whileHover={{ scale: 1.08, y: -4, boxShadow: '0 12px 24px -8px hsl(var(--primary) / 0.25)' }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+                        >
                           <div className="absolute -top-3 -left-2">
                             <span className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[10px] font-bold ${phase.badgeColor} shadow`}>{s.num}</span>
                           </div>
                           <s.icon className="h-7 w-7 text-primary mb-2 group-hover:scale-110 transition-transform" />
                           <span className="text-xs font-medium text-foreground text-center leading-tight mb-1">{s.label}</span>
                           <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-primary/30 text-primary font-mono">{s.tcode}</Badge>
-                        </div>
+                        </motion.div>
                         {si < phase.steps.length - 1 && (
-                          <ArrowRightCircle className="h-5 w-5 text-primary/40 shrink-0" />
+                          <motion.div animate={{ x: [0, 4, 0] }} transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}>
+                            <ArrowRightCircle className="h-5 w-5 text-primary/40 shrink-0" />
+                          </motion.div>
                         )}
                       </div>
                     ))}
@@ -487,10 +503,12 @@ export default function SalientFeatures() {
                 </div>
                 {pi < arr.length - 1 && (
                   <div className="flex justify-center my-2">
-                    <ArrowDown className="h-6 w-6 text-muted-foreground/40" />
+                    <motion.div animate={{ y: [0, 4, 0] }} transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}>
+                      <ArrowDown className="h-6 w-6 text-muted-foreground/40" />
+                    </motion.div>
                   </div>
                 )}
-              </div>
+              </motion.div>
             ))}
           </div>
 
@@ -501,11 +519,19 @@ export default function SalientFeatures() {
               { module: 'SAP MM', desc: 'Spare Parts via MIGO' },
               { module: 'SAP CO', desc: 'Cost Reports & Settlement' },
               { module: 'SAP FI', desc: 'Financial Postings' },
-            ].map(m => (
-              <div key={m.module} className="flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 shadow-sm text-xs">
+            ].map((m, i) => (
+              <motion.div
+                key={m.module}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.3, delay: i * 0.1 }}
+                whileHover={{ scale: 1.1, y: -2 }}
+                className="flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 shadow-sm text-xs cursor-pointer hover:shadow-md transition-shadow"
+              >
                 <span className="font-bold text-primary">{m.module}</span>
                 <span className="text-muted-foreground">→ {m.desc}</span>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
