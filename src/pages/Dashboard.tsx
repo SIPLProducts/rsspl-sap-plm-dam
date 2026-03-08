@@ -316,6 +316,107 @@ const Dashboard = () => {
         </Card>
       </div>
 
+      {/* Calibration Due & Scheduled Maintenance Due */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Calibration Due */}
+        <Card className="glass-card">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Gauge className="h-4 w-4 text-info" /> Calibration Due
+              </CardTitle>
+              <Badge variant="outline" className="text-[10px] font-semibold">
+                {calibrationDue.filter(c => c.daysLeft <= 0).length} Overdue
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
+                  <TableHead className="text-[10px] uppercase">Description</TableHead>
+                  <TableHead className="text-[10px] uppercase">Due Date</TableHead>
+                  <TableHead className="text-[10px] uppercase">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {calibrationDue.map((item) => (
+                  <TableRow key={item.equipment} className="text-sm">
+                    <TableCell className="font-mono text-xs text-primary font-medium">{item.equipment}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[160px]">{item.description}</TableCell>
+                    <TableCell className="text-xs">{item.dueDate}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px]",
+                          item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
+                          item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
+                          item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
+                        )}
+                      >
+                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Scheduled Maintenance Due */}
+        <Card className="glass-card">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <CalendarCheck className="h-4 w-4 text-success" /> Scheduled Maintenance Due
+              </CardTitle>
+              <Badge variant="outline" className="text-[10px] font-semibold">
+                {scheduledMaintenance.filter(m => m.daysLeft <= 0).length} Overdue
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-[10px] uppercase">Plan</TableHead>
+                  <TableHead className="text-[10px] uppercase">Description</TableHead>
+                  <TableHead className="text-[10px] uppercase">Frequency</TableHead>
+                  <TableHead className="text-[10px] uppercase">Next Due</TableHead>
+                  <TableHead className="text-[10px] uppercase">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {scheduledMaintenance.map((item) => (
+                  <TableRow key={item.plan} className="text-sm">
+                    <TableCell className="font-mono text-xs text-primary font-medium">{item.plan}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[140px]">{item.description}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-[10px]">{item.frequency}</Badge>
+                    </TableCell>
+                    <TableCell className="text-xs">{item.nextDue}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px]",
+                          item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
+                          item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
+                          item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
+                        )}
+                      >
+                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Recent Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="glass-card">
