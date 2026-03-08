@@ -153,9 +153,9 @@ export function AppSidebar() {
 
       <SidebarFooter className="p-4">
         {!collapsed && (
-          <div className="rounded-lg bg-sidebar-accent/50 p-3">
-            <p className="text-[10px] text-sidebar-foreground/50">Connected to</p>
-            <p className="text-xs font-medium text-sidebar-foreground/80">SAP ECC 6.0 (Mock)</p>
+          <div className="rounded-lg bg-gradient-to-r from-sidebar-accent to-sidebar-accent/60 p-3 border border-sidebar-border/50 shadow-md">
+            <p className="text-[10px] font-semibold text-sidebar-foreground/60">Connected to</p>
+            <p className="text-xs font-bold text-sidebar-primary">SAP ECC 6.0 (Mock)</p>
           </div>
         )}
       </SidebarFooter>
