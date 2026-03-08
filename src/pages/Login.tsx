@@ -141,6 +141,10 @@ const Login = () => {
             backgroundImage: 'linear-gradient(hsl(200,100%,80%) 1px, transparent 1px), linear-gradient(90deg, hsl(200,100%,80%) 1px, transparent 1px)',
             backgroundSize: '60px 60px',
           }} />
+          {/* Particles */}
+          <Particles />
+          {/* Pipeline flow diagram */}
+          <PipelineFlow />
         </div>
 
         <div className="relative z-10 flex flex-col justify-between w-full p-12">
