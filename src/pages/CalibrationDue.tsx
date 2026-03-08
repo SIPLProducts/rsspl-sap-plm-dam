@@ -6,9 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Gauge, ArrowLeft, Search, RotateCcw } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Gauge, ArrowLeft, Search, RotateCcw, CalendarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const calibrationData = [
@@ -37,17 +40,22 @@ const CalibrationDue = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
 
   const filtered = calibrationData.filter(c => {
     const matchSearch = c.description.toLowerCase().includes(search.toLowerCase()) || c.equipment.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || c.status === statusFilter;
     const matchPlant = plantFilter === 'all' || c.plant === plantFilter;
     const matchLocation = locationFilter === 'all' || c.location === locationFilter;
-    return matchSearch && matchStatus && matchPlant && matchLocation;
+    const dueDate = new Date(c.dueDate);
+    const matchDateFrom = !dateFrom || dueDate >= dateFrom;
+    const matchDateTo = !dateTo || dueDate <= dateTo;
+    return matchSearch && matchStatus && matchPlant && matchLocation && matchDateFrom && matchDateTo;
   });
 
-  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setLocationFilter('all'); };
-  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || locationFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setLocationFilter('all'); setDateFrom(undefined); setDateTo(undefined); };
+  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || locationFilter !== 'all' || dateFrom || dateTo;
 
   const overdue = filtered.filter(c => c.status === 'Overdue').length;
   const dueSoon = filtered.filter(c => c.status === 'Due Soon').length;
@@ -93,7 +101,7 @@ const CalibrationDue = () => {
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
@@ -115,6 +123,28 @@ const CalibrationDue = () => {
                 {locations.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
               </SelectContent>
             </Select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("justify-start text-left text-xs font-normal", !dateFrom && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1 h-3.5 w-3.5" />
+                  {dateFrom ? format(dateFrom, "PP") : "Due From"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("justify-start text-left text-xs font-normal", !dateTo && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1 h-3.5 w-3.5" />
+                  {dateTo ? format(dateTo, "PP") : "Due To"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
           </div>
         </CardContent>
       </Card>
