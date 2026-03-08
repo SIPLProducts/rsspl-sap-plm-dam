@@ -83,15 +83,15 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
-      <SidebarHeader className="p-4">
+      <SidebarHeader className="p-4 gradient-sidebar rounded-b-lg">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg gradient-primary">
-            <Wrench className="h-5 w-5 text-white" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary shadow-lg">
+            <Wrench className="h-5 w-5 text-sidebar-primary-foreground" />
           </div>
           {!collapsed && (
             <div className="flex flex-col">
               <span className="text-sm font-bold tracking-tight text-sidebar-foreground">SAP PM</span>
-              <span className="text-[10px] text-sidebar-foreground/60">Plant Maintenance</span>
+              <span className="text-[10px] text-sidebar-foreground/70">Plant Maintenance</span>
             </div>
           )}
         </div>
@@ -153,9 +153,9 @@ export function AppSidebar() {
 
       <SidebarFooter className="p-4">
         {!collapsed && (
-          <div className="rounded-lg bg-sidebar-accent/50 p-3">
-            <p className="text-[10px] text-sidebar-foreground/50">Connected to</p>
-            <p className="text-xs font-medium text-sidebar-foreground/80">SAP ECC 6.0 (Mock)</p>
+          <div className="rounded-lg bg-gradient-to-r from-sidebar-accent to-sidebar-accent/60 p-3 border border-sidebar-border/50 shadow-md">
+            <p className="text-[10px] font-semibold text-sidebar-foreground/60">Connected to</p>
+            <p className="text-xs font-bold text-sidebar-primary">SAP ECC 6.0 (Mock)</p>
           </div>
         )}
       </SidebarFooter>
