@@ -55,6 +55,42 @@ const EquipmentPage = () => {
 
   const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || locationFilter !== 'all' || statusFilter !== 'all' || manufacturerFilter !== 'all';
 
+  const downloadQR = (equipment: typeof mockEquipment[0]) => {
+    if (!qrRef.current) return;
+    const svg = qrRef.current.querySelector('svg');
+    if (!svg) return;
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      ctx?.drawImage(img, 0, 0, 300, 300);
+      const a = document.createElement('a');
+      a.download = `QR-${equipment.EquipmentNumber}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      toast.success('QR Code downloaded');
+    };
+    img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+  };
+
+  const printQR = (equipment: typeof mockEquipment[0]) => {
+    if (!qrRef.current) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html><head><title>QR - ${equipment.EquipmentNumber}</title>
+      <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
+      .label{margin-top:12px;font-size:14px;font-weight:600}.sub{font-size:11px;color:#666;margin-top:4px}</style></head>
+      <body>${qrRef.current.innerHTML}
+      <div class="label">${equipment.EquipmentNumber}</div>
+      <div class="sub">${equipment.FunctionalLocation} | Plant ${equipment.MaintenancePlant}</div>
+      <script>setTimeout(()=>{window.print();window.close()},500)</script></body></html>
+    `);
+  };
+
   const typeData = useMemo(() => {
     const counts: Record<string, number> = {};
     filtered.forEach(e => { counts[e.ObjectType] = (counts[e.ObjectType] || 0) + 1; });
