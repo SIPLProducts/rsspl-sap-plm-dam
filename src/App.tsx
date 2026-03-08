@@ -34,6 +34,8 @@ import {
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import CalibrationDue from "./pages/CalibrationDue";
+import MaintenanceDue from "./pages/MaintenanceDue";
 
 const queryClient = new QueryClient();
 
@@ -49,6 +51,8 @@ const App = () => (
             <AppLayout>
               <Routes>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/calibration-due" element={<CalibrationDue />} />
+            <Route path="/maintenance-due" element={<MaintenanceDue />} />
 
             {/* Work Orders */}
             <Route path="/work-orders" element={<WorkOrders />} />
