@@ -42,6 +42,8 @@ const navSections: NavSection[] = [
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
       { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
       { title: 'Work Centre', url: '/work-centres', icon: Factory },
+      { title: 'Calibration Due', url: '/calibration-due', icon: Gauge },
+      { title: 'Maintenance Due', url: '/maintenance-due', icon: Calendar },
     ],
   },
   {
