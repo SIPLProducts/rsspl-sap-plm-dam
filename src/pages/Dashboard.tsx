@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { getDashboardSummary, mockWorkOrders, mockNotifications } from '@/data/mockData';
+import { getDashboardSummary } from '@/data/mockData';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -17,13 +17,11 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
-  const [drillDialog, setDrillDialog] = useState<{ open: boolean; title: string; type: string }>({ open: false, title: '', type: '' });
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
@@ -59,10 +57,10 @@ const Dashboard = () => {
   ];
 
   const statCards = [
-    { label: 'Total Work Orders', value: summary.workOrders.reduce((s, i) => s + i.count, 0), icon: Wrench, color: 'text-primary', type: 'workorders' },
-    { label: 'Open Notifications', value: summary.notifications[0].count + summary.notifications[1].count, icon: AlertTriangle, color: 'text-warning', type: 'notifications' },
-    { label: 'Calibration Due', value: calibrationDue.filter(c => c.daysLeft <= 7).length, icon: Gauge, color: 'text-info', type: 'calibration' },
-    { label: 'Maintenance Due', value: scheduledMaintenance.filter(m => m.daysLeft <= 7).length, icon: CalendarCheck, color: 'text-destructive', type: 'maintenance' },
+    { label: 'Total Work Orders', value: summary.workOrders.reduce((s, i) => s + i.count, 0), icon: Wrench, color: 'text-primary', link: '/work-orders' },
+    { label: 'Open Notifications', value: summary.notifications[0].count + summary.notifications[1].count, icon: AlertTriangle, color: 'text-warning', link: '/notifications' },
+    { label: 'Calibration Due', value: calibrationDue.filter(c => c.daysLeft <= 7).length, icon: Gauge, color: 'text-info', link: '/measuring-points' },
+    { label: 'Maintenance Due', value: scheduledMaintenance.filter(m => m.daysLeft <= 7).length, icon: CalendarCheck, color: 'text-destructive', link: '/maintenance-plans' },
   ];
 
   return (
@@ -216,7 +214,7 @@ const Dashboard = () => {
           <Card
             key={s.label}
             className="glass-card cursor-pointer hover:shadow-md hover:scale-[1.02] transition-all"
-            onClick={() => setDrillDialog({ open: true, title: s.label, type: s.type })}
+            onClick={() => navigate(s.link)}
           >
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -231,140 +229,7 @@ const Dashboard = () => {
         ))}
       </div>
 
-      {/* Drill-down Dialog */}
-      <Dialog open={drillDialog.open} onOpenChange={(open) => setDrillDialog(prev => ({ ...prev, open }))}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg">
-              {drillDialog.type === 'workorders' && <Wrench className="h-5 w-5 text-primary" />}
-              {drillDialog.type === 'notifications' && <AlertTriangle className="h-5 w-5 text-warning" />}
-              {drillDialog.type === 'calibration' && <Gauge className="h-5 w-5 text-info" />}
-              {drillDialog.type === 'maintenance' && <CalendarCheck className="h-5 w-5 text-destructive" />}
-              {drillDialog.title}
-            </DialogTitle>
-          </DialogHeader>
 
-          {drillDialog.type === 'workorders' && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-[10px] uppercase">Order No.</TableHead>
-                  <TableHead className="text-[10px] uppercase">Type</TableHead>
-                  <TableHead className="text-[10px] uppercase">Description</TableHead>
-                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
-                  <TableHead className="text-[10px] uppercase">Priority</TableHead>
-                  <TableHead className="text-[10px] uppercase">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mockWorkOrders.map((wo) => (
-                  <TableRow key={wo.OrderNumber} className="text-sm cursor-pointer hover:bg-muted/50" onClick={() => { setDrillDialog(p => ({ ...p, open: false })); navigate('/work-orders'); }}>
-                    <TableCell className="font-mono text-xs text-primary font-medium">{wo.OrderNumber}</TableCell>
-                    <TableCell className="text-xs">{wo.OrderType}</TableCell>
-                    <TableCell className="text-xs truncate max-w-[200px]">{wo.Description}</TableCell>
-                    <TableCell className="font-mono text-xs">{wo.Equipment}</TableCell>
-                    <TableCell><PriorityBadge priority={wo.Priority} /></TableCell>
-                    <TableCell><StatusBadge status={wo.Status} /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          {drillDialog.type === 'notifications' && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-[10px] uppercase">Notification</TableHead>
-                  <TableHead className="text-[10px] uppercase">Type</TableHead>
-                  <TableHead className="text-[10px] uppercase">Description</TableHead>
-                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
-                  <TableHead className="text-[10px] uppercase">Priority</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mockNotifications.map((n) => (
-                  <TableRow key={n.NotificationNumber} className="text-sm cursor-pointer hover:bg-muted/50" onClick={() => { setDrillDialog(p => ({ ...p, open: false })); navigate('/notifications'); }}>
-                    <TableCell className="font-mono text-xs text-primary font-medium">{n.NotificationNumber}</TableCell>
-                    <TableCell className="text-xs">{n.NotificationType}</TableCell>
-                    <TableCell className="text-xs truncate max-w-[200px]">{n.Description}</TableCell>
-                    <TableCell className="font-mono text-xs">{n.Equipment}</TableCell>
-                    <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          {drillDialog.type === 'calibration' && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
-                  <TableHead className="text-[10px] uppercase">Description</TableHead>
-                  <TableHead className="text-[10px] uppercase">Plant</TableHead>
-                  <TableHead className="text-[10px] uppercase">Due Date</TableHead>
-                  <TableHead className="text-[10px] uppercase">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {calibrationDue.map((item) => (
-                  <TableRow key={item.equipment} className="text-sm">
-                    <TableCell className="font-mono text-xs text-primary font-medium">{item.equipment}</TableCell>
-                    <TableCell className="text-xs">{item.description}</TableCell>
-                    <TableCell className="text-xs">{item.plant}</TableCell>
-                    <TableCell className="text-xs">{item.dueDate}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={cn("text-[10px]",
-                        item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
-                        item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
-                        item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
-                      )}>
-                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          {drillDialog.type === 'maintenance' && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-[10px] uppercase">Plan</TableHead>
-                  <TableHead className="text-[10px] uppercase">Description</TableHead>
-                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
-                  <TableHead className="text-[10px] uppercase">Frequency</TableHead>
-                  <TableHead className="text-[10px] uppercase">Next Due</TableHead>
-                  <TableHead className="text-[10px] uppercase">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scheduledMaintenance.map((item) => (
-                  <TableRow key={item.plan} className="text-sm">
-                    <TableCell className="font-mono text-xs text-primary font-medium">{item.plan}</TableCell>
-                    <TableCell className="text-xs">{item.description}</TableCell>
-                    <TableCell className="font-mono text-xs">{item.equipment}</TableCell>
-                    <TableCell><Badge variant="secondary" className="text-[10px]">{item.frequency}</Badge></TableCell>
-                    <TableCell className="text-xs">{item.nextDue}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={cn("text-[10px]",
-                        item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
-                        item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
-                        item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
-                      )}>
-                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
