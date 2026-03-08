@@ -261,6 +261,7 @@ const EquipmentPage = () => {
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty Start</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty End</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty</TableHead>
+                <TableHead className="text-[10px] uppercase">QR Code</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
