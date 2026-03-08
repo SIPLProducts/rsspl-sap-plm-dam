@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -5,12 +6,29 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { getDashboardSummary } from '@/data/mockData';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const summary = getDashboardSummary();
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
+  });
+
+  const updateFilter = (key: string, value: string) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const clearFilters = () => {
+    setFilters({ plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '' });
+  };
+
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   const statCards = [
     { label: 'Total Work Orders', value: summary.workOrders.reduce((s, i) => s + i.count, 0), icon: Wrench, color: 'text-primary' },
@@ -22,6 +40,18 @@ const Dashboard = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Dashboard" description="Plant Maintenance Overview">
+        <Button
+          variant={showFilters ? 'default' : 'outline'}
+          onClick={() => setShowFilters(!showFilters)}
+          className="relative"
+        >
+          <Filter className="h-4 w-4 mr-1" /> Filters
+          {activeFilterCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-bold">
+              {activeFilterCount}
+            </span>
+          )}
+        </Button>
         <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Work Order
         </Button>
@@ -29,6 +59,100 @@ const Dashboard = () => {
           <Plus className="h-4 w-4 mr-1" /> Notification
         </Button>
       </PageHeader>
+
+      {/* Filter Bar */}
+      {showFilters && (
+        <Card className="glass-card">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Filter className="h-4 w-4 text-primary" /> Filter Dashboard
+              </h3>
+              {activeFilterCount > 0 && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs text-muted-foreground h-7">
+                  <X className="h-3 w-3 mr-1" /> Clear all
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Plant</Label>
+                <Select value={filters.plant} onValueChange={(v) => updateFilter('plant', v)}>
+                  <SelectTrigger className="h-9 text-sm bg-muted/30">
+                    <SelectValue placeholder="All Plants" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1000">1000 - Main Plant</SelectItem>
+                    <SelectItem value="2000">2000 - North Plant</SelectItem>
+                    <SelectItem value="3000">3000 - South Plant</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Order Number</Label>
+                <Input
+                  placeholder="e.g. 4000012"
+                  value={filters.orderNumber}
+                  onChange={(e) => updateFilter('orderNumber', e.target.value)}
+                  className="h-9 text-sm bg-muted/30"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Order Type</Label>
+                <Select value={filters.orderType} onValueChange={(v) => updateFilter('orderType', v)}>
+                  <SelectTrigger className="h-9 text-sm bg-muted/30">
+                    <SelectValue placeholder="All Types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PM01">PM01 - Corrective</SelectItem>
+                    <SelectItem value="PM02">PM02 - Preventive</SelectItem>
+                    <SelectItem value="PM03">PM03 - Emergency</SelectItem>
+                    <SelectItem value="PM04">PM04 - Calibration</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Equipment No.</Label>
+                <Input
+                  placeholder="e.g. EQ-10001"
+                  value={filters.equipmentNumber}
+                  onChange={(e) => updateFilter('equipmentNumber', e.target.value)}
+                  className="h-9 text-sm bg-muted/30"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Status</Label>
+                <Select value={filters.status} onValueChange={(v) => updateFilter('status', v)}>
+                  <SelectTrigger className="h-9 text-sm bg-muted/30">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CRTD">Created</SelectItem>
+                    <SelectItem value="REL">Released</SelectItem>
+                    <SelectItem value="INPR">In Progress</SelectItem>
+                    <SelectItem value="COMP">Completed</SelectItem>
+                    <SelectItem value="TECO">Technically Complete</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Priority</Label>
+                <Select value={filters.priority} onValueChange={(v) => updateFilter('priority', v)}>
+                  <SelectTrigger className="h-9 text-sm bg-muted/30">
+                    <SelectValue placeholder="All Priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 - Very High</SelectItem>
+                    <SelectItem value="2">2 - High</SelectItem>
+                    <SelectItem value="3">3 - Medium</SelectItem>
+                    <SelectItem value="4">4 - Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
