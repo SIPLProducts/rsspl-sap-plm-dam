@@ -32,6 +32,7 @@ import {
   PurchaseRequisitionPage, CreatePurchaseRequisition, StockLookup,
   StockTransfer, CreatePhysicalInventory,
 } from "./pages/InventoryPages";
+import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -44,6 +45,7 @@ const App = () => (
       <BrowserRouter>
         <AppLayout>
           <Routes>
+            <Route path="/login" element={<Login />} />
             <Route path="/" element={<Dashboard />} />
 
             {/* Work Orders */}
