@@ -115,6 +115,9 @@ export interface FunctionalLocation {
   PlanningPlant: string;
   ParentLocation: string;
   Notes: string;
+  Latitude: string;
+  Longitude: string;
+  Altitude: string;
 }
 
 export interface MeasuringPoint {
