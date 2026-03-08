@@ -36,6 +36,7 @@ import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
+import UserRoleManagement from "./pages/UserRoleManagement";
 
 const queryClient = new QueryClient();
 
@@ -105,6 +106,7 @@ const App = () => (
             <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
             <Route path="/purchase-requisition/:prNumber" element={<ChangePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
+            <Route path="/user-management" element={<UserRoleManagement />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>

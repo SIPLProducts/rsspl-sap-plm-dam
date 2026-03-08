@@ -1,7 +1,7 @@
 import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
-  Shield, ShoppingCart, Archive, Search,
+  Shield, ShoppingCart, Archive, Search, Users,
   ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
@@ -61,10 +61,14 @@ const navSections: NavSection[] = [
     label: 'Inventory',
     items: [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
-      
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
-      
       { title: 'Permits', url: '/permits', icon: Shield },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { title: 'User & Roles', url: '/user-management', icon: Users },
     ],
   },
 ];
