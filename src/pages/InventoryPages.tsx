@@ -11,9 +11,11 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockPermits, mockGoodsReceipts, mockPurchaseRequisitions, mockStock, mockPhysicalInventory } from '@/data/mockData';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Save, X, Search, Trash2, Printer } from 'lucide-react';
+import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { cn } from '@/lib/utils';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
 export const Permits = () => {
