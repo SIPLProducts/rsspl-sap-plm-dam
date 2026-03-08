@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3,
+  DollarSign, AlertTriangle, BarChart3, Globe,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -76,6 +76,12 @@ const navSections: NavSection[] = [
       { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
       { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
       { title: 'Spare Life', url: '/kpi/spare-life', icon: Package },
+    ],
+  },
+  {
+    label: 'SAP Integration',
+    items: [
+      { title: 'API Console', url: '/sap-integration', icon: Globe },
     ],
   },
   {
