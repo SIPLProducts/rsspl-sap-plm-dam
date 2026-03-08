@@ -141,7 +141,7 @@ const Login = () => {
   return (
     <div className="min-h-screen flex">
       {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-[hsl(215,65%,20%)]">
+      <div className="hidden lg:flex lg:w-[60%] relative overflow-hidden bg-[hsl(215,65%,20%)]">
         {/* Animated background */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-[hsl(215,65%,25%)] via-[hsl(215,65%,18%)] to-[hsl(220,70%,10%)]" />
