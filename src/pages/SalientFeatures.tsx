@@ -401,10 +401,10 @@ export default function SalientFeatures() {
         </div>
       </section>
 
-      {/* 7 — Business Benefits */}
+      {/* 8 — Business Benefits */}
       <section>
         <SectionTitle sub="Quantified improvements based on industry benchmarks">
-          7. Business Benefits
+          8. Business Benefits
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpiBenefits.map(k => (
