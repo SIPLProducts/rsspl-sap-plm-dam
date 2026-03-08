@@ -1,9 +1,9 @@
 import {
   AlertTriangle, Zap, Target, TrendingUp, Shield, Smartphone, Bot,
   Wrench, Package, DollarSign, BarChart3, Clock, CheckCircle2,
-  Layers, Globe, Database, Brain, ArrowRight, Users, Monitor,
+  Layers, Globe, Database, Brain, ArrowRight, ArrowDown, Users, Monitor,
   Factory, FileText, Settings, Gauge, CalendarCheck, Cog,
-  ChevronRight, Star, Lightbulb, Award,
+  ChevronRight, Star, Lightbulb, Award, ArrowRightCircle,
 } from 'lucide-react';
 import preventiveFlowImg from '@/assets/pm-preventive-flow.png';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -74,16 +74,44 @@ const archLayers = [
 /* ------------------------------------------------------------------ */
 /*  Section 4 — Process Flow                                           */
 /* ------------------------------------------------------------------ */
-const processSteps = [
-  { num: 1, label: 'Equipment Breakdown / Request', icon: AlertTriangle },
-  { num: 2, label: 'Notification Creation', icon: FileText },
-  { num: 3, label: 'Order Generation', icon: Wrench },
-  { num: 4, label: 'Planning & Resource Allocation', icon: CalendarCheck },
-  { num: 5, label: 'Spare Parts Reservation', icon: Package },
-  { num: 6, label: 'Work Execution', icon: Cog },
-  { num: 7, label: 'Time & Material Confirmation', icon: Clock },
-  { num: 8, label: 'Technical Completion', icon: CheckCircle2 },
-  { num: 9, label: 'Cost Settlement', icon: DollarSign },
+const breakdownPhases = [
+  {
+    phase: 'Detection & Reporting',
+    color: 'from-destructive/80 to-destructive/60',
+    badgeColor: 'bg-destructive text-destructive-foreground',
+    steps: [
+      { num: 1, label: 'Equipment Breakdown / Request', icon: AlertTriangle, tcode: 'IW21' },
+      { num: 2, label: 'Notification Creation', icon: FileText, tcode: 'IW22' },
+    ],
+  },
+  {
+    phase: 'Planning & Preparation',
+    color: 'from-primary/80 to-primary/60',
+    badgeColor: 'bg-primary text-primary-foreground',
+    steps: [
+      { num: 3, label: 'Order Generation', icon: Wrench, tcode: 'IW31' },
+      { num: 4, label: 'Planning & Resource Allocation', icon: CalendarCheck, tcode: 'IW32' },
+      { num: 5, label: 'Spare Parts Reservation', icon: Package, tcode: 'MIGO' },
+    ],
+  },
+  {
+    phase: 'Execution',
+    color: 'from-accent/80 to-accent/60',
+    badgeColor: 'bg-accent text-accent-foreground',
+    steps: [
+      { num: 6, label: 'Work Execution by Technician', icon: Cog, tcode: 'IW41' },
+      { num: 7, label: 'Time & Material Confirmation', icon: Clock, tcode: 'IW41' },
+    ],
+  },
+  {
+    phase: 'Completion & Settlement',
+    color: 'from-success/80 to-success/60',
+    badgeColor: 'bg-success text-success-foreground',
+    steps: [
+      { num: 8, label: 'Technical Completion', icon: CheckCircle2, tcode: 'IW32' },
+      { num: 9, label: 'Cost Settlement', icon: DollarSign, tcode: 'KO88' },
+    ],
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -306,19 +334,55 @@ export default function SalientFeatures() {
         </SectionTitle>
         
         {/* 4.1 — Breakdown Process */}
-        <div className="mb-8">
-          <h3 className="text-lg font-semibold text-foreground mb-4">4.1 Breakdown Process</h3>
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-9">
-            {processSteps.map((s, i) => (
-              <div key={s.num} className="flex flex-col items-center text-center">
-                <div className="rounded-full bg-primary/10 p-3 mb-2">
-                  <s.icon className="h-5 w-5 text-primary" />
+        <div className="mb-10">
+          <h3 className="text-lg font-semibold text-foreground mb-6">4.1 Breakdown Process</h3>
+          <div className="space-y-4">
+            {breakdownPhases.map((phase, pi) => (
+              <div key={phase.phase}>
+                <div className="flex items-stretch gap-4">
+                  {/* Phase label */}
+                  <div className={`flex items-center justify-center rounded-xl bg-gradient-to-b ${phase.color} px-4 py-3 min-w-[140px] shadow-md`}>
+                    <span className="text-xs font-bold text-white text-center leading-tight">{phase.phase}</span>
+                  </div>
+                  {/* Steps row */}
+                  <div className="flex flex-1 items-center gap-2 overflow-x-auto">
+                    {phase.steps.map((s, si) => (
+                      <div key={s.num} className="flex items-center gap-2">
+                        <div className="relative flex flex-col items-center rounded-xl border bg-card p-4 shadow-sm hover:shadow-lg transition-all duration-200 min-w-[130px] group">
+                          <div className="absolute -top-3 -left-2">
+                            <span className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[10px] font-bold ${phase.badgeColor} shadow`}>{s.num}</span>
+                          </div>
+                          <s.icon className="h-7 w-7 text-primary mb-2 group-hover:scale-110 transition-transform" />
+                          <span className="text-xs font-medium text-foreground text-center leading-tight mb-1">{s.label}</span>
+                          <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-primary/30 text-primary font-mono">{s.tcode}</Badge>
+                        </div>
+                        {si < phase.steps.length - 1 && (
+                          <ArrowRightCircle className="h-5 w-5 text-primary/40 shrink-0" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <Badge variant="outline" className="mb-1 text-xs">{s.num}</Badge>
-                <span className="text-xs text-muted-foreground leading-tight">{s.label}</span>
-                {i < processSteps.length - 1 && (
-                  <ArrowRight className="h-4 w-4 text-muted-foreground/40 mt-2 hidden lg:block" />
+                {pi < breakdownPhases.length - 1 && (
+                  <div className="flex justify-center my-2">
+                    <ArrowDown className="h-6 w-6 text-muted-foreground/40" />
+                  </div>
                 )}
+              </div>
+            ))}
+          </div>
+
+          {/* SAP Integration summary strip */}
+          <div className="mt-6 flex flex-wrap gap-3 justify-center">
+            {[
+              { module: 'SAP PM', desc: 'Notifications & Orders' },
+              { module: 'SAP MM', desc: 'Spare Parts Reservation' },
+              { module: 'SAP CO', desc: 'Cost Settlement' },
+              { module: 'SAP FI', desc: 'Financial Posting' },
+            ].map(m => (
+              <div key={m.module} className="flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 shadow-sm text-xs">
+                <span className="font-bold text-primary">{m.module}</span>
+                <span className="text-muted-foreground">→ {m.desc}</span>
               </div>
             ))}
           </div>
