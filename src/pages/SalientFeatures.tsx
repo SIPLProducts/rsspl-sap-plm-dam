@@ -686,43 +686,67 @@ export default function SalientFeatures() {
         </div>
       </motion.section>
 
-      {/* 8 — Business Benefits */}
+      {/* 8 — Plant Maintenance KPIs */}
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5 }}
       >
-        <SectionTitle sub="Quantified improvements based on industry benchmarks">
-          8. Business Benefits
+        <SectionTitle sub="Executive dashboard — quantified improvements based on industry benchmarks">
+          8. Plant Maintenance KPIs
         </SectionTitle>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpiBenefits.map((k, i) => (
+
+        <div className="space-y-6">
+          {kpiGroups.map((grp, gi) => (
             <motion.div
-              key={k.label}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
+              key={grp.group}
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              whileHover={{ y: -4 }}
+              transition={{ duration: 0.5, delay: gi * 0.12 }}
             >
-              <Card className="hover:shadow-lg transition-shadow h-full">
-                <CardContent className="pt-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-2">{k.label}</p>
-                  <div className="flex items-end gap-1 mb-2">
-                    <span className="text-2xl font-bold text-primary">{k.improvement}</span>
-                    <span className="text-xs text-muted-foreground mb-1">{k.direction}</span>
-                  </div>
-                  <Progress value={k.after} className="h-2" />
-                  <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
-                    <span>Before: {k.before}{k.unit}</span>
-                    <span>After: {k.after}{k.unit}</span>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="flex items-stretch gap-4">
+                {/* Group label */}
+                <div className={`flex flex-col items-center justify-center rounded-xl bg-gradient-to-b ${grp.color} px-4 py-3 min-w-[140px] shadow-md`}>
+                  <grp.icon className="h-6 w-6 text-white mb-1" />
+                  <span className="text-xs font-bold text-white text-center leading-tight">{grp.group}</span>
+                </div>
+
+                {/* KPI cards row */}
+                <div className="flex flex-1 gap-3 overflow-x-auto">
+                  {grp.kpis.map((k, ki) => (
+                    <motion.div
+                      key={k.label}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.4, delay: gi * 0.12 + ki * 0.08 }}
+                      whileHover={{ y: -4, boxShadow: '0 12px 24px -8px hsl(var(--primary) / 0.2)' }}
+                      className="min-w-[200px] flex-1"
+                    >
+                      <Card className="hover:shadow-lg transition-shadow h-full">
+                        <CardContent className="pt-4">
+                          <p className="text-xs font-medium text-muted-foreground mb-2">{k.label}</p>
+                          <div className="flex items-end gap-1 mb-2">
+                            <span className="text-2xl font-bold text-primary">{k.improvement}</span>
+                            <span className="text-xs text-muted-foreground mb-1">{k.direction}</span>
+                          </div>
+                          <Progress value={k.after} className="h-2" />
+                          <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
+                            <span>Before: {k.before}{k.unit}</span>
+                            <span>After: {k.after}{k.unit}</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
             </motion.div>
           ))}
         </div>
+
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
