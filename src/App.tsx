@@ -45,6 +45,7 @@ const App = () => (
       <BrowserRouter>
         <AppLayout>
           <Routes>
+            <Route path="/login" element={<Login />} />
             <Route path="/" element={<Dashboard />} />
 
             {/* Work Orders */}
