@@ -30,7 +30,7 @@ import {
 import {
   Permits, CreatePermit,
   PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition,
-  StockLookup, StockTransfer, CreatePhysicalInventory,
+  StockLookup,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
@@ -105,8 +105,6 @@ const App = () => (
             <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
             <Route path="/purchase-requisition/:prNumber" element={<ChangePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
-            <Route path="/stock-transfer" element={<StockTransfer />} />
-            <Route path="/stock-transfer/create" element={<CreatePhysicalInventory />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
