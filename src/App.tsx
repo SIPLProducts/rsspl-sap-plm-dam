@@ -45,6 +45,7 @@ import MTTRReport from "./pages/kpi/MTTRReport";
 import MaintenanceCostReport from "./pages/kpi/MaintenanceCostReport";
 import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
 import PMCompliance from "./pages/kpi/PMCompliance";
+import SpareLifeReport from "./pages/kpi/SpareLifeReport";
 
 const queryClient = new QueryClient();
 
