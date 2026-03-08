@@ -82,6 +82,12 @@ export default function KpiFilterPanel({
               <Input placeholder="e.g. MECH-01" value={workCenter} onChange={e => setWorkCenter(e.target.value)} className="h-9 text-xs" />
             </div>
           )}
+          {showMaterialCode && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">Material Code</Label>
+              <Input placeholder="e.g. MAT-10001" value={materialCode} onChange={e => setMaterialCode(e.target.value)} className="h-9 text-xs" />
+            </div>
+          )}
           {showDateRange && (
             <>
               <div className="space-y-1.5">
