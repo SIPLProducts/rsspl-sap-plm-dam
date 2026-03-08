@@ -69,6 +69,8 @@ export const CreatePermit = () => {
 const prPlants = [...new Set(mockPurchaseRequisitions.map(p => p.Plant))];
 const prStatuses = [...new Set(mockPurchaseRequisitions.map(p => p.Status))];
 const prPurchGroups = [...new Set(mockPurchaseRequisitions.map(p => p.PurchasingGroup))];
+const prDocTypes = [...new Set(mockPurchaseRequisitions.map(p => p.DocumentType))];
+const prMaterials = [...new Set(mockPurchaseRequisitions.flatMap(p => p.Items.map(i => i.MaterialNumber)))];
 const prChartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 import { PR_STATUS_LABELS, type PRStatus } from '@/types/sap';
@@ -90,6 +92,8 @@ export const PurchaseRequisitionPage = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [docTypeFilter, setDocTypeFilter] = useState<string>('all');
+  const [materialFilter, setMaterialFilter] = useState<string>('all');
 
   const filtered = mockPurchaseRequisitions.filter(pr => {
     const matchSearch = pr.Description.toLowerCase().includes(search.toLowerCase()) || pr.PRNumber.toLowerCase().includes(search.toLowerCase()) || pr.CreatedBy.toLowerCase().includes(search.toLowerCase());
@@ -97,11 +101,13 @@ export const PurchaseRequisitionPage = () => {
     const matchPlant = plantFilter === 'all' || pr.Plant === plantFilter;
     const matchGroup = groupFilter === 'all' || pr.PurchasingGroup === groupFilter;
     const matchPriority = priorityFilter === 'all' || pr.Priority === priorityFilter;
-    return matchSearch && matchStatus && matchPlant && matchGroup && matchPriority;
+    const matchDocType = docTypeFilter === 'all' || pr.DocumentType === docTypeFilter;
+    const matchMaterial = materialFilter === 'all' || pr.Items.some(i => i.MaterialNumber === materialFilter);
+    return matchSearch && matchStatus && matchPlant && matchGroup && matchPriority && matchDocType && matchMaterial;
   });
 
-  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setGroupFilter('all'); setPriorityFilter('all'); };
-  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || groupFilter !== 'all' || priorityFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setGroupFilter('all'); setPriorityFilter('all'); setDocTypeFilter('all'); setMaterialFilter('all'); };
+  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || groupFilter !== 'all' || priorityFilter !== 'all' || docTypeFilter !== 'all' || materialFilter !== 'all';
 
   const totalValue = filtered.reduce((a, pr) => a + pr.TotalValue, 0);
   const totalItems = filtered.reduce((a, pr) => a + pr.Items.length, 0);
@@ -138,12 +144,19 @@ export const PurchaseRequisitionPage = () => {
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 {prStatuses.map(s => <SelectItem key={s} value={s}>{PR_STATUS_LABELS[s as PRStatus]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Doc Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Doc Types</SelectItem>
+                {prDocTypes.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={plantFilter} onValueChange={setPlantFilter}>
@@ -158,6 +171,13 @@ export const PurchaseRequisitionPage = () => {
               <SelectContent>
                 <SelectItem value="all">All Groups</SelectItem>
                 {prPurchGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={materialFilter} onValueChange={setMaterialFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Material" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Materials</SelectItem>
+                {prMaterials.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={priorityFilter} onValueChange={setPriorityFilter}>
