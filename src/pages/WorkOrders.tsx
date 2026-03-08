@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,6 +8,7 @@ import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/Stat
 import { mockWorkOrders } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
 const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
