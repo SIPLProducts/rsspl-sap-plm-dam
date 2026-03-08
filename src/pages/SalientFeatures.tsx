@@ -434,10 +434,10 @@ export default function SalientFeatures() {
         </Card>
       </section>
 
-      {/* 8 — ROI Summary */}
+      {/* 9 — ROI Summary */}
       <section>
         <SectionTitle sub="Estimated return on investment after implementation">
-          8. ROI Summary
+          9. ROI Summary
         </SectionTitle>
         <Card>
           <CardContent className="pt-4">
