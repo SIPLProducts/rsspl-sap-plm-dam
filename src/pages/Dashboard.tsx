@@ -19,10 +19,23 @@ import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 
+const moodPalettes = [
+  { name: 'Ocean', emoji: '🌊', bg: 'from-blue-500/15 to-cyan-400/10', border: 'border-blue-400/30', text: 'text-blue-600 dark:text-blue-400' },
+  { name: 'Sunset', emoji: '🌅', bg: 'from-orange-500/15 to-rose-400/10', border: 'border-orange-400/30', text: 'text-orange-600 dark:text-orange-400' },
+  { name: 'Forest', emoji: '🌿', bg: 'from-emerald-500/15 to-green-400/10', border: 'border-emerald-400/30', text: 'text-emerald-600 dark:text-emerald-400' },
+  { name: 'Lavender', emoji: '💜', bg: 'from-purple-500/15 to-violet-400/10', border: 'border-purple-400/30', text: 'text-purple-600 dark:text-purple-400' },
+  { name: 'Golden', emoji: '✨', bg: 'from-amber-500/15 to-yellow-400/10', border: 'border-amber-400/30', text: 'text-amber-600 dark:text-amber-400' },
+  { name: 'Rose', emoji: '🌸', bg: 'from-pink-500/15 to-rose-300/10', border: 'border-pink-400/30', text: 'text-pink-600 dark:text-pink-400' },
+];
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedMood, setSelectedMood] = useState(() => {
+    const saved = localStorage.getItem('dashboard-mood');
+    return saved ? parseInt(saved, 10) : 0;
+  });
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
