@@ -10,6 +10,9 @@ import { useToast } from '@/hooks/use-toast';
 import plantEngineer from '@/assets/plant-maintenance-1.png';
 import plantGear from '@/assets/plant-gear.png';
 import plantRefinery from '@/assets/plant-refinery.png';
+import plantTechnician from '@/assets/plant-technician.png';
+import plantRobotics from '@/assets/plant-robotics.png';
+import plantGauges from '@/assets/plant-gauges.png';
 
 // Particle component
 const Particles = () => {
