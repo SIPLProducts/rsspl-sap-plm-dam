@@ -113,9 +113,21 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
+  const [currentSlide, setCurrentSlide] = useState(0);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const slides = useMemo(() => [
+    { src: plantRefinery, label: 'Industrial Plant Systems' },
+    { src: plantTechnician, label: 'Mobile Workforce' },
+    { src: plantRobotics, label: 'Automated Maintenance' },
+    { src: plantGauges, label: 'Precision Monitoring' },
+  ], []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [slides.length]);
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 1200));
     setIsLoading(false);
