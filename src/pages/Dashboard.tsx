@@ -19,10 +19,23 @@ import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 
+const moodPalettes = [
+  { name: 'Ocean', emoji: '🌊', bg: 'from-blue-500/15 to-cyan-400/10', border: 'border-blue-400/30', text: 'text-blue-600 dark:text-blue-400' },
+  { name: 'Sunset', emoji: '🌅', bg: 'from-orange-500/15 to-rose-400/10', border: 'border-orange-400/30', text: 'text-orange-600 dark:text-orange-400' },
+  { name: 'Forest', emoji: '🌿', bg: 'from-emerald-500/15 to-green-400/10', border: 'border-emerald-400/30', text: 'text-emerald-600 dark:text-emerald-400' },
+  { name: 'Lavender', emoji: '💜', bg: 'from-purple-500/15 to-violet-400/10', border: 'border-purple-400/30', text: 'text-purple-600 dark:text-purple-400' },
+  { name: 'Golden', emoji: '✨', bg: 'from-amber-500/15 to-yellow-400/10', border: 'border-amber-400/30', text: 'text-amber-600 dark:text-amber-400' },
+  { name: 'Rose', emoji: '🌸', bg: 'from-pink-500/15 to-rose-300/10', border: 'border-pink-400/30', text: 'text-pink-600 dark:text-pink-400' },
+];
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedMood, setSelectedMood] = useState(() => {
+    const saved = localStorage.getItem('dashboard-mood');
+    return saved ? parseInt(saved, 10) : 0;
+  });
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
@@ -66,14 +79,43 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20 p-5 mb-2">
-        <h1 className="text-xl font-bold text-foreground">
-          Welcome back, <span className="text-primary">SAP User</span> 👋
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — Plant Maintenance Overview
-        </p>
-      </div>
+      {(() => {
+        const mood = moodPalettes[selectedMood];
+        const handleMoodChange = (idx: number) => {
+          setSelectedMood(idx);
+          localStorage.setItem('dashboard-mood', String(idx));
+        };
+        return (
+          <div className={`rounded-xl bg-gradient-to-r ${mood.bg} border ${mood.border} p-5 mb-2 transition-all duration-500`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Welcome back, <span className={mood.text}>SAP User</span> {mood.emoji}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — Plant Maintenance Overview
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground mr-1">Mood:</span>
+                {moodPalettes.map((p, i) => (
+                  <button
+                    key={p.name}
+                    onClick={() => handleMoodChange(i)}
+                    title={p.name}
+                    className={cn(
+                      'h-7 w-7 rounded-full text-sm flex items-center justify-center transition-all hover:scale-110',
+                      selectedMood === i ? 'ring-2 ring-offset-1 ring-foreground/30 scale-110' : 'opacity-60 hover:opacity-100'
+                    )}
+                  >
+                    {p.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       <PageHeader title="Dashboard" description="Plant Maintenance Overview">
         <Button
           variant={showFilters ? 'default' : 'outline'}
