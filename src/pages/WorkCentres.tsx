@@ -1,36 +1,218 @@
-import { Card, CardContent } from '@/components/ui/card';
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockWorkCentres } from '@/data/mockData';
-import { Plus } from 'lucide-react';
+import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+
+const plants = [...new Set(mockWorkCentres.map(wc => wc.Plant))];
+const categories = [...new Set(mockWorkCentres.map(wc => wc.Category))];
+const controlKeys = [...new Set(mockWorkCentres.map(wc => wc.ControlKey))];
+
+const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
+
+const categoryColors: Record<string, string> = {
+  A: 'bg-green-100 text-green-700', B: 'bg-blue-100 text-blue-700', C: 'bg-amber-100 text-amber-700',
+};
 
 const WorkCentres = () => {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [plantFilter, setPlantFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [controlKeyFilter, setControlKeyFilter] = useState<string>('all');
+
+  const filtered = mockWorkCentres.filter(wc => {
+    const matchSearch = wc.Description.toLowerCase().includes(search.toLowerCase()) || wc.WorkCenterId.toLowerCase().includes(search.toLowerCase());
+    const matchPlant = plantFilter === 'all' || wc.Plant === plantFilter;
+    const matchCategory = categoryFilter === 'all' || wc.Category === categoryFilter;
+    const matchControlKey = controlKeyFilter === 'all' || wc.ControlKey === controlKeyFilter;
+    return matchSearch && matchPlant && matchCategory && matchControlKey;
+  });
+
+  const resetFilters = () => { setSearch(''); setPlantFilter('all'); setCategoryFilter('all'); setControlKeyFilter('all'); };
+  const hasActiveFilters = search || plantFilter !== 'all' || categoryFilter !== 'all' || controlKeyFilter !== 'all';
+
+  const categoryData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wc => { counts[wc.Category] = (counts[wc.Category] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name: `Cat ${name}`, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
+  const plantData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wc => { counts[wc.Plant] = (counts[wc.Plant] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name: `Plant ${name}`, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
+  const controlKeyData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wc => { counts[wc.ControlKey] = (counts[wc.ControlKey] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Work Centres" description="Manage maintenance work centres">
         <Button onClick={() => navigate('/work-centres/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
-      <Card className="glass-card"><CardContent className="p-0">
-        <Table><TableHeader><TableRow>
-          <TableHead>Work Centre</TableHead><TableHead>Description</TableHead><TableHead className="hidden md:table-cell">Plant</TableHead>
-          <TableHead className="hidden md:table-cell">Category</TableHead><TableHead className="hidden lg:table-cell">Capacity</TableHead><TableHead className="hidden lg:table-cell">Responsibility</TableHead>
-        </TableRow></TableHeader><TableBody>
-          {mockWorkCentres.map(wc => (
-            <TableRow key={wc.WorkCenterId} className="hover:bg-muted/50">
-              <TableCell className="font-mono text-xs font-medium text-primary">{wc.WorkCenterId}</TableCell>
-              <TableCell className="text-sm">{wc.Description}</TableCell>
-              <TableCell className="hidden md:table-cell text-xs">{wc.Plant}</TableCell>
-              <TableCell className="hidden md:table-cell text-xs">{wc.Category}</TableCell>
-              <TableCell className="hidden lg:table-cell text-xs">{wc.Capacity}</TableCell>
-              <TableCell className="hidden lg:table-cell text-xs">{wc.PersonalResponsibility}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody></Table>
-      </CardContent></Card>
+
+      {/* Filters */}
+      <Card className="glass-card">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search by ID or description..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            </div>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
+                <RotateCcw className="h-3 w-3 mr-1" /> Reset
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <Select value={plantFilter} onValueChange={setPlantFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Plants</SelectItem>
+                {plants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map(c => <SelectItem key={c} value={c}>Category {c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={controlKeyFilter} onValueChange={setControlKeyFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Control Key" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Control Keys</SelectItem>
+                {controlKeys.map(k => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
+          </CardContent>
+        </Card>
+        {categoryData.map(c => (
+          <Card key={c.name} className="glass-card">
+            <CardContent className="p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{c.name}</p>
+              <p className="text-2xl font-bold" style={{ color: c.fill }}>{c.count}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Category ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={categoryData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {categoryData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Plant ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={plantData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {plantData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Control Key ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={controlKeyData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+                  {controlKeyData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Table */}
+      <Card className="glass-card">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-[10px] uppercase">Work Centre</TableHead>
+                <TableHead className="text-[10px] uppercase">Description</TableHead>
+                <TableHead className="text-[10px] uppercase">Category</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Control Key</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Capacity</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Responsibility</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Center</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">
+                    No work centres match the selected filters.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map(wc => (
+                  <TableRow key={wc.WorkCenterId} className="hover:bg-muted/50">
+                    <TableCell className="font-mono text-xs font-medium text-primary">{wc.WorkCenterId}</TableCell>
+                    <TableCell className="text-sm">{wc.Description}</TableCell>
+                    <TableCell><Badge variant="outline" className={`text-[11px] ${categoryColors[wc.Category] || ''}`}>{wc.Category}</Badge></TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{wc.Plant}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{wc.ControlKey}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs">{wc.Capacity}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs">{wc.PersonalResponsibility}</TableCell>
+                    <TableCell className="hidden lg:table-cell font-mono text-xs">{wc.CostCenter}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 };
+
 export default WorkCentres;

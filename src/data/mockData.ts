@@ -164,6 +164,11 @@ export const mockWorkCentres: WorkCentre[] = [
   { WorkCenterId: 'MECH01', Description: 'Mechanical Maintenance Workshop', StartDate: '2015-01-01', Plant: '1000', Category: 'A', PersonalResponsibility: 'J. Smith', ControlKey: 'PM01', StandardKey: 'STD1', Capacity: '8 Technicians', CostCenter: 'CC-MAINT-01' },
   { WorkCenterId: 'ELEC01', Description: 'Electrical Maintenance Workshop', StartDate: '2015-01-01', Plant: '1000', Category: 'A', PersonalResponsibility: 'T. Wilson', ControlKey: 'PM01', StandardKey: 'STD1', Capacity: '6 Technicians', CostCenter: 'CC-MAINT-02' },
   { WorkCenterId: 'HVAC01', Description: 'HVAC Maintenance Team', StartDate: '2016-06-01', Plant: '1000', Category: 'B', PersonalResponsibility: 'S. Johnson', ControlKey: 'PM02', StandardKey: 'STD2', Capacity: '4 Technicians', CostCenter: 'CC-MAINT-03' },
+  { WorkCenterId: 'INST01', Description: 'Instrumentation & Controls', StartDate: '2017-03-15', Plant: '2000', Category: 'A', PersonalResponsibility: 'R. Kumar', ControlKey: 'PM01', StandardKey: 'STD1', Capacity: '5 Technicians', CostCenter: 'CC-MAINT-04' },
+  { WorkCenterId: 'WELD01', Description: 'Welding & Fabrication Shop', StartDate: '2015-01-01', Plant: '1000', Category: 'B', PersonalResponsibility: 'M. Davis', ControlKey: 'PM03', StandardKey: 'STD2', Capacity: '3 Technicians', CostCenter: 'CC-MAINT-05' },
+  { WorkCenterId: 'PIPE01', Description: 'Piping Maintenance Crew', StartDate: '2018-07-01', Plant: '2000', Category: 'A', PersonalResponsibility: 'A. Chen', ControlKey: 'PM01', StandardKey: 'STD1', Capacity: '6 Technicians', CostCenter: 'CC-MAINT-06' },
+  { WorkCenterId: 'ROBO01', Description: 'Robotics & Automation Lab', StartDate: '2020-01-01', Plant: '3000', Category: 'C', PersonalResponsibility: 'L. Torres', ControlKey: 'PM04', StandardKey: 'STD3', Capacity: '4 Engineers', CostCenter: 'CC-MAINT-07' },
+  { WorkCenterId: 'SAFE01', Description: 'Safety Systems Team', StartDate: '2016-06-01', Plant: '3000', Category: 'A', PersonalResponsibility: 'P. Anderson', ControlKey: 'PM01', StandardKey: 'STD1', Capacity: '3 Technicians', CostCenter: 'CC-MAINT-08' },
 ];
 
 export const mockCharacteristics: CharacteristicDef[] = [
