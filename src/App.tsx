@@ -28,7 +28,7 @@ import {
   TaskLists, CreateTaskList, Catalog,
 } from "./pages/PlanningPages";
 import {
-  Permits, CreatePermit, GoodsReceipt, CreateGoodsReceipt,
+  Permits, CreatePermit,
   PurchaseRequisitionPage, CreatePurchaseRequisition, StockLookup,
   StockTransfer, CreatePhysicalInventory,
 } from "./pages/InventoryPages";
@@ -101,8 +101,6 @@ const App = () => (
             {/* Inventory */}
             <Route path="/permits" element={<Permits />} />
             <Route path="/permits/create" element={<CreatePermit />} />
-            <Route path="/goods-receipt" element={<GoodsReceipt />} />
-            <Route path="/goods-receipt/create" element={<CreateGoodsReceipt />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
