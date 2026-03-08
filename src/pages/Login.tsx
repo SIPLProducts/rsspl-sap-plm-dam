@@ -314,6 +314,9 @@ const Login = () => {
         </div>
       </div>
 
+      {/* Divider line */}
+      <div className="hidden lg:block w-px bg-gradient-to-b from-transparent via-border to-transparent" />
+
       {/* Right Panel - Login Form */}
       <div className="flex-1 flex items-center justify-center bg-background p-6 sm:p-10 relative overflow-hidden">
         {/* Subtle dashboard mockup overlay */}
