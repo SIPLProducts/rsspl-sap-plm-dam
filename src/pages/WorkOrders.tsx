@@ -1,27 +1,51 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { mockWorkOrders } from '@/data/mockData';
-import { Plus, Search, Filter } from 'lucide-react';
+import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { OrderStatus, Priority } from '@/types/sap';
+
+const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
+const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
+const equipments = [...new Set(mockWorkOrders.map(wo => wo.Equipment))];
+const funcLocations = [...new Set(mockWorkOrders.map(wo => wo.FunctionalLocation))];
 
 const WorkOrders = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [orderTypeFilter, setOrderTypeFilter] = useState<string>('all');
+  const [plantFilter, setPlantFilter] = useState<string>('all');
+  const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
+  const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
 
   const filtered = mockWorkOrders.filter(wo => {
     const matchSearch = wo.Description.toLowerCase().includes(search.toLowerCase()) || wo.OrderNumber.includes(search);
     const matchStatus = statusFilter === 'all' || wo.Status === statusFilter;
     const matchPriority = priorityFilter === 'all' || wo.Priority === priorityFilter;
-    return matchSearch && matchStatus && matchPriority;
+    const matchOrderType = orderTypeFilter === 'all' || wo.OrderType === orderTypeFilter;
+    const matchPlant = plantFilter === 'all' || wo.PlanningPlant === plantFilter;
+    const matchEquipment = equipmentFilter === 'all' || wo.Equipment === equipmentFilter;
+    const matchFuncLoc = funcLocFilter === 'all' || wo.FunctionalLocation === funcLocFilter;
+    return matchSearch && matchStatus && matchPriority && matchOrderType && matchPlant && matchEquipment && matchFuncLoc;
   });
+
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setPriorityFilter('all');
+    setOrderTypeFilter('all');
+    setPlantFilter('all');
+    setEquipmentFilter('all');
+    setFuncLocFilter('all');
+  };
+
+  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
 
   return (
     <div className="space-y-6">
@@ -31,15 +55,23 @@ const WorkOrders = () => {
         </Button>
       </PageHeader>
 
+      {/* Filters */}
       <Card className="glass-card">
-        <CardContent className="p-4">
+        <CardContent className="p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search by order number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
             </div>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
+                <RotateCcw className="h-3 w-3 mr-1" /> Reset
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="CRTD">Created</SelectItem>
@@ -50,7 +82,7 @@ const WorkOrders = () => {
               </SelectContent>
             </Select>
             <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Priority" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Priorities</SelectItem>
                 <SelectItem value="1">Very High</SelectItem>
@@ -59,36 +91,79 @@ const WorkOrders = () => {
                 <SelectItem value="4">Low</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={orderTypeFilter} onValueChange={setOrderTypeFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Order Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                {orderTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={plantFilter} onValueChange={setPlantFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Plants</SelectItem>
+                {plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={equipmentFilter} onValueChange={setEquipmentFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Equipment" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Equipment</SelectItem>
+                {equipments.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={funcLocFilter} onValueChange={setFuncLocFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Func. Location" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Locations</SelectItem>
+                {funcLocations.map(fl => <SelectItem key={fl} value={fl}>{fl}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
 
+      {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order No.</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="hidden md:table-cell">Type</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden lg:table-cell">Work Center</TableHead>
-                <TableHead className="hidden lg:table-cell">Start Date</TableHead>
+                <TableHead className="text-[10px] uppercase">Order No.</TableHead>
+                <TableHead className="text-[10px] uppercase">Description</TableHead>
+                <TableHead className="text-[10px] uppercase">Type</TableHead>
+                <TableHead className="text-[10px] uppercase">Priority</TableHead>
+                <TableHead className="text-[10px] uppercase">Status</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Equipment</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Work Center</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Start Date</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((wo) => (
-                <TableRow key={wo.OrderNumber} className="cursor-pointer hover:bg-muted/50">
-                  <TableCell className="font-mono text-xs font-medium text-primary">{wo.OrderNumber}</TableCell>
-                  <TableCell className="max-w-[200px] truncate text-sm">{wo.Description}</TableCell>
-                  <TableCell className="hidden md:table-cell text-xs">{wo.OrderType}</TableCell>
-                  <TableCell><PriorityBadge priority={wo.Priority} /></TableCell>
-                  <TableCell><StatusBadge status={wo.Status} /></TableCell>
-                  <TableCell className="hidden lg:table-cell text-xs">{wo.WorkCenter}</TableCell>
-                  <TableCell className="hidden lg:table-cell text-xs">{wo.StartDate}</TableCell>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center text-sm text-muted-foreground py-8">
+                    No work orders match the selected filters.
+                  </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filtered.map((wo) => (
+                  <TableRow key={wo.OrderNumber} className="cursor-pointer hover:bg-muted/50">
+                    <TableCell className="font-mono text-xs font-medium text-primary">{wo.OrderNumber}</TableCell>
+                    <TableCell className="max-w-[200px] truncate text-xs">{wo.Description}</TableCell>
+                    <TableCell className="text-xs">{wo.OrderType}</TableCell>
+                    <TableCell><PriorityBadge priority={wo.Priority} /></TableCell>
+                    <TableCell><StatusBadge status={wo.Status} /></TableCell>
+                    <TableCell className="text-xs hidden md:table-cell">{wo.PlanningPlant}</TableCell>
+                    <TableCell className="font-mono text-xs hidden md:table-cell">{wo.Equipment}</TableCell>
+                    <TableCell className="font-mono text-xs hidden lg:table-cell">{wo.FunctionalLocation}</TableCell>
+                    <TableCell className="text-xs hidden lg:table-cell">{wo.WorkCenter}</TableCell>
+                    <TableCell className="text-xs hidden lg:table-cell">{wo.StartDate}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
