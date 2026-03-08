@@ -1,6 +1,6 @@
 import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
-  Settings, List, Package, ClipboardList, Calendar, BookOpen,
+  Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, Truck, ShoppingCart, Archive, ArrowRightLeft, Search,
   ChevronDown, ChevronRight,
 } from 'lucide-react';
@@ -42,6 +42,8 @@ const navSections: NavSection[] = [
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
       { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
       { title: 'Work Centre', url: '/work-centres', icon: Factory },
+      { title: 'Calibration Due', url: '/calibration-due', icon: Gauge },
+      { title: 'Maintenance Due', url: '/maintenance-due', icon: CalendarCheck },
     ],
   },
   {
