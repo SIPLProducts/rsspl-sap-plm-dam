@@ -197,12 +197,16 @@ const FunctionalLocations = () => {
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Parent</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Centre</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Latitude</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Longitude</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Altitude</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Map</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
                     No functional locations match the selected filters.
                   </TableCell>
                 </TableRow>
@@ -218,6 +222,24 @@ const FunctionalLocations = () => {
                     <TableCell className="hidden md:table-cell text-xs">{fl.MaintenancePlant}</TableCell>
                     <TableCell className="hidden lg:table-cell text-xs">{fl.ParentLocation}</TableCell>
                     <TableCell className="hidden lg:table-cell text-xs">{fl.CostCenter}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Latitude}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Longitude}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Altitude ? `${fl.Altitude} m` : '-'}</TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      {fl.Latitude && fl.Longitude ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${fl.Latitude},${fl.Longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">-</span>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))
               )}

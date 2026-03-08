@@ -133,11 +133,11 @@ export const mockEquipment: Equipment[] = [
 ];
 
 export const mockFunctionalLocations: FunctionalLocation[] = [
-  { LocationId: 'FL-PROD-L1-001', Description: 'Production Line 1 - Main', ObjectType: 'PROD', Category: 'A', StartFrom: '2015-01-01', CostCenter: 'CC-PROD-01', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-PROD', Notes: 'Primary production line' },
-  { LocationId: 'FL-PROD-PKG-002', Description: 'Packaging Area - Line 2', ObjectType: 'PROD', Category: 'A', StartFrom: '2016-06-01', CostCenter: 'CC-PROD-02', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-PROD', Notes: 'Secondary packaging' },
-  { LocationId: 'FL-UTIL-HVAC-003', Description: 'HVAC System - Building C', ObjectType: 'UTIL', Category: 'B', StartFrom: '2015-01-01', CostCenter: 'CC-UTIL-01', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-UTIL', Notes: 'Climate control' },
-  { LocationId: 'FL-UTIL-ELEC-SUB2', Description: 'Electrical Substation 2', ObjectType: 'UTIL', Category: 'B', StartFrom: '2014-01-01', CostCenter: 'CC-UTIL-02', MaintenancePlant: '2000', PlanningPlant: '2000', ParentLocation: 'FL-UTIL', Notes: 'Main power distribution' },
-  { LocationId: 'FL-UTIL-AIR-001', Description: 'Compressed Air System', ObjectType: 'UTIL', Category: 'B', StartFrom: '2018-01-01', CostCenter: 'CC-UTIL-03', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-UTIL', Notes: 'Plant-wide air supply' },
+  { LocationId: 'FL-PROD-L1-001', Description: 'Production Line 1 - Main', ObjectType: 'PROD', Category: 'A', StartFrom: '2015-01-01', CostCenter: 'CC-PROD-01', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-PROD', Notes: 'Primary production line', Latitude: '25.276987', Longitude: '55.296249', Altitude: '5.00' },
+  { LocationId: 'FL-PROD-PKG-002', Description: 'Packaging Area - Line 2', ObjectType: 'PROD', Category: 'A', StartFrom: '2016-06-01', CostCenter: 'CC-PROD-02', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-PROD', Notes: 'Secondary packaging', Latitude: '25.277150', Longitude: '55.296500', Altitude: '5.00' },
+  { LocationId: 'FL-UTIL-HVAC-003', Description: 'HVAC System - Building C', ObjectType: 'UTIL', Category: 'B', StartFrom: '2015-01-01', CostCenter: 'CC-UTIL-01', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-UTIL', Notes: 'Climate control', Latitude: '25.278200', Longitude: '55.297100', Altitude: '12.50' },
+  { LocationId: 'FL-UTIL-ELEC-SUB2', Description: 'Electrical Substation 2', ObjectType: 'UTIL', Category: 'B', StartFrom: '2014-01-01', CostCenter: 'CC-UTIL-02', MaintenancePlant: '2000', PlanningPlant: '2000', ParentLocation: 'FL-UTIL', Notes: 'Main power distribution', Latitude: '25.250300', Longitude: '55.310400', Altitude: '3.20' },
+  { LocationId: 'FL-UTIL-AIR-001', Description: 'Compressed Air System', ObjectType: 'UTIL', Category: 'B', StartFrom: '2018-01-01', CostCenter: 'CC-UTIL-03', MaintenancePlant: '1000', PlanningPlant: '1000', ParentLocation: 'FL-UTIL', Notes: 'Plant-wide air supply', Latitude: '25.277800', Longitude: '55.296800', Altitude: '4.00' },
 ];
 
 export const mockMeasuringPoints: MeasuringPoint[] = [
