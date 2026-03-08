@@ -264,9 +264,21 @@ export interface GoodsReceiptMaterial {
   Unit: string;
 }
 
+export type PRStatus = 'N' | 'A' | 'B' | 'R' | 'C';
+export const PR_STATUS_LABELS: Record<PRStatus, string> = { N: 'New', A: 'Approved', B: 'PO Created', R: 'Rejected', C: 'Closed' };
+
 export interface PurchaseRequisition {
   PRNumber: string;
   DocumentType: string;
+  Status: PRStatus;
+  CreatedBy: string;
+  CreatedDate: string;
+  Plant: string;
+  PurchasingGroup: string;
+  TotalValue: number;
+  Currency: string;
+  Priority: Priority;
+  Description: string;
   Items: PRItem[];
 }
 
@@ -277,11 +289,15 @@ export interface PRItem {
   PRGroup: string;
   Currency: string;
   Quantity: number;
+  Unit: string;
   BatchNumber: string;
   Plant: string;
+  StorageLocation: string;
   PurchasingGroup: string;
   DeliveryDate: string;
   ValuationPrice: number;
+  TotalPrice: number;
+  ReleaseIndicator: string;
 }
 
 export interface StockItem {

@@ -244,10 +244,44 @@ export const mockGoodsReceipts: GoodsReceipt[] = [
 
 export const mockPurchaseRequisitions: PurchaseRequisition[] = [
   {
-    PRNumber: 'PR-10001', DocumentType: 'NB',
+    PRNumber: 'PR-10001', DocumentType: 'NB', Status: 'A', CreatedBy: 'J. Smith', CreatedDate: '2026-03-01', Plant: '1000', PurchasingGroup: 'PG-MRO', TotalValue: 5400.00, Currency: 'USD', Priority: '2', Description: 'Valve assemblies for pump overhaul',
     Items: [
-      { ItemNumber: '0010', MaterialNumber: 'MAT-VLV-INT-01', Description: 'Intake valve assembly', PRGroup: 'MRO', Currency: 'USD', Quantity: 2, BatchNumber: '', Plant: '1000', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-20', ValuationPrice: 1250.00 },
-      { ItemNumber: '0020', MaterialNumber: 'MAT-VLV-DSC-01', Description: 'Discharge valve assembly', PRGroup: 'MRO', Currency: 'USD', Quantity: 2, BatchNumber: '', Plant: '1000', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-20', ValuationPrice: 1450.00 },
+      { ItemNumber: '0010', MaterialNumber: 'MAT-VLV-INT-01', Description: 'Intake valve assembly', PRGroup: 'MRO', Currency: 'USD', Quantity: 2, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL01', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-20', ValuationPrice: 1250.00, TotalPrice: 2500.00, ReleaseIndicator: 'X' },
+      { ItemNumber: '0020', MaterialNumber: 'MAT-VLV-DSC-01', Description: 'Discharge valve assembly', PRGroup: 'MRO', Currency: 'USD', Quantity: 2, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL01', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-20', ValuationPrice: 1450.00, TotalPrice: 2900.00, ReleaseIndicator: 'X' },
+    ],
+  },
+  {
+    PRNumber: 'PR-10002', DocumentType: 'NB', Status: 'N', CreatedBy: 'R. Kumar', CreatedDate: '2026-03-03', Plant: '2000', PurchasingGroup: 'PG-MRO', TotalValue: 8010.00, Currency: 'USD', Priority: '1', Description: 'Emergency pump impeller replacement',
+    Items: [
+      { ItemNumber: '0010', MaterialNumber: 'MAT-PMP-IMP-02', Description: 'Pump impeller 200mm SS316', PRGroup: 'MRO', Currency: 'USD', Quantity: 3, Unit: 'EA', BatchNumber: '', Plant: '2000', StorageLocation: 'SL01', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-12', ValuationPrice: 2670.00, TotalPrice: 8010.00, ReleaseIndicator: '' },
+    ],
+  },
+  {
+    PRNumber: 'PR-10003', DocumentType: 'NB', Status: 'B', CreatedBy: 'T. Wilson', CreatedDate: '2026-02-15', Plant: '1000', PurchasingGroup: 'PG-ELEC', TotalValue: 2340.00, Currency: 'USD', Priority: '3', Description: 'Electrical maintenance spares',
+    Items: [
+      { ItemNumber: '0010', MaterialNumber: 'MAT-ELEC-CB-63A', Description: 'Circuit breaker 63A 3-pole', PRGroup: 'ELEC', Currency: 'USD', Quantity: 10, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL02', PurchasingGroup: 'PG-ELEC', DeliveryDate: '2026-03-10', ValuationPrice: 78.00, TotalPrice: 780.00, ReleaseIndicator: 'X' },
+      { ItemNumber: '0020', MaterialNumber: 'MAT-MTR-5HP', Description: 'Electric motor 5HP 3-phase', PRGroup: 'ELEC', Currency: 'USD', Quantity: 1, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL01', PurchasingGroup: 'PG-ELEC', DeliveryDate: '2026-03-15', ValuationPrice: 1250.00, TotalPrice: 1250.00, ReleaseIndicator: 'X' },
+      { ItemNumber: '0030', MaterialNumber: 'MAT-SEAL-001', Description: 'Shaft seal 35x52x7', PRGroup: 'MRO', Currency: 'USD', Quantity: 20, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL01', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-03-15', ValuationPrice: 15.50, TotalPrice: 310.00, ReleaseIndicator: 'X' },
+    ],
+  },
+  {
+    PRNumber: 'PR-10004', DocumentType: 'NB', Status: 'R', CreatedBy: 'M. Davis', CreatedDate: '2026-02-28', Plant: '3000', PurchasingGroup: 'PG-INST', TotalValue: 4750.00, Currency: 'USD', Priority: '2', Description: 'Instrumentation calibration equipment',
+    Items: [
+      { ItemNumber: '0010', MaterialNumber: 'MAT-INST-PT100', Description: 'PT100 temperature sensor', PRGroup: 'INST', Currency: 'USD', Quantity: 50, Unit: 'EA', BatchNumber: '', Plant: '3000', StorageLocation: 'SL02', PurchasingGroup: 'PG-INST', DeliveryDate: '2026-03-25', ValuationPrice: 95.00, TotalPrice: 4750.00, ReleaseIndicator: '' },
+    ],
+  },
+  {
+    PRNumber: 'PR-10005', DocumentType: 'NB', Status: 'N', CreatedBy: 'A. Chen', CreatedDate: '2026-03-06', Plant: '2000', PurchasingGroup: 'PG-MRO', TotalValue: 4615.00, Currency: 'USD', Priority: '3', Description: 'Piping gaskets for turnaround',
+    Items: [
+      { ItemNumber: '0010', MaterialNumber: 'MAT-GKT-SPIRAL', Description: 'Spiral wound gasket DN150', PRGroup: 'MRO', Currency: 'USD', Quantity: 100, Unit: 'EA', BatchNumber: 'B2025-12', Plant: '2000', StorageLocation: 'SL02', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-04-01', ValuationPrice: 35.50, TotalPrice: 3550.00, ReleaseIndicator: '' },
+      { ItemNumber: '0020', MaterialNumber: 'MAT-WELD-ROD', Description: 'Welding rod E7018 3.2mm 5kg', PRGroup: 'MRO', Currency: 'USD', Quantity: 100, Unit: 'KG', BatchNumber: '', Plant: '2000', StorageLocation: 'SL03', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-04-01', ValuationPrice: 4.20, TotalPrice: 420.00, ReleaseIndicator: '' },
+      { ItemNumber: '0030', MaterialNumber: 'MAT-LUB-GREASE', Description: 'Lithium grease EP2 cartridge', PRGroup: 'CONS', Currency: 'USD', Quantity: 50, Unit: 'EA', BatchNumber: '', Plant: '2000', StorageLocation: 'SL03', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-04-01', ValuationPrice: 6.50, TotalPrice: 325.00, ReleaseIndicator: '' },
+    ],
+  },
+  {
+    PRNumber: 'PR-10006', DocumentType: 'NB', Status: 'C', CreatedBy: 'S. Johnson', CreatedDate: '2026-01-20', Plant: '1000', PurchasingGroup: 'PG-MRO', TotalValue: 3480.00, Currency: 'USD', Priority: '4', Description: 'HVAC filters quarterly replacement',
+    Items: [
+      { ItemNumber: '0010', MaterialNumber: 'MAT-FLT-HEPA', Description: 'HEPA Filter 24x24x12', PRGroup: 'MRO', Currency: 'USD', Quantity: 24, Unit: 'EA', BatchNumber: '', Plant: '1000', StorageLocation: 'SL02', PurchasingGroup: 'PG-MRO', DeliveryDate: '2026-02-15', ValuationPrice: 145.00, TotalPrice: 3480.00, ReleaseIndicator: 'X' },
     ],
   },
 ];
