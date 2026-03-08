@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
+import plantEngineer from '@/assets/plant-maintenance-1.png';
+import plantGear from '@/assets/plant-gear.png';
+import plantRefinery from '@/assets/plant-refinery.png';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -29,7 +32,7 @@ const Login = () => {
     <div className="min-h-screen flex">
       {/* Left Panel - Branding */}
       <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-[hsl(215,65%,20%)]">
-        {/* Animated background layers */}
+        {/* Animated background */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-[hsl(215,65%,25%)] via-[hsl(215,65%,18%)] to-[hsl(220,70%,10%)]" />
           <motion.div
@@ -42,7 +45,6 @@ const Login = () => {
             animate={{ scale: [1.2, 1, 1.2], x: [0, -40, 0] }}
             transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
           />
-          {/* Grid pattern */}
           <div className="absolute inset-0 opacity-[0.03]" style={{
             backgroundImage: 'linear-gradient(hsl(200,100%,80%) 1px, transparent 1px), linear-gradient(90deg, hsl(200,100%,80%) 1px, transparent 1px)',
             backgroundSize: '60px 60px',
@@ -66,8 +68,17 @@ const Login = () => {
             </div>
           </motion.div>
 
-          {/* Center content */}
-          <div className="flex-1 flex flex-col justify-center max-w-md">
+          {/* Center content with images */}
+          <div className="flex-1 flex flex-col justify-center max-w-md relative">
+            {/* Floating gear image */}
+            <motion.img
+              src={plantGear}
+              alt="Maintenance gear"
+              className="absolute -right-32 -top-8 w-40 h-40 opacity-20 pointer-events-none"
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+            />
+
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -83,11 +94,33 @@ const Login = () => {
               </p>
             </motion.div>
 
+            {/* Refinery image with parallax float */}
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+              className="mt-8 relative"
+            >
+              <motion.div
+                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4"
+                animate={{ y: [0, -8, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <img
+                  src={plantRefinery}
+                  alt="Industrial plant"
+                  className="w-full h-36 object-contain opacity-70 mix-blend-lighten"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[hsl(215,65%,20%)] via-transparent to-transparent" />
+              </motion.div>
+            </motion.div>
+
+            {/* Feature cards */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.5 }}
-              className="mt-10 grid grid-cols-1 gap-4"
+              transition={{ duration: 0.6, delay: 0.6 }}
+              className="mt-6 grid grid-cols-1 gap-3"
             >
               {[
                 { icon: Globe, label: 'Real-Time SAP Integration', desc: 'OData & RFC connectivity' },
@@ -98,8 +131,9 @@ const Login = () => {
                   key={feat.label}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.7 + i * 0.15 }}
-                  className="flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.06] px-4 py-3"
+                  transition={{ delay: 0.8 + i * 0.15 }}
+                  whileHover={{ x: 6, transition: { duration: 0.2 } }}
+                  className="flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.06] px-4 py-3 cursor-default"
                 >
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[hsl(200,100%,60%)]/10">
                     <feat.icon className="h-4 w-4 text-[hsl(200,100%,65%)]" />
@@ -112,6 +146,16 @@ const Login = () => {
               ))}
             </motion.div>
           </div>
+
+          {/* Engineer image floating at bottom */}
+          <motion.img
+            src={plantEngineer}
+            alt="Plant maintenance engineer"
+            className="absolute bottom-0 right-8 h-[320px] object-contain opacity-25 pointer-events-none"
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 0.25, x: 0 }}
+            transition={{ duration: 1, delay: 1 }}
+          />
 
           {/* Bottom */}
           <motion.div
@@ -126,20 +170,39 @@ const Login = () => {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="flex-1 flex items-center justify-center bg-background p-6 sm:p-10">
+      <div className="flex-1 flex items-center justify-center bg-background p-6 sm:p-10 relative overflow-hidden">
+        {/* Background floating gear for mobile */}
+        <motion.img
+          src={plantGear}
+          alt=""
+          className="absolute -bottom-20 -right-20 w-64 h-64 opacity-[0.04] pointer-events-none lg:hidden"
+          animate={{ rotate: [0, 360] }}
+          transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+        />
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="w-full max-w-sm"
+          className="w-full max-w-sm relative z-10"
         >
-          {/* Mobile logo */}
-          <div className="flex lg:hidden items-center gap-3 mb-10">
+          {/* Mobile logo + image */}
+          <div className="flex lg:hidden items-center gap-3 mb-6">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md">
               <Wrench className="h-5 w-5 text-primary-foreground" />
             </div>
             <span className="text-lg font-bold text-foreground">SAP PM</span>
           </div>
+
+          {/* Mobile refinery banner */}
+          <motion.div
+            className="lg:hidden mb-6 rounded-xl overflow-hidden bg-muted/30 border border-border/50 p-3"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <img src={plantRefinery} alt="Plant" className="w-full h-20 object-contain opacity-60" />
+          </motion.div>
 
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-foreground tracking-tight">Welcome back</h2>
