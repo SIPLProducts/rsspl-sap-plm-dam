@@ -325,6 +325,43 @@ const EquipmentPage = () => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* QR Code Modal */}
+      <Dialog open={!!selectedQREquipment} onOpenChange={(open) => !open && setSelectedQREquipment(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Equipment QR Code</DialogTitle>
+          </DialogHeader>
+          {selectedQREquipment && (
+            <div className="flex flex-col items-center gap-4 py-4">
+              <div ref={qrRef} className="p-4 bg-white rounded-xl shadow-sm border border-border">
+                <QRCodeSVG
+                  value={JSON.stringify({
+                    eq: selectedQREquipment.EquipmentNumber,
+                    fl: selectedQREquipment.FunctionalLocation,
+                    plant: selectedQREquipment.MaintenancePlant,
+                  })}
+                  size={200}
+                  level="H"
+                  includeMargin
+                />
+              </div>
+              <div className="text-center space-y-1 w-full">
+                <p className="text-sm font-bold text-foreground">{selectedQREquipment.EquipmentNumber}</p>
+                <p className="text-[10px] text-muted-foreground">{selectedQREquipment.FunctionalLocation} | Plant {selectedQREquipment.MaintenancePlant}</p>
+              </div>
+              <div className="flex gap-2 w-full">
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => downloadQR(selectedQREquipment)}>
+                  <Download className="h-3 w-3 mr-1" /> Download
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => printQR(selectedQREquipment)}>
+                  <Printer className="h-3 w-3 mr-1" /> Print
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
