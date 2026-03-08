@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,6 +8,7 @@ import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/Stat
 import { mockWorkOrders } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
 const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
@@ -46,6 +47,41 @@ const WorkOrders = () => {
   };
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
+
+  const statusColors: Record<string, string> = {
+    CRTD: 'hsl(var(--muted-foreground))',
+    REL: 'hsl(var(--primary))',
+    CNF: 'hsl(var(--success, 142 71% 45%))',
+    TECO: 'hsl(var(--warning, 38 92% 50%))',
+    CLSD: 'hsl(var(--info, 217 91% 60%))',
+  };
+  const statusLabels: Record<string, string> = { CRTD: 'Created', REL: 'Released', CNF: 'Confirmed', TECO: 'Tech. Complete', CLSD: 'Closed' };
+  const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
+  const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
+
+  const statusData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.Status] = (counts[wo.Status] || 0) + 1; });
+    return Object.entries(counts).map(([status, count]) => ({
+      name: statusLabels[status] || status, count, fill: statusColors[status] || 'hsl(var(--primary))',
+    }));
+  }, [filtered]);
+
+  const priorityData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.Priority] = (counts[wo.Priority] || 0) + 1; });
+    return Object.entries(counts)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([p, count]) => ({
+        name: priorityLabels[p] || p, count, fill: priorityColors[Number(p) - 1] || 'hsl(var(--primary))',
+      }));
+  }, [filtered]);
+
+  const orderTypeData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.OrderType] = (counts[wo.OrderType] || 0) + 1; });
+    return Object.entries(counts).map(([type, count]) => ({ name: type, count, fill: 'hsl(var(--primary))' }));
+  }, [filtered]);
 
   return (
     <div className="space-y-6">
@@ -122,6 +158,55 @@ const WorkOrders = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Charts - react to filters */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={statusData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                  {statusData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Priority</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={priorityData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                  {priorityData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Order Type</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={orderTypeData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+                  {orderTypeData.map((_, i) => <Cell key={i} fill={`hsl(${210 + i * 40}, 70%, 55%)`} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Grid */}
       <Card className="glass-card">
