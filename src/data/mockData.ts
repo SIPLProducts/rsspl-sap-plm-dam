@@ -153,6 +153,11 @@ export const mockMeasuringDocuments: MeasuringDocument[] = [
   { DocumentId: 'MD-001', MeasuringPoint: 'MP-001', Equipment: 'EQ-PMP-001', Characteristic: 'TEMP', CountReading: 62.5, Unit: '°C', MeasurementDate: '2026-03-07', TotalCount: 156, Description: 'Routine temperature check' },
   { DocumentId: 'MD-002', MeasuringPoint: 'MP-002', Equipment: 'EQ-CMP-001', Characteristic: 'PRES', CountReading: 8.2, Unit: 'bar', MeasurementDate: '2026-03-07', TotalCount: 312, Description: 'Daily pressure reading' },
   { DocumentId: 'MD-003', MeasuringPoint: 'MP-004', Equipment: 'EQ-CNV-002', Characteristic: 'VIBR', CountReading: 3.1, Unit: 'mm/s', MeasurementDate: '2026-03-06', TotalCount: 89, Description: 'Vibration above normal' },
+  { DocumentId: 'MD-004', MeasuringPoint: 'MP-003', Equipment: 'EQ-PMP-001', Characteristic: 'FLOW', CountReading: 120.4, Unit: 'm³/h', MeasurementDate: '2026-03-06', TotalCount: 200, Description: 'Flow rate measurement' },
+  { DocumentId: 'MD-005', MeasuringPoint: 'MP-005', Equipment: 'EQ-GEN-001', Characteristic: 'TEMP', CountReading: 78.3, Unit: '°C', MeasurementDate: '2026-03-05', TotalCount: 95, Description: 'Generator temperature reading' },
+  { DocumentId: 'MD-006', MeasuringPoint: 'MP-001', Equipment: 'EQ-PMP-001', Characteristic: 'TEMP', CountReading: 63.1, Unit: '°C', MeasurementDate: '2026-03-05', TotalCount: 157, Description: 'Follow-up temperature check' },
+  { DocumentId: 'MD-007', MeasuringPoint: 'MP-006', Equipment: 'EQ-CMP-001', Characteristic: 'VIBR', CountReading: 2.8, Unit: 'mm/s', MeasurementDate: '2026-03-04', TotalCount: 45, Description: 'Compressor vibration normal' },
+  { DocumentId: 'MD-008', MeasuringPoint: 'MP-002', Equipment: 'EQ-CMP-001', Characteristic: 'PRES', CountReading: 8.5, Unit: 'bar', MeasurementDate: '2026-03-04', TotalCount: 313, Description: 'Pressure within limits' },
 ];
 
 export const mockWorkCentres: WorkCentre[] = [
