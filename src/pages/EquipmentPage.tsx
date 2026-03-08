@@ -25,12 +25,14 @@ const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 4
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
+  const qrRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [manufacturerFilter, setManufacturerFilter] = useState<string>('all');
+  const [selectedQREquipment, setSelectedQREquipment] = useState<typeof mockEquipment[0] | null>(null);
 
   const filtered = mockEquipment.filter(e => {
     const matchSearch = e.Description.toLowerCase().includes(search.toLowerCase()) || e.EquipmentNumber.toLowerCase().includes(search.toLowerCase());
