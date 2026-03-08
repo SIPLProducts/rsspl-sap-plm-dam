@@ -17,6 +17,7 @@ interface KpiFilterPanelProps {
   showPlant?: boolean;
   showDateRange?: boolean;
   showWorkCenter?: boolean;
+  showMaterialCode?: boolean;
 }
 
 export default function KpiFilterPanel({
