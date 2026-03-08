@@ -38,6 +38,7 @@ import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
 import UserRoleManagement from "./pages/UserRoleManagement";
 import HelpSupport from "./pages/HelpSupport";
+import SalientFeatures from "./pages/SalientFeatures";
 
 const queryClient = new QueryClient();
 
