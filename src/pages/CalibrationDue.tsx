@@ -40,17 +40,22 @@ const CalibrationDue = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
 
   const filtered = calibrationData.filter(c => {
     const matchSearch = c.description.toLowerCase().includes(search.toLowerCase()) || c.equipment.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || c.status === statusFilter;
     const matchPlant = plantFilter === 'all' || c.plant === plantFilter;
     const matchLocation = locationFilter === 'all' || c.location === locationFilter;
-    return matchSearch && matchStatus && matchPlant && matchLocation;
+    const dueDate = new Date(c.dueDate);
+    const matchDateFrom = !dateFrom || dueDate >= dateFrom;
+    const matchDateTo = !dateTo || dueDate <= dateTo;
+    return matchSearch && matchStatus && matchPlant && matchLocation && matchDateFrom && matchDateTo;
   });
 
-  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setLocationFilter('all'); };
-  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || locationFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setLocationFilter('all'); setDateFrom(undefined); setDateTo(undefined); };
+  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || locationFilter !== 'all' || dateFrom || dateTo;
 
   const overdue = filtered.filter(c => c.status === 'Overdue').length;
   const dueSoon = filtered.filter(c => c.status === 'Due Soon').length;
