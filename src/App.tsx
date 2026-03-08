@@ -3,7 +3,35 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
+import { AppLayout } from "./components/layout/AppLayout";
+
+// Pages
+import Dashboard from "./pages/Dashboard";
+import WorkOrders from "./pages/WorkOrders";
+import CreateWorkOrder from "./pages/CreateWorkOrder";
+import Notifications from "./pages/Notifications";
+import CreateNotification from "./pages/CreateNotification";
+import OrderConfirmation from "./pages/OrderConfirmation";
+import EquipmentPage from "./pages/EquipmentPage";
+import CreateEquipment from "./pages/CreateEquipment";
+import FunctionalLocations from "./pages/FunctionalLocations";
+import CreateFunctionalLocation from "./pages/CreateFunctionalLocation";
+import MeasuringPoints from "./pages/MeasuringPoints";
+import CreateMeasuringPoint from "./pages/CreateMeasuringPoint";
+import MeasuringDocuments from "./pages/MeasuringDocuments";
+import CreateMeasuringDocument from "./pages/CreateMeasuringDocument";
+import WorkCentres from "./pages/WorkCentres";
+import CreateWorkCentre from "./pages/CreateWorkCentre";
+import {
+  Characteristics, CreateCharacteristic, BOMPage, CreateBOM,
+  ClassManagement, CreateClass, MaintenancePlans, CreateMaintenancePlan,
+  TaskLists, CreateTaskList, Catalog,
+} from "./pages/PlanningPages";
+import {
+  Permits, CreatePermit, GoodsReceipt, CreateGoodsReceipt,
+  PurchaseRequisitionPage, CreatePurchaseRequisition, StockLookup,
+  StockTransfer, CreatePhysicalInventory,
+} from "./pages/InventoryPages";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -14,11 +42,68 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AppLayout>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+
+            {/* Work Orders */}
+            <Route path="/work-orders" element={<WorkOrders />} />
+            <Route path="/work-orders/create" element={<CreateWorkOrder />} />
+
+            {/* Notifications */}
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/notifications/create" element={<CreateNotification />} />
+
+            {/* Order Confirmation */}
+            <Route path="/order-confirmation" element={<OrderConfirmation />} />
+
+            {/* Equipment */}
+            <Route path="/equipment" element={<EquipmentPage />} />
+            <Route path="/equipment/create" element={<CreateEquipment />} />
+
+            {/* Functional Locations */}
+            <Route path="/functional-locations" element={<FunctionalLocations />} />
+            <Route path="/functional-locations/create" element={<CreateFunctionalLocation />} />
+
+            {/* Measuring Points */}
+            <Route path="/measuring-points" element={<MeasuringPoints />} />
+            <Route path="/measuring-points/create" element={<CreateMeasuringPoint />} />
+
+            {/* Measuring Documents */}
+            <Route path="/measuring-documents" element={<MeasuringDocuments />} />
+            <Route path="/measuring-documents/create" element={<CreateMeasuringDocument />} />
+
+            {/* Work Centres */}
+            <Route path="/work-centres" element={<WorkCentres />} />
+            <Route path="/work-centres/create" element={<CreateWorkCentre />} />
+
+            {/* Planning */}
+            <Route path="/characteristics" element={<Characteristics />} />
+            <Route path="/characteristics/create" element={<CreateCharacteristic />} />
+            <Route path="/bom" element={<BOMPage />} />
+            <Route path="/bom/create" element={<CreateBOM />} />
+            <Route path="/classes" element={<ClassManagement />} />
+            <Route path="/classes/create" element={<CreateClass />} />
+            <Route path="/maintenance-plans" element={<MaintenancePlans />} />
+            <Route path="/maintenance-plans/create" element={<CreateMaintenancePlan />} />
+            <Route path="/task-lists" element={<TaskLists />} />
+            <Route path="/task-lists/create" element={<CreateTaskList />} />
+            <Route path="/catalog" element={<Catalog />} />
+
+            {/* Inventory */}
+            <Route path="/permits" element={<Permits />} />
+            <Route path="/permits/create" element={<CreatePermit />} />
+            <Route path="/goods-receipt" element={<GoodsReceipt />} />
+            <Route path="/goods-receipt/create" element={<CreateGoodsReceipt />} />
+            <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
+            <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
+            <Route path="/stock" element={<StockLookup />} />
+            <Route path="/stock-transfer" element={<StockTransfer />} />
+            <Route path="/stock-transfer/create" element={<CreatePhysicalInventory />} />
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AppLayout>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
