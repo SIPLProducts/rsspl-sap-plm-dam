@@ -283,7 +283,12 @@ export default function SalientFeatures() {
       </motion.section>
 
       {/* 2 — Vision */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Our digital transformation vision for plant maintenance">
           2. Vision — Smart Digital Maintenance
         </SectionTitle>
@@ -293,53 +298,81 @@ export default function SalientFeatures() {
               <div>
                 <p className="font-semibold text-foreground mb-3 flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Goals</p>
                 <div className="space-y-2">
-                  {visionGoals.map(g => (
-                    <div key={g} className="flex items-center gap-2 text-sm">
+                  {visionGoals.map((g, i) => (
+                    <motion.div
+                      key={g}
+                      initial={{ opacity: 0, x: -15 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.3, delay: i * 0.1 }}
+                      className="flex items-center gap-2 text-sm"
+                    >
                       <CheckCircle2 className="h-4 w-4 text-success shrink-0" /> {g}
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
               <div>
                 <p className="font-semibold text-foreground mb-3 flex items-center gap-2"><Layers className="h-5 w-5 text-accent" /> Technology Pillars</p>
                 <div className="flex flex-wrap gap-3">
-                  {pillars.map(p => (
-                    <div key={p.label} className="flex items-center gap-2 rounded-lg bg-card border px-3 py-2 text-sm shadow-sm">
+                  {pillars.map((p, i) => (
+                    <motion.div
+                      key={p.label}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.3, delay: i * 0.08 }}
+                      whileHover={{ scale: 1.08, y: -2 }}
+                      className="flex items-center gap-2 rounded-lg bg-card border px-3 py-2 text-sm shadow-sm cursor-pointer"
+                    >
                       <p.icon className="h-4 w-4 text-primary" /> {p.label}
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
             </div>
           </CardContent>
         </Card>
-      </section>
+      </motion.section>
 
       {/* 3 — Architecture */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Proposed 4-layer digital architecture">
           3. Digital Architecture
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {archLayers.map((l, i) => (
-            <Card key={l.title}>
-              <CardHeader className="pb-2">
-                <div className={`rounded-lg p-2 w-fit ${l.color}`}><l.icon className="h-5 w-5" /></div>
-                <CardTitle className="text-base mt-2">{l.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1">
-                  {l.items.map(it => (
-                    <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <ChevronRight className="h-3 w-3 shrink-0" /> {it}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <motion.div
+              key={l.title}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.12 }}
+            >
+              <Card className="hover:shadow-lg transition-shadow h-full">
+                <CardHeader className="pb-2">
+                  <div className={`rounded-lg p-2 w-fit ${l.color}`}><l.icon className="h-5 w-5" /></div>
+                  <CardTitle className="text-base mt-2">{l.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1">
+                    {l.items.map(it => (
+                      <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <ChevronRight className="h-3 w-3 shrink-0" /> {it}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* 4 — Process Flow */}
       <section>
