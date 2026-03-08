@@ -378,40 +378,6 @@ export default function SalientFeatures() {
         </div>
       </section>
 
-      {/* 5.1 — Preventive Maintenance Strategy Flow */}
-      <section>
-        <SectionTitle sub="SAP PM preventive maintenance strategy process flow with MM, FI & CO integration">
-          5.1. Preventive Maintenance Strategy Process Flow
-        </SectionTitle>
-        <Card className="border-primary/20">
-          <CardContent className="pt-6">
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                The preventive maintenance strategy process integrates SAP PM with Materials Management (MM), Financial (FI), and Controlling (CO) modules to ensure comprehensive lifecycle management of maintenance activities.
-              </p>
-              <img 
-                src={preventiveFlowImg} 
-                alt="SAP PM Preventive Maintenance Strategy Process Flow" 
-                className="w-full rounded-lg border border-muted"
-              />
-              <div className="grid gap-4 sm:grid-cols-3 mt-4">
-                <div className="rounded-lg bg-primary/5 p-3 border border-primary/20">
-                  <p className="text-xs font-semibold text-primary mb-2">PM Master Data & Planning</p>
-                  <p className="text-xs text-muted-foreground">Equipment setup (IE01), Preventive maintenance plans (IP42), and schedule overview (IP10/IP24)</p>
-                </div>
-                <div className="rounded-lg bg-accent/5 p-3 border border-accent/20">
-                  <p className="text-xs font-semibold text-accent mb-2">Order Execution & MM Integration</p>
-                  <p className="text-xs text-muted-foreground">PM order creation (IP24), release (IW32), spare parts reservation (MIGO), and material cost tracking</p>
-                </div>
-                <div className="rounded-lg bg-success/5 p-3 border border-success/20">
-                  <p className="text-xs font-semibold text-success mb-2">Completion & FI Settlement</p>
-                  <p className="text-xs text-muted-foreground">Time confirmation (IW41), technical completion (IW32), cost reporting (IW32/IW33), and CO settlement</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
 
       {/* 7 — SAP Module Integration */}
       <section>
