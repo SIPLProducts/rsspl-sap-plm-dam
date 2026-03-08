@@ -1,37 +1,232 @@
-import { Card, CardContent } from '@/components/ui/card';
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockFunctionalLocations } from '@/data/mockData';
-import { Plus, MapPin } from 'lucide-react';
+import { Plus, MapPin, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+
+const objectTypes = [...new Set(mockFunctionalLocations.map(fl => fl.ObjectType))];
+const plants = [...new Set(mockFunctionalLocations.map(fl => fl.MaintenancePlant))];
+const categories = [...new Set(mockFunctionalLocations.map(fl => fl.Category))];
+const parents = [...new Set(mockFunctionalLocations.map(fl => fl.ParentLocation).filter(Boolean))];
+
+const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 const FunctionalLocations = () => {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [plantFilter, setPlantFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [parentFilter, setParentFilter] = useState<string>('all');
+
+  const filtered = mockFunctionalLocations.filter(fl => {
+    const matchSearch = fl.Description.toLowerCase().includes(search.toLowerCase()) || fl.LocationId.toLowerCase().includes(search.toLowerCase());
+    const matchPlant = plantFilter === 'all' || fl.MaintenancePlant === plantFilter;
+    const matchType = typeFilter === 'all' || fl.ObjectType === typeFilter;
+    const matchCategory = categoryFilter === 'all' || fl.Category === categoryFilter;
+    const matchParent = parentFilter === 'all' || fl.ParentLocation === parentFilter;
+    return matchSearch && matchPlant && matchType && matchCategory && matchParent;
+  });
+
+  const resetFilters = () => {
+    setSearch('');
+    setPlantFilter('all');
+    setTypeFilter('all');
+    setCategoryFilter('all');
+    setParentFilter('all');
+  };
+
+  const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || categoryFilter !== 'all' || parentFilter !== 'all';
+
+  const typeData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(fl => { counts[fl.ObjectType] = (counts[fl.ObjectType] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
+  const categoryData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(fl => { counts[fl.Category] = (counts[fl.Category] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
+  const plantData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(fl => { counts[fl.MaintenancePlant] = (counts[fl.MaintenancePlant] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
+  }, [filtered]);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Functional Locations" description="Manage functional location hierarchy">
-        <Button onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Location</Button>
+        <Button onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
+          <Plus className="h-4 w-4 mr-1" /> Create Location
+        </Button>
       </PageHeader>
-      <Card className="glass-card"><CardContent className="p-0">
-        <Table><TableHeader><TableRow>
-          <TableHead>Location ID</TableHead><TableHead>Description</TableHead>
-          <TableHead className="hidden md:table-cell">Type</TableHead><TableHead className="hidden md:table-cell">Plant</TableHead>
-          <TableHead className="hidden lg:table-cell">Parent</TableHead><TableHead className="hidden lg:table-cell">Cost Centre</TableHead>
-        </TableRow></TableHeader><TableBody>
-          {mockFunctionalLocations.map(fl => (
-            <TableRow key={fl.LocationId} className="cursor-pointer hover:bg-muted/50">
-              <TableCell className="font-mono text-xs font-medium text-primary flex items-center gap-1.5"><MapPin className="h-3 w-3" />{fl.LocationId}</TableCell>
-              <TableCell className="text-sm">{fl.Description}</TableCell>
-              <TableCell className="hidden md:table-cell text-xs">{fl.ObjectType}</TableCell>
-              <TableCell className="hidden md:table-cell text-xs">{fl.MaintenancePlant}</TableCell>
-              <TableCell className="hidden lg:table-cell text-xs">{fl.ParentLocation}</TableCell>
-              <TableCell className="hidden lg:table-cell text-xs">{fl.CostCenter}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody></Table>
-      </CardContent></Card>
+
+      {/* Filters */}
+      <Card className="glass-card">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search by location ID or description..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            </div>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
+                <RotateCcw className="h-3 w-3 mr-1" /> Reset
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Select value={plantFilter} onValueChange={setPlantFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Plants</SelectItem>
+                {plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                {objectTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={parentFilter} onValueChange={setParentFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Parent" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Parents</SelectItem>
+                {parents.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Count Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
+          </CardContent>
+        </Card>
+        {typeData.map(t => (
+          <Card key={t.name} className="glass-card">
+            <CardContent className="p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t.name}</p>
+              <p className="text-2xl font-bold" style={{ color: t.fill }}>{t.count}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Type ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={typeData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {typeData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Category ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={categoryData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
+                  {categoryData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="glass-card">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Plant ({filtered.length})</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={plantData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+                  {plantData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Grid */}
+      <Card className="glass-card">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-[10px] uppercase">Location ID</TableHead>
+                <TableHead className="text-[10px] uppercase">Description</TableHead>
+                <TableHead className="text-[10px] uppercase">Type</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Category</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Parent</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Centre</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">
+                    No functional locations match the selected filters.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map(fl => (
+                  <TableRow key={fl.LocationId} className="cursor-pointer hover:bg-muted/50">
+                    <TableCell className="font-mono text-xs font-medium text-primary flex items-center gap-1.5">
+                      <MapPin className="h-3 w-3" />{fl.LocationId}
+                    </TableCell>
+                    <TableCell className="text-sm">{fl.Description}</TableCell>
+                    <TableCell className="text-xs">{fl.ObjectType}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{fl.Category}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{fl.MaintenancePlant}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs">{fl.ParentLocation}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs">{fl.CostCenter}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 };
+
 export default FunctionalLocations;
