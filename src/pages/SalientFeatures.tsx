@@ -390,35 +390,99 @@ export default function SalientFeatures() {
 
         {/* 4.2 — Preventive Maintenance Strategy Flow */}
         <div>
-          <h3 className="text-lg font-semibold text-foreground mb-4">4.2 Preventive Maintenance Strategy Process Flow</h3>
-          <Card className="border-primary/20">
-            <CardContent className="pt-6">
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  The preventive maintenance strategy process integrates SAP PM with Materials Management (MM), Financial (FI), and Controlling (CO) modules to ensure comprehensive lifecycle management of maintenance activities.
-                </p>
-                <img 
-                  src={preventiveFlowImg} 
-                  alt="SAP PM Preventive Maintenance Strategy Process Flow" 
-                  className="w-full rounded-lg border border-muted"
-                />
-                <div className="grid gap-4 sm:grid-cols-3 mt-4">
-                  <div className="rounded-lg bg-primary/5 p-3 border border-primary/20">
-                    <p className="text-xs font-semibold text-primary mb-2">PM Master Data & Planning</p>
-                    <p className="text-xs text-muted-foreground">Equipment setup (IE01), Preventive maintenance plans (IP42), and schedule overview (IP10/IP24)</p>
+          <h3 className="text-lg font-semibold text-foreground mb-6">4.2 Preventive Maintenance Strategy Process Flow</h3>
+          <p className="text-sm text-muted-foreground mb-6">
+            The preventive maintenance strategy process integrates SAP PM with Materials Management (MM), Financial (FI), and Controlling (CO) modules to ensure comprehensive lifecycle management.
+          </p>
+          <div className="space-y-4">
+            {[
+              {
+                phase: 'Master Data & Planning',
+                color: 'from-primary/80 to-primary/60',
+                badgeColor: 'bg-primary text-primary-foreground',
+                steps: [
+                  { num: 1, label: 'PM Master Data Setup', icon: Database, tcode: 'IE01/IL01' },
+                  { num: 2, label: 'Preventive Maintenance Plan Create', icon: CalendarCheck, tcode: 'IP42' },
+                  { num: 3, label: 'PM Plan Schedule / Overview List', icon: FileText, tcode: 'IP10/IP24' },
+                ],
+              },
+              {
+                phase: 'Order Creation & Operations',
+                color: 'from-accent/80 to-accent/60',
+                badgeColor: 'bg-accent text-accent-foreground',
+                steps: [
+                  { num: 4, label: 'PM Order Creation w.r.t PM Plan', icon: Wrench, tcode: 'IP24' },
+                  { num: 5, label: 'PM Order Release to Execute', icon: Zap, tcode: 'IW32' },
+                  { num: 6, label: 'PM Order Operation — Enter Data in User Fields', icon: Settings, tcode: 'IW32' },
+                ],
+              },
+              {
+                phase: 'Materials & Cost Tracking',
+                color: 'from-warning/80 to-warning/60',
+                badgeColor: 'bg-warning text-warning-foreground',
+                steps: [
+                  { num: 7, label: 'Get Spares from Store with Reservation', icon: Package, tcode: 'MIGO' },
+                  { num: 8, label: 'Material Cost Updated to PM Order', icon: TrendingUp, tcode: 'Background' },
+                  { num: 9, label: 'PM Order Cost Report', icon: BarChart3, tcode: 'IW32/IW33' },
+                ],
+              },
+              {
+                phase: 'Confirmation & Completion',
+                color: 'from-success/80 to-success/60',
+                badgeColor: 'bg-success text-success-foreground',
+                steps: [
+                  { num: 10, label: 'Time Confirmation (Control Key PM01)', icon: Clock, tcode: 'IW41' },
+                  { num: 11, label: 'PM Order Technical Completion', icon: CheckCircle2, tcode: 'IW32' },
+                  { num: 12, label: 'Preventive Maintenance Cycle Completed', icon: Award, tcode: 'Cycle' },
+                ],
+              },
+            ].map((phase, pi, arr) => (
+              <div key={phase.phase}>
+                <div className="flex items-stretch gap-4">
+                  <div className={`flex items-center justify-center rounded-xl bg-gradient-to-b ${phase.color} px-4 py-3 min-w-[140px] shadow-md`}>
+                    <span className="text-xs font-bold text-white text-center leading-tight">{phase.phase}</span>
                   </div>
-                  <div className="rounded-lg bg-accent/5 p-3 border border-accent/20">
-                    <p className="text-xs font-semibold text-accent mb-2">Order Execution & MM Integration</p>
-                    <p className="text-xs text-muted-foreground">PM order creation (IP24), release (IW32), spare parts reservation (MIGO), and material cost tracking</p>
-                  </div>
-                  <div className="rounded-lg bg-success/5 p-3 border border-success/20">
-                    <p className="text-xs font-semibold text-success mb-2">Completion & FI Settlement</p>
-                    <p className="text-xs text-muted-foreground">Time confirmation (IW41), technical completion (IW32), cost reporting (IW32/IW33), and CO settlement</p>
+                  <div className="flex flex-1 items-center gap-2 overflow-x-auto">
+                    {phase.steps.map((s, si) => (
+                      <div key={s.num} className="flex items-center gap-2">
+                        <div className="relative flex flex-col items-center rounded-xl border bg-card p-4 shadow-sm hover:shadow-lg transition-all duration-200 min-w-[130px] group">
+                          <div className="absolute -top-3 -left-2">
+                            <span className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[10px] font-bold ${phase.badgeColor} shadow`}>{s.num}</span>
+                          </div>
+                          <s.icon className="h-7 w-7 text-primary mb-2 group-hover:scale-110 transition-transform" />
+                          <span className="text-xs font-medium text-foreground text-center leading-tight mb-1">{s.label}</span>
+                          <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-primary/30 text-primary font-mono">{s.tcode}</Badge>
+                        </div>
+                        {si < phase.steps.length - 1 && (
+                          <ArrowRightCircle className="h-5 w-5 text-primary/40 shrink-0" />
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
+                {pi < arr.length - 1 && (
+                  <div className="flex justify-center my-2">
+                    <ArrowDown className="h-6 w-6 text-muted-foreground/40" />
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
+            ))}
+          </div>
+
+          {/* Module integration strip */}
+          <div className="mt-6 flex flex-wrap gap-3 justify-center">
+            {[
+              { module: 'SAP PM', desc: 'Plans, Orders & Scheduling' },
+              { module: 'SAP MM', desc: 'Spare Parts via MIGO' },
+              { module: 'SAP CO', desc: 'Cost Reports & Settlement' },
+              { module: 'SAP FI', desc: 'Financial Postings' },
+            ].map(m => (
+              <div key={m.module} className="flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 shadow-sm text-xs">
+                <span className="font-bold text-primary">{m.module}</span>
+                <span className="text-muted-foreground">→ {m.desc}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
