@@ -189,12 +189,12 @@ const EquipmentPage = () => {
           </CardContent>
         </Card>
         <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Plant ({filtered.length})</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Func. Location ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={plantData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
-                  {plantData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                <Pie data={locationData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+                  {locationData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                 </Pie>
                 <Tooltip />
               </PieChart>
