@@ -151,17 +151,45 @@ const moduleIntegrations = [
 ];
 
 /* ------------------------------------------------------------------ */
-/*  Section 7 — Business Benefits                                      */
+/*  Section 7 — Plant Maintenance KPIs (Grouped)                       */
 /* ------------------------------------------------------------------ */
-const kpiBenefits = [
-  { label: 'Equipment Breakdown Reduction', before: 100, after: 50, unit: '%', improvement: '30–50%', direction: 'reduction' },
-  { label: 'Equipment Availability', before: 80, after: 95, unit: '%', improvement: '15–25%', direction: 'improvement' },
-  { label: 'Maintenance Cost', before: 100, after: 75, unit: '%', improvement: '15–30%', direction: 'reduction' },
-  { label: 'Preventive Maintenance Compliance', before: 40, after: 90, unit: '%', improvement: '40% → 90%', direction: 'improvement' },
-  { label: 'Mean Time To Repair (MTTR)', before: 6, after: 4, unit: 'hrs', improvement: '20–35%', direction: 'faster' },
-  { label: 'Mean Time Between Failures', before: 100, after: 140, unit: 'hrs', improvement: '25–40%', direction: 'improvement' },
-  { label: 'Spare Parts Inventory', before: 100, after: 75, unit: '%', improvement: '15–25%', direction: 'reduction' },
-  { label: 'Maintenance Team Productivity', before: 70, after: 95, unit: '%', improvement: '20–30%', direction: 'improvement' },
+const kpiGroups = [
+  {
+    group: 'Equipment Performance',
+    icon: Gauge,
+    color: 'from-primary to-primary/70',
+    kpis: [
+      { label: 'Equipment Availability %', before: 80, after: 95, unit: '%', improvement: '15–25%', direction: 'improvement' },
+      { label: 'Equipment Breakdown Reduction', before: 100, after: 50, unit: '%', improvement: '30–50%', direction: 'reduction' },
+    ],
+  },
+  {
+    group: 'Maintenance Efficiency',
+    icon: Clock,
+    color: 'from-accent to-accent/70',
+    kpis: [
+      { label: 'Mean Time To Repair (MTTR)', before: 6, after: 4, unit: 'hrs', improvement: '20–35%', direction: 'faster' },
+      { label: 'Mean Time Between Failures (MTBF)', before: 100, after: 140, unit: 'hrs', improvement: '25–40%', direction: 'improvement' },
+      { label: 'Preventive Maintenance Compliance', before: 40, after: 90, unit: '%', improvement: '40% → 90%', direction: 'improvement' },
+    ],
+  },
+  {
+    group: 'Cost & Inventory',
+    icon: DollarSign,
+    color: 'from-success to-success/70',
+    kpis: [
+      { label: 'Maintenance Cost Reduction', before: 100, after: 75, unit: '%', improvement: '15–30%', direction: 'reduction' },
+      { label: 'Spare Parts Inventory Optimization', before: 100, after: 75, unit: '%', improvement: '15–25%', direction: 'reduction' },
+    ],
+  },
+  {
+    group: 'Workforce Productivity',
+    icon: Users,
+    color: 'from-warning to-warning/70',
+    kpis: [
+      { label: 'Maintenance Team Productivity', before: 70, after: 95, unit: '%', improvement: '20–30%', direction: 'improvement' },
+    ],
+  },
 ];
 
 /* ------------------------------------------------------------------ */
