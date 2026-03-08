@@ -267,6 +267,101 @@ const Login = () => {
 
       {/* Right Panel - Login Form */}
       <div className="flex-1 flex items-center justify-center bg-background p-6 sm:p-10 relative overflow-hidden">
+        {/* Subtle dashboard mockup overlay */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-[0.04]">
+          {/* Mock chart bars */}
+          <svg className="absolute top-12 right-8 w-64 h-40" viewBox="0 0 200 120">
+            {[20, 55, 35, 70, 45, 80, 60, 90, 50, 75].map((h, i) => (
+              <motion.rect
+                key={i}
+                x={i * 20}
+                y={120 - h}
+                width="14"
+                rx="2"
+                height={h}
+                fill="hsl(215,80%,48%)"
+                animate={{ height: [h, h * 0.6, h], y: [120 - h, 120 - h * 0.6, 120 - h] }}
+                transition={{ duration: 3 + i * 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 }}
+              />
+            ))}
+          </svg>
+
+          {/* Mock line chart */}
+          <svg className="absolute bottom-20 left-6 w-72 h-32" viewBox="0 0 240 100">
+            <motion.path
+              d="M0,80 Q30,60 60,65 T120,40 T180,55 T240,25"
+              fill="none"
+              stroke="hsl(200,100%,50%)"
+              strokeWidth="2"
+              strokeDasharray="400"
+              animate={{ strokeDashoffset: [400, 0, 0, 400] }}
+              transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <motion.path
+              d="M0,90 Q40,75 80,78 T160,50 T240,45"
+              fill="none"
+              stroke="hsl(215,80%,48%)"
+              strokeWidth="1.5"
+              strokeDasharray="400"
+              animate={{ strokeDashoffset: [400, 0, 0, 400] }}
+              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+            />
+          </svg>
+
+          {/* Mock donut chart */}
+          <svg className="absolute top-1/3 left-10 w-28 h-28" viewBox="0 0 100 100">
+            <motion.circle
+              cx="50" cy="50" r="35"
+              fill="none"
+              stroke="hsl(215,80%,48%)"
+              strokeWidth="8"
+              strokeDasharray="110 110"
+              strokeLinecap="round"
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+              style={{ transformOrigin: '50px 50px' }}
+            />
+            <motion.circle
+              cx="50" cy="50" r="25"
+              fill="none"
+              stroke="hsl(200,100%,50%)"
+              strokeWidth="6"
+              strokeDasharray="80 80"
+              strokeLinecap="round"
+              animate={{ rotate: [360, 0] }}
+              transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
+              style={{ transformOrigin: '50px 50px' }}
+            />
+          </svg>
+
+          {/* Mock data rows */}
+          <div className="absolute bottom-40 right-12 space-y-2">
+            {[75, 55, 90, 40, 65].map((w, i) => (
+              <motion.div
+                key={i}
+                className="flex items-center gap-2"
+                animate={{ opacity: [0.3, 0.8, 0.3] }}
+                transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.4 }}
+              >
+                <div className="w-3 h-3 rounded-sm bg-[hsl(215,80%,48%)]" />
+                <div className="h-2 rounded-full bg-[hsl(215,80%,48%)]" style={{ width: w }} />
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Mock KPI cards */}
+          <div className="absolute top-16 left-1/3 flex gap-3">
+            {[0, 1, 2].map((i) => (
+              <motion.div
+                key={i}
+                className="w-16 h-10 rounded-lg border border-[hsl(215,80%,48%)] bg-[hsl(215,80%,48%)]/5"
+                animate={{ scale: [1, 1.05, 1], opacity: [0.5, 0.8, 0.5] }}
+                transition={{ duration: 3, repeat: Infinity, delay: i * 0.7 }}
+              />
+            ))}
+          </div>
+        </div>
+
         {/* Background floating gear for mobile */}
         <motion.img
           src={plantGear}
