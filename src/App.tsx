@@ -108,6 +108,7 @@ const App = () => (
             <Route path="/purchase-requisition/:prNumber" element={<ChangePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
             <Route path="/user-management" element={<UserRoleManagement />} />
+            <Route path="/help" element={<HelpSupport />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
