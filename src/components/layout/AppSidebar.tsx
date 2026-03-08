@@ -2,7 +2,8 @@ import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
-  ChevronDown, ChevronRight, Star,
+  ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
+  DollarSign, AlertTriangle, BarChart3,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
