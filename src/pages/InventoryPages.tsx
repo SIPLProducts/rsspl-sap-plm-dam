@@ -214,12 +214,6 @@ export const StockLookup = () => {
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
-  const groupData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(s => { counts[s.MaterialGroup] = (counts[s.MaterialGroup] || 0) + s.TotalStock; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
-
   const stockTypeData = useMemo(() => [
     { name: 'Unrestricted', count: totals.unrestricted, fill: 'hsl(142, 71%, 45%)' },
     { name: 'QI', count: totals.qi, fill: 'hsl(40, 80%, 50%)' },
