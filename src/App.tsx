@@ -118,6 +118,14 @@ const App = () => (
             <Route path="/help" element={<HelpSupport />} />
             <Route path="/salient-features" element={<SalientFeatures />} />
 
+            {/* KPI Reports */}
+            <Route path="/kpi/equipment-availability" element={<EquipmentAvailability />} />
+            <Route path="/kpi/mtbf" element={<MTBFReport />} />
+            <Route path="/kpi/mttr" element={<MTTRReport />} />
+            <Route path="/kpi/maintenance-cost" element={<MaintenanceCostReport />} />
+            <Route path="/kpi/breakdown-frequency" element={<BreakdownFrequency />} />
+            <Route path="/kpi/pm-compliance" element={<PMCompliance />} />
+
             <Route path="*" element={<NotFound />} />
               </Routes>
             </AppLayout>
