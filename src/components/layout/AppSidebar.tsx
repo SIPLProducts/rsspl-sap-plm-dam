@@ -61,7 +61,7 @@ const navSections: NavSection[] = [
     label: 'Inventory',
     items: [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
-      { title: 'Goods Receipt', url: '/goods-receipt', icon: Truck },
+      
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
       { title: 'Stock Transfer', url: '/stock-transfer', icon: ArrowRightLeft },
       { title: 'Permits', url: '/permits', icon: Shield },
