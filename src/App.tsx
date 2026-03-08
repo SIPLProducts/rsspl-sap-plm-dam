@@ -45,6 +45,7 @@ import MTTRReport from "./pages/kpi/MTTRReport";
 import MaintenanceCostReport from "./pages/kpi/MaintenanceCostReport";
 import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
 import PMCompliance from "./pages/kpi/PMCompliance";
+import SpareLifeReport from "./pages/kpi/SpareLifeReport";
 
 const queryClient = new QueryClient();
 
@@ -125,6 +126,7 @@ const App = () => (
             <Route path="/kpi/maintenance-cost" element={<MaintenanceCostReport />} />
             <Route path="/kpi/breakdown-frequency" element={<BreakdownFrequency />} />
             <Route path="/kpi/pm-compliance" element={<PMCompliance />} />
+            <Route path="/kpi/spare-life" element={<SpareLifeReport />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
