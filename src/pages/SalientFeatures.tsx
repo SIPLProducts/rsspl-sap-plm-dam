@@ -619,66 +619,106 @@ export default function SalientFeatures() {
 
 
       {/* 7 — SAP Module Integration */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Seamless integration across SAP modules for end-to-end visibility">
           7. SAP Module Integration
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {moduleIntegrations.map(m => (
-            <Card key={m.module}>
-              <CardHeader className="pb-2">
-                <Badge className={`${m.color} text-primary-foreground w-fit`}>{m.module}</Badge>
-                <CardTitle className="text-base mt-2">{m.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1">
-                  {m.points.map(p => (
-                    <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-3 w-3 text-success shrink-0" /> {p}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+          {moduleIntegrations.map((m, i) => (
+            <motion.div
+              key={m.module}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.1 }}
+              whileHover={{ y: -4 }}
+            >
+              <Card className="hover:shadow-lg transition-shadow h-full">
+                <CardHeader className="pb-2">
+                  <Badge className={`${m.color} text-primary-foreground w-fit`}>{m.module}</Badge>
+                  <CardTitle className="text-base mt-2">{m.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1">
+                    {m.points.map(p => (
+                      <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <CheckCircle2 className="h-3 w-3 text-success shrink-0" /> {p}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* 8 — Business Benefits */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Quantified improvements based on industry benchmarks">
           8. Business Benefits
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpiBenefits.map(k => (
-            <Card key={k.label}>
-              <CardContent className="pt-4">
-                <p className="text-xs font-medium text-muted-foreground mb-2">{k.label}</p>
-                <div className="flex items-end gap-1 mb-2">
-                  <span className="text-2xl font-bold text-primary">{k.improvement}</span>
-                  <span className="text-xs text-muted-foreground mb-1">{k.direction}</span>
-                </div>
-                <Progress value={k.after} className="h-2" />
-                <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
-                  <span>Before: {k.before}{k.unit}</span>
-                  <span>After: {k.after}{k.unit}</span>
-                </div>
-              </CardContent>
-            </Card>
+          {kpiBenefits.map((k, i) => (
+            <motion.div
+              key={k.label}
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
+              whileHover={{ y: -4 }}
+            >
+              <Card className="hover:shadow-lg transition-shadow h-full">
+                <CardContent className="pt-4">
+                  <p className="text-xs font-medium text-muted-foreground mb-2">{k.label}</p>
+                  <div className="flex items-end gap-1 mb-2">
+                    <span className="text-2xl font-bold text-primary">{k.improvement}</span>
+                    <span className="text-xs text-muted-foreground mb-1">{k.direction}</span>
+                  </div>
+                  <Progress value={k.after} className="h-2" />
+                  <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
+                    <span>Before: {k.before}{k.unit}</span>
+                    <span>After: {k.after}{k.unit}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-        <Card className="mt-6 border-primary/20 bg-primary/5">
-          <CardContent className="pt-4">
-            <p className="text-sm font-semibold text-primary flex items-center gap-2">
-              <Award className="h-5 w-5" />
-              "The proposed solution can reduce equipment breakdowns by up to 50% and increase plant availability by nearly 20%, directly improving production output and profitability."
-            </p>
-          </CardContent>
-        </Card>
-      </section>
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+        >
+          <Card className="mt-6 border-primary/20 bg-primary/5">
+            <CardContent className="pt-4">
+              <p className="text-sm font-semibold text-primary flex items-center gap-2">
+                <Award className="h-5 w-5" />
+                "The proposed solution can reduce equipment breakdowns by up to 50% and increase plant availability by nearly 20%, directly improving production output and profitability."
+              </p>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </motion.section>
 
       {/* 9 — ROI Summary */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Estimated return on investment after implementation">
           9. ROI Summary
         </SectionTitle>
@@ -708,29 +748,43 @@ export default function SalientFeatures() {
             </Table>
           </CardContent>
         </Card>
-      </section>
+      </motion.section>
 
       {/* 10 — License Reduction */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="How the web portal reduces SAP GUI license requirements">
           10. User Convenience & SAP License Reduction
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-3">
-          {licenseCards.map(l => (
-            <Card key={l.title} className="border-accent/20">
-              <CardHeader className="pb-2">
-                <div className="rounded-lg bg-accent/10 p-2 w-fit"><l.icon className="h-5 w-5 text-accent" /></div>
-                <CardTitle className="text-base mt-2">{l.title}</CardTitle>
-                <CardDescription className="text-xs">{l.desc}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="rounded-md bg-success/10 border border-success/20 p-2">
-                  <p className="text-xs font-medium text-success flex items-center gap-1.5">
-                    <DollarSign className="h-3.5 w-3.5 shrink-0" /> {l.saving}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          {licenseCards.map((l, i) => (
+            <motion.div
+              key={l.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.12 }}
+              whileHover={{ y: -4 }}
+            >
+              <Card className="border-accent/20 hover:shadow-lg transition-shadow h-full">
+                <CardHeader className="pb-2">
+                  <div className="rounded-lg bg-accent/10 p-2 w-fit"><l.icon className="h-5 w-5 text-accent" /></div>
+                  <CardTitle className="text-base mt-2">{l.title}</CardTitle>
+                  <CardDescription className="text-xs">{l.desc}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="rounded-md bg-success/10 border border-success/20 p-2">
+                    <p className="text-xs font-medium text-success flex items-center gap-1.5">
+                      <DollarSign className="h-3.5 w-3.5 shrink-0" /> {l.saving}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
         <Card className="mt-4 border-primary/20">
@@ -748,46 +802,67 @@ export default function SalientFeatures() {
             </div>
           </CardContent>
         </Card>
-      </section>
+      </motion.section>
 
       {/* 11 — Implementation Roadmap */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Phased approach for a low-risk, high-impact rollout">
           11. Implementation Roadmap
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {phases.map((p, i) => (
-            <Card key={p.phase} className={i === 0 ? 'border-primary/30 bg-primary/5' : ''}>
-              <CardHeader className="pb-2">
-                <Badge variant={i === 0 ? 'default' : 'outline'} className="w-fit">{p.phase}</Badge>
-                <CardTitle className="text-base mt-1">{p.title}</CardTitle>
-                <CardDescription className="text-xs">Weeks {p.weeks}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1">
-                  {p.items.map(it => (
-                    <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-3 w-3 text-primary shrink-0" /> {it}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <motion.div
+              key={p.phase}
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.15 }}
+              whileHover={{ y: -4 }}
+            >
+              <Card className={`hover:shadow-lg transition-shadow h-full ${i === 0 ? 'border-primary/30 bg-primary/5' : ''}`}>
+                <CardHeader className="pb-2">
+                  <Badge variant={i === 0 ? 'default' : 'outline'} className="w-fit">{p.phase}</Badge>
+                  <CardTitle className="text-base mt-1">{p.title}</CardTitle>
+                  <CardDescription className="text-xs">Weeks {p.weeks}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1">
+                    {p.items.map(it => (
+                      <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" /> {it}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* Footer CTA */}
-      <Card className="bg-gradient-to-r from-primary to-accent text-primary-foreground border-0">
-        <CardContent className="pt-6 text-center">
-          <h2 className="text-2xl font-bold mb-2">Digital Maintenance Transformation Starts Here</h2>
-          <p className="text-primary-foreground/80 text-sm max-w-xl mx-auto">
-            Powered by SAP PM integration, web-based convenience, and AI-driven insights —
-            delivering measurable ROI from day one.
-          </p>
-          <p className="mt-4 text-xs text-primary-foreground/60">Sharvi Infotech — SAP + AI + Web Application Expertise</p>
-        </CardContent>
-      </Card>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6 }}
+      >
+        <Card className="bg-gradient-to-r from-primary to-accent text-primary-foreground border-0">
+          <CardContent className="pt-6 text-center">
+            <h2 className="text-2xl font-bold mb-2">Digital Maintenance Transformation Starts Here</h2>
+            <p className="text-primary-foreground/80 text-sm max-w-xl mx-auto">
+              Powered by SAP PM integration, web-based convenience, and AI-driven insights —
+              delivering measurable ROI from day one.
+            </p>
+            <p className="mt-4 text-xs text-primary-foreground/60">Sharvi Infotech — SAP + AI + Web Application Expertise</p>
+          </CardContent>
+        </Card>
+      </motion.div>
     </div>
   );
 }
