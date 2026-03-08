@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap } from 'lucide-react';
@@ -10,6 +10,98 @@ import { useToast } from '@/hooks/use-toast';
 import plantEngineer from '@/assets/plant-maintenance-1.png';
 import plantGear from '@/assets/plant-gear.png';
 import plantRefinery from '@/assets/plant-refinery.png';
+
+// Particle component
+const Particles = () => {
+  const particles = useMemo(() => Array.from({ length: 35 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: Math.random() * 3 + 1,
+    duration: Math.random() * 8 + 6,
+    delay: Math.random() * 5,
+  })), []);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-[hsl(200,100%,70%)]"
+          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size }}
+          animate={{
+            y: [0, -60, -120],
+            x: [0, Math.random() * 30 - 15],
+            opacity: [0, 0.6, 0],
+            scale: [0, 1, 0.5],
+          }}
+          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  );
+};
+
+// Animated pipeline flow
+const PipelineFlow = () => {
+  const pipes = useMemo(() => [
+    { x1: 0, y1: '25%', x2: '35%', y2: '25%', delay: 0 },
+    { x1: '35%', y1: '25%', x2: '35%', y2: '55%', delay: 1.5 },
+    { x1: '35%', y1: '55%', x2: '75%', y2: '55%', delay: 3 },
+    { x1: '75%', y1: '55%', x2: '75%', y2: '30%', delay: 4.5 },
+    { x1: '75%', y1: '30%', x2: '100%', y2: '30%', delay: 6 },
+    { x1: '10%', y1: '75%', x2: '55%', y2: '75%', delay: 1 },
+    { x1: '55%', y1: '75%', x2: '55%', y2: '45%', delay: 2.5 },
+  ], []);
+
+  return (
+    <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.12]">
+      <defs>
+        <linearGradient id="pipeGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="hsl(200,100%,60%)" stopOpacity="0" />
+          <stop offset="50%" stopColor="hsl(200,100%,70%)" stopOpacity="1" />
+          <stop offset="100%" stopColor="hsl(200,100%,60%)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {pipes.map((pipe, i) => (
+        <g key={i}>
+          <line
+            x1={pipe.x1} y1={pipe.y1} x2={pipe.x2} y2={pipe.y2}
+            stroke="hsl(200,100%,60%)" strokeWidth="1" strokeOpacity="0.3"
+          />
+          {/* Junction nodes */}
+          <circle cx={pipe.x1} cy={pipe.y1} r="3" fill="hsl(200,100%,60%)" opacity="0.4" />
+          <circle cx={pipe.x2} cy={pipe.y2} r="3" fill="hsl(200,100%,60%)" opacity="0.4" />
+        </g>
+      ))}
+      {/* Animated flow dots */}
+      {pipes.map((pipe, i) => (
+        <motion.circle
+          key={`dot-${i}`}
+          r="2.5"
+          fill="hsl(200,100%,80%)"
+          filter="url(#glow)"
+          initial={{ cx: pipe.x1, cy: pipe.y1, opacity: 0 }}
+          animate={{
+            cx: [pipe.x1, pipe.x2],
+            cy: [pipe.y1, pipe.y2],
+            opacity: [0, 1, 1, 0],
+          }}
+          transition={{ duration: 2.5, repeat: Infinity, delay: pipe.delay, ease: 'easeInOut', repeatDelay: 3 }}
+        />
+      ))}
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+          <feMerge>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
+  );
+};
 
 const Login = () => {
   const navigate = useNavigate();
