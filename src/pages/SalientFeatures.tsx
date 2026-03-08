@@ -238,21 +238,34 @@ export default function SalientFeatures() {
       </div>
 
       {/* 1 — Challenges */}
-      <section>
+      <motion.section
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: 0.5 }}
+      >
         <SectionTitle sub="Current pain points faced by plant maintenance teams">
           1. Industry Challenges
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {challenges.map(c => (
-            <Card key={c.title} className="border-destructive/20 bg-destructive/5">
-              <CardHeader className="pb-2 flex-row items-start gap-3">
-                <div className="rounded-lg bg-destructive/10 p-2"><c.icon className="h-5 w-5 text-destructive" /></div>
-                <div>
-                  <CardTitle className="text-base">{c.title}</CardTitle>
-                  <CardDescription className="text-xs mt-1">{c.desc}</CardDescription>
-                </div>
-              </CardHeader>
-            </Card>
+          {challenges.map((c, i) => (
+            <motion.div
+              key={c.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
+            >
+              <Card className="border-destructive/20 bg-destructive/5 hover:shadow-md transition-shadow h-full">
+                <CardHeader className="pb-2 flex-row items-start gap-3">
+                  <div className="rounded-lg bg-destructive/10 p-2"><c.icon className="h-5 w-5 text-destructive" /></div>
+                  <div>
+                    <CardTitle className="text-base">{c.title}</CardTitle>
+                    <CardDescription className="text-xs mt-1">{c.desc}</CardDescription>
+                  </div>
+                </CardHeader>
+              </Card>
+            </motion.div>
           ))}
         </div>
         <Card className="mt-6 border-destructive/30">
@@ -267,7 +280,7 @@ export default function SalientFeatures() {
             </ul>
           </CardContent>
         </Card>
-      </section>
+      </motion.section>
 
       {/* 2 — Vision */}
       <section>
