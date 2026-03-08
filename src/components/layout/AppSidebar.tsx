@@ -69,6 +69,7 @@ const navSections: NavSection[] = [
     label: 'Administration',
     items: [
       { title: 'User & Roles', url: '/user-management', icon: Users },
+      { title: 'Help & Support', url: '/help', icon: HelpCircle },
     ],
   },
 ];
