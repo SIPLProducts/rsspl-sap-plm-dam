@@ -1,0 +1,514 @@
+import {
+  AlertTriangle, Zap, Target, TrendingUp, Shield, Smartphone, Bot,
+  Wrench, Package, DollarSign, BarChart3, Clock, CheckCircle2,
+  Layers, Globe, Database, Brain, ArrowRight, Users, Monitor,
+  Factory, FileText, Settings, Gauge, CalendarCheck, Cog,
+  ChevronRight, Star, Lightbulb, Award,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+
+/* ------------------------------------------------------------------ */
+/*  Section 1 — Industry Challenges                                    */
+/* ------------------------------------------------------------------ */
+const challenges = [
+  { icon: AlertTriangle, title: 'Frequent Breakdowns', desc: 'Unplanned machine failures disrupting production schedules' },
+  { icon: Monitor, title: 'No Real-Time Visibility', desc: 'Lack of live equipment health monitoring across plants' },
+  { icon: FileText, title: 'Manual Tracking', desc: 'Maintenance still tracked via Excel sheets and paper logs' },
+  { icon: Clock, title: 'High Downtime', desc: 'Extended production stoppages costing revenue every hour' },
+  { icon: Package, title: 'Poor Spare Parts Planning', desc: 'Overstocking or stockouts due to no consumption analytics' },
+  { icon: Brain, title: 'No Predictive Insights', desc: 'Reactive approach with zero predictive maintenance capability' },
+];
+
+const impacts = [
+  'Production losses worth lakhs per hour of downtime',
+  'Increased maintenance cost by 30-40%',
+  'Poor asset lifecycle management & premature replacements',
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 2 — Vision                                                 */
+/* ------------------------------------------------------------------ */
+const visionGoals = [
+  'Zero unplanned breakdowns',
+  'Increase equipment lifespan',
+  'Reduce maintenance cost by 20-30%',
+  'Improve production uptime to 95%+',
+];
+
+const pillars = [
+  { icon: Wrench, label: 'SAP Plant Maintenance' },
+  { icon: Globe, label: 'Web-Based Portal' },
+  { icon: Gauge, label: 'Real-Time Monitoring' },
+  { icon: Bot, label: 'AI-Driven Insights' },
+  { icon: Smartphone, label: 'Mobile Execution' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 3 — Architecture                                           */
+/* ------------------------------------------------------------------ */
+const archLayers = [
+  {
+    icon: Globe, title: 'Web Application', color: 'bg-primary/10 text-primary',
+    items: ['Equipment dashboard', 'Breakdown reporting', 'Maintenance planning', 'Mobile technician interface'],
+  },
+  {
+    icon: Layers, title: 'Integration Layer', color: 'bg-accent/10 text-accent',
+    items: ['Node.js middleware', 'SAP NWRFC SDK', 'Secure API gateway', 'Real-time event bus'],
+  },
+  {
+    icon: Database, title: 'SAP S/4HANA / ECC', color: 'bg-warning/10 text-warning',
+    items: ['Equipment master (IE01–IE03)', 'Maintenance notifications (IW21)', 'Maintenance orders (IW31)', 'Cost tracking (KOB1)'],
+  },
+  {
+    icon: BarChart3, title: 'Analytics Layer', color: 'bg-success/10 text-success',
+    items: ['Maintenance KPIs', 'Downtime analysis', 'Predictive insights', 'Executive dashboards'],
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 4 — Process Flow                                           */
+/* ------------------------------------------------------------------ */
+const processSteps = [
+  { num: 1, label: 'Equipment Breakdown / Request', icon: AlertTriangle },
+  { num: 2, label: 'Notification Creation', icon: FileText },
+  { num: 3, label: 'Order Generation', icon: Wrench },
+  { num: 4, label: 'Planning & Resource Allocation', icon: CalendarCheck },
+  { num: 5, label: 'Spare Parts Reservation', icon: Package },
+  { num: 6, label: 'Work Execution', icon: Cog },
+  { num: 7, label: 'Time & Material Confirmation', icon: Clock },
+  { num: 8, label: 'Technical Completion', icon: CheckCircle2 },
+  { num: 9, label: 'Cost Settlement', icon: DollarSign },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 5 — Smart Features                                         */
+/* ------------------------------------------------------------------ */
+const smartFeatures = [
+  { icon: Monitor, title: 'Real-Time Equipment Dashboard', desc: 'Live equipment health status — Running / Breakdown / Under Maintenance' },
+  { icon: Zap, title: 'Digital Breakdown Reporting', desc: 'Operators report issues instantly from any device — no SAP login needed' },
+  { icon: Wrench, title: 'Automated Work Orders', desc: 'Work orders auto-generated from notifications with smart assignment' },
+  { icon: CalendarCheck, title: 'Preventive Maintenance Scheduling', desc: 'Time / counter-based schedules to avoid unexpected failures' },
+  { icon: Package, title: 'Spare Parts Tracking (MM)', desc: 'Integrated with SAP MM for reservations, availability checks & consumption' },
+  { icon: Smartphone, title: 'Technician Mobile Interface', desc: 'Execute, confirm & close work orders from tablets and mobile devices' },
+  { icon: Bot, title: 'AI Maintenance Assistant', desc: '"Show all breakdown machines today" — natural language queries for instant answers' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 6 — SAP Module Integration                                 */
+/* ------------------------------------------------------------------ */
+const moduleIntegrations = [
+  {
+    module: 'PM', title: 'Plant Maintenance', color: 'bg-primary',
+    points: ['Equipment & functional locations', 'Notifications & work orders', 'Task lists & maintenance plans', 'Measuring points & documents'],
+  },
+  {
+    module: 'MM', title: 'Materials Management', color: 'bg-accent',
+    points: ['Spare parts reservation', 'Purchase requisitions', 'Stock availability checks', 'Goods movement posting'],
+  },
+  {
+    module: 'FI', title: 'Financial Accounting', color: 'bg-success',
+    points: ['Maintenance cost posting', 'Cost centre allocation', 'Budget monitoring', 'Financial reporting'],
+  },
+  {
+    module: 'CO', title: 'Controlling', color: 'bg-warning',
+    points: ['Order cost settlement', 'Activity type allocation', 'Internal order tracking', 'Cost element analysis'],
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 7 — Business Benefits                                      */
+/* ------------------------------------------------------------------ */
+const kpiBenefits = [
+  { label: 'Equipment Breakdown Reduction', before: 100, after: 50, unit: '%', improvement: '30–50%', direction: 'reduction' },
+  { label: 'Equipment Availability', before: 80, after: 95, unit: '%', improvement: '15–25%', direction: 'improvement' },
+  { label: 'Maintenance Cost', before: 100, after: 75, unit: '%', improvement: '15–30%', direction: 'reduction' },
+  { label: 'Preventive Maintenance Compliance', before: 40, after: 90, unit: '%', improvement: '40% → 90%', direction: 'improvement' },
+  { label: 'Mean Time To Repair (MTTR)', before: 6, after: 4, unit: 'hrs', improvement: '20–35%', direction: 'faster' },
+  { label: 'Mean Time Between Failures', before: 100, after: 140, unit: 'hrs', improvement: '25–40%', direction: 'improvement' },
+  { label: 'Spare Parts Inventory', before: 100, after: 75, unit: '%', improvement: '15–25%', direction: 'reduction' },
+  { label: 'Maintenance Team Productivity', before: 70, after: 95, unit: '%', improvement: '20–30%', direction: 'improvement' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 8 — ROI Table                                              */
+/* ------------------------------------------------------------------ */
+const roiData = [
+  { metric: 'Equipment Downtime', current: '12%', after: '4%', impact: '+8% uptime' },
+  { metric: 'Equipment Availability', current: '80%', after: '95%', impact: '+15%' },
+  { metric: 'Machine Breakdowns', current: 'High', after: 'Reduced', impact: '30–50% ↓' },
+  { metric: 'Maintenance Cost', current: '100%', after: '70–85%', impact: '15–30% ↓' },
+  { metric: 'Preventive Maintenance', current: '40%', after: '90%', impact: '+50%' },
+  { metric: 'MTTR', current: '6 hrs', after: '4 hrs', impact: '30% faster' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 9 — License Reduction                                      */
+/* ------------------------------------------------------------------ */
+const licenseCards = [
+  {
+    icon: Users, title: 'Self-Service Operator Portal',
+    desc: 'Operators report breakdowns & view equipment status via the web portal — no SAP GUI license required.',
+    saving: 'Eliminates 40–60% of SAP Professional licenses for shop-floor users',
+  },
+  {
+    icon: Smartphone, title: 'Mobile Technician Access',
+    desc: 'Technicians receive, execute & confirm work orders on mobile devices through the web app.',
+    saving: 'Replaces SAP Fiori / SAP GUI licenses for field maintenance staff',
+  },
+  {
+    icon: BarChart3, title: 'Management Dashboards',
+    desc: 'Supervisors & directors access KPIs and reports without logging into SAP.',
+    saving: 'Saves SAP BI / Analytics Hub licenses for 10–30 management users',
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Section 10 — Roadmap                                               */
+/* ------------------------------------------------------------------ */
+const phases = [
+  { phase: 'Phase 1', title: 'Foundation', weeks: '1–4', items: ['Equipment Master setup', 'SAP PM configuration', 'Web portal foundation'] },
+  { phase: 'Phase 2', title: 'Core Operations', weeks: '5–8', items: ['Work Order system', 'Notification management', 'MM integration for spares'] },
+  { phase: 'Phase 3', title: 'Automation', weeks: '9–12', items: ['Preventive maintenance plans', 'Auto scheduling', 'FI/CO integration'] },
+  { phase: 'Phase 4', title: 'Intelligence', weeks: '13–16', items: ['Executive dashboards', 'Predictive analytics', 'AI maintenance assistant'] },
+];
+
+/* ================================================================== */
+/*  PAGE COMPONENT                                                     */
+/* ================================================================== */
+const SectionTitle = ({ children, sub }: { children: React.ReactNode; sub?: string }) => (
+  <div className="mb-8">
+    <h2 className="text-2xl font-bold text-foreground">{children}</h2>
+    {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
+  </div>
+);
+
+export default function SalientFeatures() {
+  return (
+    <div className="space-y-16 pb-16">
+      {/* Hero */}
+      <div className="rounded-xl bg-gradient-to-br from-primary to-accent p-8 text-primary-foreground">
+        <div className="flex items-center gap-3 mb-2">
+          <Star className="h-7 w-7" />
+          <h1 className="text-3xl font-extrabold tracking-tight">Salient Features & Business Value</h1>
+        </div>
+        <p className="max-w-3xl text-primary-foreground/80 text-base">
+          A comprehensive overview of how the SAP PM Digital Maintenance Platform transforms plant operations,
+          integrates with SAP modules (MM, FI, CO), reduces SAP license costs, and delivers measurable ROI.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {['SAP PM', 'SAP MM', 'SAP FI', 'SAP CO', 'Web Portal', 'Mobile', 'AI'].map(t => (
+            <Badge key={t} variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0">{t}</Badge>
+          ))}
+        </div>
+      </div>
+
+      {/* 1 — Challenges */}
+      <section>
+        <SectionTitle sub="Current pain points faced by plant maintenance teams">
+          1. Industry Challenges
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {challenges.map(c => (
+            <Card key={c.title} className="border-destructive/20 bg-destructive/5">
+              <CardHeader className="pb-2 flex-row items-start gap-3">
+                <div className="rounded-lg bg-destructive/10 p-2"><c.icon className="h-5 w-5 text-destructive" /></div>
+                <div>
+                  <CardTitle className="text-base">{c.title}</CardTitle>
+                  <CardDescription className="text-xs mt-1">{c.desc}</CardDescription>
+                </div>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+        <Card className="mt-6 border-destructive/30">
+          <CardContent className="pt-4">
+            <p className="text-sm font-semibold text-destructive mb-2">Business Impact</p>
+            <ul className="space-y-1">
+              {impacts.map(i => (
+                <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" /> {i}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 2 — Vision */}
+      <section>
+        <SectionTitle sub="Our digital transformation vision for plant maintenance">
+          2. Vision — Smart Digital Maintenance
+        </SectionTitle>
+        <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border-primary/20">
+          <CardContent className="pt-6">
+            <div className="grid gap-6 md:grid-cols-2">
+              <div>
+                <p className="font-semibold text-foreground mb-3 flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Goals</p>
+                <div className="space-y-2">
+                  {visionGoals.map(g => (
+                    <div key={g} className="flex items-center gap-2 text-sm">
+                      <CheckCircle2 className="h-4 w-4 text-success shrink-0" /> {g}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="font-semibold text-foreground mb-3 flex items-center gap-2"><Layers className="h-5 w-5 text-accent" /> Technology Pillars</p>
+                <div className="flex flex-wrap gap-3">
+                  {pillars.map(p => (
+                    <div key={p.label} className="flex items-center gap-2 rounded-lg bg-card border px-3 py-2 text-sm shadow-sm">
+                      <p.icon className="h-4 w-4 text-primary" /> {p.label}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 3 — Architecture */}
+      <section>
+        <SectionTitle sub="Proposed 4-layer digital architecture">
+          3. Digital Architecture
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {archLayers.map((l, i) => (
+            <Card key={l.title}>
+              <CardHeader className="pb-2">
+                <div className={`rounded-lg p-2 w-fit ${l.color}`}><l.icon className="h-5 w-5" /></div>
+                <CardTitle className="text-base mt-2">{l.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-1">
+                  {l.items.map(it => (
+                    <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <ChevronRight className="h-3 w-3 shrink-0" /> {it}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* 4 — Process Flow */}
+      <section>
+        <SectionTitle sub="End-to-end maintenance process from breakdown to cost settlement">
+          4. End-to-End Maintenance Process
+        </SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-9">
+          {processSteps.map((s, i) => (
+            <div key={s.num} className="flex flex-col items-center text-center">
+              <div className="rounded-full bg-primary/10 p-3 mb-2">
+                <s.icon className="h-5 w-5 text-primary" />
+              </div>
+              <Badge variant="outline" className="mb-1 text-xs">{s.num}</Badge>
+              <span className="text-xs text-muted-foreground leading-tight">{s.label}</span>
+              {i < processSteps.length - 1 && (
+                <ArrowRight className="h-4 w-4 text-muted-foreground/40 mt-2 hidden lg:block" />
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5 — Smart Features */}
+      <section>
+        <SectionTitle sub="Key capabilities of the digital maintenance platform">
+          5. Smart Features
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {smartFeatures.map(f => (
+            <Card key={f.title} className="hover:shadow-md transition-shadow">
+              <CardHeader className="pb-2">
+                <div className="rounded-lg bg-accent/10 p-2 w-fit"><f.icon className="h-5 w-5 text-accent" /></div>
+                <CardTitle className="text-sm mt-2">{f.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">{f.desc}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* 6 — SAP Module Integration */}
+      <section>
+        <SectionTitle sub="Seamless integration across SAP modules for end-to-end visibility">
+          6. SAP Module Integration
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {moduleIntegrations.map(m => (
+            <Card key={m.module}>
+              <CardHeader className="pb-2">
+                <Badge className={`${m.color} text-primary-foreground w-fit`}>{m.module}</Badge>
+                <CardTitle className="text-base mt-2">{m.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-1">
+                  {m.points.map(p => (
+                    <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CheckCircle2 className="h-3 w-3 text-success shrink-0" /> {p}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* 7 — Business Benefits */}
+      <section>
+        <SectionTitle sub="Quantified improvements based on industry benchmarks">
+          7. Business Benefits
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {kpiBenefits.map(k => (
+            <Card key={k.label}>
+              <CardContent className="pt-4">
+                <p className="text-xs font-medium text-muted-foreground mb-2">{k.label}</p>
+                <div className="flex items-end gap-1 mb-2">
+                  <span className="text-2xl font-bold text-primary">{k.improvement}</span>
+                  <span className="text-xs text-muted-foreground mb-1">{k.direction}</span>
+                </div>
+                <Progress value={k.after} className="h-2" />
+                <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
+                  <span>Before: {k.before}{k.unit}</span>
+                  <span>After: {k.after}{k.unit}</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card className="mt-6 border-primary/20 bg-primary/5">
+          <CardContent className="pt-4">
+            <p className="text-sm font-semibold text-primary flex items-center gap-2">
+              <Award className="h-5 w-5" />
+              "The proposed solution can reduce equipment breakdowns by up to 50% and increase plant availability by nearly 20%, directly improving production output and profitability."
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 8 — ROI Summary */}
+      <section>
+        <SectionTitle sub="Estimated return on investment after implementation">
+          8. ROI Summary
+        </SectionTitle>
+        <Card>
+          <CardContent className="pt-4">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>KPI Metric</TableHead>
+                  <TableHead className="text-center">Current</TableHead>
+                  <TableHead className="text-center">After Implementation</TableHead>
+                  <TableHead className="text-center">Impact</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {roiData.map(r => (
+                  <TableRow key={r.metric}>
+                    <TableCell className="font-medium">{r.metric}</TableCell>
+                    <TableCell className="text-center text-destructive">{r.current}</TableCell>
+                    <TableCell className="text-center text-success font-semibold">{r.after}</TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="outline" className="border-success/40 text-success">{r.impact}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 9 — License Reduction */}
+      <section>
+        <SectionTitle sub="How the web portal reduces SAP GUI license requirements">
+          9. User Convenience & SAP License Reduction
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {licenseCards.map(l => (
+            <Card key={l.title} className="border-accent/20">
+              <CardHeader className="pb-2">
+                <div className="rounded-lg bg-accent/10 p-2 w-fit"><l.icon className="h-5 w-5 text-accent" /></div>
+                <CardTitle className="text-base mt-2">{l.title}</CardTitle>
+                <CardDescription className="text-xs">{l.desc}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="rounded-md bg-success/10 border border-success/20 p-2">
+                  <p className="text-xs font-medium text-success flex items-center gap-1.5">
+                    <DollarSign className="h-3.5 w-3.5 shrink-0" /> {l.saving}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card className="mt-4 border-primary/20">
+          <CardContent className="pt-4">
+            <div className="flex items-start gap-3">
+              <Lightbulb className="h-5 w-5 text-warning mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">Key Insight</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  By routing shop-floor operators, technicians, and managers through the web portal instead of SAP GUI,
+                  organisations can reduce SAP Professional/Limited Professional licenses by <span className="font-semibold text-primary">40–60%</span>,
+                  translating to annual savings of <span className="font-semibold text-primary">₹15–30 lakhs+</span> depending on user count.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 10 — Implementation Roadmap */}
+      <section>
+        <SectionTitle sub="Phased approach for a low-risk, high-impact rollout">
+          10. Implementation Roadmap
+        </SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {phases.map((p, i) => (
+            <Card key={p.phase} className={i === 0 ? 'border-primary/30 bg-primary/5' : ''}>
+              <CardHeader className="pb-2">
+                <Badge variant={i === 0 ? 'default' : 'outline'} className="w-fit">{p.phase}</Badge>
+                <CardTitle className="text-base mt-1">{p.title}</CardTitle>
+                <CardDescription className="text-xs">Weeks {p.weeks}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-1">
+                  {p.items.map(it => (
+                    <li key={it} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CheckCircle2 className="h-3 w-3 text-primary shrink-0" /> {it}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Footer CTA */}
+      <Card className="bg-gradient-to-r from-primary to-accent text-primary-foreground border-0">
+        <CardContent className="pt-6 text-center">
+          <h2 className="text-2xl font-bold mb-2">Digital Maintenance Transformation Starts Here</h2>
+          <p className="text-primary-foreground/80 text-sm max-w-xl mx-auto">
+            Powered by SAP PM integration, web-based convenience, and AI-driven insights —
+            delivering measurable ROI from day one.
+          </p>
+          <p className="mt-4 text-xs text-primary-foreground/60">Sharvi Infotech — SAP + AI + Web Application Expertise</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -110,6 +110,7 @@ const App = () => (
             <Route path="/stock" element={<StockLookup />} />
             <Route path="/user-management" element={<UserRoleManagement />} />
             <Route path="/help" element={<HelpSupport />} />
+            <Route path="/salient-features" element={<SalientFeatures />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
