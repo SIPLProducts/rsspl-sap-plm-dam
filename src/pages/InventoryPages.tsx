@@ -214,12 +214,6 @@ export const StockLookup = () => {
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
-  const groupData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(s => { counts[s.MaterialGroup] = (counts[s.MaterialGroup] || 0) + s.TotalStock; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
-
   const stockTypeData = useMemo(() => [
     { name: 'Unrestricted', count: totals.unrestricted, fill: 'hsl(142, 71%, 45%)' },
     { name: 'QI', count: totals.qi, fill: 'hsl(40, 80%, 50%)' },
@@ -331,7 +325,7 @@ export const StockLookup = () => {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="glass-card">
           <CardHeader className="pb-2"><CardTitle className="text-sm">Stock by Type</CardTitle></CardHeader>
           <CardContent>
@@ -361,19 +355,6 @@ export const StockLookup = () => {
                   {plantData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Stock by Material Group</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={groupData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name.substring(0, 6)}… (${count})`}>
-                  {groupData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
