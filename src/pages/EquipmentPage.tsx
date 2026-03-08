@@ -294,24 +294,29 @@ const EquipmentPage = () => {
                       <TableCell className="font-mono text-xs hidden lg:table-cell">{e.FunctionalLocation}</TableCell>
                       <TableCell className="text-xs hidden lg:table-cell">{e.ManufacturingDate}</TableCell>
                       <TableCell className="text-xs hidden lg:table-cell">{e.WarrantyEndDate}</TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        <Badge
-                          variant="outline"
-                          className={
-                            isExpired
-                              ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
-                              : isExpiringSoon
-                              ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
-                              : 'border-success/50 text-success bg-success/5 text-[10px]'
-                          }
-                        >
-                          {isExpired
-                            ? `Expired (${Math.abs(daysLeft)}d ago)`
-                            : isExpiringSoon
-                            ? `Expiring (${daysLeft}d)`
-                            : `Valid (${daysLeft}d)`}
-                        </Badge>
-                      </TableCell>
+                       <TableCell className="hidden lg:table-cell">
+                         <Badge
+                           variant="outline"
+                           className={
+                             isExpired
+                               ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
+                               : isExpiringSoon
+                               ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
+                               : 'border-success/50 text-success bg-success/5 text-[10px]'
+                           }
+                         >
+                           {isExpired
+                             ? `Expired (${Math.abs(daysLeft)}d ago)`
+                             : isExpiringSoon
+                             ? `Expiring (${daysLeft}d)`
+                             : `Valid (${daysLeft}d)`}
+                         </Badge>
+                       </TableCell>
+                       <TableCell>
+                         <Button variant="ghost" size="sm" onClick={() => setSelectedQREquipment(e)}>
+                           <QrCode className="h-4 w-4" />
+                         </Button>
+                       </TableCell>
                     </TableRow>
                   );
                 })
