@@ -6,11 +6,17 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { getDashboardSummary } from '@/data/mockData';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X } from 'lucide-react';
+import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -19,6 +25,8 @@ const Dashboard = () => {
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
 
   const updateFilter = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -26,15 +34,33 @@ const Dashboard = () => {
 
   const clearFilters = () => {
     setFilters({ plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '' });
+    setDateFrom(undefined);
+    setDateTo(undefined);
   };
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const activeFilterCount = Object.values(filters).filter(Boolean).length + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
+
+  const calibrationDue = [
+    { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1000', status: 'Due Soon', daysLeft: 7 },
+    { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1000', status: 'Overdue', daysLeft: -4 },
+    { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '2000', status: 'Due Soon', daysLeft: 12 },
+    { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1000', status: 'Overdue', daysLeft: -2 },
+    { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '3000', status: 'Upcoming', daysLeft: 17 },
+  ];
+
+  const scheduledMaintenance = [
+    { plan: 'MP-001', description: 'Quarterly Pump Inspection', nextDue: '2026-03-14', equipment: 'EQ-10003', frequency: 'Quarterly', status: 'Due Soon', daysLeft: 6 },
+    { plan: 'MP-005', description: 'Annual Boiler Certification', nextDue: '2026-03-11', equipment: 'EQ-10012', frequency: 'Annual', status: 'Overdue', daysLeft: -3 },
+    { plan: 'MP-008', description: 'Monthly Conveyor Belt Check', nextDue: '2026-03-18', equipment: 'EQ-10007', frequency: 'Monthly', status: 'Due Soon', daysLeft: 10 },
+    { plan: 'MP-012', description: 'Semi-Annual Transformer Test', nextDue: '2026-03-22', equipment: 'EQ-10019', frequency: '6 Months', status: 'Upcoming', daysLeft: 14 },
+    { plan: 'MP-015', description: 'Weekly Safety Valve Test', nextDue: '2026-03-09', equipment: 'EQ-10025', frequency: 'Weekly', status: 'Overdue', daysLeft: -1 },
+  ];
 
   const statCards = [
     { label: 'Total Work Orders', value: summary.workOrders.reduce((s, i) => s + i.count, 0), icon: Wrench, color: 'text-primary' },
     { label: 'Open Notifications', value: summary.notifications[0].count + summary.notifications[1].count, icon: AlertTriangle, color: 'text-warning' },
-    { label: 'Completed Today', value: 7, icon: CheckCircle, color: 'text-success' },
-    { label: 'Overdue', value: 3, icon: Clock, color: 'text-destructive' },
+    { label: 'Calibration Due', value: calibrationDue.filter(c => c.daysLeft <= 7).length, icon: Gauge, color: 'text-info' },
+    { label: 'Maintenance Due', value: scheduledMaintenance.filter(m => m.daysLeft <= 7).length, icon: CalendarCheck, color: 'text-destructive' },
   ];
 
   return (
@@ -74,7 +100,7 @@ const Dashboard = () => {
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Plant</Label>
                 <Select value={filters.plant} onValueChange={(v) => updateFilter('plant', v)}>
@@ -148,6 +174,34 @@ const Dashboard = () => {
                     <SelectItem value="4">4 - Low</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Date From</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("h-9 text-sm bg-muted/30 w-full justify-start font-normal", !dateFrom && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                      {dateFrom ? format(dateFrom, 'dd/MM/yyyy') : 'From'}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Date To</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("h-9 text-sm bg-muted/30 w-full justify-start font-normal", !dateTo && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                      {dateTo ? format(dateTo, 'dd/MM/yyyy') : 'To'}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </CardContent>
@@ -258,6 +312,107 @@ const Dashboard = () => {
                 </ResponsiveContainer>
               </TabsContent>
             </Tabs>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Calibration Due & Scheduled Maintenance Due */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Calibration Due */}
+        <Card className="glass-card">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Gauge className="h-4 w-4 text-info" /> Calibration Due
+              </CardTitle>
+              <Badge variant="outline" className="text-[10px] font-semibold">
+                {calibrationDue.filter(c => c.daysLeft <= 0).length} Overdue
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-[10px] uppercase">Equipment</TableHead>
+                  <TableHead className="text-[10px] uppercase">Description</TableHead>
+                  <TableHead className="text-[10px] uppercase">Due Date</TableHead>
+                  <TableHead className="text-[10px] uppercase">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {calibrationDue.map((item) => (
+                  <TableRow key={item.equipment} className="text-sm">
+                    <TableCell className="font-mono text-xs text-primary font-medium">{item.equipment}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[160px]">{item.description}</TableCell>
+                    <TableCell className="text-xs">{item.dueDate}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px]",
+                          item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
+                          item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
+                          item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
+                        )}
+                      >
+                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Scheduled Maintenance Due */}
+        <Card className="glass-card">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <CalendarCheck className="h-4 w-4 text-success" /> Scheduled Maintenance Due
+              </CardTitle>
+              <Badge variant="outline" className="text-[10px] font-semibold">
+                {scheduledMaintenance.filter(m => m.daysLeft <= 0).length} Overdue
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-[10px] uppercase">Plan</TableHead>
+                  <TableHead className="text-[10px] uppercase">Description</TableHead>
+                  <TableHead className="text-[10px] uppercase">Frequency</TableHead>
+                  <TableHead className="text-[10px] uppercase">Next Due</TableHead>
+                  <TableHead className="text-[10px] uppercase">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {scheduledMaintenance.map((item) => (
+                  <TableRow key={item.plan} className="text-sm">
+                    <TableCell className="font-mono text-xs text-primary font-medium">{item.plan}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[140px]">{item.description}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-[10px]">{item.frequency}</Badge>
+                    </TableCell>
+                    <TableCell className="text-xs">{item.nextDue}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px]",
+                          item.status === 'Overdue' && 'border-destructive/50 text-destructive bg-destructive/5',
+                          item.status === 'Due Soon' && 'border-warning/50 text-warning bg-warning/5',
+                          item.status === 'Upcoming' && 'border-primary/50 text-primary bg-primary/5',
+                        )}
+                      >
+                        {item.status} {item.daysLeft > 0 ? `(${item.daysLeft}d)` : `(${Math.abs(item.daysLeft)}d late)`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </div>
