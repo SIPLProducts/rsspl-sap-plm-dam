@@ -225,7 +225,8 @@ const Login = () => {
                     key={i}
                     src={slide.src}
                     alt={slide.label}
-                    className="absolute inset-0 w-full h-full object-contain p-2 mix-blend-lighten"
+                    className="absolute inset-0 w-full h-full object-contain p-6 mix-blend-lighten mx-auto"
+                    style={{ objectPosition: 'center center' }}
                     initial={false}
                     animate={{
                       opacity: currentSlide === i ? 0.75 : 0,
