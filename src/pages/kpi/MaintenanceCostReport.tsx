@@ -84,14 +84,20 @@ export default function MaintenanceCostReport() {
         <CardContent>
           <Table>
             <TableHeader><TableRow>
-              <TableHead>Order</TableHead><TableHead>Equipment</TableHead><TableHead>Description</TableHead>
-              <TableHead>Type</TableHead><TableHead className="text-right">Labor (₹)</TableHead>
+              <TableHead>Order</TableHead><TableHead>Notification</TableHead><TableHead>Order Type</TableHead>
+              <TableHead>Plant</TableHead><TableHead>Func. Location</TableHead><TableHead>Equipment</TableHead>
+              <TableHead>Description</TableHead><TableHead>Maint. Type</TableHead>
+              <TableHead className="text-right">Labor (₹)</TableHead>
               <TableHead className="text-right">Material (₹)</TableHead><TableHead className="text-right">Total (₹)</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {tableData.map(r => (
                 <TableRow key={r.order}>
                   <TableCell className="font-mono text-xs">{r.order}</TableCell>
+                  <TableCell className="font-mono text-xs">{r.notification}</TableCell>
+                  <TableCell className="text-xs">{r.orderType}</TableCell>
+                  <TableCell className="text-xs">{r.plant}</TableCell>
+                  <TableCell className="text-xs">{r.funcLoc}</TableCell>
                   <TableCell className="text-xs">{r.equip}</TableCell>
                   <TableCell className="text-xs">{r.desc}</TableCell>
                   <TableCell><Badge variant="outline" className="text-xs">{r.type}</Badge></TableCell>
