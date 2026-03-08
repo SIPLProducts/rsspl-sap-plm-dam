@@ -2,7 +2,8 @@ import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
-  ChevronDown, ChevronRight, Star,
+  ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
+  DollarSign, AlertTriangle, BarChart3,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -63,6 +64,17 @@ const navSections: NavSection[] = [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
       { title: 'Permits', url: '/permits', icon: Shield },
+    ],
+  },
+  {
+    label: 'Plant Maintenance KPIs',
+    items: [
+      { title: 'Equipment Availability', url: '/kpi/equipment-availability', icon: Activity },
+      { title: 'MTBF', url: '/kpi/mtbf', icon: TrendingUp },
+      { title: 'MTTR', url: '/kpi/mttr', icon: Clock },
+      { title: 'Maintenance Cost', url: '/kpi/maintenance-cost', icon: DollarSign },
+      { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
+      { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
     ],
   },
   {
