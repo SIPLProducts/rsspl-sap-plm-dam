@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { MapPin, Cloud, Clock } from 'lucide-react';
+import { MapPin, Cloud, Clock, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 export function HeaderBanner() {
   const [time, setTime] = useState(new Date());
