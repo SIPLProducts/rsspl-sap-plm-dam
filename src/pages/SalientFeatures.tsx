@@ -5,6 +5,7 @@ import {
   Factory, FileText, Settings, Gauge, CalendarCheck, Cog,
   ChevronRight, Star, Lightbulb, Award,
 } from 'lucide-react';
+import preventiveFlowImg from '@/assets/pm-preventive-flow.png';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
