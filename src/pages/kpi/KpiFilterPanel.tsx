@@ -17,6 +17,7 @@ interface KpiFilterPanelProps {
   showPlant?: boolean;
   showDateRange?: boolean;
   showWorkCenter?: boolean;
+  showMaterialCode?: boolean;
 }
 
 export default function KpiFilterPanel({
@@ -25,16 +26,18 @@ export default function KpiFilterPanel({
   showPlant = true,
   showDateRange = true,
   showWorkCenter = false,
+  showMaterialCode = false,
 }: KpiFilterPanelProps) {
   const [plant, setPlant] = useState('');
   const [equipment, setEquipment] = useState('');
   const [funcLoc, setFuncLoc] = useState('');
   const [workCenter, setWorkCenter] = useState('');
+  const [materialCode, setMaterialCode] = useState('');
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
 
   const handleReset = () => {
-    setPlant(''); setEquipment(''); setFuncLoc(''); setWorkCenter('');
+    setPlant(''); setEquipment(''); setFuncLoc(''); setWorkCenter(''); setMaterialCode('');
     setDateFrom(undefined); setDateTo(undefined);
   };
 
@@ -77,6 +80,12 @@ export default function KpiFilterPanel({
             <div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
               <Input placeholder="e.g. MECH-01" value={workCenter} onChange={e => setWorkCenter(e.target.value)} className="h-9 text-xs" />
+            </div>
+          )}
+          {showMaterialCode && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">Material Code</Label>
+              <Input placeholder="e.g. MAT-10001" value={materialCode} onChange={e => setMaterialCode(e.target.value)} className="h-9 text-xs" />
             </div>
           )}
           {showDateRange && (
