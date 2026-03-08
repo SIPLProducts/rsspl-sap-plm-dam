@@ -51,7 +51,7 @@ const getStatusVariant = (status: string) => {
 export default function SpareLifeReport() {
   return (
     <KpiPageLayout title="Spare Life" subtitle="Track spare part lifecycle, remaining useful life, and replacement schedules" icon={Package}>
-      <KpiFilterPanel showEquipment showFunctionalLocation showDateRange />
+      <KpiFilterPanel showEquipment showFunctionalLocation showDateRange showMaterialCode />
 
       <div className="grid gap-4 sm:grid-cols-4">
         {[
