@@ -29,8 +29,8 @@ import {
 } from "./pages/PlanningPages";
 import {
   Permits, CreatePermit,
-  PurchaseRequisitionPage, CreatePurchaseRequisition, StockLookup,
-  StockTransfer, CreatePhysicalInventory,
+  PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition,
+  StockLookup, StockTransfer, CreatePhysicalInventory,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
