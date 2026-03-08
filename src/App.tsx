@@ -30,7 +30,7 @@ import {
 import {
   Permits, CreatePermit,
   PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition,
-  StockLookup, StockTransfer, CreatePhysicalInventory,
+  StockLookup,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
