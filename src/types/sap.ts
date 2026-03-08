@@ -288,11 +288,21 @@ export interface StockItem {
   Plant: string;
   MaterialNumber: string;
   Description: string;
+  MaterialType: string;
+  MaterialGroup: string;
   StorageLocation: string;
+  Batch: string;
+  SpecialStock: string;
   UnrestrictedStock: number;
   QualityInspection: number;
   BlockedStock: number;
+  InTransitStock: number;
+  ReturnsStock: number;
+  TotalStock: number;
   Unit: string;
+  ValuationPrice: number;
+  TotalValue: number;
+  Currency: string;
 }
 
 export interface PhysicalInventory {
