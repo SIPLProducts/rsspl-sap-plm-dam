@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -7,10 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { mockEquipment } from '@/data/mockData';
-import { Plus, Search, RotateCcw } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+import { QRCodeSVG } from 'qrcode.react';
+import { toast } from 'sonner';
 
 const objectTypes = [...new Set(mockEquipment.map(e => e.ObjectType))];
 const plants = [...new Set(mockEquipment.map(e => e.MaintenancePlant))];
@@ -22,12 +25,14 @@ const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 4
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
+  const qrRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [manufacturerFilter, setManufacturerFilter] = useState<string>('all');
+  const [selectedQREquipment, setSelectedQREquipment] = useState<typeof mockEquipment[0] | null>(null);
 
   const filtered = mockEquipment.filter(e => {
     const matchSearch = e.Description.toLowerCase().includes(search.toLowerCase()) || e.EquipmentNumber.toLowerCase().includes(search.toLowerCase());
@@ -49,6 +54,42 @@ const EquipmentPage = () => {
   };
 
   const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || locationFilter !== 'all' || statusFilter !== 'all' || manufacturerFilter !== 'all';
+
+  const downloadQR = (equipment: typeof mockEquipment[0]) => {
+    if (!qrRef.current) return;
+    const svg = qrRef.current.querySelector('svg');
+    if (!svg) return;
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      ctx?.drawImage(img, 0, 0, 300, 300);
+      const a = document.createElement('a');
+      a.download = `QR-${equipment.EquipmentNumber}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      toast.success('QR Code downloaded');
+    };
+    img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+  };
+
+  const printQR = (equipment: typeof mockEquipment[0]) => {
+    if (!qrRef.current) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html><head><title>QR - ${equipment.EquipmentNumber}</title>
+      <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
+      .label{margin-top:12px;font-size:14px;font-weight:600}.sub{font-size:11px;color:#666;margin-top:4px}</style></head>
+      <body>${qrRef.current.innerHTML}
+      <div class="label">${equipment.EquipmentNumber}</div>
+      <div class="sub">${equipment.FunctionalLocation} | Plant ${equipment.MaintenancePlant}</div>
+      <script>setTimeout(()=>{window.print();window.close()},500)</script></body></html>
+    `);
+  };
 
   const typeData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -220,6 +261,7 @@ const EquipmentPage = () => {
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty Start</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty End</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty</TableHead>
+                <TableHead className="text-[10px] uppercase">QR Code</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -252,24 +294,29 @@ const EquipmentPage = () => {
                       <TableCell className="font-mono text-xs hidden lg:table-cell">{e.FunctionalLocation}</TableCell>
                       <TableCell className="text-xs hidden lg:table-cell">{e.ManufacturingDate}</TableCell>
                       <TableCell className="text-xs hidden lg:table-cell">{e.WarrantyEndDate}</TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        <Badge
-                          variant="outline"
-                          className={
-                            isExpired
-                              ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
-                              : isExpiringSoon
-                              ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
-                              : 'border-success/50 text-success bg-success/5 text-[10px]'
-                          }
-                        >
-                          {isExpired
-                            ? `Expired (${Math.abs(daysLeft)}d ago)`
-                            : isExpiringSoon
-                            ? `Expiring (${daysLeft}d)`
-                            : `Valid (${daysLeft}d)`}
-                        </Badge>
-                      </TableCell>
+                       <TableCell className="hidden lg:table-cell">
+                         <Badge
+                           variant="outline"
+                           className={
+                             isExpired
+                               ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
+                               : isExpiringSoon
+                               ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
+                               : 'border-success/50 text-success bg-success/5 text-[10px]'
+                           }
+                         >
+                           {isExpired
+                             ? `Expired (${Math.abs(daysLeft)}d ago)`
+                             : isExpiringSoon
+                             ? `Expiring (${daysLeft}d)`
+                             : `Valid (${daysLeft}d)`}
+                         </Badge>
+                       </TableCell>
+                       <TableCell>
+                         <Button variant="ghost" size="sm" onClick={() => setSelectedQREquipment(e)}>
+                           <QrCode className="h-4 w-4" />
+                         </Button>
+                       </TableCell>
                     </TableRow>
                   );
                 })
@@ -278,6 +325,43 @@ const EquipmentPage = () => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* QR Code Modal */}
+      <Dialog open={!!selectedQREquipment} onOpenChange={(open) => !open && setSelectedQREquipment(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Equipment QR Code</DialogTitle>
+          </DialogHeader>
+          {selectedQREquipment && (
+            <div className="flex flex-col items-center gap-4 py-4">
+              <div ref={qrRef} className="p-4 bg-white rounded-xl shadow-sm border border-border">
+                <QRCodeSVG
+                  value={JSON.stringify({
+                    eq: selectedQREquipment.EquipmentNumber,
+                    fl: selectedQREquipment.FunctionalLocation,
+                    plant: selectedQREquipment.MaintenancePlant,
+                  })}
+                  size={200}
+                  level="H"
+                  includeMargin
+                />
+              </div>
+              <div className="text-center space-y-1 w-full">
+                <p className="text-sm font-bold text-foreground">{selectedQREquipment.EquipmentNumber}</p>
+                <p className="text-[10px] text-muted-foreground">{selectedQREquipment.FunctionalLocation} | Plant {selectedQREquipment.MaintenancePlant}</p>
+              </div>
+              <div className="flex gap-2 w-full">
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => downloadQR(selectedQREquipment)}>
+                  <Download className="h-3 w-3 mr-1" /> Download
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => printQR(selectedQREquipment)}>
+                  <Printer className="h-3 w-3 mr-1" /> Print
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
