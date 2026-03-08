@@ -63,62 +63,8 @@ export const CreatePermit = () => {
   );
 };
 
-// ============ GOODS RECEIPT ============
-export const GoodsReceipt = () => {
-  const navigate = useNavigate();
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Goods Receipt" description="Receive goods against purchase orders">
-        <Button onClick={() => navigate('/goods-receipt/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
-      </PageHeader>
-      {mockGoodsReceipts.map(gr => (
-        <Card key={gr.DocumentNumber} className="glass-card">
-          <CardHeader><CardTitle className="text-base">{gr.DocumentNumber} <span className="text-xs text-muted-foreground ml-2">PO: {gr.PONumber} | {gr.VendorName}</span></CardTitle></CardHeader>
-          <CardContent className="p-0">
-            <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Material</TableHead><TableHead>Description</TableHead><TableHead>Mov. Type</TableHead><TableHead>Qty</TableHead><TableHead className="hidden md:table-cell">Stor. Loc.</TableHead></TableRow></TableHeader>
-              <TableBody>{gr.Materials.map(m => (
-                <TableRow key={m.ItemNumber}><TableCell className="font-mono text-xs">{m.ItemNumber}</TableCell><TableCell className="text-xs">{m.MaterialNumber}</TableCell><TableCell className="text-sm">{m.Description}</TableCell><TableCell className="text-xs">{m.MovementType}</TableCell><TableCell>{m.Quantity} {m.Unit}</TableCell><TableCell className="hidden md:table-cell text-xs">{m.StorageLocation}</TableCell></TableRow>
-              ))}</TableBody></Table>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-};
 
-export const CreateGoodsReceipt = () => {
-  const navigate = useNavigate();
-  const [materials, setMaterials] = useState([{ ItemNumber: '0010', MaterialNumber:'', MovementType:'101', Description:'', StorageLocation:'', Quantity:0, Unit:'EA' }]);
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Create Goods Receipt">
-        <Button onClick={() => { toast.success('GR posted (mock)'); navigate('/goods-receipt'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Post</Button>
-        <Button variant="outline" onClick={() => navigate('/goods-receipt')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-      </PageHeader>
-      <Card className="glass-card"><CardContent className="pt-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">PO Number</Label><div className="flex gap-2"><Input /><Button size="icon" variant="outline"><Search className="h-4 w-4" /></Button></div></div>
-          <div className="space-y-1.5"><Label className="text-xs">Document Date</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Posting Date</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Vendor Number</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Vendor Name</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Description</Label><Input /></div>
-        </div>
-      </CardContent></Card>
-      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Materials</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setMaterials([...materials, { ItemNumber:String((materials.length+1)*10).padStart(4,'0'), MaterialNumber:'', MovementType:'101', Description:'', StorageLocation:'', Quantity:0, Unit:'EA' }])}><Plus className="h-3 w-3 mr-1" /> Add</Button>
-      </div></CardHeader><CardContent className="p-0">
-        <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Material No.</TableHead><TableHead>Mov. Type</TableHead><TableHead>Description</TableHead><TableHead>Stor. Loc.</TableHead><TableHead>Qty</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
-          <TableBody>{materials.map((_, idx) => (
-            <TableRow key={idx}><TableCell className="font-mono text-xs">{materials[idx].ItemNumber}</TableCell><TableCell><Input className="h-8 text-sm" /></TableCell><TableCell><Input className="h-8 text-sm w-16" defaultValue="101" /></TableCell><TableCell><Input className="h-8 text-sm" /></TableCell><TableCell><Input className="h-8 text-sm w-16" /></TableCell><TableCell><Input type="number" className="h-8 text-sm w-16" /></TableCell>
-              <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMaterials(materials.filter((_,i)=>i!==idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell></TableRow>
-          ))}</TableBody></Table>
-      </CardContent></Card>
-    </div>
-  );
-};
 
-// ============ PURCHASE REQUISITION ============
 export const PurchaseRequisitionPage = () => {
   const navigate = useNavigate();
   return (
