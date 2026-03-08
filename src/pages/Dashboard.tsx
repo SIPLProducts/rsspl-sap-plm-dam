@@ -6,11 +6,17 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { getDashboardSummary } from '@/data/mockData';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X } from 'lucide-react';
+import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 const Dashboard = () => {
   const navigate = useNavigate();
