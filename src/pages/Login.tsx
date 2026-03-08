@@ -128,6 +128,9 @@ const Login = () => {
     }, 4000);
     return () => clearInterval(timer);
   }, [slides.length]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 1200));
     setIsLoading(false);
