@@ -507,10 +507,10 @@ export default function SalientFeatures() {
         </Card>
       </section>
 
-      {/* 10 — Implementation Roadmap */}
+      {/* 11 — Implementation Roadmap */}
       <section>
         <SectionTitle sub="Phased approach for a low-risk, high-impact rollout">
-          10. Implementation Roadmap
+          11. Implementation Roadmap
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {phases.map((p, i) => (
