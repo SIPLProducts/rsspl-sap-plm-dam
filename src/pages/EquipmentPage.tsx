@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -216,33 +217,62 @@ const EquipmentPage = () => {
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Manufacturer</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Work Center</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty Start</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty End</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
                     No equipment matches the selected filters.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(e => (
-                  <TableRow key={e.EquipmentNumber} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary">{e.EquipmentNumber}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-xs">{e.Description}</TableCell>
-                    <TableCell className="text-xs">{e.ObjectType}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={e.Status === 'ACTIVE' ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
-                        {e.Status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs hidden md:table-cell">{e.MaintenancePlant}</TableCell>
-                    <TableCell className="text-xs hidden md:table-cell">{e.Manufacturer}</TableCell>
-                    <TableCell className="font-mono text-xs hidden lg:table-cell">{e.FunctionalLocation}</TableCell>
-                    <TableCell className="text-xs hidden lg:table-cell">{e.WorkCenter}</TableCell>
-                  </TableRow>
-                ))
+                filtered.map(e => {
+                  const today = new Date();
+                  const warrantyEnd = parseISO(e.WarrantyEndDate);
+                  const daysLeft = differenceInDays(warrantyEnd, today);
+                  const isExpired = daysLeft < 0;
+                  const isExpiringSoon = !isExpired && daysLeft <= 90;
+
+                  return (
+                    <TableRow key={e.EquipmentNumber} className="cursor-pointer hover:bg-muted/50">
+                      <TableCell className="font-mono text-xs font-medium text-primary">{e.EquipmentNumber}</TableCell>
+                      <TableCell className="max-w-[200px] truncate text-xs">{e.Description}</TableCell>
+                      <TableCell className="text-xs">{e.ObjectType}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={e.Status === 'ACTIVE' ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
+                          {e.Status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs hidden md:table-cell">{e.MaintenancePlant}</TableCell>
+                      <TableCell className="text-xs hidden md:table-cell">{e.Manufacturer}</TableCell>
+                      <TableCell className="font-mono text-xs hidden lg:table-cell">{e.FunctionalLocation}</TableCell>
+                      <TableCell className="text-xs hidden lg:table-cell">{e.ManufacturingDate}</TableCell>
+                      <TableCell className="text-xs hidden lg:table-cell">{e.WarrantyEndDate}</TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <Badge
+                          variant="outline"
+                          className={
+                            isExpired
+                              ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
+                              : isExpiringSoon
+                              ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
+                              : 'border-success/50 text-success bg-success/5 text-[10px]'
+                          }
+                        >
+                          {isExpired
+                            ? `Expired (${Math.abs(daysLeft)}d ago)`
+                            : isExpiringSoon
+                            ? `Expiring (${daysLeft}d)`
+                            : `Valid (${daysLeft}d)`}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
