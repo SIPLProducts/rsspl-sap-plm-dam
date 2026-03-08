@@ -66,11 +66,11 @@ const EquipmentPage = () => {
     }));
   }, [filtered]);
 
-  const plantData = useMemo(() => {
+  const locationData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(e => { counts[e.MaintenancePlant] = (counts[e.MaintenancePlant] || 0) + 1; });
-    return Object.entries(counts).map(([plant, count], i) => ({
-      name: `Plant ${plant}`, count, fill: typeColors[i % typeColors.length],
+    filtered.forEach(e => { counts[e.FunctionalLocation] = (counts[e.FunctionalLocation] || 0) + 1; });
+    return Object.entries(counts).map(([loc, count], i) => ({
+      name: loc, count, fill: typeColors[i % typeColors.length],
     }));
   }, [filtered]);
 
