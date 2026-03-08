@@ -1,7 +1,5 @@
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
-import { HeaderBanner } from './HeaderBanner';
-import { Menu } from 'lucide-react';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -18,7 +16,6 @@ export function AppLayout({ children }: AppLayoutProps) {
               <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
               <span className="text-xs text-muted-foreground">Menu</span>
             </div>
-            <HeaderBanner />
           </header>
           <main className="flex-1 p-4 sm:p-6 overflow-auto">
             {children}
