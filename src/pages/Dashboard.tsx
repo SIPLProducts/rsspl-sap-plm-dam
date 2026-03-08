@@ -25,6 +25,8 @@ const Dashboard = () => {
   const [filters, setFilters] = useState({
     plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '',
   });
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
 
   const updateFilter = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -32,15 +34,33 @@ const Dashboard = () => {
 
   const clearFilters = () => {
     setFilters({ plant: '', orderNumber: '', orderType: '', equipmentNumber: '', status: '', priority: '' });
+    setDateFrom(undefined);
+    setDateTo(undefined);
   };
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const activeFilterCount = Object.values(filters).filter(Boolean).length + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
+
+  const calibrationDue = [
+    { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1000', status: 'Due Soon', daysLeft: 7 },
+    { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1000', status: 'Overdue', daysLeft: -4 },
+    { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '2000', status: 'Due Soon', daysLeft: 12 },
+    { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1000', status: 'Overdue', daysLeft: -2 },
+    { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '3000', status: 'Upcoming', daysLeft: 17 },
+  ];
+
+  const scheduledMaintenance = [
+    { plan: 'MP-001', description: 'Quarterly Pump Inspection', nextDue: '2026-03-14', equipment: 'EQ-10003', frequency: 'Quarterly', status: 'Due Soon', daysLeft: 6 },
+    { plan: 'MP-005', description: 'Annual Boiler Certification', nextDue: '2026-03-11', equipment: 'EQ-10012', frequency: 'Annual', status: 'Overdue', daysLeft: -3 },
+    { plan: 'MP-008', description: 'Monthly Conveyor Belt Check', nextDue: '2026-03-18', equipment: 'EQ-10007', frequency: 'Monthly', status: 'Due Soon', daysLeft: 10 },
+    { plan: 'MP-012', description: 'Semi-Annual Transformer Test', nextDue: '2026-03-22', equipment: 'EQ-10019', frequency: '6 Months', status: 'Upcoming', daysLeft: 14 },
+    { plan: 'MP-015', description: 'Weekly Safety Valve Test', nextDue: '2026-03-09', equipment: 'EQ-10025', frequency: 'Weekly', status: 'Overdue', daysLeft: -1 },
+  ];
 
   const statCards = [
     { label: 'Total Work Orders', value: summary.workOrders.reduce((s, i) => s + i.count, 0), icon: Wrench, color: 'text-primary' },
     { label: 'Open Notifications', value: summary.notifications[0].count + summary.notifications[1].count, icon: AlertTriangle, color: 'text-warning' },
-    { label: 'Completed Today', value: 7, icon: CheckCircle, color: 'text-success' },
-    { label: 'Overdue', value: 3, icon: Clock, color: 'text-destructive' },
+    { label: 'Calibration Due', value: calibrationDue.filter(c => c.daysLeft <= 7).length, icon: Gauge, color: 'text-info' },
+    { label: 'Maintenance Due', value: scheduledMaintenance.filter(m => m.daysLeft <= 7).length, icon: CalendarCheck, color: 'text-destructive' },
   ];
 
   return (
