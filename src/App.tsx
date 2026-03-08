@@ -106,8 +106,10 @@ const App = () => (
             <Route path="/stock-transfer/create" element={<CreatePhysicalInventory />} />
 
             <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AppLayout>
+              </Routes>
+            </AppLayout>
+          } />
+        </Routes>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
