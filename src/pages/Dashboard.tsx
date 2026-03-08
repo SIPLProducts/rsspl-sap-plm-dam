@@ -79,14 +79,43 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20 p-5 mb-2">
-        <h1 className="text-xl font-bold text-foreground">
-          Welcome back, <span className="text-primary">SAP User</span> 👋
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — Plant Maintenance Overview
-        </p>
-      </div>
+      {(() => {
+        const mood = moodPalettes[selectedMood];
+        const handleMoodChange = (idx: number) => {
+          setSelectedMood(idx);
+          localStorage.setItem('dashboard-mood', String(idx));
+        };
+        return (
+          <div className={`rounded-xl bg-gradient-to-r ${mood.bg} border ${mood.border} p-5 mb-2 transition-all duration-500`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Welcome back, <span className={mood.text}>SAP User</span> {mood.emoji}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — Plant Maintenance Overview
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground mr-1">Mood:</span>
+                {moodPalettes.map((p, i) => (
+                  <button
+                    key={p.name}
+                    onClick={() => handleMoodChange(i)}
+                    title={p.name}
+                    className={cn(
+                      'h-7 w-7 rounded-full text-sm flex items-center justify-center transition-all hover:scale-110',
+                      selectedMood === i ? 'ring-2 ring-offset-1 ring-foreground/30 scale-110' : 'opacity-60 hover:opacity-100'
+                    )}
+                  >
+                    {p.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       <PageHeader title="Dashboard" description="Plant Maintenance Overview">
         <Button
           variant={showFilters ? 'default' : 'outline'}
