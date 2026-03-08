@@ -14,7 +14,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           <header className="sticky top-0 z-30">
             <div className="flex items-center gap-2 bg-card border-b px-2 py-1.5">
               <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
-              <span className="text-xs text-muted-foreground">Menu</span>
             </div>
           </header>
           <main className="flex-1 p-4 sm:p-6 overflow-auto">
