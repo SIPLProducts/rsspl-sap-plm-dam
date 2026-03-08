@@ -1,9 +1,9 @@
 import {
   AlertTriangle, Zap, Target, TrendingUp, Shield, Smartphone, Bot,
   Wrench, Package, DollarSign, BarChart3, Clock, CheckCircle2,
-  Layers, Globe, Database, Brain, ArrowRight, Users, Monitor,
+  Layers, Globe, Database, Brain, ArrowRight, ArrowDown, Users, Monitor,
   Factory, FileText, Settings, Gauge, CalendarCheck, Cog,
-  ChevronRight, Star, Lightbulb, Award,
+  ChevronRight, Star, Lightbulb, Award, ArrowRightCircle,
 } from 'lucide-react';
 import preventiveFlowImg from '@/assets/pm-preventive-flow.png';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
