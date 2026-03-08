@@ -7,7 +7,7 @@ import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { getDashboardSummary, mockEquipment } from '@/data/mockData';
 import { differenceInDays, parseISO } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon } from 'lucide-react';
+import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
