@@ -48,6 +48,41 @@ const WorkOrders = () => {
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
 
+  const statusColors: Record<string, string> = {
+    CRTD: 'hsl(var(--muted-foreground))',
+    REL: 'hsl(var(--primary))',
+    CNF: 'hsl(var(--success, 142 71% 45%))',
+    TECO: 'hsl(var(--warning, 38 92% 50%))',
+    CLSD: 'hsl(var(--info, 217 91% 60%))',
+  };
+  const statusLabels: Record<string, string> = { CRTD: 'Created', REL: 'Released', CNF: 'Confirmed', TECO: 'Tech. Complete', CLSD: 'Closed' };
+  const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
+  const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
+
+  const statusData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.Status] = (counts[wo.Status] || 0) + 1; });
+    return Object.entries(counts).map(([status, count]) => ({
+      name: statusLabels[status] || status, count, fill: statusColors[status] || 'hsl(var(--primary))',
+    }));
+  }, [filtered]);
+
+  const priorityData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.Priority] = (counts[wo.Priority] || 0) + 1; });
+    return Object.entries(counts)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([p, count]) => ({
+        name: priorityLabels[p] || p, count, fill: priorityColors[Number(p) - 1] || 'hsl(var(--primary))',
+      }));
+  }, [filtered]);
+
+  const orderTypeData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filtered.forEach(wo => { counts[wo.OrderType] = (counts[wo.OrderType] || 0) + 1; });
+    return Object.entries(counts).map(([type, count]) => ({ name: type, count, fill: 'hsl(var(--primary))' }));
+  }, [filtered]);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
