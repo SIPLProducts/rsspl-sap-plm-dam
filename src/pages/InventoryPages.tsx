@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { mockPermits, mockPurchaseRequisitions, mockStock, mockPhysicalInventory } from '@/data/mockData';
+import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockData';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
