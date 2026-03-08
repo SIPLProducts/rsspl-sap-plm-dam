@@ -39,6 +39,12 @@ import MaintenanceDue from "./pages/MaintenanceDue";
 import UserRoleManagement from "./pages/UserRoleManagement";
 import HelpSupport from "./pages/HelpSupport";
 import SalientFeatures from "./pages/SalientFeatures";
+import EquipmentAvailability from "./pages/kpi/EquipmentAvailability";
+import MTBFReport from "./pages/kpi/MTBFReport";
+import MTTRReport from "./pages/kpi/MTTRReport";
+import MaintenanceCostReport from "./pages/kpi/MaintenanceCostReport";
+import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
+import PMCompliance from "./pages/kpi/PMCompliance";
 
 const queryClient = new QueryClient();
 
