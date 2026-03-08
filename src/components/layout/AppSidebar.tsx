@@ -67,6 +67,17 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    label: 'Plant Maintenance KPIs',
+    items: [
+      { title: 'Equipment Availability', url: '/kpi/equipment-availability', icon: Activity },
+      { title: 'MTBF', url: '/kpi/mtbf', icon: TrendingUp },
+      { title: 'MTTR', url: '/kpi/mttr', icon: Clock },
+      { title: 'Maintenance Cost', url: '/kpi/maintenance-cost', icon: DollarSign },
+      { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
+      { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       { title: 'User & Roles', url: '/user-management', icon: Users },
