@@ -103,6 +103,7 @@ const App = () => (
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
+            <Route path="/purchase-requisition/:prNumber" element={<ChangePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
             <Route path="/stock-transfer" element={<StockTransfer />} />
             <Route path="/stock-transfer/create" element={<CreatePhysicalInventory />} />
