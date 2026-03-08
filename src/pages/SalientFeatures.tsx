@@ -74,16 +74,44 @@ const archLayers = [
 /* ------------------------------------------------------------------ */
 /*  Section 4 — Process Flow                                           */
 /* ------------------------------------------------------------------ */
-const processSteps = [
-  { num: 1, label: 'Equipment Breakdown / Request', icon: AlertTriangle },
-  { num: 2, label: 'Notification Creation', icon: FileText },
-  { num: 3, label: 'Order Generation', icon: Wrench },
-  { num: 4, label: 'Planning & Resource Allocation', icon: CalendarCheck },
-  { num: 5, label: 'Spare Parts Reservation', icon: Package },
-  { num: 6, label: 'Work Execution', icon: Cog },
-  { num: 7, label: 'Time & Material Confirmation', icon: Clock },
-  { num: 8, label: 'Technical Completion', icon: CheckCircle2 },
-  { num: 9, label: 'Cost Settlement', icon: DollarSign },
+const breakdownPhases = [
+  {
+    phase: 'Detection & Reporting',
+    color: 'from-destructive/80 to-destructive/60',
+    badgeColor: 'bg-destructive text-destructive-foreground',
+    steps: [
+      { num: 1, label: 'Equipment Breakdown / Request', icon: AlertTriangle, tcode: 'IW21' },
+      { num: 2, label: 'Notification Creation', icon: FileText, tcode: 'IW22' },
+    ],
+  },
+  {
+    phase: 'Planning & Preparation',
+    color: 'from-primary/80 to-primary/60',
+    badgeColor: 'bg-primary text-primary-foreground',
+    steps: [
+      { num: 3, label: 'Order Generation', icon: Wrench, tcode: 'IW31' },
+      { num: 4, label: 'Planning & Resource Allocation', icon: CalendarCheck, tcode: 'IW32' },
+      { num: 5, label: 'Spare Parts Reservation', icon: Package, tcode: 'MIGO' },
+    ],
+  },
+  {
+    phase: 'Execution',
+    color: 'from-accent/80 to-accent/60',
+    badgeColor: 'bg-accent text-accent-foreground',
+    steps: [
+      { num: 6, label: 'Work Execution by Technician', icon: Cog, tcode: 'IW41' },
+      { num: 7, label: 'Time & Material Confirmation', icon: Clock, tcode: 'IW41' },
+    ],
+  },
+  {
+    phase: 'Completion & Settlement',
+    color: 'from-success/80 to-success/60',
+    badgeColor: 'bg-success text-success-foreground',
+    steps: [
+      { num: 8, label: 'Technical Completion', icon: CheckCircle2, tcode: 'IW32' },
+      { num: 9, label: 'Cost Settlement', icon: DollarSign, tcode: 'KO88' },
+    ],
+  },
 ];
 
 /* ------------------------------------------------------------------ */
