@@ -216,7 +216,7 @@ const Login = () => {
               className="mt-8 relative"
             >
               <motion.div
-                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4 h-64 w-full max-w-lg"
+                className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm p-4 h-72 w-full"
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
               >
