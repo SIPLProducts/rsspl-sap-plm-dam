@@ -61,10 +61,14 @@ const navSections: NavSection[] = [
     label: 'Inventory',
     items: [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
-      
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
-      
       { title: 'Permits', url: '/permits', icon: Shield },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { title: 'User & Roles', url: '/user-management', icon: Users },
     ],
   },
 ];
