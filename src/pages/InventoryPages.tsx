@@ -144,12 +144,19 @@ export const PurchaseRequisitionPage = () => {
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 {prStatuses.map(s => <SelectItem key={s} value={s}>{PR_STATUS_LABELS[s as PRStatus]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Doc Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Doc Types</SelectItem>
+                {prDocTypes.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={plantFilter} onValueChange={setPlantFilter}>
@@ -164,6 +171,13 @@ export const PurchaseRequisitionPage = () => {
               <SelectContent>
                 <SelectItem value="all">All Groups</SelectItem>
                 {prPurchGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={materialFilter} onValueChange={setMaterialFilter}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Material" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Materials</SelectItem>
+                {prMaterials.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={priorityFilter} onValueChange={setPriorityFilter}>
