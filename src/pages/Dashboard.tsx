@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { getDashboardSummary } from '@/data/mockData';
+import { getDashboardSummary, mockEquipment } from '@/data/mockData';
+import { differenceInDays, parseISO } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon } from 'lucide-react';
+import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -422,6 +423,69 @@ const Dashboard = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Warranty Expiring Equipment */}
+      <Card className="glass-card">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-warning" /> Warranty Expiring Equipment
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-[10px] font-semibold border-destructive/50 text-destructive">
+                {mockEquipment.filter(e => differenceInDays(parseISO(e.WarrantyEndDate), new Date()) < 0).length} Expired
+              </Badge>
+              <Badge variant="outline" className="text-[10px] font-semibold border-warning/50 text-warning">
+                {mockEquipment.filter(e => { const d = differenceInDays(parseISO(e.WarrantyEndDate), new Date()); return d >= 0 && d <= 180; }).length} Expiring Soon
+              </Badge>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/equipment')} className="text-xs text-primary">View All</Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-[10px] uppercase">Equipment</TableHead>
+                <TableHead className="text-[10px] uppercase">Description</TableHead>
+                <TableHead className="text-[10px] uppercase">Manufacturer</TableHead>
+                <TableHead className="text-[10px] uppercase">Warranty End</TableHead>
+                <TableHead className="text-[10px] uppercase">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {mockEquipment
+                .map(e => ({ ...e, daysLeft: differenceInDays(parseISO(e.WarrantyEndDate), new Date()) }))
+                .filter(e => e.daysLeft <= 180)
+                .sort((a, b) => a.daysLeft - b.daysLeft)
+                .map((e) => (
+                  <TableRow key={e.EquipmentNumber} className="text-sm">
+                    <TableCell className="font-mono text-xs text-primary font-medium">{e.EquipmentNumber}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[200px]">{e.Description}</TableCell>
+                    <TableCell className="text-xs">{e.Manufacturer}</TableCell>
+                    <TableCell className="text-xs">{e.WarrantyEndDate}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px]",
+                          e.daysLeft < 0 && 'border-destructive/50 text-destructive bg-destructive/5',
+                          e.daysLeft >= 0 && e.daysLeft <= 90 && 'border-warning/50 text-warning bg-warning/5',
+                          e.daysLeft > 90 && 'border-primary/50 text-primary bg-primary/5',
+                        )}
+                      >
+                        {e.daysLeft < 0
+                          ? `Expired (${Math.abs(e.daysLeft)}d ago)`
+                          : e.daysLeft === 0
+                          ? 'Expires Today'
+                          : `${e.daysLeft}d remaining`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Recent Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
