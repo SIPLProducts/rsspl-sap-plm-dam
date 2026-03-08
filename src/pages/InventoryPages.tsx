@@ -69,6 +69,8 @@ export const CreatePermit = () => {
 const prPlants = [...new Set(mockPurchaseRequisitions.map(p => p.Plant))];
 const prStatuses = [...new Set(mockPurchaseRequisitions.map(p => p.Status))];
 const prPurchGroups = [...new Set(mockPurchaseRequisitions.map(p => p.PurchasingGroup))];
+const prDocTypes = [...new Set(mockPurchaseRequisitions.map(p => p.DocumentType))];
+const prMaterials = [...new Set(mockPurchaseRequisitions.flatMap(p => p.Items.map(i => i.MaterialNumber)))];
 const prChartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 import { PR_STATUS_LABELS, type PRStatus } from '@/types/sap';
