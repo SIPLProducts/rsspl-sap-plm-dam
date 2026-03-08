@@ -159,10 +159,28 @@ const WorkOrders = () => {
         </CardContent>
       </Card>
 
+      {/* Summary Count Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <Card className="glass-card border-l-4 border-l-primary">
+          <CardContent className="p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
+          </CardContent>
+        </Card>
+        {statusData.map(s => (
+          <Card key={s.name} className="glass-card">
+            <CardContent className="p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{s.name}</p>
+              <p className="text-2xl font-bold" style={{ color: s.fill }}>{s.count}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
       {/* Charts - react to filters */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={statusData}>
@@ -170,7 +188,7 @@ const WorkOrders = () => {
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
                   {statusData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
@@ -178,7 +196,7 @@ const WorkOrders = () => {
           </CardContent>
         </Card>
         <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Priority</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Priority ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={priorityData}>
@@ -186,7 +204,7 @@ const WorkOrders = () => {
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
                   {priorityData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
@@ -194,7 +212,7 @@ const WorkOrders = () => {
           </CardContent>
         </Card>
         <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Order Type</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">By Order Type ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
