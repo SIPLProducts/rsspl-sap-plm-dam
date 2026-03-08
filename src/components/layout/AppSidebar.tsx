@@ -79,6 +79,12 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    label: 'SAP Integration',
+    items: [
+      { title: 'API Console', url: '/sap-integration', icon: Globe },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       { title: 'User & Roles', url: '/user-management', icon: Users },
