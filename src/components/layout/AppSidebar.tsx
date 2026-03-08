@@ -97,7 +97,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2">
+      <SidebarContent className="px-2 gap-1">
         {navSections.map((section) => {
           const isOpen = openSections[section.label] ?? true;
           const hasActive = section.items.some(i =>
