@@ -352,19 +352,19 @@ const Notifications = () => {
       {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="min-w-[1200px]">
+          <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="text-[10px] uppercase">Notif. No.</TableHead>
                 <TableHead className="text-[10px] uppercase">Description</TableHead>
-                <TableHead className="text-[10px] uppercase">Type</TableHead>
+                <TableHead className="text-[10px] uppercase hidden sm:table-cell">Type</TableHead>
                 <TableHead className="text-[10px] uppercase">Priority</TableHead>
                 <TableHead className="text-[10px] uppercase">Status</TableHead>
-                <TableHead className="text-[10px] uppercase">Plant</TableHead>
-                <TableHead className="text-[10px] uppercase">Equipment</TableHead>
-                <TableHead className="text-[10px] uppercase">Func. Location</TableHead>
-                <TableHead className="text-[10px] uppercase">Reported By</TableHead>
-                 <TableHead className="text-[10px] uppercase">Date</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Equipment</TableHead>
+                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
+                <TableHead className="text-[10px] uppercase hidden xl:table-cell">Reported By</TableHead>
+                <TableHead className="text-[10px] uppercase hidden xl:table-cell">Date</TableHead>
                 <TableHead className="text-[10px] uppercase w-[60px]">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -379,15 +379,15 @@ const Notifications = () => {
                 paginatedData.map((n) => (
                   <TableRow key={n.NotificationNumber} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">{n.NotificationNumber}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-xs">{n.Description}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">{n.NotificationType}</TableCell>
+                    <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
                     <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
                     <TableCell><NotifStatusBadge status={n.Status} /></TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">{n.Plant}</TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap">{n.Equipment}</TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap">{n.FunctionalLocation}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">{n.ReportedBy}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">{n.ReportedDate}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap hidden md:table-cell">{n.Plant}</TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap hidden lg:table-cell">{n.Equipment}</TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap hidden lg:table-cell">{n.FunctionalLocation}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedBy}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedDate}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`, { state: { notification: n } }); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
@@ -401,19 +401,20 @@ const Notifications = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-border gap-2">
               <p className="text-xs text-muted-foreground">
                 Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
               </p>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap justify-center">
                 <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
                   First
                 </Button>
                 <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
                   Prev
                 </Button>
+                <span className="text-xs text-muted-foreground px-2 sm:hidden">{currentPage}/{totalPages}</span>
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
                   .reduce<(number | 'ellipsis')[]>((acc, p, i, arr) => {
                     if (i > 0 && p - (arr[i - 1]) > 1) acc.push('ellipsis');
                     acc.push(p);
@@ -421,9 +422,9 @@ const Notifications = () => {
                   }, [])
                   .map((p, i) =>
                     p === 'ellipsis' ? (
-                      <span key={`e${i}`} className="px-1 text-xs text-muted-foreground">…</span>
+                      <span key={`e${i}`} className="px-1 text-xs text-muted-foreground hidden sm:inline">…</span>
                     ) : (
-                      <Button key={p} variant={p === currentPage ? 'default' : 'outline'} size="sm" className="h-7 w-7 text-xs p-0" onClick={() => setCurrentPage(p)}>
+                      <Button key={p} variant={p === currentPage ? 'default' : 'outline'} size="sm" className="h-7 w-7 text-xs p-0 hidden sm:inline-flex" onClick={() => setCurrentPage(p)}>
                         {p}
                       </Button>
                     )

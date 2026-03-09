@@ -26,16 +26,17 @@ export function HeaderBanner() {
           <h2 className="text-lg font-bold text-white">SAP Plant Maintenance</h2>
           <p className="text-xs text-white/70">Welcome, <span className="font-semibold text-white/90">SAP User</span> — {formattedDate}</p>
         </div>
-        <div className="flex items-center gap-4 text-white/90">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-white/90">
           <div className="flex items-center gap-1.5 text-xs">
             <MapPin className="h-3.5 w-3.5" />
-            <span>Plant 1000 - Main</span>
+            <span className="hidden sm:inline">Plant 1000 - Main</span>
+            <span className="sm:hidden">P-1000</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs hidden sm:flex">
             <Cloud className="h-3.5 w-3.5" />
             <span>28°C</span>
           </div>
-          <div className="flex items-center gap-1.5 text-sm font-mono font-medium">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm font-mono font-medium">
             <Clock className="h-3.5 w-3.5" />
             <span>{formattedTime}</span>
           </div>
