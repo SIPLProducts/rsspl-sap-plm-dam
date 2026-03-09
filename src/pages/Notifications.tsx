@@ -364,13 +364,14 @@ const Notifications = () => {
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Equipment</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Reported By</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Date</TableHead>
+                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Date</TableHead>
+                <TableHead className="text-[10px] uppercase w-[60px]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {paginatedData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
                     No notifications match the selected filters.
                   </TableCell>
                 </TableRow>
@@ -387,6 +388,11 @@ const Notifications = () => {
                     <TableCell className="font-mono text-xs hidden lg:table-cell">{n.FunctionalLocation}</TableCell>
                     <TableCell className="text-xs hidden lg:table-cell">{n.ReportedBy}</TableCell>
                     <TableCell className="text-xs hidden lg:table-cell">{n.ReportedDate}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`); }}>
+                        <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
