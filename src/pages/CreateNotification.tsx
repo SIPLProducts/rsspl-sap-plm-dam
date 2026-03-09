@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { findActiveConfig, buildApiUrl } from '@/lib/sapConfig';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -107,17 +108,23 @@ const CreateNotification = () => {
     setSaving(true);
 
     try {
-      // TODO: Replace with your Render proxy URL from SAP Integration config
-      const proxyUrl = localStorage.getItem('sap_proxy_url') || '';
-      if (!proxyUrl) {
-        toast.error('SAP Proxy URL not configured. Go to SAP Integration to set the base URL, or set it in localStorage as "sap_proxy_url".');
+      // Read URL from SAP Integration config ("Create Notification" entry)
+      const config = findActiveConfig('Create Notification');
+      if (!config) {
+        toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
         setSaving(false);
         return;
       }
 
-      const response = await fetch(`${proxyUrl}/api/notification`, {
+      const url = buildApiUrl(config);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (config.authType === 'Basic Auth' && config.username) {
+        headers['Authorization'] = 'Basic ' + btoa(`${config.username}:${config.password}`);
+      }
+
+      const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
       });
 

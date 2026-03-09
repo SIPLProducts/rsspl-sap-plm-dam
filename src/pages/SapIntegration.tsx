@@ -136,8 +136,13 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 /* Component                                                           */
 /* ================================================================== */
+import { saveSapConfigs, loadSapConfigs } from '@/lib/sapConfig';
+
 export default function SapIntegration() {
-  const [configs, setConfigs] = useState<ApiConfig[]>(INITIAL_CONFIGS);
+  const [configs, setConfigs] = useState<ApiConfig[]>(() => {
+    const saved = loadSapConfigs();
+    return saved.length > 0 ? (saved as unknown as ApiConfig[]) : INITIAL_CONFIGS;
+  });
   const [editingConfig, setEditingConfig] = useState<ApiConfig | null>(null);
   const [activeTab, setActiveTab] = useState('api-details');
   const [showPass, setShowPass] = useState(false);
@@ -173,6 +178,11 @@ export default function SapIntegration() {
     });
     toast.success('API configuration saved');
     setEditingConfig(null);
+    // Persist to shared store
+    const updated = configs.find(c => c.id === editingConfig.id)
+      ? configs.map(c => c.id === editingConfig.id ? editingConfig : c)
+      : [...configs, editingConfig];
+    saveSapConfigs(updated as any);
   };
 
   const confirmDelete = () => {
