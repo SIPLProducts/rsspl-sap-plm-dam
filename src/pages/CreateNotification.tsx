@@ -160,7 +160,7 @@ const CreateNotification = () => {
         // Wrap in CHANGE structure per SAP API contract
         finalPayload = {
           CHANGE: {
-            QMNUM: editNotifNumber?.padStart(12, '0') || '',
+            QMNUM: editNotifNumber || '',
             QMTXT: description,
             TPLNR: funcLocation,
             EQUNR: equipment,
