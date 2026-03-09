@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,6 +57,8 @@ const Notifications = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   // Fetch from SAP on mount
   const fetchNotifications = async () => {
@@ -156,6 +158,12 @@ const Notifications = () => {
     return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc;
   });
 
+  // Reset page when filters change
+  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   const resetFilters = () => {
     setSearch('');
     setStatusFilter('all');
@@ -164,6 +172,7 @@ const Notifications = () => {
     setPlantFilter('all');
     setEquipmentFilter('all');
     setFuncLocFilter('all');
+    setCurrentPage(1);
   };
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
@@ -359,14 +368,14 @@ const Notifications = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {paginatedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} className="text-center text-sm text-muted-foreground py-8">
                     No notifications match the selected filters.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((n) => (
+                paginatedData.map((n) => (
                   <TableRow key={n.NotificationNumber} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="font-mono text-xs font-medium text-primary">{n.NotificationNumber}</TableCell>
                     <TableCell className="max-w-[200px] truncate text-xs">{n.Description}</TableCell>
@@ -383,6 +392,45 @@ const Notifications = () => {
               )}
             </TableBody>
           </Table>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+              <p className="text-xs text-muted-foreground">
+                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
+                  First
+                </Button>
+                <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
+                  Prev
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+                  .reduce<(number | 'ellipsis')[]>((acc, p, i, arr) => {
+                    if (i > 0 && p - (arr[i - 1]) > 1) acc.push('ellipsis');
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((p, i) =>
+                    p === 'ellipsis' ? (
+                      <span key={`e${i}`} className="px-1 text-xs text-muted-foreground">…</span>
+                    ) : (
+                      <Button key={p} variant={p === currentPage ? 'default' : 'outline'} size="sm" className="h-7 w-7 text-xs p-0" onClick={() => setCurrentPage(p)}>
+                        {p}
+                      </Button>
+                    )
+                  )}
+                <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
+                  Next
+                </Button>
+                <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === totalPages} onClick={() => setCurrentPage(totalPages)}>
+                  Last
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
