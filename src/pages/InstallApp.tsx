@@ -45,8 +45,8 @@ export default function InstallApp() {
       <div className="max-w-lg mx-auto mt-12">
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-12">
-            <div className="h-16 w-16 rounded-full bg-green-500/20 flex items-center justify-center">
-              <Check className="h-8 w-8 text-green-500" />
+            <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center">
+              <Check className="h-8 w-8 text-primary" />
             </div>
             <h2 className="text-xl font-bold text-foreground">App Installed!</h2>
             <p className="text-muted-foreground text-center">
