@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,14 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
 import { mockNotifications } from '@/data/mockData';
-import { Plus, Search, RotateCcw } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-
-const notifTypes = [...new Set(mockNotifications.map(n => n.NotificationType))];
-const plants = [...new Set(mockNotifications.map(n => n.Plant))];
-const equipments = [...new Set(mockNotifications.map(n => n.Equipment))];
-const funcLocations = [...new Set(mockNotifications.map(n => n.FunctionalLocation))];
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { toast } from 'sonner';
+import type { Notification } from '@/types/sap';
 
 const statusColors: Record<string, string> = {
   ORNO: 'hsl(var(--primary))',
@@ -25,8 +23,33 @@ const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Ou
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
+/** Map SAP response fields to internal Notification type */
+const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
+  NotificationNumber: String(sap.QMNUM || sap.NotificationNumber || ''),
+  NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
+  Description: String(sap.QMTXT || sap.Description || ''),
+  Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
+  Status: String(sap.STATUS || sap.Status || 'OSNO') as 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO',
+  FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
+  Equipment: String(sap.EQUNR || sap.Equipment || ''),
+  Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
+  WorkCenter: String(sap.ARBPL || sap.WorkCenter || ''),
+  PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
+  ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
+  ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
+  RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
+  RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
+  BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
+  Notes: String(sap.QMTXT || sap.Notes || ''),
+  Items: [],
+});
+
 const Notifications = () => {
   const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [loading, setLoading] = useState(false);
+  const [usingSap, setUsingSap] = useState(false);
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -35,7 +58,85 @@ const Notifications = () => {
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
 
-  const filtered = mockNotifications.filter(n => {
+  // Fetch from SAP on mount
+  const fetchNotifications = async () => {
+    const config = findActiveConfig('notification');
+    if (!config || config.method !== 'GET') {
+      console.log('No active GET Notification API config found, using mock data');
+      setNotifications(mockNotifications);
+      setUsingSap(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      console.log('Fetching notifications from SAP via proxy...');
+      const res = await callSapViaProxy(config);
+      console.log('SAP Notifications Response:', res);
+
+      if (res.status >= 200 && res.status < 300) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(res.body);
+        } catch {
+          parsed = res.body;
+        }
+        console.log('Parsed SAP Notifications:', parsed);
+
+        // Handle various response shapes
+        let items: Record<string, unknown>[] = [];
+        if (Array.isArray(parsed)) {
+          items = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          const obj = parsed as Record<string, unknown>;
+          const dObj = obj.d as Record<string, unknown> | undefined;
+          if (dObj && Array.isArray(dObj.results)) {
+            items = dObj.results as Record<string, unknown>[];
+          } else if (Array.isArray(obj.results)) {
+            items = obj.results as Record<string, unknown>[];
+          } else if (Array.isArray(obj.value)) {
+            items = obj.value as Record<string, unknown>[];
+          } else if (dObj && typeof dObj === 'object') {
+            items = [dObj];
+          }
+        }
+
+        if (items.length > 0) {
+          const mapped = items.map(mapSapToNotification);
+          setNotifications(mapped);
+          setUsingSap(true);
+          toast.success(`Loaded ${mapped.length} notifications from SAP`);
+        } else {
+          toast.info('SAP returned no notifications, showing mock data');
+          setNotifications(mockNotifications);
+          setUsingSap(false);
+        }
+      } else {
+        toast.error(`SAP API error: ${res.status}`);
+        setNotifications(mockNotifications);
+        setUsingSap(false);
+      }
+    } catch (err) {
+      console.error('Error fetching notifications:', err);
+      toast.error('Failed to fetch from SAP, using mock data');
+      setNotifications(mockNotifications);
+      setUsingSap(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  // Compute filter options from current data
+  const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))], [notifications]);
+  const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))], [notifications]);
+  const equipments = useMemo(() => [...new Set(notifications.map(n => n.Equipment))], [notifications]);
+  const funcLocations = useMemo(() => [...new Set(notifications.map(n => n.FunctionalLocation))], [notifications]);
+
+  const filtered = notifications.filter(n => {
     const matchSearch = n.Description.toLowerCase().includes(search.toLowerCase()) || n.NotificationNumber.includes(search);
     const matchStatus = statusFilter === 'all' || n.Status === statusFilter;
     const matchPriority = priorityFilter === 'all' || n.Priority === priorityFilter;
@@ -84,10 +185,16 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" description="Manage maintenance notifications">
-        <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Create Notification
-        </Button>
+      <PageHeader title="Notifications" description={usingSap ? 'Live data from SAP' : 'Showing mock data'}>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="ml-1 hidden sm:inline">Refresh</span>
+          </Button>
+          <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Create Notification
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Filters */}
