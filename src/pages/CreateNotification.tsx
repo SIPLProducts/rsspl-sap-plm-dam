@@ -121,20 +121,18 @@ const CreateNotification = () => {
       if (result.status >= 200 && result.status < 300) {
         let parsed: any = {};
         try { parsed = JSON.parse(result.body); } catch {}
-        console.log('SAP Parsed Body:', JSON.stringify(parsed, null, 2));
         
-        // Try common SAP notification number field names
-        const notifNum = parsed?.NotificationNumber 
-          || parsed?.QMNUM 
-          || parsed?.d?.NotificationNumber 
-          || parsed?.d?.QMNUM
-          || parsed?.MaintenanceNotification
-          || parsed?.d?.MaintenanceNotification;
+        // Extract notification number from MSGTXT like "Notification 10000447 created successfully"
+        let notifNum = '';
+        const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
+        const msgText = responseData?.MSGTXT || '';
+        const match = msgText.match(/Notification\s+(\d+)/i);
+        if (match) notifNum = match[1];
         
         toast.success(
           notifNum 
-            ? `Notification created! #${notifNum}` 
-            : `Notification created! (Status: ${result.status}) — Check console for response details`,
+            ? `Notification #${notifNum} created successfully!` 
+            : msgText || `Notification created! (Status: ${result.status})`,
           { duration: 8000 }
         );
         navigate('/notifications');
