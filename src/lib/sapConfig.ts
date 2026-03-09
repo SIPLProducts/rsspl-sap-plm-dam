@@ -35,12 +35,13 @@ export const loadSapConfigs = (): SapApiConfig[] => {
   }
 };
 
-/** Find the active config matching a keyword in name, endpoint, or description */
+/** Find the active config matching a keyword in name, endpoint, or description.
+ *  Prefers configs that have credentials configured over those without. */
 export const findActiveConfig = (keyword: string, method?: string): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
   const searchTerm = keyword.toLowerCase();
   
-  return configs.find(c => {
+  const matches = configs.filter(c => {
     if (c.status !== 'Active') return false;
     if (method && c.method !== method) return false;
     
@@ -49,6 +50,17 @@ export const findActiveConfig = (keyword: string, method?: string): SapApiConfig
     
     return matchesName || matchesEndpoint;
   });
+
+  // Prefer configs that have credentials filled in
+  const withCreds = matches.find(c => 
+    (c.username && c.password) || c.connectionModePassword
+  );
+
+  console.log(`🔍 findActiveConfig('${keyword}', '${method}'): ${matches.length} matches, withCreds=${!!withCreds}`,
+    matches.map(c => ({ id: c.id, name: c.name, hasAuth: !!(c.username && c.password), hasSecret: !!c.connectionModePassword }))
+  );
+
+  return withCreds || matches[0];
 };
 
 /** Find all active configs, optionally filtered by method */
