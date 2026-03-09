@@ -404,7 +404,15 @@ export default function SapIntegration() {
             </div>
             <div className="space-y-1.5">
               <Label>Connection Mode</Label>
-              <Select value={editingConfig.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+              <Select value={editingConfig.connectionMode} onValueChange={v => {
+                const defaults = CONNECTION_MODE_DEFAULTS[v];
+                if (defaults) {
+                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password });
+                  toast.info(`Auto-filled URL & credentials for ${v} mode`);
+                } else {
+                  update({ connectionMode: v });
+                }
+              }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
