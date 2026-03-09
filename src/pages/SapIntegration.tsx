@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
   Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle,
