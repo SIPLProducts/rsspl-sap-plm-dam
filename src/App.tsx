@@ -47,6 +47,7 @@ import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
 import PMCompliance from "./pages/kpi/PMCompliance";
 import SpareLifeReport from "./pages/kpi/SpareLifeReport";
 import SapIntegration from "./pages/SapIntegration";
+import InstallApp from "./pages/InstallApp";
 
 const queryClient = new QueryClient();
 
