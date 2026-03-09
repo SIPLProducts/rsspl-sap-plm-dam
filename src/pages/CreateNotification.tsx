@@ -161,6 +161,7 @@ const CreateNotification = () => {
         finalPayload = {
           CHANGE: {
             QMNUM: editNotifNumber || '',
+            QMART: notifType || 'M1',
             QMTXT: description,
             TPLNR: funcLocation,
             EQUNR: equipment,
