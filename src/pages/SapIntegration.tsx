@@ -86,7 +86,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Order Type', sapParameter: 'MaintenanceOrderType', dataType: 'String', required: true },
       { id: '2', uiFieldName: 'Description', sapParameter: 'OrderDescription', dataType: 'String', required: true },
