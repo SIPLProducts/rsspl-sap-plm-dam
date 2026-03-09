@@ -586,8 +586,10 @@ export default function SapIntegration() {
               <CardHeader className="pb-2"><CardTitle className="text-sm">Request Body</CardTitle></CardHeader>
               <CardContent>
                 <Textarea
-                  value={(() => { const body: Record<string, string> = {}; editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; }); return JSON.stringify(body, null, 2); })()}
-                  readOnly className="font-mono text-xs min-h-[240px] bg-muted/30"
+                  value={testRequestBody}
+                  onChange={e => setTestRequestBody(e.target.value)}
+                  className="font-mono text-xs min-h-[240px] bg-muted/30"
+                  placeholder='Paste your JSON request body here...'
                 />
               </CardContent>
             </Card>
