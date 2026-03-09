@@ -65,6 +65,7 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass' },
   'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass' },
   'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass' },
+  'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass' },
 };
 
 const INITIAL_CONFIGS: ApiConfig[] = [
@@ -418,6 +419,7 @@ export default function SapIntegration() {
                   <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
                   <SelectItem value="Direct">Direct</SelectItem>
                   <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+                  <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
                 </SelectContent>
               </Select>
             </div>
