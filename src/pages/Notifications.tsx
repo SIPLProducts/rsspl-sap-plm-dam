@@ -62,7 +62,12 @@ const Notifications = () => {
   const fetchNotifications = async () => {
     // Find any active GET API with "notification" in name or endpoint
     const config = findActiveConfig('notification', 'GET');
-    console.log('Found notification config:', config ? { name: config.name, method: config.method, endpoint: config.endpointPath } : 'None');
+    console.log('Found notification config:', config ? {
+      name: config.name, method: config.method, endpoint: config.endpointPath,
+      hasUsername: !!config.username, hasPassword: !!config.password,
+      connectionModeUrl: config.connectionModeUrl || '(empty)',
+      hasConnectionModePassword: !!config.connectionModePassword,
+    } : 'None');
     
     if (!config) {
       console.log('No active GET Notification API config found, using mock data');
