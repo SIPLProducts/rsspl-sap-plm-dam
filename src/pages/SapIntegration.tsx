@@ -70,11 +70,11 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
-const RENDER_PROXY = 'https://mb21sapapis.onrender.com';
+const SAP_BASE = 'https://sap-server:8000';
 
 const INITIAL_CONFIGS: ApiConfig[] = [
   {
-    id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: RENDER_PROXY,
+    id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: SAP_BASE,
     endpointPath: '/api/work-orders', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
@@ -85,8 +85,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/work-order', method: 'POST',
+    id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
@@ -97,8 +97,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/notifications', method: 'GET',
+    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
@@ -107,24 +107,24 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/equipment', method: 'GET',
+    id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_EQUIPMENT/Equipment?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
   {
-    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/functional-locations', method: 'GET',
+    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
   {
-    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/notification', method: 'POST',
+    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
@@ -138,7 +138,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 /* Component                                                           */
 /* ================================================================== */
-import { saveSapConfigs, loadSapConfigs } from '@/lib/sapConfig';
+import { saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
@@ -229,26 +229,42 @@ export default function SapIntegration() {
     setTestTime(null);
     const start = performance.now();
     try {
-      const fullUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const headers: Record<string, string> = {
+      const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
+      const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       };
       if (editingConfig.authType === 'Basic Auth' && editingConfig.username && editingConfig.password) {
-        headers['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
+        sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
-      const opts: RequestInit = { method: editingConfig.method, headers };
+
+      // Route through Render proxy
+      const proxyPayload: Record<string, unknown> = {
+        url: sapUrl,
+        method: editingConfig.method,
+        headers: sapHeaders,
+        timeout: parseInt(editingConfig.timeout) || 30000,
+      };
       if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
-        opts.body = testRequestBody || '{}';
+        try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
-      const res = await fetch(fullUrl, opts);
+
+      const res = await fetch(RENDER_PROXY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-proxy-secret': localStorage.getItem('sap_proxy_secret') || '',
+        },
+        body: JSON.stringify(proxyPayload),
+      });
+
       const elapsed = Math.round(performance.now() - start);
-      const text = await res.text();
-      setTestStatus(res.status);
+      const result = await res.json();
+      setTestStatus(result.status || res.status);
       setTestTime(elapsed);
-      try { setTestResponse(JSON.stringify(JSON.parse(text), null, 2)); } catch { setTestResponse(text); }
-      if (res.ok) toast.success(`Success — ${res.status}`);
-      else toast.error(`Error — ${res.status}`);
+      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
+      if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(`Success — ${result.status || res.status}`);
+      else toast.error(`Error — ${result.status || res.status}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);

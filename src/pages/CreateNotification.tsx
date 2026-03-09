@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { findActiveConfig, buildApiUrl } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -108,7 +108,6 @@ const CreateNotification = () => {
     setSaving(true);
 
     try {
-      // Read URL from SAP Integration config ("Create Notification" entry)
       const config = findActiveConfig('Create Notification');
       if (!config) {
         toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
@@ -116,26 +115,16 @@ const CreateNotification = () => {
         return;
       }
 
-      const url = buildApiUrl(config);
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (config.authType === 'Basic Auth' && config.username) {
-        headers['Authorization'] = 'Basic ' + btoa(`${config.username}:${config.password}`);
+      const result = await callSapViaProxy(config, payload);
+
+      if (result.status >= 200 && result.status < 300) {
+        let parsed: any = {};
+        try { parsed = JSON.parse(result.body); } catch {}
+        toast.success(`Notification created successfully! ${parsed?.NotificationNumber ? `#${parsed.NotificationNumber}` : `Status: ${result.status}`}`);
+        navigate('/notifications');
+      } else {
+        toast.error(`SAP API error ${result.status}: ${result.body}`);
       }
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`SAP API error ${response.status}: ${errText}`);
-      }
-
-      const result = await response.json();
-      toast.success(`Notification created successfully! ${result?.NotificationNumber ? `#${result.NotificationNumber}` : ''}`);
-      navigate('/notifications');
     } catch (err: any) {
       toast.error(`Failed to create notification: ${err.message}`);
     } finally {
