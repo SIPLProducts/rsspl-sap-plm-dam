@@ -152,7 +152,7 @@ export default function SapIntegration() {
     const newConfig: ApiConfig = {
       id: createId(), name: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-      status: 'Active', username: '', password: '', fields: [], responsePreview: '',
+      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
     };
     setEditingConfig(newConfig);
     setActiveTab('api-details');
