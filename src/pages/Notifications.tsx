@@ -46,6 +46,10 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [loading, setLoading] = useState(false);
+  const [usingSap, setUsingSap] = useState(false);
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -54,7 +58,84 @@ const Notifications = () => {
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
 
-  const filtered = mockNotifications.filter(n => {
+  // Fetch from SAP on mount
+  const fetchNotifications = async () => {
+    const config = findActiveConfig('notification');
+    if (!config || config.method !== 'GET') {
+      console.log('No active GET Notification API config found, using mock data');
+      setNotifications(mockNotifications);
+      setUsingSap(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      console.log('Fetching notifications from SAP via proxy...');
+      const res = await callSapViaProxy(config);
+      console.log('SAP Notifications Response:', res);
+
+      if (res.status >= 200 && res.status < 300) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(res.body);
+        } catch {
+          parsed = res.body;
+        }
+        console.log('Parsed SAP Notifications:', parsed);
+
+        // Handle various response shapes
+        let items: Record<string, unknown>[] = [];
+        if (Array.isArray(parsed)) {
+          items = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          const obj = parsed as Record<string, unknown>;
+          if (Array.isArray(obj.d?.results)) {
+            items = obj.d.results;
+          } else if (Array.isArray(obj.results)) {
+            items = obj.results;
+          } else if (Array.isArray(obj.value)) {
+            items = obj.value;
+          } else if (obj.d && typeof obj.d === 'object') {
+            items = [obj.d as Record<string, unknown>];
+          }
+        }
+
+        if (items.length > 0) {
+          const mapped = items.map(mapSapToNotification);
+          setNotifications(mapped);
+          setUsingSap(true);
+          toast.success(`Loaded ${mapped.length} notifications from SAP`);
+        } else {
+          toast.info('SAP returned no notifications, showing mock data');
+          setNotifications(mockNotifications);
+          setUsingSap(false);
+        }
+      } else {
+        toast.error(`SAP API error: ${res.status}`);
+        setNotifications(mockNotifications);
+        setUsingSap(false);
+      }
+    } catch (err) {
+      console.error('Error fetching notifications:', err);
+      toast.error('Failed to fetch from SAP, using mock data');
+      setNotifications(mockNotifications);
+      setUsingSap(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  // Compute filter options from current data
+  const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))], [notifications]);
+  const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))], [notifications]);
+  const equipments = useMemo(() => [...new Set(notifications.map(n => n.Equipment))], [notifications]);
+  const funcLocations = useMemo(() => [...new Set(notifications.map(n => n.FunctionalLocation))], [notifications]);
+
+  const filtered = notifications.filter(n => {
     const matchSearch = n.Description.toLowerCase().includes(search.toLowerCase()) || n.NotificationNumber.includes(search);
     const matchStatus = statusFilter === 'all' || n.Status === statusFilter;
     const matchPriority = priorityFilter === 'all' || n.Priority === priorityFilter;
