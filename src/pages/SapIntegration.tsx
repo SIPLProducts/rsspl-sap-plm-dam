@@ -175,6 +175,11 @@ export default function SapIntegration() {
     setTestRequestBody(JSON.stringify(body, null, 2));
   };
 
+  // Auto-persist configs to localStorage whenever they change
+  useEffect(() => {
+    saveSapConfigs(configs as any);
+  }, [configs]);
+
   const saveConfig = () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
@@ -185,11 +190,6 @@ export default function SapIntegration() {
     });
     toast.success('API configuration saved');
     setEditingConfig(null);
-    // Persist to shared store
-    const updated = configs.find(c => c.id === editingConfig.id)
-      ? configs.map(c => c.id === editingConfig.id ? editingConfig : c)
-      : [...configs, editingConfig];
-    saveSapConfigs(updated as any);
   };
 
   const confirmDelete = () => {
