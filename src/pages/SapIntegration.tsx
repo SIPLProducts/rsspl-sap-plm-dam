@@ -41,6 +41,8 @@ interface ApiConfig {
   sapClient: string;
   timeout: string;
   connectionMode: string;
+  connectionModeUrl: string;
+  connectionModePassword: string;
   status: 'Active' | 'Inactive';
   username: string;
   password: string;
@@ -61,11 +63,11 @@ const METHOD_COLORS: Record<string, string> = {
 
 const createId = () => Math.random().toString(36).slice(2, 10);
 
-const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: string; password: string }> = {
-  'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass' },
-  'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass' },
-  'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass' },
-  'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass' },
+const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: string; password: string; connectionModeUrl: string; connectionModePassword: string }> = {
+  'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass', connectionModeUrl: 'https://vpn-gateway.company.com:443', connectionModePassword: 'vpn_mode_pass' },
+  'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass', connectionModeUrl: 'https://direct-link.company.com:8000', connectionModePassword: 'direct_mode_pass' },
+  'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass', connectionModeUrl: 'https://cloud-connector.company.com:8443', connectionModePassword: 'cloud_mode_pass' },
+  'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
 const INITIAL_CONFIGS: ApiConfig[] = [
@@ -73,7 +75,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Order Number', sapParameter: 'MaintenanceOrder', dataType: 'String', required: true },
       { id: '2', uiFieldName: 'Description', sapParameter: 'MaintenanceOrderDesc', dataType: 'String', required: false },
@@ -84,7 +86,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Order Type', sapParameter: 'MaintenanceOrderType', dataType: 'String', required: true },
       { id: '2', uiFieldName: 'Description', sapParameter: 'OrderDescription', dataType: 'String', required: true },
@@ -96,7 +98,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Notification Number', sapParameter: 'MaintenanceNotification', dataType: 'String', required: true },
     ],
@@ -106,7 +108,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_EQUIPMENT/Equipment?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
@@ -114,7 +116,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
@@ -122,7 +124,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Notification Type', sapParameter: 'NotificationType', dataType: 'String', required: true },
       { id: '2', uiFieldName: 'Description', sapParameter: 'NotificationText', dataType: 'String', required: true },
@@ -150,7 +152,7 @@ export default function SapIntegration() {
     const newConfig: ApiConfig = {
       id: createId(), name: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-      status: 'Active', username: '', password: '', fields: [], responsePreview: '',
+      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
     };
     setEditingConfig(newConfig);
     setActiveTab('api-details');
@@ -408,7 +410,7 @@ export default function SapIntegration() {
               <Select value={editingConfig.connectionMode} onValueChange={v => {
                 const defaults = CONNECTION_MODE_DEFAULTS[v];
                 if (defaults) {
-                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password });
+                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password, connectionModeUrl: defaults.connectionModeUrl, connectionModePassword: defaults.connectionModePassword });
                   toast.info(`Auto-filled URL & credentials for ${v} mode`);
                 } else {
                   update({ connectionMode: v });
@@ -422,6 +424,14 @@ export default function SapIntegration() {
                   <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode URL</Label>
+              <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="https://connection-mode.company.com" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode Password</Label>
+              <Input type="password" value={editingConfig.connectionModePassword} onChange={e => update({ connectionModePassword: e.target.value })} placeholder="••••••••" />
             </div>
           </div>
         </TabsContent>
