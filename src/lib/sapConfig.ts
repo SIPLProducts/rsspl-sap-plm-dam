@@ -75,13 +75,21 @@ export const buildSapUrl = (config: SapApiConfig): string => {
 };
 
 /** Build SAP request headers (e.g. Basic Auth) */
-export const buildSapHeaders = (config: SapApiConfig): Record<string, string> => {
+export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }): Record<string, string> => {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   };
   if (config.authType === 'Basic Auth' && config.username && config.password) {
     headers['Authorization'] = `Basic ${btoa(`${config.username}:${config.password}`)}`;
+  }
+  // Include CSRF token for write operations (SAP requires this)
+  if ((config as any)._csrfToken) {
+    headers['X-CSRF-Token'] = (config as any)._csrfToken;
+  }
+  // Request CSRF token on GET calls
+  if (config.method === 'GET') {
+    headers['X-CSRF-Token'] = 'Fetch';
   }
   return headers;
 };
