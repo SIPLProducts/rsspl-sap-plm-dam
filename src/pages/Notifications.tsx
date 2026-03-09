@@ -158,6 +158,12 @@ const Notifications = () => {
     return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc;
   });
 
+  // Reset page when filters change
+  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   const resetFilters = () => {
     setSearch('');
     setStatusFilter('all');
@@ -166,6 +172,7 @@ const Notifications = () => {
     setPlantFilter('all');
     setEquipmentFilter('all');
     setFuncLocFilter('all');
+    setCurrentPage(1);
   };
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
