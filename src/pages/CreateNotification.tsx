@@ -147,11 +147,24 @@ const CreateNotification = () => {
     setSaving(true);
 
     try {
-      const config = findActiveConfig('Create Notification');
-      if (!config) {
-        toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
-        setSaving(false);
-        return;
+      let config;
+      if (isEditMode) {
+        // Look for a Change/Update Notification API (PUT or PATCH)
+        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH');
+        if (!config) {
+          toast.error('No active "Change Notification" API config found (PUT/PATCH). Please configure it in SAP Integration.');
+          setSaving(false);
+          return;
+        }
+        // Add notification number to payload for update
+        (payload as any).QMNUM = editNotifNumber;
+      } else {
+        config = findActiveConfig('Create Notification');
+        if (!config) {
+          toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
+          setSaving(false);
+          return;
+        }
       }
 
       const result = await callSapViaProxy(config, payload);
@@ -161,25 +174,33 @@ const CreateNotification = () => {
         let parsed: any = {};
         try { parsed = JSON.parse(result.body); } catch {}
         
-        // Extract notification number from MSGTXT like "Notification 10000447 created successfully"
-        let notifNum = '';
-        const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-        const msgText = responseData?.MSGTXT || '';
-        const match = msgText.match(/Notification\s+(\d+)/i);
-        if (match) notifNum = match[1];
-        
-        toast.success(
-          notifNum 
-            ? `Notification #${notifNum} created successfully!` 
-            : msgText || `Notification created! (Status: ${result.status})`,
-          { duration: 8000 }
-        );
+        if (isEditMode) {
+          const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
+          const msgText = responseData?.MSGTXT || '';
+          toast.success(
+            msgText || `Notification #${editNotifNumber} updated successfully!`,
+            { duration: 8000 }
+          );
+        } else {
+          let notifNum = '';
+          const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
+          const msgText = responseData?.MSGTXT || '';
+          const match = msgText.match(/Notification\s+(\d+)/i);
+          if (match) notifNum = match[1];
+          
+          toast.success(
+            notifNum 
+              ? `Notification #${notifNum} created successfully!` 
+              : msgText || `Notification created! (Status: ${result.status})`,
+            { duration: 8000 }
+          );
+        }
         navigate('/notifications');
       } else {
         toast.error(`SAP API error ${result.status}: ${result.body}`);
       }
     } catch (err: any) {
-      toast.error(`Failed to create notification: ${err.message}`);
+      toast.error(`Failed to ${isEditMode ? 'update' : 'create'} notification: ${err.message}`);
     } finally {
       setSaving(false);
     }
