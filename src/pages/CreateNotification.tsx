@@ -27,6 +27,11 @@ interface SapNotificationItem {
 const CreateNotification = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const editNotifNumber = searchParams.get('edit');
+  const isEditMode = !!editNotifNumber;
+  const passedNotification = (location.state as { notification?: Notification })?.notification;
+
   const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
@@ -53,15 +58,39 @@ const CreateNotification = () => {
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
 
+  // Pre-fill from passed notification in edit mode
+  useEffect(() => {
+    if (isEditMode && passedNotification) {
+      const n = passedNotification;
+      setNotifType(n.NotificationType || '');
+      setDescription(n.Description || '');
+      setFuncLocation(n.FunctionalLocation || '');
+      setEquipment(n.Equipment || '');
+      setPlannerGroup(n.PlannerGroup || '');
+      setPlanningPlant(n.Plant || '');
+      setWorkCentre(n.WorkCenter || '');
+      setMaintPlant(n.Plant || '');
+      setReportedBy(n.ReportedBy || '');
+      setPriority(n.Priority || '');
+      setNotifDate(n.ReportedDate || new Date().toISOString().slice(0, 10));
+      setReqStartDate(n.RequiredStartDate || '');
+      setReqEndDate(n.RequiredEndDate || '');
+      setBreakdown(n.BreakdownIndicator || false);
+      setAdditionalNotes(n.Notes || '');
+      if (n.Items && n.Items.length > 0) setItems(n.Items);
+    }
+  }, [isEditMode, passedNotification]);
+
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
+    if (isEditMode) return; // Skip QR auto-fill in edit mode
     const eq = searchParams.get('eq');
     const fl = searchParams.get('fl');
     const p = searchParams.get('plant');
     if (eq) { setEquipment(eq); setScannedFrom(true); }
     if (fl) { setFuncLocation(fl); setScannedFrom(true); }
     if (p) { setPlanningPlant(p); setMaintPlant(p); setScannedFrom(true); }
-  }, [searchParams]);
+  }, [searchParams, isEditMode]);
 
   const addItem = () => {
     setItems([...items, {
