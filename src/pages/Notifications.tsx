@@ -389,7 +389,7 @@ const Notifications = () => {
                     <TableCell className="text-xs whitespace-nowrap">{n.ReportedBy}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap">{n.ReportedDate}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`); }}>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`, { state: { notification: n } }); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
                       </Button>
                     </TableCell>

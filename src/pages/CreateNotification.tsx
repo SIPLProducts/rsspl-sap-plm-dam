@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import type { Notification } from '@/types/sap';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -26,6 +27,11 @@ interface SapNotificationItem {
 const CreateNotification = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const editNotifNumber = searchParams.get('edit');
+  const isEditMode = !!editNotifNumber;
+  const passedNotification = (location.state as { notification?: Notification })?.notification;
+
   const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
@@ -52,15 +58,48 @@ const CreateNotification = () => {
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
 
+  // Pre-fill from passed notification in edit mode
+  useEffect(() => {
+    if (isEditMode && passedNotification) {
+      const n = passedNotification;
+      setNotifType(n.NotificationType || '');
+      setDescription(n.Description || '');
+      setFuncLocation(n.FunctionalLocation || '');
+      setEquipment(n.Equipment || '');
+      setPlannerGroup(n.PlannerGroup || '');
+      setPlanningPlant(n.Plant || '');
+      setWorkCentre(n.WorkCenter || '');
+      setMaintPlant(n.Plant || '');
+      setReportedBy(n.ReportedBy || '');
+      setPriority(n.Priority || '');
+      setNotifDate(n.ReportedDate || new Date().toISOString().slice(0, 10));
+      setReqStartDate(n.RequiredStartDate || '');
+      setReqEndDate(n.RequiredEndDate || '');
+      setBreakdown(n.BreakdownIndicator || false);
+      setAdditionalNotes(n.Notes || '');
+      if (n.Items && n.Items.length > 0) {
+        setItems(n.Items.map((item, idx) => ({
+          QLFDPOS: item.ItemNumber || String(idx + 1).padStart(4, '0'),
+          FETXT: item.ItemText || '',
+          OTGRP: item.DamageCode || '',
+          OTEIL: '',
+          FEGRP: item.CauseCode || '',
+          FECOD: '',
+        })));
+      }
+    }
+  }, [isEditMode, passedNotification]);
+
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
+    if (isEditMode) return; // Skip QR auto-fill in edit mode
     const eq = searchParams.get('eq');
     const fl = searchParams.get('fl');
     const p = searchParams.get('plant');
     if (eq) { setEquipment(eq); setScannedFrom(true); }
     if (fl) { setFuncLocation(fl); setScannedFrom(true); }
     if (p) { setPlanningPlant(p); setMaintPlant(p); setScannedFrom(true); }
-  }, [searchParams]);
+  }, [searchParams, isEditMode]);
 
   const addItem = () => {
     setItems([...items, {
@@ -108,11 +147,24 @@ const CreateNotification = () => {
     setSaving(true);
 
     try {
-      const config = findActiveConfig('Create Notification');
-      if (!config) {
-        toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
-        setSaving(false);
-        return;
+      let config;
+      if (isEditMode) {
+        // Look for a Change/Update Notification API (PUT or PATCH)
+        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH');
+        if (!config) {
+          toast.error('No active "Change Notification" API config found (PUT/PATCH). Please configure it in SAP Integration.');
+          setSaving(false);
+          return;
+        }
+        // Add notification number to payload for update
+        (payload as any).QMNUM = editNotifNumber;
+      } else {
+        config = findActiveConfig('Create Notification');
+        if (!config) {
+          toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
+          setSaving(false);
+          return;
+        }
       }
 
       const result = await callSapViaProxy(config, payload);
@@ -122,25 +174,33 @@ const CreateNotification = () => {
         let parsed: any = {};
         try { parsed = JSON.parse(result.body); } catch {}
         
-        // Extract notification number from MSGTXT like "Notification 10000447 created successfully"
-        let notifNum = '';
-        const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-        const msgText = responseData?.MSGTXT || '';
-        const match = msgText.match(/Notification\s+(\d+)/i);
-        if (match) notifNum = match[1];
-        
-        toast.success(
-          notifNum 
-            ? `Notification #${notifNum} created successfully!` 
-            : msgText || `Notification created! (Status: ${result.status})`,
-          { duration: 8000 }
-        );
+        if (isEditMode) {
+          const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
+          const msgText = responseData?.MSGTXT || '';
+          toast.success(
+            msgText || `Notification #${editNotifNumber} updated successfully!`,
+            { duration: 8000 }
+          );
+        } else {
+          let notifNum = '';
+          const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
+          const msgText = responseData?.MSGTXT || '';
+          const match = msgText.match(/Notification\s+(\d+)/i);
+          if (match) notifNum = match[1];
+          
+          toast.success(
+            notifNum 
+              ? `Notification #${notifNum} created successfully!` 
+              : msgText || `Notification created! (Status: ${result.status})`,
+            { duration: 8000 }
+          );
+        }
         navigate('/notifications');
       } else {
         toast.error(`SAP API error ${result.status}: ${result.body}`);
       }
     } catch (err: any) {
-      toast.error(`Failed to create notification: ${err.message}`);
+      toast.error(`Failed to ${isEditMode ? 'update' : 'create'} notification: ${err.message}`);
     } finally {
       setSaving(false);
     }
@@ -163,7 +223,7 @@ const CreateNotification = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Notification" description="Create a new maintenance notification (SAP PM)">
+      <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
