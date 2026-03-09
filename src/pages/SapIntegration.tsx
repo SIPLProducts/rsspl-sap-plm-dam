@@ -154,6 +154,8 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
+  const [proxySecret, setProxySecret] = useState(() => localStorage.getItem('sap_proxy_secret') || '');
+  const [showProxySecret, setShowProxySecret] = useState(false);
 
   /* ---- List actions ---- */
   const openNew = () => {
@@ -558,6 +560,32 @@ export default function SapIntegration() {
 
         {/* ---- Settings ---- */}
         <TabsContent value="settings" className="mt-6 space-y-6">
+          {/* Proxy Secret - global setting */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Render Proxy Authentication</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-1.5 max-w-md">
+                <Label className="text-xs">Proxy Secret (x-proxy-secret)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type={showProxySecret ? 'text' : 'password'}
+                    value={proxySecret}
+                    onChange={e => setProxySecret(e.target.value)}
+                    placeholder="Enter your Render PROXY_SECRET"
+                  />
+                  <Button variant="outline" size="icon" onClick={() => setShowProxySecret(!showProxySecret)}>
+                    {showProxySecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                  <Button variant="outline" onClick={() => { localStorage.setItem('sap_proxy_secret', proxySecret); toast.success('Proxy secret saved'); }}>
+                    <Save className="h-4 w-4" />
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">This must match the PROXY_SECRET environment variable on your Render deployment. Stored locally in your browser.</p>
+              </div>
+            </CardContent>
+          </Card>
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Timeout (ms)</Label>
