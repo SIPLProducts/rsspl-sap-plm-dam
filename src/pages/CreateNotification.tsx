@@ -157,10 +157,13 @@ const CreateNotification = () => {
           setSaving(false);
           return;
         }
+        // Pad QMNUM to 12 digits as SAP expects
+        const paddedQmnum = (editNotifNumber || '').padStart(12, '0');
         // Wrap in CHANGE structure per SAP API contract
         finalPayload = {
+          QMNUM: paddedQmnum,
           CHANGE: {
-            QMNUM: editNotifNumber || '',
+            QMNUM: paddedQmnum,
             QMART: notifType || 'M1',
             QMTXT: description,
             TPLNR: funcLocation,
