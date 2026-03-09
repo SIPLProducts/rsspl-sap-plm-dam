@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,14 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
 import { mockNotifications } from '@/data/mockData';
-import { Plus, Search, RotateCcw } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-
-const notifTypes = [...new Set(mockNotifications.map(n => n.NotificationType))];
-const plants = [...new Set(mockNotifications.map(n => n.Plant))];
-const equipments = [...new Set(mockNotifications.map(n => n.Equipment))];
-const funcLocations = [...new Set(mockNotifications.map(n => n.FunctionalLocation))];
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { toast } from 'sonner';
+import type { Notification } from '@/types/sap';
 
 const statusColors: Record<string, string> = {
   ORNO: 'hsl(var(--primary))',
@@ -24,6 +22,27 @@ const statusColors: Record<string, string> = {
 const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Outstanding', NOCO: 'Completed', NOPR: 'In Process' };
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
+
+/** Map SAP response fields to internal Notification type */
+const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
+  NotificationNumber: String(sap.QMNUM || sap.NotificationNumber || ''),
+  NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
+  Description: String(sap.QMTXT || sap.Description || ''),
+  Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
+  Status: String(sap.STATUS || sap.Status || 'OSNO') as 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO',
+  FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
+  Equipment: String(sap.EQUNR || sap.Equipment || ''),
+  Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
+  WorkCenter: String(sap.ARBPL || sap.WorkCenter || ''),
+  PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
+  ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
+  ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
+  RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
+  RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
+  BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
+  Notes: String(sap.QMTXT || sap.Notes || ''),
+  Items: [],
+});
 
 const Notifications = () => {
   const navigate = useNavigate();
