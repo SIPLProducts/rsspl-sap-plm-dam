@@ -151,6 +151,7 @@ export default function SapIntegration() {
   const [testStatus, setTestStatus] = useState<number | null>(null);
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [testRequestBody, setTestRequestBody] = useState('');
 
   /* ---- List actions ---- */
   const openNew = () => {
