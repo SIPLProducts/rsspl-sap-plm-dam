@@ -70,11 +70,11 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
-const RENDER_PROXY = 'https://mb21sapapis.onrender.com';
+const SAP_BASE = 'https://sap-server:8000';
 
 const INITIAL_CONFIGS: ApiConfig[] = [
   {
-    id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: RENDER_PROXY,
+    id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: SAP_BASE,
     endpointPath: '/api/work-orders', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
