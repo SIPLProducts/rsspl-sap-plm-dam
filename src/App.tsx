@@ -47,6 +47,7 @@ import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
 import PMCompliance from "./pages/kpi/PMCompliance";
 import SpareLifeReport from "./pages/kpi/SpareLifeReport";
 import SapIntegration from "./pages/SapIntegration";
+import InstallApp from "./pages/InstallApp";
 
 const queryClient = new QueryClient();
 
@@ -129,6 +130,7 @@ const App = () => (
             <Route path="/kpi/pm-compliance" element={<PMCompliance />} />
             <Route path="/kpi/spare-life" element={<SpareLifeReport />} />
             <Route path="/sap-integration" element={<SapIntegration />} />
+            <Route path="/install" element={<InstallApp />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
