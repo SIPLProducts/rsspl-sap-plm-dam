@@ -116,11 +116,27 @@ const CreateNotification = () => {
       }
 
       const result = await callSapViaProxy(config, payload);
+      console.log('SAP Proxy Response:', JSON.stringify(result, null, 2));
 
       if (result.status >= 200 && result.status < 300) {
         let parsed: any = {};
         try { parsed = JSON.parse(result.body); } catch {}
-        toast.success(`Notification created successfully! ${parsed?.NotificationNumber ? `#${parsed.NotificationNumber}` : `Status: ${result.status}`}`);
+        console.log('SAP Parsed Body:', JSON.stringify(parsed, null, 2));
+        
+        // Try common SAP notification number field names
+        const notifNum = parsed?.NotificationNumber 
+          || parsed?.QMNUM 
+          || parsed?.d?.NotificationNumber 
+          || parsed?.d?.QMNUM
+          || parsed?.MaintenanceNotification
+          || parsed?.d?.MaintenanceNotification;
+        
+        toast.success(
+          notifNum 
+            ? `Notification created! #${notifNum}` 
+            : `Notification created! (Status: ${result.status}) — Check console for response details`,
+          { duration: 8000 }
+        );
         navigate('/notifications');
       } else {
         toast.error(`SAP API error ${result.status}: ${result.body}`);
