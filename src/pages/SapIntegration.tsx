@@ -238,7 +238,10 @@ export default function SapIntegration() {
         sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
 
-      // Route through Render proxy
+      // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
+      const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
+      const proxySecret = editingConfig.connectionModePassword || '';
+
       const proxyPayload: Record<string, unknown> = {
         url: sapUrl,
         method: editingConfig.method,
@@ -249,11 +252,11 @@ export default function SapIntegration() {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
 
-      const res = await fetch(RENDER_PROXY_URL, {
+      const res = await fetch(proxyUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-proxy-secret': localStorage.getItem('sap_proxy_secret') || '',
+          'x-proxy-secret': proxySecret,
         },
         body: JSON.stringify(proxyPayload),
       });
