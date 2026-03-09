@@ -130,6 +130,7 @@ const App = () => (
             <Route path="/kpi/pm-compliance" element={<PMCompliance />} />
             <Route path="/kpi/spare-life" element={<SpareLifeReport />} />
             <Route path="/sap-integration" element={<SapIntegration />} />
+            <Route path="/install" element={<InstallApp />} />
 
             <Route path="*" element={<NotFound />} />
               </Routes>
