@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { findActiveConfig, buildApiUrl } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 
 interface SapNotificationItem {
   QLFDPOS: string;
