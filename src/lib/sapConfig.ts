@@ -60,7 +60,8 @@ export const buildSapHeaders = (config: SapApiConfig): Record<string, string> =>
 
 /**
  * Send a request through the Render proxy.
- * The proxy expects POST to /proxy with { url, method, headers, body, timeout }.
+ * Uses config.connectionModeUrl as proxy base URL + /proxy
+ * Uses config.connectionModePassword as x-proxy-secret
  */
 export const callSapViaProxy = async (
   config: SapApiConfig,
@@ -68,6 +69,10 @@ export const callSapViaProxy = async (
 ): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
   const sapUrl = buildSapUrl(config);
   const sapHeaders = buildSapHeaders(config);
+
+  const proxyUrl = config.connectionModeUrl
+    ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
+    : RENDER_PROXY_URL;
 
   const proxyPayload: Record<string, unknown> = {
     url: sapUrl,
@@ -80,11 +85,11 @@ export const callSapViaProxy = async (
     proxyPayload.body = body;
   }
 
-  const res = await fetch(RENDER_PROXY_URL, {
+  const res = await fetch(proxyUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-proxy-secret': localStorage.getItem('sap_proxy_secret') || '',
+      'x-proxy-secret': config.connectionModePassword || '',
     },
     body: JSON.stringify(proxyPayload),
   });
