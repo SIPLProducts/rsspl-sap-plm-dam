@@ -135,7 +135,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
   },
   {
     id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'PUT',
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [

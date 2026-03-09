@@ -150,8 +150,8 @@ const CreateNotification = () => {
       let finalPayload: unknown;
 
       if (isEditMode) {
-        // Look for a Change/Update Notification API (PUT or PATCH)
-        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH');
+        // Look for a Change/Update Notification API (POST, PUT or PATCH)
+        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH') || findActiveConfig('Change Notification', 'POST');
         if (!config) {
           toast.error('No active "Change Notification" API config found (PUT/PATCH). Please configure it in SAP Integration.');
           setSaving(false);
