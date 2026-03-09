@@ -199,8 +199,9 @@ const CreateNotification = () => {
       }
 
       console.log('📤 SAP Payload:', JSON.stringify(finalPayload, null, 2));
+      console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = await callSapViaProxy(config, finalPayload);
-      console.log('SAP Proxy Response:', JSON.stringify(result, null, 2));
+      console.log('📥 SAP Proxy Response:', { status: result.status, body: result.body, headers: result.headers });
 
       if (result.status >= 200 && result.status < 300) {
         let parsed: any = {};
@@ -209,10 +210,19 @@ const CreateNotification = () => {
         if (isEditMode) {
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText = responseData?.MSGTXT || '';
-          toast.success(
-            msgText || `Notification #${editNotifNumber} updated successfully!`,
-            { duration: 8000 }
-          );
+          const status = responseData?.STATUS;
+          
+          if (status === 'FALSE') {
+            toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
+          } else if (!result.body || result.body.trim() === '') {
+            toast.warning(`SAP returned empty response for notification #${editNotifNumber}. The update may not have been processed. Please verify in SAP.`, { duration: 10000 });
+          } else {
+            toast.success(
+              msgText || `Notification #${editNotifNumber} updated successfully!`,
+              { duration: 8000 }
+            );
+          }
+          navigate('/notifications');
         } else {
           let notifNum = '';
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
@@ -226,8 +236,8 @@ const CreateNotification = () => {
               : msgText || `Notification created! (Status: ${result.status})`,
             { duration: 8000 }
           );
+          navigate('/notifications');
         }
-        navigate('/notifications');
       } else {
         toast.error(`SAP API error ${result.status}: ${result.body}`);
       }
