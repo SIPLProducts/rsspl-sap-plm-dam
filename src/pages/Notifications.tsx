@@ -185,10 +185,16 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" description="Manage maintenance notifications">
-        <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Create Notification
-        </Button>
+      <PageHeader title="Notifications" description={usingSap ? 'Live data from SAP' : 'Showing mock data'}>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="ml-1 hidden sm:inline">Refresh</span>
+          </Button>
+          <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Create Notification
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Filters */}
