@@ -218,7 +218,9 @@ const CreateNotification = () => {
           if (status === 'FALSE') {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
           } else if (!result.body || result.body.trim() === '') {
-            toast.warning(`SAP returned empty response for notification #${editNotifNumber}. The update may not have been processed. Please verify in SAP.`, { duration: 10000 });
+            // SAP often returns empty body on successful updates - treat as success but advise verification
+            console.warn('⚠️ SAP returned empty body. Full response:', JSON.stringify(result));
+            toast.success(`Notification #${editNotifNumber} update sent to SAP. Refresh the list to verify changes.`, { duration: 10000 });
           } else {
             toast.success(
               msgText || `Notification #${editNotifNumber} updated successfully!`,
