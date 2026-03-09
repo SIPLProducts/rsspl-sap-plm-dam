@@ -143,11 +143,12 @@ const CreateNotification = () => {
       return;
     }
 
-    const payload = buildSapPayload();
     setSaving(true);
 
     try {
       let config;
+      let finalPayload: unknown;
+
       if (isEditMode) {
         // Look for a Change/Update Notification API (PUT or PATCH)
         config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH');
@@ -156,8 +157,36 @@ const CreateNotification = () => {
           setSaving(false);
           return;
         }
-        // Add notification number to payload for update
-        (payload as any).QMNUM = editNotifNumber;
+        // Wrap in CHANGE structure per SAP API contract
+        finalPayload = {
+          CHANGE: {
+            QMNUM: editNotifNumber?.padStart(12, '0') || '',
+            QMTXT: description,
+            TPLNR: funcLocation,
+            EQUNR: equipment,
+            INGRP: plannerGroup,
+            IWERK: planningPlant,
+            GEWRK: workCentre,
+            SWERK: maintPlant,
+            MSAUS: breakdown ? 'X' : '',
+            QMNAM: reportedBy,
+            PRIOK: priority,
+            QMDAT: notifDate,
+            MZEIT: notifTime || '00:00:00',
+            STRMN: reqStartDate,
+            LTRMN: reqEndDate,
+            AUSVN: malfuncStartDate,
+            AUZTV: malfuncStartTime,
+            ITEMS: items.map((item, idx) => ({
+              QLFDPOS: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
+              FETXT: item.FETXT,
+              OTGRP: item.OTGRP,
+              OTEIL: item.OTEIL,
+              FEGRP: item.FEGRP,
+              FECOD: item.FECOD,
+            })),
+          },
+        };
       } else {
         config = findActiveConfig('Create Notification');
         if (!config) {
@@ -165,9 +194,11 @@ const CreateNotification = () => {
           setSaving(false);
           return;
         }
+        finalPayload = buildSapPayload();
       }
 
-      const result = await callSapViaProxy(config, payload);
+      console.log('📤 SAP Payload:', JSON.stringify(finalPayload, null, 2));
+      const result = await callSapViaProxy(config, finalPayload);
       console.log('SAP Proxy Response:', JSON.stringify(result, null, 2));
 
       if (result.status >= 200 && result.status < 300) {
