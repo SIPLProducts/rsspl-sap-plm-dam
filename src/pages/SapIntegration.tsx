@@ -75,7 +75,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Order Number', sapParameter: 'MaintenanceOrder', dataType: 'String', required: true },
       { id: '2', uiFieldName: 'Description', sapParameter: 'MaintenanceOrderDesc', dataType: 'String', required: false },
