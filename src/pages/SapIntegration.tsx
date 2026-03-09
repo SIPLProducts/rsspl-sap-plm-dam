@@ -419,6 +419,7 @@ export default function SapIntegration() {
                   <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
                   <SelectItem value="Direct">Direct</SelectItem>
                   <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+                  <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
                 </SelectContent>
               </Select>
             </div>
