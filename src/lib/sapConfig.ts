@@ -90,6 +90,14 @@ export const callSapViaProxy = async (
     ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
     : RENDER_PROXY_URL;
 
+  console.log('🔌 Proxy Request:', {
+    proxyUrl,
+    sapUrl,
+    method: config.method,
+    hasSecret: !!config.connectionModePassword,
+    hasAuth: !!(config.username && config.password)
+  });
+
   const proxyPayload: Record<string, unknown> = {
     url: sapUrl,
     method: config.method,
@@ -101,14 +109,55 @@ export const callSapViaProxy = async (
     proxyPayload.body = body;
   }
 
-  const res = await fetch(proxyUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-proxy-secret': config.connectionModePassword || '',
-    },
-    body: JSON.stringify(proxyPayload),
-  });
+  try {
+    const res = await fetch(proxyUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-proxy-secret': config.connectionModePassword || '',
+      },
+      body: JSON.stringify(proxyPayload),
+    });
 
-  return res.json();
+    console.log('🔌 Proxy Raw Response:', {
+      status: res.status,
+      statusText: res.statusText,
+      headers: Object.fromEntries(res.headers.entries())
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error('🔌 Proxy HTTP Error:', errorText);
+      return {
+        status: res.status,
+        headers: {},
+        body: errorText || `HTTP ${res.status}: ${res.statusText}`
+      };
+    }
+
+    const jsonResponse = await res.json();
+    console.log('🔌 Proxy JSON Response:', jsonResponse);
+
+    // Ensure the response has the expected structure
+    if (typeof jsonResponse === 'object' && jsonResponse !== null) {
+      return {
+        status: jsonResponse.status || res.status,
+        headers: jsonResponse.headers || {},
+        body: typeof jsonResponse.body === 'string' ? jsonResponse.body : JSON.stringify(jsonResponse)
+      };
+    } else {
+      return {
+        status: res.status,
+        headers: {},
+        body: JSON.stringify(jsonResponse)
+      };
+    }
+  } catch (error) {
+    console.error('🔌 Proxy Request Failed:', error);
+    return {
+      status: 500,
+      headers: {},
+      body: `Network Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+    };
+  }
 };
