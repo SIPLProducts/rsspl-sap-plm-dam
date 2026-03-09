@@ -85,8 +85,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/work-order', method: 'POST',
+    id: '2', name: 'Create Work Order', description: 'Create a new PM work order', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
@@ -97,8 +97,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/notifications', method: 'GET',
+    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
@@ -107,24 +107,24 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/equipment', method: 'GET',
+    id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_EQUIPMENT/Equipment?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
   {
-    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/functional-locations', method: 'GET',
+    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
   {
-    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: RENDER_PROXY,
-    endpointPath: '/api/notification', method: 'POST',
+    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
