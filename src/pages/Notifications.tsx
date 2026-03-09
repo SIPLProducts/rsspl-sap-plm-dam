@@ -401,19 +401,20 @@ const Notifications = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-border gap-2">
               <p className="text-xs text-muted-foreground">
                 Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
               </p>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap justify-center">
                 <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
                   First
                 </Button>
                 <Button variant="outline" size="sm" className="h-7 text-xs" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
                   Prev
                 </Button>
+                <span className="text-xs text-muted-foreground px-2 sm:hidden">{currentPage}/{totalPages}</span>
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
                   .reduce<(number | 'ellipsis')[]>((acc, p, i, arr) => {
                     if (i > 0 && p - (arr[i - 1]) > 1) acc.push('ellipsis');
                     acc.push(p);
@@ -421,9 +422,9 @@ const Notifications = () => {
                   }, [])
                   .map((p, i) =>
                     p === 'ellipsis' ? (
-                      <span key={`e${i}`} className="px-1 text-xs text-muted-foreground">…</span>
+                      <span key={`e${i}`} className="px-1 text-xs text-muted-foreground hidden sm:inline">…</span>
                     ) : (
-                      <Button key={p} variant={p === currentPage ? 'default' : 'outline'} size="sm" className="h-7 w-7 text-xs p-0" onClick={() => setCurrentPage(p)}>
+                      <Button key={p} variant={p === currentPage ? 'default' : 'outline'} size="sm" className="h-7 w-7 text-xs p-0 hidden sm:inline-flex" onClick={() => setCurrentPage(p)}>
                         {p}
                       </Button>
                     )
