@@ -35,10 +35,15 @@ export const loadSapConfigs = (): SapApiConfig[] => {
   }
 };
 
-/** Find the active config matching a name (e.g. "Create Notification") */
+/** Find the active config matching a name (e.g. "Create Notification") - searches name and endpoint */
 export const findActiveConfig = (name: string): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
-  return configs.find(c => c.status === 'Active' && c.name.toLowerCase().includes(name.toLowerCase()));
+  const searchTerm = name.toLowerCase();
+  console.log('Looking for config with:', searchTerm, '| Available configs:', configs.map(c => ({ name: c.name, method: c.method, status: c.status, endpoint: c.endpointPath })));
+  return configs.find(c => 
+    c.status === 'Active' && 
+    (c.name.toLowerCase().includes(searchTerm) || c.endpointPath.toLowerCase().includes(searchTerm))
+  );
 };
 
 /** Build full SAP URL from a config */
