@@ -60,11 +60,12 @@ const Notifications = () => {
 
   // Fetch from SAP on mount
   const fetchNotifications = async () => {
-    const config = findActiveConfig('Notification List') || findActiveConfig('notification');
-    console.log('Found notification config:', config ? { name: config.name, method: config.method, hasAuth: !!config.username, hasProxySecret: !!config.connectionModePassword } : null);
+    // Find any active GET API with "notification" in name or endpoint
+    const config = findActiveConfig('notification', 'GET');
+    console.log('Found notification config:', config ? { name: config.name, method: config.method, endpoint: config.endpointPath } : 'None');
     
-    if (!config || config.method !== 'GET') {
-      console.log('No active GET Notification API config found, using mock data. Tip: Make sure your API name or endpoint contains "notification" and method is GET.');
+    if (!config) {
+      console.log('No active GET Notification API config found, using mock data');
       toast.info('No GET Notification API configured. Go to SAP Integration to set it up.');
       setNotifications(mockNotifications);
       setUsingSap(false);

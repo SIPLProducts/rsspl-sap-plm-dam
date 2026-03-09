@@ -35,15 +35,26 @@ export const loadSapConfigs = (): SapApiConfig[] => {
   }
 };
 
-/** Find the active config matching a name (e.g. "Create Notification") - searches name and endpoint */
-export const findActiveConfig = (name: string): SapApiConfig | undefined => {
+/** Find the active config matching a keyword in name, endpoint, or description */
+export const findActiveConfig = (keyword: string, method?: string): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
-  const searchTerm = name.toLowerCase();
-  console.log('Looking for config with:', searchTerm, '| Available configs:', configs.map(c => ({ name: c.name, method: c.method, status: c.status, endpoint: c.endpointPath })));
-  return configs.find(c => 
-    c.status === 'Active' && 
-    (c.name.toLowerCase().includes(searchTerm) || c.endpointPath.toLowerCase().includes(searchTerm))
-  );
+  const searchTerm = keyword.toLowerCase();
+  
+  return configs.find(c => {
+    if (c.status !== 'Active') return false;
+    if (method && c.method !== method) return false;
+    
+    const matchesName = c.name.toLowerCase().includes(searchTerm);
+    const matchesEndpoint = c.endpointPath.toLowerCase().includes(searchTerm);
+    
+    return matchesName || matchesEndpoint;
+  });
+};
+
+/** Find all active configs, optionally filtered by method */
+export const getActiveConfigs = (method?: string): SapApiConfig[] => {
+  const configs = loadSapConfigs();
+  return configs.filter(c => c.status === 'Active' && (!method || c.method === method));
 };
 
 /** Build full SAP URL from a config */
