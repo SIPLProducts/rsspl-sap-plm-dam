@@ -89,14 +89,15 @@ const Notifications = () => {
           items = parsed;
         } else if (parsed && typeof parsed === 'object') {
           const obj = parsed as Record<string, unknown>;
-          if (Array.isArray(obj.d?.results)) {
-            items = obj.d.results;
+          const dObj = obj.d as Record<string, unknown> | undefined;
+          if (dObj && Array.isArray(dObj.results)) {
+            items = dObj.results as Record<string, unknown>[];
           } else if (Array.isArray(obj.results)) {
-            items = obj.results;
+            items = obj.results as Record<string, unknown>[];
           } else if (Array.isArray(obj.value)) {
-            items = obj.value;
-          } else if (obj.d && typeof obj.d === 'object') {
-            items = [obj.d as Record<string, unknown>];
+            items = obj.value as Record<string, unknown>[];
+          } else if (dObj && typeof dObj === 'object') {
+            items = [dObj];
           }
         }
 
