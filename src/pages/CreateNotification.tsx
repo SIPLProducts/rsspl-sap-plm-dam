@@ -159,6 +159,18 @@ const CreateNotification = () => {
         }
         // Pad QMNUM to 12 digits as SAP expects
         const paddedQmnum = (editNotifNumber || '').padStart(12, '0');
+
+        // Fetch CSRF token from SAP before write operation
+        let csrfToken = '';
+        try {
+          const csrfConfig = { ...config, method: 'GET' };
+          const csrfResult = await callSapViaProxy(csrfConfig);
+          csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+          console.log('🔑 CSRF Token fetched:', csrfToken ? 'Yes' : 'No', csrfResult.headers);
+        } catch (e) {
+          console.warn('⚠️ Could not fetch CSRF token:', e);
+        }
+
         // Wrap in CHANGE structure per SAP API contract
         finalPayload = {
           QMNUM: paddedQmnum,
@@ -191,6 +203,11 @@ const CreateNotification = () => {
             })),
           },
         };
+
+        // If CSRF token was obtained, pass it as extra header
+        if (csrfToken) {
+          (config as any)._csrfToken = csrfToken;
+        }
       } else {
         config = findActiveConfig('Create Notification');
         if (!config) {
