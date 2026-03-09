@@ -352,7 +352,7 @@ const Notifications = () => {
       {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="min-w-[900px]">
+          <Table className="min-w-[1200px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-[10px] uppercase">Notif. No.</TableHead>
