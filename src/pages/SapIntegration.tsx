@@ -61,6 +61,12 @@ const METHOD_COLORS: Record<string, string> = {
 
 const createId = () => Math.random().toString(36).slice(2, 10);
 
+const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: string; password: string }> = {
+  'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass' },
+  'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass' },
+  'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass' },
+};
+
 const INITIAL_CONFIGS: ApiConfig[] = [
   {
     id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: 'https://sap-server:8000',
@@ -398,7 +404,15 @@ export default function SapIntegration() {
             </div>
             <div className="space-y-1.5">
               <Label>Connection Mode</Label>
-              <Select value={editingConfig.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+              <Select value={editingConfig.connectionMode} onValueChange={v => {
+                const defaults = CONNECTION_MODE_DEFAULTS[v];
+                if (defaults) {
+                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password });
+                  toast.info(`Auto-filled URL & credentials for ${v} mode`);
+                } else {
+                  update({ connectionMode: v });
+                }
+              }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
