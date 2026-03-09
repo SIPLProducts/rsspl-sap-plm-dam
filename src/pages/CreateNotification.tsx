@@ -77,7 +77,16 @@ const CreateNotification = () => {
       setReqEndDate(n.RequiredEndDate || '');
       setBreakdown(n.BreakdownIndicator || false);
       setAdditionalNotes(n.Notes || '');
-      if (n.Items && n.Items.length > 0) setItems(n.Items);
+      if (n.Items && n.Items.length > 0) {
+        setItems(n.Items.map((item, idx) => ({
+          QLFDPOS: item.ItemNumber || String(idx + 1).padStart(4, '0'),
+          FETXT: item.ItemText || '',
+          OTGRP: item.DamageCode || '',
+          OTEIL: '',
+          FEGRP: item.CauseCode || '',
+          FECOD: '',
+        })));
+      }
     }
   }, [isEditMode, passedNotification]);
 
