@@ -9,22 +9,46 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import type { NotificationItem } from '@/types/sap';
+
+interface SapNotificationItem {
+  QLFDPOS: string;
+  FETXT: string;
+  OTGRP: string;
+  OTEIL: string;
+  FEGRP: string;
+  FECOD: string;
+}
 
 const CreateNotification = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const [equipment, setEquipment] = useState('');
+  // SAP fields
+  const [notifType, setNotifType] = useState('');
+  const [description, setDescription] = useState('');
   const [funcLocation, setFuncLocation] = useState('');
-  const [plant, setPlant] = useState('');
+  const [equipment, setEquipment] = useState('');
+  const [plannerGroup, setPlannerGroup] = useState('');
+  const [planningPlant, setPlanningPlant] = useState('');
+  const [workCentre, setWorkCentre] = useState('');
+  const [maintPlant, setMaintPlant] = useState('');
+  const [reportedBy, setReportedBy] = useState('');
+  const [priority, setPriority] = useState('');
+  const [notifDate, setNotifDate] = useState(new Date().toISOString().slice(0, 10));
+  const [notifTime, setNotifTime] = useState(new Date().toTimeString().slice(0, 8));
+  const [reqStartDate, setReqStartDate] = useState('');
+  const [reqEndDate, setReqEndDate] = useState('');
+  const [malfuncStartDate, setMalfuncStartDate] = useState('');
+  const [malfuncStartTime, setMalfuncStartTime] = useState('');
+  const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
 
   // Auto-fill from URL params (from QR scan via external scanner)
@@ -34,11 +58,82 @@ const CreateNotification = () => {
     const p = searchParams.get('plant');
     if (eq) { setEquipment(eq); setScannedFrom(true); }
     if (fl) { setFuncLocation(fl); setScannedFrom(true); }
-    if (p) { setPlant(p); setScannedFrom(true); }
+    if (p) { setPlanningPlant(p); setMaintPlant(p); setScannedFrom(true); }
   }, [searchParams]);
 
   const addItem = () => {
-    setItems([...items, { ItemNumber: String((items.length + 1) * 10).padStart(4, '0'), ItemText: '', DamageCode: '', CauseCode: '', PartNumber: '' }]);
+    setItems([...items, {
+      QLFDPOS: String(items.length + 1).padStart(4, '0'),
+      FETXT: '',
+      OTGRP: '',
+      OTEIL: '',
+      FEGRP: '',
+      FECOD: '',
+    }]);
+  };
+
+  const updateItem = (idx: number, field: keyof SapNotificationItem, value: string) => {
+    setItems(items.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+  };
+
+  const buildSapPayload = () => ({
+    QMART: notifType,
+    QMTXT: description,
+    TPLNR: funcLocation,
+    EQUNR: equipment,
+    INGRP: plannerGroup,
+    IWERK: planningPlant,
+    GEWRK: workCentre,
+    SWERK: maintPlant,
+    MSAUS: breakdown ? 'X' : '',
+    QMNAM: reportedBy,
+    PRIOK: priority,
+    QMDAT: notifDate,
+    MZEIT: notifTime,
+    STRMN: reqStartDate,
+    LTRMN: reqEndDate,
+    AUSVN: malfuncStartDate,
+    AUZTV: malfuncStartTime,
+    ITEMS: items,
+  });
+
+  const handleSave = async () => {
+    if (!notifType || !description) {
+      toast.error('Notification Type and Description are required.');
+      return;
+    }
+
+    const payload = buildSapPayload();
+    setSaving(true);
+
+    try {
+      // TODO: Replace with your Render proxy URL from SAP Integration config
+      const proxyUrl = localStorage.getItem('sap_proxy_url') || '';
+      if (!proxyUrl) {
+        toast.error('SAP Proxy URL not configured. Go to SAP Integration to set the base URL, or set it in localStorage as "sap_proxy_url".');
+        setSaving(false);
+        return;
+      }
+
+      const response = await fetch(`${proxyUrl}/api/notification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`SAP API error ${response.status}: ${errText}`);
+      }
+
+      const result = await response.json();
+      toast.success(`Notification created successfully! ${result?.NotificationNumber ? `#${result.NotificationNumber}` : ''}`);
+      navigate('/notifications');
+    } catch (err: any) {
+      toast.error(`Failed to create notification: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleQrScan = () => {
@@ -46,7 +141,7 @@ const CreateNotification = () => {
       const data = JSON.parse(qrInput);
       if (data.eq) setEquipment(data.eq);
       if (data.fl) setFuncLocation(data.fl);
-      if (data.plant) setPlant(data.plant);
+      if (data.plant) { setPlanningPlant(data.plant); setMaintPlant(data.plant); }
       setScannedFrom(true);
       setShowQrDialog(false);
       setQrInput('');
@@ -58,11 +153,14 @@ const CreateNotification = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Notification" description="Create a new maintenance notification">
+      <PageHeader title="Create Notification" description="Create a new maintenance notification (SAP PM)">
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
-        <Button onClick={() => { toast.success('Notification created (mock)'); navigate('/notifications'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+          {saving ? 'Saving...' : 'Save'}
+        </Button>
         <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
@@ -71,68 +169,116 @@ const CreateNotification = () => {
           <CardContent className="p-3 flex items-center gap-2">
             <CheckCircle className="h-4 w-4 text-success shrink-0" />
             <p className="text-xs text-success font-medium">
-              Equipment details auto-filled from QR code: <span className="font-bold">{equipment}</span> | {funcLocation} | Plant {plant}
+              Equipment details auto-filled from QR code: <span className="font-bold">{equipment}</span> | {funcLocation} | Plant {planningPlant}
             </p>
           </CardContent>
         </Card>
       )}
 
+      {/* Notification Details */}
       <Card className="glass-card">
         <CardHeader><CardTitle className="text-base">Notification Details</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-1.5"><Label className="text-xs">Notification Type</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notification Type (QMART) *</Label>
+              <Select value={notifType} onValueChange={setNotifType}>
+                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="M1">M1 - Malfunction</SelectItem>
                   <SelectItem value="M2">M2 - Maintenance Request</SelectItem>
                   <SelectItem value="M3">M3 - Activity Report</SelectItem>
-                </SelectContent></Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                Equipment {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
-              </Label>
-              <Input placeholder="Equipment Number" value={equipment} onChange={e => setEquipment(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                Functional Location {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
-              </Label>
-              <Input placeholder="Functional Location" value={funcLocation} onChange={e => setFuncLocation(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                Plant {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
-              </Label>
-              <Select value={plant} onValueChange={setPlant}>
-                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
-                  <SelectValue placeholder="Plant" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1000">1000 - Main</SelectItem>
-                  <SelectItem value="2000">2000 - Sub</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5"><Label className="text-xs">Required Start Date</Label><Input type="date" /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Required End Date</Label><Input type="date" /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Work Centre</Label><Input placeholder="Work Centre" /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Planner Group</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Group" /></SelectTrigger>
-                <SelectContent><SelectItem value="PG1">PG1</SelectItem><SelectItem value="PG2">PG2</SelectItem><SelectItem value="PG3">PG3</SelectItem></SelectContent></Select>
+            <div className="space-y-1.5">
+              <Label className="text-xs flex items-center gap-1">
+                Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+              </Label>
+              <Input placeholder="e.g. 217100054" value={equipment} onChange={e => setEquipment(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
-            <div className="space-y-1.5"><Label className="text-xs">Priority</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
-                <SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
+            <div className="space-y-1.5">
+              <Label className="text-xs flex items-center gap-1">
+                Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+              </Label>
+              <Input placeholder="e.g. 1710-SPA-SAC-PLAR3-CLR2" value={funcLocation} onChange={e => setFuncLocation(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
-            <div className="space-y-1.5"><Label className="text-xs">Reported By</Label><Input placeholder="Reporter name" /></div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Planning Plant (IWERK)</Label>
+              <Input placeholder="e.g. 1710" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Maintenance Plant (SWERK)</Label>
+              <Input placeholder="e.g. 1710" value={maintPlant} onChange={e => setMaintPlant(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Work Centre (GEWRK)</Label>
+              <Input placeholder="e.g. 10000191" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Planner Group (INGRP)</Label>
+              <Select value={plannerGroup} onValueChange={setPlannerGroup}>
+                <SelectTrigger><SelectValue placeholder="Group" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="920">920</SelectItem>
+                  <SelectItem value="PG1">PG1</SelectItem>
+                  <SelectItem value="PG2">PG2</SelectItem>
+                  <SelectItem value="PG3">PG3</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Priority (PRIOK)</Label>
+              <Select value={priority} onValueChange={setPriority}>
+                <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 - Very High</SelectItem>
+                  <SelectItem value="2">2 - High</SelectItem>
+                  <SelectItem value="3">3 - Medium</SelectItem>
+                  <SelectItem value="4">4 - Low</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Reported By (QMNAM)</Label>
+              <Input placeholder="e.g. Sandeep" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notification Date (QMDAT)</Label>
+              <Input type="date" value={notifDate} onChange={e => setNotifDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notification Time (MZEIT)</Label>
+              <Input type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
+            </div>
             <div className="flex items-center gap-2 pt-6">
               <Checkbox id="breakdown" checked={breakdown} onCheckedChange={(v) => setBreakdown(!!v)} />
-              <Label htmlFor="breakdown" className="text-xs">Breakdown Indicator</Label>
+              <Label htmlFor="breakdown" className="text-xs">Breakdown Indicator (MSAUS)</Label>
             </div>
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Describe the issue" rows={3} /></div>
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Additional Notes</Label><Textarea placeholder="Additional notes" rows={2} /></div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Required Start Date (STRMN)</Label>
+              <Input type="date" value={reqStartDate} onChange={e => setReqStartDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Required End Date (LTRMN)</Label>
+              <Input type="date" value={reqEndDate} onChange={e => setReqEndDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
+              <Input type="date" value={malfuncStartDate} onChange={e => setMalfuncStartDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
+              <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+              <Label className="text-xs">Description (QMTXT) *</Label>
+              <Textarea placeholder="Describe the issue" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+              <Label className="text-xs">Additional Notes</Label>
+              <Textarea placeholder="Additional notes" rows={2} value={additionalNotes} onChange={e => setAdditionalNotes(e.target.value)} />
+            </div>
             <div className="space-y-1.5">
               <Label className="text-xs">File Attachment</Label>
               <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground">
@@ -143,35 +289,55 @@ const CreateNotification = () => {
         </CardContent>
       </Card>
 
+      {/* Items - Damage & Cause */}
       <Card className="glass-card">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Item Parts, Damage & Cause</CardTitle>
+            <CardTitle className="text-base">Items – Damage & Cause Codes</CardTitle>
             <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
-            <TableHeader><TableRow>
-              <TableHead className="w-16">Item</TableHead><TableHead>Item Text</TableHead>
-              <TableHead className="w-24">Damage</TableHead><TableHead className="w-24">Cause</TableHead>
-              <TableHead className="w-24">Part No.</TableHead><TableHead className="w-12"></TableHead>
-            </TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16">Item (QLFDPOS)</TableHead>
+                <TableHead>Item Text (FETXT)</TableHead>
+                <TableHead className="w-24">Damage Grp (OTGRP)</TableHead>
+                <TableHead className="w-24">Damage Code (OTEIL)</TableHead>
+                <TableHead className="w-24">Cause Grp (FEGRP)</TableHead>
+                <TableHead className="w-24">Cause Code (FECOD)</TableHead>
+                <TableHead className="w-12"></TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : items.map((item, idx) => (
                 <TableRow key={idx}>
-                  <TableCell className="font-mono text-xs">{item.ItemNumber}</TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Description" /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Code" /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Code" /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Part" /></TableCell>
+                  <TableCell className="font-mono text-xs">{item.QLFDPOS}</TableCell>
+                  <TableCell><Input className="h-8 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 text-sm" placeholder="e.g. YB-PMME1" value={item.OTGRP} onChange={e => updateItem(idx, 'OTGRP', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 text-sm" placeholder="e.g. ME02" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 text-sm" placeholder="e.g. YB-PMME1" value={item.FEGRP} onChange={e => updateItem(idx, 'FEGRP', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 text-sm" placeholder="e.g. ME02" value={item.FECOD} onChange={e => updateItem(idx, 'FECOD', e.target.value)} /></TableCell>
                   <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+        </CardContent>
+      </Card>
+
+      {/* SAP Payload Preview */}
+      <Card className="glass-card">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">SAP Request Payload Preview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <pre className="text-xs bg-muted/50 p-4 rounded-lg overflow-auto max-h-64 font-mono">
+            {JSON.stringify(buildSapPayload(), null, 2)}
+          </pre>
         </CardContent>
       </Card>
 
