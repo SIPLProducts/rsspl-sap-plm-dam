@@ -60,7 +60,7 @@ const Notifications = () => {
 
   // Fetch from SAP on mount
   const fetchNotifications = async () => {
-    const config = findActiveConfig('notification');
+    const config = findActiveConfig('Notification List') || findActiveConfig('notification');
     console.log('Found notification config:', config ? { name: config.name, method: config.method, hasAuth: !!config.username, hasProxySecret: !!config.connectionModePassword } : null);
     
     if (!config || config.method !== 'GET') {
