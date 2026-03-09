@@ -138,7 +138,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 /* Component                                                           */
 /* ================================================================== */
-import { saveSapConfigs, loadSapConfigs } from '@/lib/sapConfig';
+import { saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
