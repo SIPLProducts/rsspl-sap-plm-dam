@@ -41,6 +41,8 @@ interface ApiConfig {
   sapClient: string;
   timeout: string;
   connectionMode: string;
+  connectionModeUrl: string;
+  connectionModePassword: string;
   status: 'Active' | 'Inactive';
   username: string;
   password: string;
