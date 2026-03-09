@@ -63,11 +63,11 @@ const METHOD_COLORS: Record<string, string> = {
 
 const createId = () => Math.random().toString(36).slice(2, 10);
 
-const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: string; password: string }> = {
-  'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass' },
-  'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass' },
-  'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass' },
-  'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass' },
+const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: string; password: string; connectionModeUrl: string; connectionModePassword: string }> = {
+  'VPN Tunnel': { baseUrl: 'https://sap-vpn.company.com:8000', username: 'SAP_VPN_USER', password: 'vpn_secured_pass', connectionModeUrl: 'https://vpn-gateway.company.com:443', connectionModePassword: 'vpn_mode_pass' },
+  'Direct': { baseUrl: 'https://sap-direct.company.com:8000', username: 'SAP_DIRECT_USER', password: 'direct_secured_pass', connectionModeUrl: 'https://direct-link.company.com:8000', connectionModePassword: 'direct_mode_pass' },
+  'Cloud Connector': { baseUrl: 'https://sap-cloud.company.com:443', username: 'SAP_CLOUD_USER', password: 'cloud_secured_pass', connectionModeUrl: 'https://cloud-connector.company.com:8443', connectionModePassword: 'cloud_mode_pass' },
+  'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
 const INITIAL_CONFIGS: ApiConfig[] = [
