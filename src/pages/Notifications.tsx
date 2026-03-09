@@ -360,11 +360,11 @@ const Notifications = () => {
                 <TableHead className="text-[10px] uppercase">Type</TableHead>
                 <TableHead className="text-[10px] uppercase">Priority</TableHead>
                 <TableHead className="text-[10px] uppercase">Status</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Equipment</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Reported By</TableHead>
-                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Date</TableHead>
+                <TableHead className="text-[10px] uppercase">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase">Equipment</TableHead>
+                <TableHead className="text-[10px] uppercase">Func. Location</TableHead>
+                <TableHead className="text-[10px] uppercase">Reported By</TableHead>
+                 <TableHead className="text-[10px] uppercase">Date</TableHead>
                 <TableHead className="text-[10px] uppercase w-[60px]">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -378,16 +378,16 @@ const Notifications = () => {
               ) : (
                 paginatedData.map((n) => (
                   <TableRow key={n.NotificationNumber} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary">{n.NotificationNumber}</TableCell>
+                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">{n.NotificationNumber}</TableCell>
                     <TableCell className="max-w-[200px] truncate text-xs">{n.Description}</TableCell>
-                    <TableCell className="text-xs">{n.NotificationType}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">{n.NotificationType}</TableCell>
                     <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
                     <TableCell><NotifStatusBadge status={n.Status} /></TableCell>
-                    <TableCell className="text-xs hidden md:table-cell">{n.Plant}</TableCell>
-                    <TableCell className="font-mono text-xs hidden md:table-cell">{n.Equipment}</TableCell>
-                    <TableCell className="font-mono text-xs hidden lg:table-cell">{n.FunctionalLocation}</TableCell>
-                    <TableCell className="text-xs hidden lg:table-cell">{n.ReportedBy}</TableCell>
-                    <TableCell className="text-xs hidden lg:table-cell">{n.ReportedDate}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">{n.Plant}</TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">{n.Equipment}</TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">{n.FunctionalLocation}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">{n.ReportedBy}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">{n.ReportedDate}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
