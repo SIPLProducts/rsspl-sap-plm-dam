@@ -140,10 +140,10 @@ const Notifications = () => {
   }, []);
 
   // Compute filter options from current data
-  const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))], [notifications]);
-  const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))], [notifications]);
-  const equipments = useMemo(() => [...new Set(notifications.map(n => n.Equipment))], [notifications]);
-  const funcLocations = useMemo(() => [...new Set(notifications.map(n => n.FunctionalLocation))], [notifications]);
+  const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))].filter(Boolean), [notifications]);
+  const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))].filter(Boolean), [notifications]);
+  const equipments = useMemo(() => [...new Set(notifications.map(n => n.Equipment))].filter(Boolean), [notifications]);
+  const funcLocations = useMemo(() => [...new Set(notifications.map(n => n.FunctionalLocation))].filter(Boolean), [notifications]);
 
   const filtered = notifications.filter(n => {
     const matchSearch = n.Description.toLowerCase().includes(search.toLowerCase()) || n.NotificationNumber.includes(search);
