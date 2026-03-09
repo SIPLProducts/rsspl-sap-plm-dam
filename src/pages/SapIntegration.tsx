@@ -98,7 +98,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [
       { id: '1', uiFieldName: 'Notification Number', sapParameter: 'MaintenanceNotification', dataType: 'String', required: true },
     ],
