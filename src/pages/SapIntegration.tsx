@@ -151,6 +151,7 @@ export default function SapIntegration() {
   const [testStatus, setTestStatus] = useState<number | null>(null);
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [testRequestBody, setTestRequestBody] = useState('');
 
   /* ---- List actions ---- */
   const openNew = () => {
@@ -166,6 +167,10 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
+    // Pre-fill test body from field mappings
+    const body: Record<string, string> = {};
+    cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
+    setTestRequestBody(JSON.stringify(body, null, 2));
   };
 
   const saveConfig = () => {
@@ -232,9 +237,7 @@ export default function SapIntegration() {
       }
       const opts: RequestInit = { method: editingConfig.method, headers };
       if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
-        const body: Record<string, string> = {};
-        editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
-        opts.body = JSON.stringify(body);
+        opts.body = testRequestBody || '{}';
       }
       const res = await fetch(fullUrl, opts);
       const elapsed = Math.round(performance.now() - start);
@@ -583,8 +586,10 @@ export default function SapIntegration() {
               <CardHeader className="pb-2"><CardTitle className="text-sm">Request Body</CardTitle></CardHeader>
               <CardContent>
                 <Textarea
-                  value={(() => { const body: Record<string, string> = {}; editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; }); return JSON.stringify(body, null, 2); })()}
-                  readOnly className="font-mono text-xs min-h-[240px] bg-muted/30"
+                  value={testRequestBody}
+                  onChange={e => setTestRequestBody(e.target.value)}
+                  className="font-mono text-xs min-h-[240px] bg-muted/30"
+                  placeholder='Paste your JSON request body here...'
                 />
               </CardContent>
             </Card>
