@@ -229,26 +229,42 @@ export default function SapIntegration() {
     setTestTime(null);
     const start = performance.now();
     try {
-      const fullUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const headers: Record<string, string> = {
+      const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
+      const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       };
       if (editingConfig.authType === 'Basic Auth' && editingConfig.username && editingConfig.password) {
-        headers['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
+        sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
-      const opts: RequestInit = { method: editingConfig.method, headers };
+
+      // Route through Render proxy
+      const proxyPayload: Record<string, unknown> = {
+        url: sapUrl,
+        method: editingConfig.method,
+        headers: sapHeaders,
+        timeout: parseInt(editingConfig.timeout) || 30000,
+      };
       if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
-        opts.body = testRequestBody || '{}';
+        try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
-      const res = await fetch(fullUrl, opts);
+
+      const res = await fetch(RENDER_PROXY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-proxy-secret': localStorage.getItem('sap_proxy_secret') || '',
+        },
+        body: JSON.stringify(proxyPayload),
+      });
+
       const elapsed = Math.round(performance.now() - start);
-      const text = await res.text();
-      setTestStatus(res.status);
+      const result = await res.json();
+      setTestStatus(result.status || res.status);
       setTestTime(elapsed);
-      try { setTestResponse(JSON.stringify(JSON.parse(text), null, 2)); } catch { setTestResponse(text); }
-      if (res.ok) toast.success(`Success — ${res.status}`);
-      else toast.error(`Error — ${res.status}`);
+      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
+      if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(`Success — ${result.status || res.status}`);
+      else toast.error(`Error — ${result.status || res.status}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);
