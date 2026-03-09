@@ -154,8 +154,6 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
-  const [proxySecret, setProxySecret] = useState(() => localStorage.getItem('sap_proxy_secret') || '');
-  const [showProxySecret, setShowProxySecret] = useState(false);
 
   /* ---- List actions ---- */
   const openNew = () => {
