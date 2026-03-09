@@ -39,8 +39,7 @@ export const findActiveConfig = (name: string): SapApiConfig | undefined => {
   return configs.find(c => c.status === 'Active' && c.name.toLowerCase().includes(name.toLowerCase()));
 };
 
-/** Build full URL from a config */
+/** Build full URL from a config — uses baseUrl (Render proxy) + endpointPath */
 export const buildApiUrl = (config: SapApiConfig): string => {
-  const base = config.connectionModeUrl || config.baseUrl;
-  return `${base.replace(/\/$/, '')}${config.endpointPath}`;
+  return `${config.baseUrl.replace(/\/$/, '')}${config.endpointPath}`;
 };
