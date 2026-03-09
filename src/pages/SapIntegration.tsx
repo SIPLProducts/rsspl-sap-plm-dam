@@ -237,9 +237,7 @@ export default function SapIntegration() {
       }
       const opts: RequestInit = { method: editingConfig.method, headers };
       if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
-        const body: Record<string, string> = {};
-        editingConfig.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
-        opts.body = JSON.stringify(body);
+        opts.body = testRequestBody || '{}';
       }
       const res = await fetch(fullUrl, opts);
       const elapsed = Math.round(performance.now() - start);
