@@ -167,6 +167,10 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
+    // Pre-fill test body from field mappings
+    const body: Record<string, string> = {};
+    cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
+    setTestRequestBody(JSON.stringify(body, null, 2));
   };
 
   const saveConfig = () => {
