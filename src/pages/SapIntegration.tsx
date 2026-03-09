@@ -410,7 +410,7 @@ export default function SapIntegration() {
               <Select value={editingConfig.connectionMode} onValueChange={v => {
                 const defaults = CONNECTION_MODE_DEFAULTS[v];
                 if (defaults) {
-                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password });
+                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password, connectionModeUrl: defaults.connectionModeUrl, connectionModePassword: defaults.connectionModePassword });
                   toast.info(`Auto-filled URL & credentials for ${v} mode`);
                 } else {
                   update({ connectionMode: v });
@@ -424,6 +424,14 @@ export default function SapIntegration() {
                   <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode URL</Label>
+              <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="https://connection-mode.company.com" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode Password</Label>
+              <Input type="password" value={editingConfig.connectionModePassword} onChange={e => update({ connectionModePassword: e.target.value })} placeholder="••••••••" />
             </div>
           </div>
         </TabsContent>
