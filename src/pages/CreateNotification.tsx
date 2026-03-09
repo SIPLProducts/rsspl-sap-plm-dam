@@ -223,7 +223,7 @@ const CreateNotification = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Notification" description="Create a new maintenance notification (SAP PM)">
+      <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
