@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
 import { mockNotifications } from '@/data/mockData';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2 } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
