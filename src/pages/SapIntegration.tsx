@@ -116,7 +116,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: 'https://sap-server:8000',
     endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
-    status: 'Active', username: '', password: '',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: [],
     responsePreview: '',
   },
