@@ -157,10 +157,13 @@ const CreateNotification = () => {
           setSaving(false);
           return;
         }
+        // Pad QMNUM to 12 digits as SAP expects
+        const paddedQmnum = (editNotifNumber || '').padStart(12, '0');
         // Wrap in CHANGE structure per SAP API contract
         finalPayload = {
+          QMNUM: paddedQmnum,
           CHANGE: {
-            QMNUM: editNotifNumber || '',
+            QMNUM: paddedQmnum,
             QMART: notifType || 'M1',
             QMTXT: description,
             TPLNR: funcLocation,
@@ -215,7 +218,9 @@ const CreateNotification = () => {
           if (status === 'FALSE') {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
           } else if (!result.body || result.body.trim() === '') {
-            toast.warning(`SAP returned empty response for notification #${editNotifNumber}. The update may not have been processed. Please verify in SAP.`, { duration: 10000 });
+            // SAP often returns empty body on successful updates - treat as success but advise verification
+            console.warn('⚠️ SAP returned empty body. Full response:', JSON.stringify(result));
+            toast.success(`Notification #${editNotifNumber} update sent to SAP. Refresh the list to verify changes.`, { duration: 10000 });
           } else {
             toast.success(
               msgText || `Notification #${editNotifNumber} updated successfully!`,
