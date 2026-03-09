@@ -133,6 +133,21 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     ],
     responsePreview: '',
   },
+  {
+    id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: [
+      { id: '1', uiFieldName: 'Notification Number', sapParameter: 'QMNUM', dataType: 'String', required: true },
+      { id: '2', uiFieldName: 'Description', sapParameter: 'QMTXT', dataType: 'String', required: true },
+      { id: '3', uiFieldName: 'Equipment', sapParameter: 'EQUNR', dataType: 'String', required: false },
+      { id: '4', uiFieldName: 'Functional Location', sapParameter: 'TPLNR', dataType: 'String', required: false },
+      { id: '5', uiFieldName: 'Priority', sapParameter: 'PRIOK', dataType: 'String', required: false },
+      { id: '6', uiFieldName: 'Reported By', sapParameter: 'QMNAM', dataType: 'String', required: false },
+    ],
+    responsePreview: '',
+  },
 ];
 
 /* ================================================================== */
