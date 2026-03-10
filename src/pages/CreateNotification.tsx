@@ -39,16 +39,16 @@ const CreateNotification = () => {
   const [saving, setSaving] = useState(false);
 
   // SAP fields
-  const [notifType, setNotifType] = useState('');
-  const [description, setDescription] = useState('');
-  const [funcLocation, setFuncLocation] = useState('');
-  const [equipment, setEquipment] = useState('');
-  const [plannerGroup, setPlannerGroup] = useState('');
-  const [planningPlant, setPlanningPlant] = useState('');
-  const [workCentre, setWorkCentre] = useState('');
-  const [maintPlant, setMaintPlant] = useState('');
-  const [reportedBy, setReportedBy] = useState('');
-  const [priority, setPriority] = useState('');
+  const [notifType, setNotifType] = useState(isEditMode ? '' : 'M2');
+  const [description, setDescription] = useState(isEditMode ? '' : 'Pump seal leakage in cooling tower unit');
+  const [funcLocation, setFuncLocation] = useState(isEditMode ? '' : '1710-SPA-SAC-PLAR3-CLR2');
+  const [equipment, setEquipment] = useState(isEditMode ? '' : '217100054');
+  const [plannerGroup, setPlannerGroup] = useState(isEditMode ? '' : 'YB1');
+  const [planningPlant, setPlanningPlant] = useState(isEditMode ? '' : '1710');
+  const [workCentre, setWorkCentre] = useState(isEditMode ? '' : '10000191');
+  const [maintPlant, setMaintPlant] = useState(isEditMode ? '' : '1710');
+  const [reportedBy, setReportedBy] = useState(isEditMode ? '' : 'SAPUSER');
+  const [priority, setPriority] = useState(isEditMode ? '' : '2');
   const [notifDate, setNotifDate] = useState(new Date().toISOString().slice(0, 10));
   const [notifTime, setNotifTime] = useState(new Date().toTimeString().slice(0, 8));
   const [reqStartDate, setReqStartDate] = useState('');
