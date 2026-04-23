@@ -31,6 +31,7 @@ const moodPalettes = [
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { isReadOnly, hasAccess } = useRole();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
   const [selectedMood, setSelectedMood] = useState(() => {

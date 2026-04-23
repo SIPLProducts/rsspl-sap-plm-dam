@@ -47,6 +47,7 @@ const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 4
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
+  const { isReadOnly } = useRole();
   const qrRef = useRef<HTMLDivElement>(null);
   const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
   const [usingSap, setUsingSap] = useState(false);
