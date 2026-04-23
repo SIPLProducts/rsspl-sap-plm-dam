@@ -98,6 +98,8 @@ const Notifications = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
+  const [dateFromFilter, setDateFromFilter] = useState<string>('');
+  const [dateToFilter, setDateToFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 20;
 
@@ -242,11 +244,15 @@ const Notifications = () => {
     const matchPlant = plantFilter === 'all' || n.Plant === plantFilter;
     const matchEquipment = equipmentFilter === 'all' || n.Equipment === equipmentFilter;
     const matchFuncLoc = funcLocFilter === 'all' || n.FunctionalLocation === funcLocFilter;
-    return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc;
+    // QMDAT range — compare ISO date strings (YYYY-MM-DD). Skip rows missing a date when a range is set.
+    const reportedISO = (n.ReportedDate || '').slice(0, 10);
+    const matchDateFrom = !dateFromFilter || (reportedISO && reportedISO >= dateFromFilter);
+    const matchDateTo = !dateToFilter || (reportedISO && reportedISO <= dateToFilter);
+    return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc && matchDateFrom && matchDateTo;
   });
 
   // Reset page when filters change
-  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter]);
+  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter, dateFromFilter, dateToFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -259,10 +265,12 @@ const Notifications = () => {
     setPlantFilter('all');
     setEquipmentFilter('all');
     setFuncLocFilter('all');
+    setDateFromFilter('');
+    setDateToFilter('');
     setCurrentPage(1);
   };
 
-  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
+  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all' || dateFromFilter || dateToFilter;
 
   const statusData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -382,6 +390,16 @@ const Notifications = () => {
                 {funcLocations.map(fl => <SelectItem key={fl} value={fl}>{fl}</SelectItem>)}
               </SelectContent>
             </Select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From (QMDAT)</label>
+              <Input type="date" value={dateFromFilter} onChange={(e) => setDateFromFilter(e.target.value)} className="text-xs h-9" max={dateToFilter || undefined} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To (QMDAT)</label>
+              <Input type="date" value={dateToFilter} onChange={(e) => setDateToFilter(e.target.value)} className="text-xs h-9" min={dateFromFilter || undefined} />
+            </div>
           </div>
         </CardContent>
       </Card>
