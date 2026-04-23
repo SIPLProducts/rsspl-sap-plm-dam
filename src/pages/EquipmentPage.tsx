@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -9,32 +9,112 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { mockEquipment } from '@/data/mockData';
-import { Plus, Search, RotateCcw, QrCode, Download, Printer } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import type { Equipment } from '@/types/sap';
 
-const objectTypes = [...new Set(mockEquipment.map(e => e.ObjectType))];
-const plants = [...new Set(mockEquipment.map(e => e.MaintenancePlant))];
-const funcLocations = [...new Set(mockEquipment.map(e => e.FunctionalLocation))];
-const statuses = [...new Set(mockEquipment.map(e => e.Status))];
-const manufacturers = [...new Set(mockEquipment.map(e => e.Manufacturer))];
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const k of keys) {
+    const v = obj?.[k];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v);
+  }
+  return '';
+};
+
+const mapSapToEquipment = (item: Record<string, unknown>): Equipment => ({
+  EquipmentNumber: pick(item, ['EquipmentNumber', 'EQUNR', 'Equipment']),
+  Description: pick(item, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']),
+  ObjectType: pick(item, ['ObjectType', 'EQART']) || 'GENERAL',
+  Category: pick(item, ['Category', 'EQTYP']) || 'M',
+  Manufacturer: pick(item, ['Manufacturer', 'HERST']),
+  MaintenancePlant: pick(item, ['MaintenancePlant', 'SWERK', 'PLANT']),
+  PlanningPlant: pick(item, ['PlanningPlant', 'IWERK']),
+  FunctionalLocation: pick(item, ['FunctionalLocation', 'TPLNR']),
+  WorkCenter: pick(item, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']),
+  CostCenter: pick(item, ['CostCenter', 'CostCentre', 'KOSTL']),
+  StorageLocation: pick(item, ['StorageLocation', 'STORT']),
+  WarrantyEndDate: pick(item, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2099-12-31',
+  ManufacturingDate: pick(item, ['ManufacturingDate', 'HERLD', 'INBDT']) || '',
+  Status: ((pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status']),
+});
 
 const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
   const qrRef = useRef<HTMLDivElement>(null);
+  const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
+  const [usingSap, setUsingSap] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [manufacturerFilter, setManufacturerFilter] = useState<string>('all');
-  const [selectedQREquipment, setSelectedQREquipment] = useState<typeof mockEquipment[0] | null>(null);
+  const [selectedQREquipment, setSelectedQREquipment] = useState<Equipment | null>(null);
 
-  const filtered = mockEquipment.filter(e => {
+  const objectTypes = useMemo(() => [...new Set(equipment.map(e => e.ObjectType).filter(Boolean))], [equipment]);
+  const plants = useMemo(() => [...new Set(equipment.map(e => e.MaintenancePlant).filter(Boolean))], [equipment]);
+  const funcLocations = useMemo(() => [...new Set(equipment.map(e => e.FunctionalLocation).filter(Boolean))], [equipment]);
+  const statuses = useMemo(() => [...new Set(equipment.map(e => e.Status).filter(Boolean))], [equipment]);
+  const manufacturers = useMemo(() => [...new Set(equipment.map(e => e.Manufacturer).filter(Boolean))], [equipment]);
+
+  const fetchEquipment = useCallback(async (showToast = true) => {
+    const config =
+      findActiveConfig('Get Equipment', 'GET') ||
+      findActiveConfig('equipment', 'GET') ||
+      findActiveConfig('equi', 'GET') ||
+      findActiveConfig('equnr', 'GET');
+    if (!config) {
+      if (showToast) toast.info('No GET Equipment API configured — showing mock data');
+      setUsingSap(false);
+      setEquipment(mockEquipment);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await callSapViaProxy(config);
+      let parsed: unknown;
+      try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
+      let list: Record<string, unknown>[] = [];
+      if (Array.isArray(parsed)) list = parsed as Record<string, unknown>[];
+      else if (parsed && typeof parsed === 'object') {
+        const p = parsed as Record<string, unknown>;
+        const d = p.d as Record<string, unknown> | undefined;
+        if (d?.results && Array.isArray(d.results)) list = d.results as Record<string, unknown>[];
+        else if (Array.isArray(p.results)) list = p.results as Record<string, unknown>[];
+        else if (Array.isArray(p.data)) list = p.data as Record<string, unknown>[];
+        else if (Array.isArray(p.ITEMS)) list = p.ITEMS as Record<string, unknown>[];
+        else list = [p];
+      }
+      const mapped = list.map(mapSapToEquipment).filter(e => e.EquipmentNumber);
+      if (mapped.length === 0) {
+        if (showToast) toast.warning('SAP returned no equipment — showing mock data');
+        setUsingSap(false);
+        setEquipment(mockEquipment);
+      } else {
+        setEquipment(mapped);
+        setUsingSap(true);
+        if (showToast) toast.success(`Loaded ${mapped.length} equipment from SAP`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment';
+      toast.error(msg);
+      setUsingSap(false);
+      setEquipment(mockEquipment);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchEquipment(false); }, [fetchEquipment]);
+
+  const filtered = equipment.filter(e => {
     const matchSearch = e.Description.toLowerCase().includes(search.toLowerCase()) || e.EquipmentNumber.toLowerCase().includes(search.toLowerCase());
     const matchPlant = plantFilter === 'all' || e.MaintenancePlant === plantFilter;
     const matchType = typeFilter === 'all' || e.ObjectType === typeFilter;
@@ -55,7 +135,7 @@ const EquipmentPage = () => {
 
   const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || locationFilter !== 'all' || statusFilter !== 'all' || manufacturerFilter !== 'all';
 
-  const downloadQR = (equipment: typeof mockEquipment[0]) => {
+  const downloadQR = (equipment: Equipment) => {
     if (!qrRef.current) return;
     const svg = qrRef.current.querySelector('svg');
     if (!svg) return;
@@ -76,7 +156,7 @@ const EquipmentPage = () => {
     img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
   };
 
-  const printQR = (equipment: typeof mockEquipment[0]) => {
+  const printQR = (equipment: Equipment) => {
     if (!qrRef.current) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
@@ -119,6 +199,13 @@ const EquipmentPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Equipment" description="Equipment master data management">
+        <Badge variant="outline" className={usingSap ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
+          {usingSap ? 'Live SAP' : 'Mock Data'}
+        </Badge>
+        <Button variant="outline" onClick={() => fetchEquipment(true)} disabled={loading}>
+          {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
+          Refresh
+        </Button>
         <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Create Equipment
         </Button>
