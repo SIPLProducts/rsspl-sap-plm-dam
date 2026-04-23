@@ -83,14 +83,13 @@ const Notifications = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
-  const passedNew = routeState?.newNotification;
-  const initialCreationMessage = routeState?.creationMessage || '';
 
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
   const [loading, setLoading] = useState(false);
   const [usingSap, setUsingSap] = useState(false);
-  const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber);
-  const [creationMessage, setCreationMessage] = useState(initialCreationMessage);
+  const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
+  const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
+  const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -152,7 +151,7 @@ const Notifications = () => {
           ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
 
           if (newNotifNumber && !mapped.some(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'))) {
-            if (passedNew) mapped = [passedNew, ...mapped];
+            if (pendingNewNotification) mapped = [pendingNewNotification, ...mapped];
           } else if (newNotifNumber) {
             const idx = mapped.findIndex(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'));
             if (idx > 0) {
@@ -165,8 +164,8 @@ const Notifications = () => {
           setUsingSap(true);
           toast.success(`Loaded ${mapped.length} notifications from SAP`);
         } else {
-          if (passedNew) {
-            setNotifications([passedNew]);
+          if (pendingNewNotification) {
+            setNotifications([pendingNewNotification]);
             setUsingSap(true);
           } else {
             toast.info('SAP returned no notifications, showing mock data');
@@ -187,11 +186,26 @@ const Notifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [newNotifNumber, passedNew]);
+  }, [newNotifNumber, pendingNewNotification]);
 
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    if (routeState?.newNotification) {
+      setPendingNewNotification(routeState.newNotification);
+      setHighlightId(routeState.newNotification.NotificationNumber || null);
+    }
+
+    if (routeState?.creationMessage) {
+      setCreationMessage(routeState.creationMessage);
+    }
+
+    if (routeState?.newNotification || routeState?.creationMessage) {
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, [routeState, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (!creationMessage) return;
