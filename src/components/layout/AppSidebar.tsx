@@ -180,13 +180,42 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-4">
-        {!collapsed && (
-          <div className="rounded-lg bg-gradient-to-r from-sidebar-accent to-sidebar-accent/60 p-3 border border-sidebar-border/50 shadow-md">
-            <p className="text-[10px] font-semibold text-sidebar-foreground/60">Connected to</p>
-            <p className="text-xs font-bold text-sidebar-primary">SAP ECC 6.0 (Mock)</p>
-          </div>
-        )}
+        {!collapsed && <SapBackendSelector />}
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+const SAP_BACKEND_KEY = 'sap_backend_variant';
+const SAP_BACKENDS = [
+  { value: 'ecc', label: 'SAP ECC 6.0' },
+  { value: 'hana', label: 'SAP S/4HANA' },
+  { value: 'public', label: 'SAP Public Cloud' },
+];
+
+function SapBackendSelector() {
+  const [variant, setVariant] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'ecc';
+    return localStorage.getItem(SAP_BACKEND_KEY) || 'ecc';
+  });
+
+  useEffect(() => {
+    localStorage.setItem(SAP_BACKEND_KEY, variant);
+  }, [variant]);
+
+  return (
+    <div className="rounded-lg bg-gradient-to-r from-sidebar-accent to-sidebar-accent/60 p-3 border border-sidebar-border/50 shadow-md space-y-1.5">
+      <p className="text-[10px] font-semibold text-sidebar-foreground/60">Connected to</p>
+      <Select value={variant} onValueChange={setVariant}>
+        <SelectTrigger className="h-7 text-xs font-bold text-sidebar-primary bg-transparent border-sidebar-border/40 px-2">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SAP_BACKENDS.map(b => (
+            <SelectItem key={b.value} value={b.value} className="text-xs">{b.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
