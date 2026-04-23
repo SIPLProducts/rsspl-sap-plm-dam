@@ -119,14 +119,31 @@ const Notifications = () => {
         }
 
         if (items.length > 0) {
-          const mapped = items.map(mapSapToNotification);
+          let mapped = items.map(mapSapToNotification);
+          // If we just created a notification but SAP hasn't returned it yet, prepend it
+          if (newNotifNumber && !mapped.some(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'))) {
+            if (passedNew) mapped = [passedNew, ...mapped];
+          } else if (newNotifNumber) {
+            // Move it to the top so it's visible immediately
+            const idx = mapped.findIndex(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'));
+            if (idx > 0) {
+              const [item] = mapped.splice(idx, 1);
+              mapped = [item, ...mapped];
+            }
+          }
           setNotifications(mapped);
           setUsingSap(true);
           toast.success(`Loaded ${mapped.length} notifications from SAP`);
         } else {
-          toast.info('SAP returned no notifications, showing mock data');
-          setNotifications(mockNotifications);
-          setUsingSap(false);
+          // SAP returned empty — still show the just-created one if available
+          if (passedNew) {
+            setNotifications([passedNew]);
+            setUsingSap(true);
+          } else {
+            toast.info('SAP returned no notifications, showing mock data');
+            setNotifications(mockNotifications);
+            setUsingSap(false);
+          }
         }
       } else {
         toast.error(`SAP API error: ${res.status}`);
