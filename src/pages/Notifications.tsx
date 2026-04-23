@@ -23,24 +23,47 @@ const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Ou
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
+/** Normalize SAP notification status codes */
+const normalizeNotificationStatus = (sap: Record<string, unknown>): 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO' => {
+  const raw = String(sap.TXT04 || sap.STATUS || sap.Status || '').toUpperCase();
+  if (raw === 'ORNO' || raw === 'NOPR' || raw === 'NOCO' || raw === 'OSNO') return raw;
+  return 'OSNO';
+};
+
+/** Extract notification rows from multiple SAP/OData response shapes */
+const extractNotificationItems = (parsed: unknown): Record<string, unknown>[] => {
+  if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
+  if (!parsed || typeof parsed !== 'object') return [];
+
+  const obj = parsed as Record<string, unknown>;
+  const dObj = obj.d as Record<string, unknown> | undefined;
+
+  if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
+  if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
+  if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
+  if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
+  if (dObj && typeof dObj === 'object') return [dObj];
+  return [];
+};
+
 /** Map SAP response fields to internal Notification type */
 const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
   NotificationNumber: String(sap.QMNUM || sap.NotificationNumber || ''),
   NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
   Description: String(sap.QMTXT || sap.Description || ''),
   Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
-  Status: String(sap.STATUS || sap.Status || 'OSNO') as 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO',
+  Status: normalizeNotificationStatus(sap),
   FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
   Equipment: String(sap.EQUNR || sap.Equipment || ''),
   Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
-  WorkCenter: String(sap.ARBPL || sap.WorkCenter || ''),
+  WorkCenter: String(sap.GEWRK || sap.ARBPL || sap.WorkCenter || ''),
   PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
   ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
   ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
   RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
   RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
   BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
-  Notes: String(sap.QMTXT || sap.Notes || ''),
+  Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
   Items: [],
 });
 
@@ -66,17 +89,20 @@ const Notifications = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 20;
 
-  // Fetch from SAP on mount
-  const fetchNotifications = async () => {
-    // Find any active GET API with "notification" in name or endpoint
-    const config = findActiveConfig('notification', 'GET');
+  const fetchNotifications = useCallback(async () => {
+    const config =
+      findActiveConfig('notification', 'GET') ||
+      findActiveConfig('Get Notification', 'GET') ||
+      findActiveConfig('notif', 'GET') ||
+      findActiveConfig('QMNUM', 'GET');
+
     console.log('Found notification config:', config ? {
       name: config.name, method: config.method, endpoint: config.endpointPath,
       hasUsername: !!config.username, hasPassword: !!config.password,
       connectionModeUrl: config.connectionModeUrl || '(empty)',
       hasConnectionModePassword: !!config.connectionModePassword,
     } : 'None');
-    
+
     if (!config) {
       console.log('No active GET Notification API config found, using mock data');
       toast.info('No GET Notification API configured. Go to SAP Integration to set it up.');
@@ -100,42 +126,32 @@ const Notifications = () => {
         }
         console.log('Parsed SAP Notifications:', parsed);
 
-        // Handle various response shapes
-        let items: Record<string, unknown>[] = [];
-        if (Array.isArray(parsed)) {
-          items = parsed;
-        } else if (parsed && typeof parsed === 'object') {
-          const obj = parsed as Record<string, unknown>;
-          const dObj = obj.d as Record<string, unknown> | undefined;
-          if (dObj && Array.isArray(dObj.results)) {
-            items = dObj.results as Record<string, unknown>[];
-          } else if (Array.isArray(obj.results)) {
-            items = obj.results as Record<string, unknown>[];
-          } else if (Array.isArray(obj.value)) {
-            items = obj.value as Record<string, unknown>[];
-          } else if (dObj && typeof dObj === 'object') {
-            items = [dObj];
-          }
-        }
+        const items = extractNotificationItems(parsed);
 
         if (items.length > 0) {
-          let mapped = items.map(mapSapToNotification);
-          // If we just created a notification but SAP hasn't returned it yet, prepend it
+          let mapped = Array.from(
+            new Map(
+              items
+                .map(mapSapToNotification)
+                .filter(n => n.NotificationNumber || n.Description)
+                .map(n => [n.NotificationNumber || `${n.Description}-${n.Equipment}-${n.ReportedDate}`, n])
+            ).values()
+          ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
+
           if (newNotifNumber && !mapped.some(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'))) {
             if (passedNew) mapped = [passedNew, ...mapped];
           } else if (newNotifNumber) {
-            // Move it to the top so it's visible immediately
             const idx = mapped.findIndex(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'));
             if (idx > 0) {
               const [item] = mapped.splice(idx, 1);
               mapped = [item, ...mapped];
             }
           }
+
           setNotifications(mapped);
           setUsingSap(true);
           toast.success(`Loaded ${mapped.length} notifications from SAP`);
         } else {
-          // SAP returned empty — still show the just-created one if available
           if (passedNew) {
             setNotifications([passedNew]);
             setUsingSap(true);
@@ -158,11 +174,11 @@ const Notifications = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [newNotifNumber, passedNew]);
 
   useEffect(() => {
     fetchNotifications();
-  }, []);
+  }, [fetchNotifications]);
 
   // Clear the "new" highlight and URL param after 8s
   useEffect(() => {
