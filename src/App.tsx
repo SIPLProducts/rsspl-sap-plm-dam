@@ -87,6 +87,7 @@ const App = () => (
           <Route path="/login" element={<Login />} />
           <Route path="*" element={
             <AppLayout>
+              <RoleGuard>
               <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/calibration-due" element={<CalibrationDue />} />
@@ -160,6 +161,7 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
               </Routes>
+              </RoleGuard>
             </AppLayout>
           } />
         </Routes>
