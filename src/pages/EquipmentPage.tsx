@@ -199,6 +199,13 @@ const EquipmentPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Equipment" description="Equipment master data management">
+        <Badge variant="outline" className={usingSap ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
+          {usingSap ? 'Live SAP' : 'Mock Data'}
+        </Badge>
+        <Button variant="outline" onClick={() => fetchEquipment(true)} disabled={loading}>
+          {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
+          Refresh
+        </Button>
         <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Create Equipment
         </Button>
