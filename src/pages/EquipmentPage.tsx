@@ -34,13 +34,13 @@ const mapSapToEquipment = (item: Record<string, unknown>): Equipment => ({
   MaintenancePlant: pick(item, ['MaintenancePlant', 'SWERK', 'PLANT']),
   PlanningPlant: pick(item, ['PlanningPlant', 'IWERK']),
   FunctionalLocation: pick(item, ['FunctionalLocation', 'TPLNR']),
-  WorkCentre: pick(item, ['WorkCentre', 'LGWID', 'ARBPL']),
-  CostCentre: pick(item, ['CostCentre', 'KOSTL']),
+  WorkCenter: pick(item, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']),
+  CostCenter: pick(item, ['CostCenter', 'CostCentre', 'KOSTL']),
   StorageLocation: pick(item, ['StorageLocation', 'STORT']),
   WarrantyEndDate: pick(item, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2099-12-31',
   ManufacturingDate: pick(item, ['ManufacturingDate', 'HERLD', 'INBDT']) || '',
-  Status: (pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status'],
-} as Equipment);
+  Status: ((pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status']),
+});
 
 const objectTypes = [...new Set(mockEquipment.map(e => e.ObjectType))];
 const plants = [...new Set(mockEquipment.map(e => e.MaintenancePlant))];
