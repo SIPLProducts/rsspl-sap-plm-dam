@@ -251,6 +251,7 @@ const CreateNotification = () => {
           const msgText = responseData?.MSGTXT || '';
           const match = msgText.match(/Notification\s+(\d+)/i);
           if (match) notifNum = match[1];
+          if (!notifNum && responseData?.NUMBER) notifNum = String(responseData.NUMBER);
           
           toast.success(
             notifNum 
@@ -258,7 +259,30 @@ const CreateNotification = () => {
               : msgText || `Notification created! (Status: ${result.status})`,
             { duration: 8000 }
           );
-          navigate('/notifications');
+          // Pass new notification details so the list can show it immediately
+          navigate(`/notifications${notifNum ? `?new=${notifNum}` : ''}`, {
+            state: notifNum ? {
+              newNotification: {
+                NotificationNumber: notifNum,
+                NotificationType: notifType,
+                Description: description,
+                Priority: priority as '1' | '2' | '3' | '4',
+                Status: 'OSNO' as const,
+                FunctionalLocation: funcLocation,
+                Equipment: equipment,
+                Plant: maintPlant,
+                WorkCenter: workCentre,
+                PlannerGroup: plannerGroup,
+                ReportedBy: reportedBy,
+                ReportedDate: notifDate,
+                RequiredStartDate: reqStartDate,
+                RequiredEndDate: reqEndDate,
+                BreakdownIndicator: breakdown,
+                Notes: additionalNotes,
+                Items: [],
+              },
+            } : undefined,
+          });
         }
       } else {
         toast.error(`SAP API error ${result.status}: ${result.body}`);

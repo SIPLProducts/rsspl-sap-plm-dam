@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
 import { mockNotifications } from '@/data/mockData';
 import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { toast } from 'sonner';
@@ -46,9 +46,15 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const newNotifNumber = searchParams.get('new');
+  const passedNew = (location.state as { newNotification?: Notification } | null)?.newNotification;
+
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
   const [loading, setLoading] = useState(false);
   const [usingSap, setUsingSap] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -113,14 +119,31 @@ const Notifications = () => {
         }
 
         if (items.length > 0) {
-          const mapped = items.map(mapSapToNotification);
+          let mapped = items.map(mapSapToNotification);
+          // If we just created a notification but SAP hasn't returned it yet, prepend it
+          if (newNotifNumber && !mapped.some(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'))) {
+            if (passedNew) mapped = [passedNew, ...mapped];
+          } else if (newNotifNumber) {
+            // Move it to the top so it's visible immediately
+            const idx = mapped.findIndex(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'));
+            if (idx > 0) {
+              const [item] = mapped.splice(idx, 1);
+              mapped = [item, ...mapped];
+            }
+          }
           setNotifications(mapped);
           setUsingSap(true);
           toast.success(`Loaded ${mapped.length} notifications from SAP`);
         } else {
-          toast.info('SAP returned no notifications, showing mock data');
-          setNotifications(mockNotifications);
-          setUsingSap(false);
+          // SAP returned empty — still show the just-created one if available
+          if (passedNew) {
+            setNotifications([passedNew]);
+            setUsingSap(true);
+          } else {
+            toast.info('SAP returned no notifications, showing mock data');
+            setNotifications(mockNotifications);
+            setUsingSap(false);
+          }
         }
       } else {
         toast.error(`SAP API error: ${res.status}`);
@@ -140,6 +163,19 @@ const Notifications = () => {
   useEffect(() => {
     fetchNotifications();
   }, []);
+
+  // Clear the "new" highlight and URL param after 8s
+  useEffect(() => {
+    if (!highlightId) return;
+    const t = setTimeout(() => {
+      setHighlightId(null);
+      if (searchParams.get('new')) {
+        searchParams.delete('new');
+        setSearchParams(searchParams, { replace: true });
+      }
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [highlightId, searchParams, setSearchParams]);
 
   // Compute filter options from current data
   const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))].filter(Boolean), [notifications]);
@@ -376,9 +412,14 @@ const Notifications = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedData.map((n) => (
-                  <TableRow key={n.NotificationNumber} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">{n.NotificationNumber}</TableCell>
+                paginatedData.map((n) => {
+                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0'));
+                  return (
+                  <TableRow key={n.NotificationNumber} className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}>
+                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
+                      {n.NotificationNumber}
+                      {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
+                    </TableCell>
                     <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
                     <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
@@ -394,7 +435,8 @@ const Notifications = () => {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
