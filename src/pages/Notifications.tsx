@@ -46,9 +46,15 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const newNotifNumber = searchParams.get('new');
+  const passedNew = (location.state as { newNotification?: Notification } | null)?.newNotification;
+
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
   const [loading, setLoading] = useState(false);
   const [usingSap, setUsingSap] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
