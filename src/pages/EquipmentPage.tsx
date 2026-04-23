@@ -135,7 +135,7 @@ const EquipmentPage = () => {
 
   const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || locationFilter !== 'all' || statusFilter !== 'all' || manufacturerFilter !== 'all';
 
-  const downloadQR = (equipment: typeof mockEquipment[0]) => {
+  const downloadQR = (equipment: Equipment) => {
     if (!qrRef.current) return;
     const svg = qrRef.current.querySelector('svg');
     if (!svg) return;
