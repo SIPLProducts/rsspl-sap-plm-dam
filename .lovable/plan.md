@@ -1,63 +1,49 @@
 
 
-## Demo Role-Based Access for Client Showcase
+## Add Sharvi AI Assistant to the Application
 
-Add a lightweight, client-side **role system** so you can demo different user personas during client meetings. Roles are picked at the Login page (one-click demo accounts), stored in `localStorage`, and used to filter the sidebar navigation and hide create/edit buttons on restricted pages.
-
-No backend, no real auth — pure demo flow that you can flip in seconds in front of a client.
+Add a new **Sharvi AI** screen accessible from the sidebar that lets users chat with an AI assistant (powered by Gemini 2.5 Flash via Lovable AI Gateway) to get help, ask questions about plant maintenance, query SAP-related concepts, or get guidance on using the app.
 
 ---
 
-### Demo Roles
+### What the user sees
 
-| Role | Sidebar Sections Visible | Allowed Actions |
-|------|-------------------------|-----------------|
-| **Admin** | Everything (current behavior) | Full CRUD on all modules |
-| **Planner** | Dashboard, Work Orders, Notifications, Order Confirmation, Maintenance Plans, Task Lists, BOM, KPIs | Create/Edit Work Orders & Notifications, plan maintenance |
-| **Production User** | Dashboard, Notifications | **Only** Create / Edit / List Notifications (no Work Orders, no Equipment) |
-| **Maintenance Technician** | Dashboard, Work Orders, Notifications, Equipment, Calibration Due, Maintenance Due, Order Confirmation | Update work orders, create notifications, view equipment |
-| **Viewer / Auditor** | Dashboard, Work Orders, Notifications, Equipment, all KPIs | **Read-only** — no create/edit buttons anywhere |
-
----
-
-### What changes on the Login page
-
-A new **"Quick Demo Login"** panel below the form showing 5 role cards (icon + role name + one-line description). Clicking a card:
-1. Fills `userId` with a demo ID (e.g. `PROD01`, `PLAN01`)
-2. Saves the selected role to `localStorage` under `demo_user_role`
-3. Logs in instantly and navigates to `/`
-
-The normal username/password login defaults to **Admin** role for backward compatibility.
-
----
-
-### What changes inside the app
-
-1. **Sidebar** (`AppSidebar.tsx`) — reads `demo_user_role` and filters `navSections` so restricted users only see allowed items. Section headers auto-hide if all their items are hidden.
-2. **Header / Top bar** — small role badge ("Logged in as: Production User") with a **Switch Role** dropdown so you can change persona live during the demo without logging out.
-3. **Page-level guards** on these pages:
-   - `Notifications.tsx`, `WorkOrders.tsx`, `EquipmentPage.tsx`, etc. — hide the "Create" button for Viewer role
-   - `WorkOrders.tsx` — redirect to `/` if Production User opens it directly
-4. **Route guard** — a tiny `<RoleRoute>` wrapper around restricted routes in `App.tsx` that redirects unauthorized roles to Dashboard with a toast.
+1. **New sidebar entry** — "Sharvi AI" with a Sparkles icon, placed in a new top section called **AI Assistant** (just below Overview) so it's prominent and easy to demo to clients.
+2. **Chat screen** at `/sharvi-ai` with:
+   - Header banner ("Sharvi AI — Your Plant Maintenance Assistant")
+   - Scrollable conversation area with user/assistant message bubbles
+   - Markdown rendering for AI responses (bold, lists, code, tables)
+   - "Thinking…" typing indicator while waiting
+   - Suggested prompt chips on first load (e.g. "How do I create a notification?", "Explain MTBF", "What is a functional location?")
+   - Bottom input bar with textarea + Send button (Enter to send, Shift+Enter for newline)
+   - "Clear chat" button in the header
+3. **Streaming responses** — tokens appear progressively for a fast, conversational feel.
+4. **Role access** — visible to all 5 demo roles (Admin, Planner, Production User, Technician, Viewer).
 
 ---
 
 ### Technical Details
 
-- **Role store**: new file `src/lib/roles.ts` exports `DEMO_ROLES`, `getCurrentRole()`, `setCurrentRole()`, `hasAccess(path)`, and a `useRole()` React hook backed by `localStorage` + a custom event for live updates.
-- **Permission map**: a single object `ROLE_NAV_ACCESS: Record<RoleId, string[]>` listing allowed URL prefixes per role. Sidebar filters via `hasAccess(item.url)`.
-- **No DB / no Supabase auth** — explicitly a demo flow. Switching roles is instant and resets on logout.
-- **Visual**: role cards on Login use the existing glass-morphism style and lucide icons (`Shield`, `ClipboardList`, `Bell`, `Wrench`, `Eye`).
-- **Backward compatible**: if no role is stored, defaults to Admin (current behavior unchanged).
+- **Backend**: New Supabase edge function `supabase/functions/sharvi-ai/index.ts` calling Lovable AI Gateway (`https://ai.gateway.lovable.dev/v1/chat/completions`) with model **`google/gemini-2.5-flash`** and `stream: true`. System prompt frames Sharvi as a helpful Plant Maintenance / SAP PM assistant for this app. Handles 429 (rate limit) and 402 (credits) with friendly error messages. CORS enabled.
+- **Frontend page**: New `src/pages/SharviAI.tsx` with token-by-token SSE streaming using the recommended `streamChat` pattern (line-by-line SSE parsing, partial-JSON safety, final flush).
+- **Markdown**: Add `react-markdown` for rendering assistant replies.
+- **Routing**: Register `/sharvi-ai` in `src/App.tsx` and add `/sharvi-ai` to all role allow-lists in `src/lib/roles.ts`.
+- **Sidebar**: Add a new "AI Assistant" section in `src/components/layout/AppSidebar.tsx` with the Sharvi AI item using the `Sparkles` lucide icon.
+- **Conversation state**: kept in component state only (no persistence) — fits the demo flow. Cleared on page leave or via the Clear button.
+- **No new secrets**: `LOVABLE_API_KEY` is auto-provisioned by Lovable Cloud.
 
 ```text
-Login Page
- ├── Standard form (defaults → Admin)
- └── Quick Demo Login
-      ├── [Admin]            → full access
-      ├── [Planner]          → WO + Notif + Planning
-      ├── [Production User]  → Notifications only
-      ├── [Technician]       → WO + Notif + Equipment
-      └── [Viewer]           → read-only everywhere
+Sidebar
+ ├── Overview
+ ├── AI Assistant   ← NEW
+ │    └── Sharvi AI → /sharvi-ai
+ ├── Operations
+ └── ...
+
+/sharvi-ai page
+ ├── Header (title + Clear chat)
+ ├── Suggested prompts (first load)
+ ├── Chat history (markdown, streaming)
+ └── Input bar (textarea + Send)
 ```
 
