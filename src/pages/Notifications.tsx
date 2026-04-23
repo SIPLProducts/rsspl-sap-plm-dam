@@ -164,6 +164,19 @@ const Notifications = () => {
     fetchNotifications();
   }, []);
 
+  // Clear the "new" highlight and URL param after 8s
+  useEffect(() => {
+    if (!highlightId) return;
+    const t = setTimeout(() => {
+      setHighlightId(null);
+      if (searchParams.get('new')) {
+        searchParams.delete('new');
+        setSearchParams(searchParams, { replace: true });
+      }
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [highlightId, searchParams, setSearchParams]);
+
   // Compute filter options from current data
   const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))].filter(Boolean), [notifications]);
   const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))].filter(Boolean), [notifications]);
