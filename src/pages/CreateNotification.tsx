@@ -487,18 +487,6 @@ const CreateNotification = () => {
         </CardContent>
       </Card>
 
-      {/* SAP Payload Preview */}
-      <Card className="glass-card">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">SAP Request Payload Preview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <pre className="text-xs bg-muted/50 p-4 rounded-lg overflow-auto max-h-64 font-mono">
-            {JSON.stringify(buildSapPayload(), null, 2)}
-          </pre>
-        </CardContent>
-      </Card>
-
       {/* QR Scan Dialog */}
       <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>
         <DialogContent className="sm:max-w-md">
