@@ -46,9 +46,18 @@ const extractNotificationItems = (parsed: unknown): Record<string, unknown>[] =>
   return [];
 };
 
-/** Map SAP response fields to internal Notification type */
-const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
-  NotificationNumber: String(sap.QMNUM || sap.NotificationNumber || ''),
+/** Map SAP response fields to internal Notification type
+ *  Strips leading zeros from QMNUM / AUFNR so the displayed number matches the
+ *  user-friendly SAP business number rather than the zero-padded internal key. */
+const stripLeadingZeros = (v: unknown): string => {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  const noZeros = s.replace(/^0+/, '');
+  return noZeros || s;
+};
+
+const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => ({
+  NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
   NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
   Description: String(sap.QMTXT || sap.Description || ''),
   Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
@@ -65,6 +74,7 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
   BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
   Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
   Items: [],
+  OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
 });
 
 const Notifications = () => {
@@ -255,7 +265,16 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" description={usingSap ? 'Live data from SAP' : 'Showing mock data'}>
+      <PageHeader
+        title="Notifications"
+        description={
+          loading
+            ? 'Loading notifications from SAP…'
+            : usingSap
+              ? `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
+              : `Showing mock data (${notifications.length} record${notifications.length === 1 ? '' : 's'})`
+        }
+      >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -408,6 +427,7 @@ const Notifications = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-[10px] uppercase">Notif. No.</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Order No.</TableHead>
                 <TableHead className="text-[10px] uppercase">Description</TableHead>
                 <TableHead className="text-[10px] uppercase hidden sm:table-cell">Type</TableHead>
                 <TableHead className="text-[10px] uppercase">Priority</TableHead>
@@ -423,18 +443,23 @@ const Notifications = () => {
             <TableBody>
               {paginatedData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-8">
                     No notifications match the selected filters.
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedData.map((n) => {
-                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0'));
+                  const displayNum = (n.NotificationNumber || '').replace(/^0+/, '') || n.NotificationNumber;
+                  const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
+                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0') || displayNum === highlightId);
                   return (
                   <TableRow key={n.NotificationNumber} className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}>
                     <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
-                      {n.NotificationNumber}
+                      {displayNum}
                       {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap hidden md:table-cell text-muted-foreground">
+                      {orderNum || '—'}
                     </TableCell>
                     <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
