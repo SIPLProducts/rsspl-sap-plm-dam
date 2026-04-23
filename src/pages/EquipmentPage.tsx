@@ -156,7 +156,7 @@ const EquipmentPage = () => {
     img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
   };
 
-  const printQR = (equipment: typeof mockEquipment[0]) => {
+  const printQR = (equipment: Equipment) => {
     if (!qrRef.current) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
