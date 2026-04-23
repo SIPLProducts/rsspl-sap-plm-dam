@@ -11,6 +11,7 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { toast } from 'sonner';
+import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
 
 const statusColors: Record<string, string> = {
@@ -313,9 +314,11 @@ const Notifications = () => {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
-          <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
-            <Plus className="h-4 w-4 mr-1" /> Create Notification
-          </Button>
+          {!isReadOnly && (
+            <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
+              <Plus className="h-4 w-4 mr-1" /> Create Notification
+            </Button>
+          )}
         </div>
       </PageHeader>
 
