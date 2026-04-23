@@ -198,24 +198,36 @@ export default function SapIntegration() {
   const saveConfig = () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
-    setConfigs(prev => {
-      const idx = prev.findIndex(c => c.id === editingConfig.id);
-      if (idx >= 0) return prev.map(c => c.id === editingConfig.id ? editingConfig : c);
-      return [...prev, editingConfig];
-    });
-    toast.success('API configuration saved');
+    const idx = configs.findIndex(c => c.id === editingConfig.id);
+    const next = idx >= 0
+      ? configs.map(c => c.id === editingConfig.id ? editingConfig : c)
+      : [...configs, editingConfig];
+    setConfigs(next);
+    // Persist immediately (don't wait for useEffect) to avoid losing data on quick navigation
+    try {
+      saveSapConfigs(next as any);
+      toast.success('API configuration saved');
+    } catch (err) {
+      console.error('Failed to save SAP configs:', err);
+      toast.error('Failed to save configuration: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      return;
+    }
     setEditingConfig(null);
   };
 
   const confirmDelete = () => {
     if (!deleteId) return;
-    setConfigs(prev => prev.filter(c => c.id !== deleteId));
+    const next = configs.filter(c => c.id !== deleteId);
+    setConfigs(next);
+    try { saveSapConfigs(next as any); } catch (err) { console.error('Failed to persist after delete:', err); }
     setDeleteId(null);
     toast.success('Configuration deleted');
   };
 
   const toggleStatus = (id: string) => {
-    setConfigs(prev => prev.map(c => c.id === id ? { ...c, status: c.status === 'Active' ? 'Inactive' : 'Active' } : c));
+    const next = configs.map(c => c.id === id ? { ...c, status: (c.status === 'Active' ? 'Inactive' : 'Active') as 'Active' | 'Inactive' } : c);
+    setConfigs(next);
+    try { saveSapConfigs(next as any); } catch (err) { console.error('Failed to persist status toggle:', err); }
   };
 
   /* ---- Edit helpers ---- */
