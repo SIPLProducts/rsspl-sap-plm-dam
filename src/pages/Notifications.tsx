@@ -98,6 +98,8 @@ const Notifications = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
+  const [dateFromFilter, setDateFromFilter] = useState<string>('');
+  const [dateToFilter, setDateToFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 20;
 
