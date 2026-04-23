@@ -46,9 +46,18 @@ const extractNotificationItems = (parsed: unknown): Record<string, unknown>[] =>
   return [];
 };
 
-/** Map SAP response fields to internal Notification type */
-const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
-  NotificationNumber: String(sap.QMNUM || sap.NotificationNumber || ''),
+/** Map SAP response fields to internal Notification type
+ *  Strips leading zeros from QMNUM / AUFNR so the displayed number matches the
+ *  user-friendly SAP business number rather than the zero-padded internal key. */
+const stripLeadingZeros = (v: unknown): string => {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  const noZeros = s.replace(/^0+/, '');
+  return noZeros || s;
+};
+
+const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => ({
+  NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
   NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
   Description: String(sap.QMTXT || sap.Description || ''),
   Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
@@ -65,6 +74,7 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification => ({
   BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
   Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
   Items: [],
+  OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
 });
 
 const Notifications = () => {
