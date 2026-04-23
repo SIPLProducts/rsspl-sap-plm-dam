@@ -7,29 +7,31 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Save, X, QrCode, Download, Printer } from 'lucide-react';
+import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
   const qrRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
     equipmentNumber: '',
-    category: '',
-    objectType: '',
-    maintenancePlant: '',
-    planningPlant: '',
-    storageLocation: '',
-    workCentre: '',
-    functionalLocation: '',
-    status: '',
-    manufacturer: '',
+    category: 'M',
+    objectType: '9300',
+    maintenancePlant: '1710',
+    planningPlant: '1710',
+    storageLocation: 'YB_1707',
+    workCentre: 'RES-0100',
+    functionalLocation: 'PLAN-04',
+    status: 'ACTIVE',
+    manufacturer: 'SHARVI',
     manufacturingDate: '',
-    warrantyEndDate: '',
-    costCentre: '',
-    description: '',
+    warrantyEndDate: '2026-02-26',
+    costCentre: '17101101',
+    description: 'Sample Equipment Descrip 11',
   });
 
   const update = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
@@ -42,13 +44,84 @@ const CreateEquipment = () => {
 
   const hasQrData = form.equipmentNumber && form.functionalLocation && form.maintenancePlant;
 
-  const handleSave = () => {
-    if (!form.equipmentNumber) {
-      toast.error('Equipment Number is required');
+  const handleSave = async () => {
+    if (!form.description) { toast.error('Description (KTX01) is required'); return; }
+    if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
+    if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
+
+    const postConfig = findActiveConfig('Create Equipment', 'POST') || findActiveConfig('equipment', 'POST');
+    if (!postConfig) {
+      toast.error('No active "Create Equipment" POST API configured. Please configure it in SAP Integration.');
       return;
     }
-    toast.success('Equipment created successfully (mock)');
-    navigate('/equipment');
+
+    const payload = {
+      EQTYP: form.category,
+      KTX01: form.description,
+      EQART: form.objectType,
+      HERST: form.manufacturer,
+      WARRANTY: form.warrantyEndDate,
+      SWERK: form.maintenancePlant,
+      STORT: form.storageLocation,
+      LGWID: form.workCentre,
+      KOSTL: form.costCentre,
+      IWERK: form.planningPlant,
+      TPLNR: form.functionalLocation,
+    };
+
+    setSaving(true);
+    try {
+      // Pre-fetch CSRF token via GET
+      let csrfToken: string | undefined;
+      const getConfig = findActiveConfig('Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
+      if (getConfig) {
+        try {
+          const csrfRes = await callSapViaProxy({ ...getConfig, method: 'GET' });
+          const tokenHeader = csrfRes.headers?.['x-csrf-token'] || csrfRes.headers?.['X-CSRF-Token'];
+          if (tokenHeader && tokenHeader.toLowerCase() !== 'required') {
+            csrfToken = tokenHeader;
+          }
+        } catch (e) {
+          console.warn('CSRF pre-fetch failed, continuing without token', e);
+        }
+      }
+
+      const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
+      const res = await callSapViaProxy(cfgWithToken as any, payload);
+
+      console.log('🛠 Create Equipment response:', res);
+
+      if (res.status >= 200 && res.status < 300) {
+        let createdEq = form.equipmentNumber;
+        try {
+          const parsed = JSON.parse(res.body);
+          const msgTxt: string = parsed?.d?.MSGTXT || parsed?.MSGTXT || parsed?.d?.results?.[0]?.MSGTXT || '';
+          const match = msgTxt.match(/Equipment\s+(\d+)/i);
+          if (match) {
+            createdEq = match[1];
+            update('equipmentNumber', createdEq);
+          }
+          toast.success(msgTxt || `Equipment ${createdEq || ''} created successfully`);
+        } catch {
+          toast.success('Equipment created successfully');
+        }
+        setTimeout(() => navigate('/equipment'), 800);
+      } else {
+        let errMsg = `SAP Error (${res.status})`;
+        try {
+          const parsed = JSON.parse(res.body);
+          errMsg = parsed?.error?.message?.value || parsed?.error?.message || parsed?.MSGTXT || res.body || errMsg;
+        } catch {
+          errMsg = res.body || errMsg;
+        }
+        toast.error(errMsg);
+      }
+    } catch (err) {
+      console.error('Create Equipment failed:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to create equipment');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const downloadQR = () => {
@@ -90,8 +163,11 @@ const CreateEquipment = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Equipment" description="Register new equipment in the system">
-        <Button onClick={handleSave} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/equipment')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+          {saving ? 'Saving...' : 'Save'}
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/equipment')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -102,10 +178,10 @@ const CreateEquipment = () => {
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Equipment Number *</Label>
-                  <Input placeholder="e.g. EQ-NEW-001" value={form.equipmentNumber} onChange={e => update('equipmentNumber', e.target.value)} />
+                  <Label className="text-xs">Equipment Number</Label>
+                  <Input placeholder="Auto-generated by SAP" value={form.equipmentNumber} onChange={e => update('equipmentNumber', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Category</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Category (EQTYP)</Label>
                   <Select value={form.category} onValueChange={v => update('category', v)}>
                     <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
                     <SelectContent>
@@ -115,35 +191,23 @@ const CreateEquipment = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Object Type</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Object Type (EQART)</Label>
                   <Input placeholder="Object Type" value={form.objectType} onChange={e => update('objectType', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant *</Label>
-                  <Select value={form.maintenancePlant} onValueChange={v => update('maintenancePlant', v)}>
-                    <SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1000">1000</SelectItem>
-                      <SelectItem value="2000">2000</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK) *</Label>
+                  <Input placeholder="e.g. 1710" value={form.maintenancePlant} onChange={e => update('maintenancePlant', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label>
-                  <Select value={form.planningPlant} onValueChange={v => update('planningPlant', v)}>
-                    <SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1000">1000</SelectItem>
-                      <SelectItem value="2000">2000</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-1.5"><Label className="text-xs">Planning Plant (IWERK)</Label>
+                  <Input placeholder="e.g. 1710" value={form.planningPlant} onChange={e => update('planningPlant', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Storage Location</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Storage Location (STORT)</Label>
                   <Input placeholder="Storage Location" value={form.storageLocation} onChange={e => update('storageLocation', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Work Centre</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Work Centre (LGWID)</Label>
                   <Input placeholder="Work Centre" value={form.workCentre} onChange={e => update('workCentre', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Functional Location *</Label>
-                  <Input placeholder="e.g. FL-PROD-L1-001" value={form.functionalLocation} onChange={e => update('functionalLocation', e.target.value)} />
+                <div className="space-y-1.5"><Label className="text-xs">Functional Location (TPLNR) *</Label>
+                  <Input placeholder="e.g. PLAN-04" value={form.functionalLocation} onChange={e => update('functionalLocation', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Status</Label>
                   <Select value={form.status} onValueChange={v => update('status', v)}>
@@ -154,19 +218,19 @@ const CreateEquipment = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Manufacturer</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Manufacturer (HERST)</Label>
                   <Input placeholder="Manufacturer" value={form.manufacturer} onChange={e => update('manufacturer', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturing Date</Label>
                   <Input type="date" value={form.manufacturingDate} onChange={e => update('manufacturingDate', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY)</Label>
                   <Input type="date" value={form.warrantyEndDate} onChange={e => update('warrantyEndDate', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Cost Centre (KOSTL)</Label>
                   <Input placeholder="Cost Centre" value={form.costCentre} onChange={e => update('costCentre', e.target.value)} />
                 </div>
-                <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label>
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01) *</Label>
                   <Textarea placeholder="Equipment description" rows={3} value={form.description} onChange={e => update('description', e.target.value)} />
                 </div>
               </div>
