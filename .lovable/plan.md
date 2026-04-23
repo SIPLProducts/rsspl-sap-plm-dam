@@ -1,51 +1,63 @@
 
 
-## Bind Equipment Page to SAP GET API
+## Demo Role-Based Access for Client Showcase
 
-Wire the Equipment list page to fetch live equipment from SAP via the Render proxy, mirroring the pattern already used by the Notifications page.
+Add a lightweight, client-side **role system** so you can demo different user personas during client meetings. Roles are picked at the Login page (one-click demo accounts), stored in `localStorage`, and used to filter the sidebar navigation and hide create/edit buttons on restricted pages.
 
-### Changes
+No backend, no real auth — pure demo flow that you can flip in seconds in front of a client.
 
-**1. `src/pages/EquipmentPage.tsx`**
-- Add `useEffect` to call `findActiveConfig('equipment', 'GET')` (with fallbacks: `'Get Equipment'`, `'equi'`, `'equnr'`) on mount.
-- If no active GET config: keep `mockEquipment` as fallback and toast an info message ("No GET Equipment API configured").
-- If config found: call `callSapViaProxy(config)`, parse the response, map SAP fields into the internal `Equipment` shape, and replace the table data.
-- Add a `loading` state and a **Refresh** button next to "Create Equipment" (with `RefreshCw` / `Loader2` spinner), identical UX to Notifications.
-- Add a `usingSap` indicator badge so the demo clearly shows live vs mock data.
+---
 
-**2. SAP → Internal Field Mapping**
+### Demo Roles
 
-A `mapSapToEquipment` helper will translate SAP fields to the `Equipment` type used by the table, charts, and filters:
+| Role | Sidebar Sections Visible | Allowed Actions |
+|------|-------------------------|-----------------|
+| **Admin** | Everything (current behavior) | Full CRUD on all modules |
+| **Planner** | Dashboard, Work Orders, Notifications, Order Confirmation, Maintenance Plans, Task Lists, BOM, KPIs | Create/Edit Work Orders & Notifications, plan maintenance |
+| **Production User** | Dashboard, Notifications | **Only** Create / Edit / List Notifications (no Work Orders, no Equipment) |
+| **Maintenance Technician** | Dashboard, Work Orders, Notifications, Equipment, Calibration Due, Maintenance Due, Order Confirmation | Update work orders, create notifications, view equipment |
+| **Viewer / Auditor** | Dashboard, Work Orders, Notifications, Equipment, all KPIs | **Read-only** — no create/edit buttons anywhere |
 
-| Internal Field | SAP Source (with fallbacks) |
-|----------------|------------------------------|
-| `EquipmentNumber` | `EQUNR` |
-| `Description` | `KTX01` / `EQKTX` / `SHORTTEXT` |
-| `ObjectType` | `EQART` |
-| `Category` | `EQTYP` |
-| `Manufacturer` | `HERST` |
-| `MaintenancePlant` | `SWERK` |
-| `PlanningPlant` | `IWERK` |
-| `FunctionalLocation` | `TPLNR` |
-| `WorkCentre` | `LGWID` / `ARBPL` |
-| `CostCentre` | `KOSTL` |
-| `StorageLocation` | `STORT` |
-| `WarrantyEndDate` | `WARRANTY` / `GWLEN` |
-| `ManufacturingDate` | `HERLD` / `INBDT` |
-| `Status` | `STATUS` (defaults to `ACTIVE`) |
+---
 
-The mapper will also handle multiple response shapes (array, `d.results`, `data`, single object) — same defensive parsing as Notifications.
+### What changes on the Login page
 
-**3. Existing UI behavior preserved**
-- Filters, charts (By Type / By Status / By Func. Location), summary cards, QR code modal, warranty badges — all stay as-is and recompute reactively from the new live data.
-- Mock data remains as the fallback when no API config is active or the call fails.
+A new **"Quick Demo Login"** panel below the form showing 5 role cards (icon + role name + one-line description). Clicking a card:
+1. Fills `userId` with a demo ID (e.g. `PROD01`, `PLAN01`)
+2. Saves the selected role to `localStorage` under `demo_user_role`
+3. Logs in instantly and navigates to `/`
 
-**4. SAP Integration page (`/sap-integration`)**
-- No code change. You will add an active **GET** API config with "equipment" (or "Get Equipment") in its name pointing to the SAP equipment list endpoint.
+The normal username/password login defaults to **Admin** role for backward compatibility.
 
-### Files Edited
-- `src/pages/EquipmentPage.tsx`
+---
 
-### Note on response body
-Your message mentions sharing the response body but I don't see it attached. The mapper above covers standard SAP field names (`EQUNR`, `KTX01`, etc. — same conventions as your POST payload). If your GET response uses different field names, share a sample and I'll adjust the mapping during implementation.
+### What changes inside the app
+
+1. **Sidebar** (`AppSidebar.tsx`) — reads `demo_user_role` and filters `navSections` so restricted users only see allowed items. Section headers auto-hide if all their items are hidden.
+2. **Header / Top bar** — small role badge ("Logged in as: Production User") with a **Switch Role** dropdown so you can change persona live during the demo without logging out.
+3. **Page-level guards** on these pages:
+   - `Notifications.tsx`, `WorkOrders.tsx`, `EquipmentPage.tsx`, etc. — hide the "Create" button for Viewer role
+   - `WorkOrders.tsx` — redirect to `/` if Production User opens it directly
+4. **Route guard** — a tiny `<RoleRoute>` wrapper around restricted routes in `App.tsx` that redirects unauthorized roles to Dashboard with a toast.
+
+---
+
+### Technical Details
+
+- **Role store**: new file `src/lib/roles.ts` exports `DEMO_ROLES`, `getCurrentRole()`, `setCurrentRole()`, `hasAccess(path)`, and a `useRole()` React hook backed by `localStorage` + a custom event for live updates.
+- **Permission map**: a single object `ROLE_NAV_ACCESS: Record<RoleId, string[]>` listing allowed URL prefixes per role. Sidebar filters via `hasAccess(item.url)`.
+- **No DB / no Supabase auth** — explicitly a demo flow. Switching roles is instant and resets on logout.
+- **Visual**: role cards on Login use the existing glass-morphism style and lucide icons (`Shield`, `ClipboardList`, `Bell`, `Wrench`, `Eye`).
+- **Backward compatible**: if no role is stored, defaults to Admin (current behavior unchanged).
+
+```text
+Login Page
+ ├── Standard form (defaults → Admin)
+ └── Quick Demo Login
+      ├── [Admin]            → full access
+      ├── [Planner]          → WO + Notif + Planning
+      ├── [Production User]  → Notifications only
+      ├── [Technician]       → WO + Notif + Equipment
+      └── [Viewer]           → read-only everywhere
+```
 
