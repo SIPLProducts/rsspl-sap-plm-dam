@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,38 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { mockEquipment } from '@/data/mockData';
-import { Plus, Search, RotateCcw, QrCode, Download, Printer } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import type { Equipment } from '@/types/sap';
+
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const k of keys) {
+    const v = obj?.[k];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v);
+  }
+  return '';
+};
+
+const mapSapToEquipment = (item: Record<string, unknown>): Equipment => ({
+  EquipmentNumber: pick(item, ['EquipmentNumber', 'EQUNR', 'Equipment']),
+  Description: pick(item, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']),
+  ObjectType: pick(item, ['ObjectType', 'EQART']) || 'GENERAL',
+  Category: pick(item, ['Category', 'EQTYP']) || 'M',
+  Manufacturer: pick(item, ['Manufacturer', 'HERST']),
+  MaintenancePlant: pick(item, ['MaintenancePlant', 'SWERK', 'PLANT']),
+  PlanningPlant: pick(item, ['PlanningPlant', 'IWERK']),
+  FunctionalLocation: pick(item, ['FunctionalLocation', 'TPLNR']),
+  WorkCentre: pick(item, ['WorkCentre', 'LGWID', 'ARBPL']),
+  CostCentre: pick(item, ['CostCentre', 'KOSTL']),
+  StorageLocation: pick(item, ['StorageLocation', 'STORT']),
+  WarrantyEndDate: pick(item, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2099-12-31',
+  ManufacturingDate: pick(item, ['ManufacturingDate', 'HERLD', 'INBDT']) || '',
+  Status: (pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status'],
+} as Equipment);
 
 const objectTypes = [...new Set(mockEquipment.map(e => e.ObjectType))];
 const plants = [...new Set(mockEquipment.map(e => e.MaintenancePlant))];
