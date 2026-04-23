@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -27,6 +27,12 @@ const navSections: NavSection[] = [
     label: 'Overview',
     items: [
       { title: 'Dashboard', url: '/', icon: Home },
+    ],
+  },
+  {
+    label: 'AI Assistant',
+    items: [
+      { title: 'Sharvi AI', url: '/sharvi-ai', icon: Sparkles },
     ],
   },
   {
