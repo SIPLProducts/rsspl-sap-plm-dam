@@ -391,6 +391,16 @@ const Notifications = () => {
               </SelectContent>
             </Select>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From (QMDAT)</label>
+              <Input type="date" value={dateFromFilter} onChange={(e) => setDateFromFilter(e.target.value)} className="text-xs h-9" max={dateToFilter || undefined} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To (QMDAT)</label>
+              <Input type="date" value={dateToFilter} onChange={(e) => setDateToFilter(e.target.value)} className="text-xs h-9" min={dateFromFilter || undefined} />
+            </div>
+          </div>
         </CardContent>
       </Card>
 
