@@ -443,18 +443,23 @@ const Notifications = () => {
             <TableBody>
               {paginatedData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-8">
                     No notifications match the selected filters.
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedData.map((n) => {
-                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0'));
+                  const displayNum = (n.NotificationNumber || '').replace(/^0+/, '') || n.NotificationNumber;
+                  const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
+                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0') || displayNum === highlightId);
                   return (
                   <TableRow key={n.NotificationNumber} className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}>
                     <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
-                      {n.NotificationNumber}
+                      {displayNum}
                       {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap hidden md:table-cell text-muted-foreground">
+                      {orderNum || '—'}
                     </TableCell>
                     <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
