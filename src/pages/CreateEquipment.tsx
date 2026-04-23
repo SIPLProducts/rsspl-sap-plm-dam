@@ -97,19 +97,35 @@ const CreateEquipment = () => {
 
       if (res.status >= 200 && res.status < 300) {
         let createdEq = form.equipmentNumber;
+        let msgTxt = '';
+        let statusFlag = '';
         try {
           const parsed = JSON.parse(res.body);
-          const msgTxt: string = parsed?.d?.MSGTXT || parsed?.MSGTXT || parsed?.d?.results?.[0]?.MSGTXT || '';
-          const match = msgTxt.match(/Equipment\s+(\d+)/i);
-          if (match) {
-            createdEq = match[1];
-            update('equipmentNumber', createdEq);
+          // Response can be: [{MSGTXT,NUMBER,STATUS}], {MSGTXT,...}, {d:{...}}, {d:{results:[...]}}
+          const item = Array.isArray(parsed)
+            ? parsed[0]
+            : parsed?.d?.results?.[0] || parsed?.d || parsed;
+          msgTxt = item?.MSGTXT || '';
+          statusFlag = String(item?.STATUS || '').toUpperCase();
+          const numberField = item?.NUMBER || item?.EQUNR || '';
+          if (numberField) {
+            createdEq = numberField;
+          } else {
+            const match = msgTxt.match(/Equipment\s+(\d+)/i);
+            if (match) createdEq = match[1];
           }
-          toast.success(msgTxt || `Equipment ${createdEq || ''} created successfully`);
         } catch {
-          toast.success('Equipment created successfully');
+          // non-JSON body — fall through
         }
-        setTimeout(() => navigate('/equipment'), 800);
+
+        if (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S') {
+          toast.error(msgTxt || `SAP returned STATUS=${statusFlag}`);
+          return;
+        }
+
+        if (createdEq) update('equipmentNumber', createdEq);
+        toast.success(msgTxt || `Equipment ${createdEq || ''} created successfully`);
+        setTimeout(() => navigate('/equipment'), 1000);
       } else {
         let errMsg = `SAP Error (${res.status})`;
         try {
