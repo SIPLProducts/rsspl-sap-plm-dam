@@ -272,6 +272,32 @@ const CreateNotification = () => {
           const match = msgText.match(/Notification\s+(\d+)/i);
           if (match) notifNum = match[1];
 
+          // Fallback: SAP often returns 200 with EMPTY body on success.
+          // Recover the new notification number by calling the GET list and picking the highest QMNUM.
+          if (!notifNum) {
+            try {
+              const getCfg = findActiveConfig('notification', 'GET');
+              if (getCfg) {
+                console.log('🔄 Empty/no number in response — fetching GET list to recover notification number');
+                const listResult = await callSapViaProxy(getCfg);
+                if (listResult.status >= 200 && listResult.status < 300 && listResult.body) {
+                  const list = JSON.parse(listResult.body);
+                  const arr: any[] = Array.isArray(list) ? list : (list?.d?.results || list?.data || []);
+                  const nums = arr
+                    .map(x => String(x?.QMNUM || x?.NotificationNumber || ''))
+                    .filter(n => /^\d+$/.test(n));
+                  if (nums.length) {
+                    nums.sort((a, b) => Number(b) - Number(a));
+                    notifNum = nums[0].replace(/^0+/, '') || nums[0];
+                    console.log('✅ Recovered notification number from list:', notifNum);
+                  }
+                }
+              }
+            } catch (e) {
+              console.warn('⚠️ Could not recover notification number from GET:', e);
+            }
+          }
+
           toast.success(
             notifNum
               ? `Notification #${notifNum} created successfully!`
