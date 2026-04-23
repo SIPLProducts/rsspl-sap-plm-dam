@@ -257,19 +257,28 @@ const CreateNotification = () => {
           }
           navigate('/notifications');
         } else {
-          let notifNum = '';
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText = responseData?.MSGTXT || '';
+          const msgText: string = responseData?.MSGTXT || '';
+          const status: string = String(responseData?.STATUS || '').toUpperCase();
+
+          // SAP returned an explicit failure
+          if (status === 'FALSE') {
+            toast.error(msgText || 'SAP rejected the notification creation.');
+            return;
+          }
+
+          // Extract notification number from MSGTXT (e.g. "Notification 10000447 created successfully")
+          let notifNum = '';
           const match = msgText.match(/Notification\s+(\d+)/i);
           if (match) notifNum = match[1];
-          if (!notifNum && responseData?.NUMBER) notifNum = String(responseData.NUMBER);
-          
+
           toast.success(
-            notifNum 
-              ? `Notification #${notifNum} created successfully!` 
+            notifNum
+              ? `Notification #${notifNum} created successfully!`
               : msgText || `Notification created! (Status: ${result.status})`,
             { duration: 8000 }
           );
+
           // Pass new notification details so the list can show it immediately
           navigate(`/notifications${notifNum ? `?new=${notifNum}` : ''}`, {
             state: notifNum ? {
