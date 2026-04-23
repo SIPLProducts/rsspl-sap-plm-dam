@@ -265,7 +265,16 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" description={usingSap ? 'Live data from SAP' : 'Showing mock data'}>
+      <PageHeader
+        title="Notifications"
+        description={
+          loading
+            ? 'Loading notifications from SAP…'
+            : usingSap
+              ? `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
+              : `Showing mock data (${notifications.length} record${notifications.length === 1 ? '' : 's'})`
+        }
+      >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
