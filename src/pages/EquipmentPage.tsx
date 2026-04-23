@@ -42,26 +42,79 @@ const mapSapToEquipment = (item: Record<string, unknown>): Equipment => ({
   Status: ((pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status']),
 });
 
-const objectTypes = [...new Set(mockEquipment.map(e => e.ObjectType))];
-const plants = [...new Set(mockEquipment.map(e => e.MaintenancePlant))];
-const funcLocations = [...new Set(mockEquipment.map(e => e.FunctionalLocation))];
-const statuses = [...new Set(mockEquipment.map(e => e.Status))];
-const manufacturers = [...new Set(mockEquipment.map(e => e.Manufacturer))];
-
 const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
   const qrRef = useRef<HTMLDivElement>(null);
+  const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
+  const [usingSap, setUsingSap] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [manufacturerFilter, setManufacturerFilter] = useState<string>('all');
-  const [selectedQREquipment, setSelectedQREquipment] = useState<typeof mockEquipment[0] | null>(null);
+  const [selectedQREquipment, setSelectedQREquipment] = useState<Equipment | null>(null);
 
-  const filtered = mockEquipment.filter(e => {
+  const objectTypes = useMemo(() => [...new Set(equipment.map(e => e.ObjectType).filter(Boolean))], [equipment]);
+  const plants = useMemo(() => [...new Set(equipment.map(e => e.MaintenancePlant).filter(Boolean))], [equipment]);
+  const funcLocations = useMemo(() => [...new Set(equipment.map(e => e.FunctionalLocation).filter(Boolean))], [equipment]);
+  const statuses = useMemo(() => [...new Set(equipment.map(e => e.Status).filter(Boolean))], [equipment]);
+  const manufacturers = useMemo(() => [...new Set(equipment.map(e => e.Manufacturer).filter(Boolean))], [equipment]);
+
+  const fetchEquipment = useCallback(async (showToast = true) => {
+    const config =
+      findActiveConfig('Get Equipment', 'GET') ||
+      findActiveConfig('equipment', 'GET') ||
+      findActiveConfig('equi', 'GET') ||
+      findActiveConfig('equnr', 'GET');
+    if (!config) {
+      if (showToast) toast.info('No GET Equipment API configured — showing mock data');
+      setUsingSap(false);
+      setEquipment(mockEquipment);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await callSapViaProxy(config);
+      let parsed: unknown;
+      try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
+      let list: Record<string, unknown>[] = [];
+      if (Array.isArray(parsed)) list = parsed as Record<string, unknown>[];
+      else if (parsed && typeof parsed === 'object') {
+        const p = parsed as Record<string, unknown>;
+        const d = p.d as Record<string, unknown> | undefined;
+        if (d?.results && Array.isArray(d.results)) list = d.results as Record<string, unknown>[];
+        else if (Array.isArray(p.results)) list = p.results as Record<string, unknown>[];
+        else if (Array.isArray(p.data)) list = p.data as Record<string, unknown>[];
+        else if (Array.isArray(p.ITEMS)) list = p.ITEMS as Record<string, unknown>[];
+        else list = [p];
+      }
+      const mapped = list.map(mapSapToEquipment).filter(e => e.EquipmentNumber);
+      if (mapped.length === 0) {
+        if (showToast) toast.warning('SAP returned no equipment — showing mock data');
+        setUsingSap(false);
+        setEquipment(mockEquipment);
+      } else {
+        setEquipment(mapped);
+        setUsingSap(true);
+        if (showToast) toast.success(`Loaded ${mapped.length} equipment from SAP`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment';
+      toast.error(msg);
+      setUsingSap(false);
+      setEquipment(mockEquipment);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchEquipment(false); }, [fetchEquipment]);
+
+  const filtered = equipment.filter(e => {
     const matchSearch = e.Description.toLowerCase().includes(search.toLowerCase()) || e.EquipmentNumber.toLowerCase().includes(search.toLowerCase());
     const matchPlant = plantFilter === 'all' || e.MaintenancePlant === plantFilter;
     const matchType = typeFilter === 'all' || e.ObjectType === typeFilter;
