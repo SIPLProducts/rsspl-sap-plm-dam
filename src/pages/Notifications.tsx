@@ -81,6 +81,7 @@ const mapSapToNotification = (sap: Record<string, unknown>): Notification & { Or
 const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isReadOnly } = useRole();
   const [searchParams, setSearchParams] = useSearchParams();
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');

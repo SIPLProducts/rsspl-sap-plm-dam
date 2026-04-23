@@ -9,6 +9,7 @@ import { mockWorkOrders } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+import { useRole } from '@/lib/roles';
 
 const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
 const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
@@ -17,6 +18,7 @@ const funcLocations = [...new Set(mockWorkOrders.map(wo => wo.FunctionalLocation
 
 const WorkOrders = () => {
   const navigate = useNavigate();
+  const { isReadOnly } = useRole();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -86,9 +88,11 @@ const WorkOrders = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
-        <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Create Work Order
-        </Button>
+        {!isReadOnly && (
+          <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Create Work Order
+          </Button>
+        )}
       </PageHeader>
 
       {/* Filters */}

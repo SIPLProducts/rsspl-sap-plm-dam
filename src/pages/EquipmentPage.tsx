@@ -15,6 +15,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { useRole } from '@/lib/roles';
 import type { Equipment } from '@/types/sap';
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
@@ -206,9 +207,11 @@ const EquipmentPage = () => {
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
           Refresh
         </Button>
-        <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Create Equipment
-        </Button>
+        {!isReadOnly && (
+          <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Create Equipment
+          </Button>
+        )}
       </PageHeader>
 
       {/* Filters */}
