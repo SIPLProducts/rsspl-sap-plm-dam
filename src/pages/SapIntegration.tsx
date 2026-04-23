@@ -225,7 +225,9 @@ export default function SapIntegration() {
   };
 
   const toggleStatus = (id: string) => {
-    setConfigs(prev => prev.map(c => c.id === id ? { ...c, status: c.status === 'Active' ? 'Inactive' : 'Active' } : c));
+    const next = configs.map(c => c.id === id ? { ...c, status: (c.status === 'Active' ? 'Inactive' : 'Active') as 'Active' | 'Inactive' } : c);
+    setConfigs(next);
+    try { saveSapConfigs(next as any); } catch (err) { console.error('Failed to persist status toggle:', err); }
   };
 
   /* ---- Edit helpers ---- */
