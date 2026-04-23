@@ -427,6 +427,7 @@ const Notifications = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-[10px] uppercase">Notif. No.</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Order No.</TableHead>
                 <TableHead className="text-[10px] uppercase">Description</TableHead>
                 <TableHead className="text-[10px] uppercase hidden sm:table-cell">Type</TableHead>
                 <TableHead className="text-[10px] uppercase">Priority</TableHead>
