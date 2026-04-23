@@ -192,10 +192,30 @@ const EquipmentPage = () => {
 
   const locationData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(e => { counts[e.FunctionalLocation] = (counts[e.FunctionalLocation] || 0) + 1; });
-    return Object.entries(counts).map(([loc, count], i) => ({
-      name: loc, count, fill: typeColors[i % typeColors.length],
+    filtered.forEach(e => {
+      const loc = e.FunctionalLocation?.trim() || 'Unassigned';
+      counts[loc] = (counts[loc] || 0) + 1;
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const TOP_N = 8;
+    const top = sorted.slice(0, TOP_N);
+    const rest = sorted.slice(TOP_N);
+    const restTotal = rest.reduce((s, [, c]) => s + c, 0);
+    const result = top.map(([loc, count], i) => ({
+      name: loc.length > 22 ? loc.slice(0, 20) + '…' : loc,
+      fullName: loc,
+      count,
+      fill: typeColors[i % typeColors.length],
     }));
+    if (restTotal > 0) {
+      result.push({
+        name: `Other (${rest.length})`,
+        fullName: `Other (${rest.length} locations)`,
+        count: restTotal,
+        fill: 'hsl(220, 10%, 60%)',
+      });
+    }
+    return result;
   }, [filtered]);
 
   return (
@@ -325,12 +345,18 @@ const EquipmentPage = () => {
           <CardHeader className="pb-2"><CardTitle className="text-sm">By Func. Location ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={locationData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+              <BarChart data={locationData} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={110} interval={0} />
+                <Tooltip
+                  formatter={(value: number) => [value, 'Equipment']}
+                  labelFormatter={(label, payload) => (payload && payload[0]?.payload?.fullName) || label}
+                />
+                <Bar dataKey="count" radius={[0, 4, 4, 0]} label={{ position: 'right', fontSize: 10, fontWeight: 600 }}>
                   {locationData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
