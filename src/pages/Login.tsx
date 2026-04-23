@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap } from 'lucide-react';
+import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap, Zap as ZapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
+import { DEMO_ROLES, setCurrentRole, type RoleId } from '@/lib/roles';
 import plantEngineer from '@/assets/plant-maintenance-1.png';
 import plantGear from '@/assets/plant-gear.png';
 import plantRefinery from '@/assets/plant-refinery.png';
@@ -134,7 +135,15 @@ const Login = () => {
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 1200));
     setIsLoading(false);
+    setCurrentRole('ADMIN');
     toast({ title: 'Login Successful', description: 'Welcome to SAP Plant Maintenance' });
+    navigate('/');
+  };
+
+  const handleDemoLogin = (roleId: RoleId, roleName: string, demoUserId: string) => {
+    setCurrentRole(roleId);
+    setUserId(demoUserId);
+    toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
     navigate('/');
   };
 
@@ -525,7 +534,42 @@ const Login = () => {
             </Button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-border/40">
+          {/* Quick Demo Login */}
+          <div className="mt-6 pt-5 border-t border-border/40">
+            <div className="flex items-center gap-2 mb-3">
+              <ZapIcon className="h-3.5 w-3.5 text-primary" />
+              <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/80">Quick Demo Login</p>
+              <span className="ml-auto text-[10px] text-muted-foreground/60">Client showcase</span>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {DEMO_ROLES.map((r) => {
+                const Icon = r.icon;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => handleDemoLogin(r.id, r.name, r.demoUserId)}
+                    className="group flex items-center gap-3 rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/50 hover:border-primary/40 p-2.5 transition-all text-left"
+                  >
+                    <div
+                      className="flex h-8 w-8 items-center justify-center rounded-md shrink-0"
+                      style={{ backgroundColor: `${r.color}20`, color: r.color }}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-foreground leading-tight">{r.name}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{r.description}</p>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-6 pt-5 border-t border-border/40">
+
             <p className="text-center text-xs text-muted-foreground/60">
               Secured by SAP Authentication Services
             </p>

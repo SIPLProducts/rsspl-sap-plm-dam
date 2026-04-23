@@ -15,6 +15,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { useRole } from '@/lib/roles';
 import type { Equipment } from '@/types/sap';
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
@@ -46,6 +47,7 @@ const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 4
 
 const EquipmentPage = () => {
   const navigate = useNavigate();
+  const { isReadOnly } = useRole();
   const qrRef = useRef<HTMLDivElement>(null);
   const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
   const [usingSap, setUsingSap] = useState(false);
@@ -206,9 +208,11 @@ const EquipmentPage = () => {
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
           Refresh
         </Button>
-        <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Create Equipment
-        </Button>
+        {!isReadOnly && (
+          <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Create Equipment
+          </Button>
+        )}
       </PageHeader>
 
       {/* Filters */}

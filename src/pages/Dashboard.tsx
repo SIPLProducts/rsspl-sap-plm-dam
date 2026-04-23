@@ -9,6 +9,7 @@ import { differenceInDays, parseISO } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Plus, Wrench, Bell, TrendingUp, AlertTriangle, CheckCircle, Clock, Filter, X, Gauge, CalendarCheck, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useRole } from '@/lib/roles';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +31,7 @@ const moodPalettes = [
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { isReadOnly, hasAccess } = useRole();
   const summary = getDashboardSummary();
   const [showFilters, setShowFilters] = useState(false);
   const [selectedMood, setSelectedMood] = useState(() => {
@@ -129,12 +131,16 @@ const Dashboard = () => {
             </span>
           )}
         </Button>
-        <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
-          <Plus className="h-4 w-4 mr-1" /> Work Order
-        </Button>
-        <Button onClick={() => navigate('/notifications/create')} variant="outline">
-          <Plus className="h-4 w-4 mr-1" /> Notification
-        </Button>
+        {!isReadOnly && hasAccess('/work-orders/create') && (
+          <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
+            <Plus className="h-4 w-4 mr-1" /> Work Order
+          </Button>
+        )}
+        {!isReadOnly && hasAccess('/notifications/create') && (
+          <Button onClick={() => navigate('/notifications/create')} variant="outline">
+            <Plus className="h-4 w-4 mr-1" /> Notification
+          </Button>
+        )}
       </PageHeader>
 
       {/* Filter Bar */}

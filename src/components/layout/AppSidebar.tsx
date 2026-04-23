@@ -15,6 +15,7 @@ import {
   SidebarHeader, SidebarFooter, useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { useRole } from '@/lib/roles';
 
 interface NavSection {
   label: string;
@@ -99,6 +100,13 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const location = useLocation();
+  const { hasAccess } = useRole();
+
+  // Filter sections by role-based access
+  const visibleSections = navSections
+    .map(s => ({ ...s, items: s.items.filter(i => hasAccess(i.url)) }))
+    .filter(s => s.items.length > 0);
+
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     navSections.forEach(s => { initial[s.label] = true; });
@@ -126,7 +134,7 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-2 gap-1">
-        {navSections.map((section) => {
+        {visibleSections.map((section) => {
           const isOpen = openSections[section.label] ?? true;
           const hasActive = section.items.some(i =>
             i.url === '/' ? location.pathname === '/' : location.pathname.startsWith(i.url)

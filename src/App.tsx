@@ -2,8 +2,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { AppLayout } from "./components/layout/AppLayout";
+import { useRole } from "./lib/roles";
 
 // Pages
 import Dashboard from "./pages/Dashboard";
@@ -51,6 +54,29 @@ import InstallApp from "./pages/InstallApp";
 
 const queryClient = new QueryClient();
 
+/** Redirects users to Dashboard if they don't have access to the current path */
+const RoleGuard = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation();
+  const { hasAccess, meta } = useRole();
+  const lastBlocked = useRef<string>('');
+
+  // Allow root and login through
+  const path = location.pathname;
+  const allowed = path === '/' || path === '/login' || hasAccess(path);
+
+  useEffect(() => {
+    if (!allowed && lastBlocked.current !== path) {
+      lastBlocked.current = path;
+      toast.error('Access denied', {
+        description: `${meta.name} role does not have access to this page`,
+      });
+    }
+  }, [allowed, path, meta.name]);
+
+  if (!allowed) return <Navigate to="/" replace />;
+  return <>{children}</>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -61,6 +87,7 @@ const App = () => (
           <Route path="/login" element={<Login />} />
           <Route path="*" element={
             <AppLayout>
+              <RoleGuard>
               <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/calibration-due" element={<CalibrationDue />} />
@@ -134,6 +161,7 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
               </Routes>
+              </RoleGuard>
             </AppLayout>
           } />
         </Routes>
