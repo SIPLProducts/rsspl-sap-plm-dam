@@ -298,17 +298,20 @@ const CreateNotification = () => {
             }
           }
 
+          const successMessage = msgText || (notifNum ? `Notification ${notifNum} created successfully` : `Notification created successfully`);
+
           toast.success(
             notifNum
               ? `Notification #${notifNum} created successfully!`
-              : msgText || `Notification created! (Status: ${result.status})`,
+              : successMessage,
             { duration: 8000 }
           );
 
-          // Pass new notification details so the list can show it immediately
+          // Pass new notification details and SAP success message so the list can show both immediately
           navigate(`/notifications${notifNum ? `?new=${notifNum}` : ''}`, {
-            state: notifNum ? {
-              newNotification: {
+            state: {
+              creationMessage: successMessage,
+              newNotification: notifNum ? {
                 NotificationNumber: notifNum,
                 NotificationType: notifType,
                 Description: description,
@@ -326,8 +329,8 @@ const CreateNotification = () => {
                 BreakdownIndicator: breakdown,
                 Notes: additionalNotes,
                 Items: [],
-              },
-            } : undefined,
+              } : undefined,
+            },
           });
         }
       } else {
