@@ -345,12 +345,18 @@ const EquipmentPage = () => {
           <CardHeader className="pb-2"><CardTitle className="text-sm">By Func. Location ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={locationData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
+              <BarChart data={locationData} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={110} interval={0} />
+                <Tooltip
+                  formatter={(value: number) => [value, 'Equipment']}
+                  labelFormatter={(label, payload) => (payload && payload[0]?.payload?.fullName) || label}
+                />
+                <Bar dataKey="count" radius={[0, 4, 4, 0]} label={{ position: 'right', fontSize: 10, fontWeight: 600 }}>
                   {locationData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
