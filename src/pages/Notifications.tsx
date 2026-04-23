@@ -81,13 +81,16 @@ const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
-  const passedNew = (location.state as { newNotification?: Notification } | null)?.newNotification;
+  const passedNew = routeState?.newNotification;
+  const initialCreationMessage = routeState?.creationMessage || '';
 
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
   const [loading, setLoading] = useState(false);
   const [usingSap, setUsingSap] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber);
+  const [creationMessage, setCreationMessage] = useState(initialCreationMessage);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -190,14 +193,22 @@ const Notifications = () => {
     fetchNotifications();
   }, [fetchNotifications]);
 
+  useEffect(() => {
+    if (!creationMessage) return;
+    toast.success(creationMessage, { duration: 8000 });
+    const t = setTimeout(() => setCreationMessage(''), 8000);
+    return () => clearTimeout(t);
+  }, [creationMessage]);
+
   // Clear the "new" highlight and URL param after 8s
   useEffect(() => {
     if (!highlightId) return;
     const t = setTimeout(() => {
       setHighlightId(null);
       if (searchParams.get('new')) {
-        searchParams.delete('new');
-        setSearchParams(searchParams, { replace: true });
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('new');
+        setSearchParams(nextParams, { replace: true });
       }
     }, 8000);
     return () => clearTimeout(t);
@@ -285,6 +296,14 @@ const Notifications = () => {
           </Button>
         </div>
       </PageHeader>
+
+      {creationMessage && (
+        <Card className="glass-card border-l-4 border-l-success">
+          <CardContent className="p-4">
+            <p className="text-sm font-medium text-success">{creationMessage}</p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters */}
       <Card className="glass-card">
