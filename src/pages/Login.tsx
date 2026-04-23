@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap } from 'lucide-react';
+import { Wrench, Eye, EyeOff, Lock, User, ArrowRight, Shield, Globe, Zap, Zap as ZapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
+import { DEMO_ROLES, setCurrentRole, type RoleId } from '@/lib/roles';
 import plantEngineer from '@/assets/plant-maintenance-1.png';
 import plantGear from '@/assets/plant-gear.png';
 import plantRefinery from '@/assets/plant-refinery.png';
@@ -134,7 +135,15 @@ const Login = () => {
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 1200));
     setIsLoading(false);
+    setCurrentRole('ADMIN');
     toast({ title: 'Login Successful', description: 'Welcome to SAP Plant Maintenance' });
+    navigate('/');
+  };
+
+  const handleDemoLogin = (roleId: RoleId, roleName: string, demoUserId: string) => {
+    setCurrentRole(roleId);
+    setUserId(demoUserId);
+    toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
     navigate('/');
   };
 
