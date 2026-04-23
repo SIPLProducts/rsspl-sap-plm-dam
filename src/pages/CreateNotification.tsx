@@ -209,13 +209,24 @@ const CreateNotification = () => {
           (config as any)._csrfToken = csrfToken;
         }
       } else {
-        config = findActiveConfig('Create Notification');
+        config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
         if (!config) {
           toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
           return;
         }
         finalPayload = buildSapPayload();
+
+        // Pre-fetch CSRF token (SAP requires this for write operations)
+        try {
+          const csrfConfig = { ...config, method: 'GET' };
+          const csrfResult = await callSapViaProxy(csrfConfig);
+          const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+          console.log('🔑 CSRF Token (create):', csrfToken ? 'Yes' : 'No');
+          if (csrfToken) (config as any)._csrfToken = csrfToken;
+        } catch (e) {
+          console.warn('⚠️ Could not fetch CSRF token for create:', e);
+        }
       }
 
       console.log('📤 SAP Payload:', JSON.stringify(finalPayload, null, 2));
