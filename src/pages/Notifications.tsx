@@ -394,14 +394,17 @@ const Notifications = () => {
             <p className="text-2xl font-bold text-primary">{filtered.length}</p>
           </CardContent>
         </Card>
-        {statusData.map(s => (
-          <Card key={s.name} className="glass-card">
-            <CardContent className="p-3">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{s.name}</p>
-              <p className="text-2xl font-bold" style={{ color: s.fill }}>{s.count}</p>
-            </CardContent>
-          </Card>
-        ))}
+        {(['OSNO', 'NOPR', 'NOCO', 'ORNO'] as const).map(code => {
+          const count = filtered.filter(n => n.Status === code).length;
+          return (
+            <Card key={code} className="glass-card">
+              <CardContent className="p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{statusLabels[code]}</p>
+                <p className="text-2xl font-bold" style={{ color: statusColors[code] }}>{count}</p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Charts - react to filters */}
