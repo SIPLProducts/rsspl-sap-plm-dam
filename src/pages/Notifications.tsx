@@ -244,11 +244,15 @@ const Notifications = () => {
     const matchPlant = plantFilter === 'all' || n.Plant === plantFilter;
     const matchEquipment = equipmentFilter === 'all' || n.Equipment === equipmentFilter;
     const matchFuncLoc = funcLocFilter === 'all' || n.FunctionalLocation === funcLocFilter;
-    return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc;
+    // QMDAT range — compare ISO date strings (YYYY-MM-DD). Skip rows missing a date when a range is set.
+    const reportedISO = (n.ReportedDate || '').slice(0, 10);
+    const matchDateFrom = !dateFromFilter || (reportedISO && reportedISO >= dateFromFilter);
+    const matchDateTo = !dateToFilter || (reportedISO && reportedISO <= dateToFilter);
+    return matchSearch && matchStatus && matchPriority && matchType && matchPlant && matchEquipment && matchFuncLoc && matchDateFrom && matchDateTo;
   });
 
   // Reset page when filters change
-  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter]);
+  useEffect(() => { setCurrentPage(1); }, [search, statusFilter, priorityFilter, typeFilter, plantFilter, equipmentFilter, funcLocFilter, dateFromFilter, dateToFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -261,10 +265,12 @@ const Notifications = () => {
     setPlantFilter('all');
     setEquipmentFilter('all');
     setFuncLocFilter('all');
+    setDateFromFilter('');
+    setDateToFilter('');
     setCurrentPage(1);
   };
 
-  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
+  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all' || dateFromFilter || dateToFilter;
 
   const statusData = useMemo(() => {
     const counts: Record<string, number> = {};
