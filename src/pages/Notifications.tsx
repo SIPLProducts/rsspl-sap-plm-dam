@@ -399,9 +399,14 @@ const Notifications = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedData.map((n) => (
-                  <TableRow key={n.NotificationNumber} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">{n.NotificationNumber}</TableCell>
+                paginatedData.map((n) => {
+                  const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0'));
+                  return (
+                  <TableRow key={n.NotificationNumber} className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}>
+                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
+                      {n.NotificationNumber}
+                      {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
+                    </TableCell>
                     <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
                     <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
@@ -417,7 +422,8 @@ const Notifications = () => {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
