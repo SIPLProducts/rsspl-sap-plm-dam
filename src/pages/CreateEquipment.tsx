@@ -49,9 +49,13 @@ const CreateEquipment = () => {
     if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
     if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
 
-    const postConfig = findActiveConfig('Create Equipment', 'POST') || findActiveConfig('equipment', 'POST');
+    const postConfig =
+      findActiveConfig('Create Equipment', 'POST') ||
+      findActiveConfig('equipment', 'POST') ||
+      findActiveConfig('equnr', 'POST') ||
+      findActiveConfig('equi', 'POST');
     if (!postConfig) {
-      toast.error('No active "Create Equipment" POST API configured. Please configure it in SAP Integration.');
+      toast.error('No active "Create Equipment" POST API configured. Open SAP Integration and add an Active POST config whose name or endpoint contains "equipment".');
       return;
     }
 
