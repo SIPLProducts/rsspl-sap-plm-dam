@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AppLayout } from "./components/layout/AppLayout";
 import { useRole } from "./lib/roles";
+import { fetchSapConfigs } from "./lib/sapConfig";
 
 // Pages
 import Dashboard from "./pages/Dashboard";
