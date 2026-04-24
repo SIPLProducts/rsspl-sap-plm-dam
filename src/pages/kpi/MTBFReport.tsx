@@ -30,7 +30,7 @@ const getColor = (val: number) => val >= 400 ? 'hsl(142,71%,45%)' : val >= 200 ?
 
 export default function MTBFReport() {
   return (
-    <KpiPageLayout title="Mean Time Between Failures (MTBF)" subtitle="Average operating time between equipment failures — higher is better" icon={TrendingUp}>
+    <KpiPageLayout title="Mean Time Between Failures (MTBF)" subtitle="Average operating time between equipment failures — higher is better" icon={TrendingUp} kpiKey="mtbf">
       <KpiFilterPanel showWorkCenter />
 
       <div className="grid gap-4 sm:grid-cols-4">

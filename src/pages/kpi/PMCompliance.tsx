@@ -27,7 +27,7 @@ const getColor = (val: number) => val >= 90 ? 'hsl(142,71%,45%)' : val >= 75 ? '
 
 export default function PMCompliance() {
   return (
-    <KpiPageLayout title="Preventive Maintenance Compliance" subtitle="Percentage of scheduled preventive maintenance tasks completed on time" icon={CalendarCheck}>
+    <KpiPageLayout title="Preventive Maintenance Compliance" subtitle="Percentage of scheduled preventive maintenance tasks completed on time" icon={CalendarCheck} kpiKey="pmCompliance">
       <KpiFilterPanel showWorkCenter />
 
       <div className="grid gap-4 sm:grid-cols-4">

@@ -31,7 +31,7 @@ const tableData = [
 
 export default function MaintenanceCostReport() {
   return (
-    <KpiPageLayout title="Maintenance Cost" subtitle="Total maintenance expenditure across corrective, preventive, and overhaul activities" icon={DollarSign}>
+    <KpiPageLayout title="Maintenance Cost" subtitle="Total maintenance expenditure across corrective, preventive, and overhaul activities" icon={DollarSign} kpiKey="cost">
       <KpiFilterPanel showWorkCenter />
 
       <div className="grid gap-4 sm:grid-cols-4">

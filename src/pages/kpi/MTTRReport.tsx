@@ -30,7 +30,7 @@ const getColor = (val: number) => val <= 3 ? 'hsl(142,71%,45%)' : val <= 6 ? 'hs
 
 export default function MTTRReport() {
   return (
-    <KpiPageLayout title="Mean Time To Repair (MTTR)" subtitle="Average time to restore equipment after failure — lower is better" icon={Clock}>
+    <KpiPageLayout title="Mean Time To Repair (MTTR)" subtitle="Average time to restore equipment after failure — lower is better" icon={Clock} kpiKey="mttr">
       <KpiFilterPanel showWorkCenter />
 
       <div className="grid gap-4 sm:grid-cols-4">
