@@ -107,6 +107,23 @@ const HelpSupport = () => {
             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><BookOpen className="h-4 w-4 text-primary" /> Resources & Downloads</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <a
+                href="/Plant_Maintenance_CXO_Edition.pptx"
+                download
+                className="flex items-start gap-3 rounded-lg border-2 border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-3 hover:bg-accent/50 transition-colors group"
+              >
+                <div className="rounded-md bg-primary/15 p-2 shrink-0">
+                  <Presentation className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm flex items-center gap-2">
+                    CXO Briefing Deck
+                    <span className="text-[10px] font-semibold tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">BOARD READY</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">16-slide executive narrative — strategy, ROI, financial case & ask (.pptx)</p>
+                </div>
+                <Download className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0 mt-1" />
+              </a>
+              <a
                 href="/Plant_Maintenance_Overview.pptx"
                 download
                 className="flex items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 transition-colors group"
@@ -116,7 +133,7 @@ const HelpSupport = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm">Plant Maintenance Overview Deck</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Executive summary, features, scenarios, process flows & KPIs (.pptx)</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Operational reference — 36 slides with features, flows & live screens (.pptx)</p>
                 </div>
                 <Download className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0 mt-1" />
               </a>
