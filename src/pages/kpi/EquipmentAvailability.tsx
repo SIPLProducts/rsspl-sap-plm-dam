@@ -31,7 +31,7 @@ const getColor = (val: number) => val >= 95 ? 'hsl(142,71%,45%)' : val >= 85 ? '
 
 export default function EquipmentAvailability() {
   return (
-    <KpiPageLayout title="Equipment Availability %" subtitle="Percentage of time equipment is available for production" icon={Activity}>
+    <KpiPageLayout title="Equipment Availability %" subtitle="Percentage of time equipment is available for production" icon={Activity} kpiKey="availability">
       <KpiFilterPanel showWorkCenter />
 
       {/* Summary Cards */}

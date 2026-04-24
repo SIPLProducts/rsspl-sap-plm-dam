@@ -37,7 +37,7 @@ const getColor = (val: number) => val <= 2 ? 'hsl(142,71%,45%)' : val <= 4 ? 'hs
 
 export default function BreakdownFrequency() {
   return (
-    <KpiPageLayout title="Breakdown Frequency" subtitle="Number of unplanned equipment failures per period — lower is better" icon={AlertTriangle}>
+    <KpiPageLayout title="Breakdown Frequency" subtitle="Number of unplanned equipment failures per period — lower is better" icon={AlertTriangle} kpiKey="breakdown">
       <KpiFilterPanel showWorkCenter />
 
       <div className="grid gap-4 sm:grid-cols-4">
