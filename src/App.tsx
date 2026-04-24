@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AppLayout } from "./components/layout/AppLayout";
 import { useRole } from "./lib/roles";
+import { fetchSapConfigs } from "./lib/sapConfig";
 
 // Pages
 import Dashboard from "./pages/Dashboard";
@@ -78,7 +79,14 @@ const RoleGuard = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const App = () => (
+const App = () => {
+  useEffect(() => {
+    // Hydrate the localStorage cache from cloud so pages that read configs
+    // synchronously (Notifications, Equipment, etc.) get fresh data.
+    fetchSapConfigs().catch((e) => console.error('SAP config hydration failed:', e));
+  }, []);
+
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -170,6 +178,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

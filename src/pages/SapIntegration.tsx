@@ -153,13 +153,18 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 /* Component                                                           */
 /* ================================================================== */
-import { saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL } from '@/lib/sapConfig';
+import {
+  saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
+  fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs,
+} from '@/lib/sapConfig';
 
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
     const saved = loadSapConfigs();
-    return saved.length > 0 ? (saved as unknown as ApiConfig[]) : INITIAL_CONFIGS;
+    return saved.length > 0 ? (saved as unknown as ApiConfig[]) : [];
   });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editingConfig, setEditingConfig] = useState<ApiConfig | null>(null);
   const [activeTab, setActiveTab] = useState('api-details');
   const [showPass, setShowPass] = useState(false);
@@ -169,6 +174,34 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
+
+  /* ---- Load from cloud on mount; seed defaults if empty ---- */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const fromCloud = await fetchSapConfigs();
+        if (cancelled) return;
+        if (fromCloud.length === 0) {
+          // Seed defaults to cloud on first run
+          try {
+            await bulkInsertSapConfigs(INITIAL_CONFIGS);
+            const seeded = await fetchSapConfigs();
+            if (!cancelled) setConfigs(seeded as unknown as ApiConfig[]);
+          } catch (e) {
+            console.error('Seeding defaults failed:', e);
+            if (!cancelled) setConfigs(INITIAL_CONFIGS);
+          }
+        } else {
+          setConfigs(fromCloud as unknown as ApiConfig[]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   /* ---- List actions ---- */
   const openNew = () => {
@@ -190,44 +223,61 @@ export default function SapIntegration() {
     setTestRequestBody(JSON.stringify(body, null, 2));
   };
 
-  // Auto-persist configs to localStorage whenever they change
-  useEffect(() => {
-    saveSapConfigs(configs as any);
-  }, [configs]);
-
-  const saveConfig = () => {
+  const saveConfig = async () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
-    const idx = configs.findIndex(c => c.id === editingConfig.id);
-    const next = idx >= 0
-      ? configs.map(c => c.id === editingConfig.id ? editingConfig : c)
-      : [...configs, editingConfig];
-    setConfigs(next);
-    // Persist immediately (don't wait for useEffect) to avoid losing data on quick navigation
+    setSaving(true);
     try {
+      const saved = await upsertSapConfig(editingConfig);
+      const idx = configs.findIndex(c => c.id === editingConfig.id);
+      const next = idx >= 0
+        ? configs.map(c => (c.id === editingConfig.id ? (saved as unknown as ApiConfig) : c))
+        : [...configs, saved as unknown as ApiConfig];
+      setConfigs(next);
       saveSapConfigs(next as any);
-      toast.success('API configuration saved');
+      toast.success('Saved to cloud');
+      setEditingConfig(null);
     } catch (err) {
-      console.error('Failed to save SAP configs:', err);
-      toast.error('Failed to save configuration: ' + (err instanceof Error ? err.message : 'Unknown error'));
-      return;
+      console.error('Failed to save SAP config to cloud:', err);
+      toast.error('Failed to save: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setSaving(false);
     }
-    setEditingConfig(null);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteId) return;
-    const next = configs.filter(c => c.id !== deleteId);
-    setConfigs(next);
-    try { saveSapConfigs(next as any); } catch (err) { console.error('Failed to persist after delete:', err); }
-    setDeleteId(null);
-    toast.success('Configuration deleted');
+    try {
+      await deleteSapConfig(deleteId);
+      const next = configs.filter(c => c.id !== deleteId);
+      setConfigs(next);
+      saveSapConfigs(next as any);
+      toast.success('Configuration deleted');
+    } catch (err) {
+      console.error('Failed to delete SAP config:', err);
+      toast.error('Failed to delete: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setDeleteId(null);
+    }
   };
 
-  const toggleStatus = (id: string) => {
-    const next = configs.map(c => c.id === id ? { ...c, status: (c.status === 'Active' ? 'Inactive' : 'Active') as 'Active' | 'Inactive' } : c);
+  const toggleStatus = async (id: string) => {
+    const target = configs.find(c => c.id === id);
+    if (!target) return;
+    const updated: ApiConfig = { ...target, status: (target.status === 'Active' ? 'Inactive' : 'Active') };
+    // Optimistic UI
+    const next = configs.map(c => (c.id === id ? updated : c));
     setConfigs(next);
-    try { saveSapConfigs(next as any); } catch (err) { console.error('Failed to persist status toggle:', err); }
+    saveSapConfigs(next as any);
+    try {
+      await upsertSapConfig(updated);
+    } catch (err) {
+      console.error('Failed to persist status toggle:', err);
+      toast.error('Failed to update status');
+      // Revert
+      setConfigs(configs);
+      saveSapConfigs(configs as any);
+    }
   };
 
   /* ---- Edit helpers ---- */
@@ -325,9 +375,17 @@ export default function SapIntegration() {
               <Globe className="h-5 w-5 text-primary" />
               <CardTitle className="text-base">API Configurations</CardTitle>
             </div>
-            <CardDescription>{configs.length} configuration(s) found</CardDescription>
+            <CardDescription>
+              {loading ? 'Loading from cloud…' : `${configs.length} configuration(s) found`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
+            {loading && (
+              <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading SAP configurations…
+              </div>
+            )}
+            {!loading && (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -365,6 +423,7 @@ export default function SapIntegration() {
                 )}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
 
@@ -402,7 +461,10 @@ export default function SapIntegration() {
             <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
           </div>
           <Button variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
-          <Button className="gap-2" onClick={saveConfig}><Save className="h-4 w-4" /> Save</Button>
+          <Button className="gap-2" onClick={saveConfig} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
         </div>
       </div>
 

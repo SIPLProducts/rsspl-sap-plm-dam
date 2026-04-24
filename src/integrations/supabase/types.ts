@@ -14,7 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      sap_api_configs: {
+        Row: {
+          auth_type: string
+          base_url: string
+          connection_mode: string
+          connection_mode_password: string
+          connection_mode_url: string
+          created_at: string
+          description: string
+          endpoint_path: string
+          fields: Json
+          id: string
+          method: string
+          name: string
+          password: string
+          response_preview: string
+          sap_client: string
+          status: string
+          timeout: string
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          auth_type?: string
+          base_url?: string
+          connection_mode?: string
+          connection_mode_password?: string
+          connection_mode_url?: string
+          created_at?: string
+          description?: string
+          endpoint_path?: string
+          fields?: Json
+          id?: string
+          method?: string
+          name?: string
+          password?: string
+          response_preview?: string
+          sap_client?: string
+          status?: string
+          timeout?: string
+          updated_at?: string
+          username?: string
+        }
+        Update: {
+          auth_type?: string
+          base_url?: string
+          connection_mode?: string
+          connection_mode_password?: string
+          connection_mode_url?: string
+          created_at?: string
+          description?: string
+          endpoint_path?: string
+          fields?: Json
+          id?: string
+          method?: string
+          name?: string
+          password?: string
+          response_preview?: string
+          sap_client?: string
+          status?: string
+          timeout?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
