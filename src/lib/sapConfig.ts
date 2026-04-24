@@ -1,5 +1,9 @@
-// Shared SAP API configuration store (persisted in localStorage)
-// Used by SAP Integration page to save configs and by other pages to read them.
+// Shared SAP API configuration store
+// Persisted to Lovable Cloud (Supabase table `sap_api_configs`) and mirrored
+// to localStorage as a synchronous fast-cache for pages that read configs
+// during render (Notifications, Equipment, etc.).
+
+import { supabase } from '@/integrations/supabase/client';
 
 export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
 
