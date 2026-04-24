@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Search, HelpCircle, BookOpen, MessageSquare, Phone, Mail, ExternalLink, Send, CheckCircle } from 'lucide-react';
+import { Search, HelpCircle, BookOpen, MessageSquare, Phone, Mail, ExternalLink, Send, CheckCircle, Download, FileText, Presentation } from 'lucide-react';
 import { toast } from 'sonner';
 
 const faqs = [
