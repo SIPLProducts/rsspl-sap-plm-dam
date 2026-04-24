@@ -423,6 +423,7 @@ export default function SapIntegration() {
                 )}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
 
