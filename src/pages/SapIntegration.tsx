@@ -452,7 +452,10 @@ export default function SapIntegration() {
             <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
           </div>
           <Button variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
-          <Button className="gap-2" onClick={saveConfig}><Save className="h-4 w-4" /> Save</Button>
+          <Button className="gap-2" onClick={saveConfig} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
         </div>
       </div>
 
