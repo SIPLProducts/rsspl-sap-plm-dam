@@ -39,6 +39,137 @@ export const loadSapConfigs = (): SapApiConfig[] => {
   }
 };
 
+/* ---------------------------------------------------------------- */
+/* Cloud sync (Lovable Cloud / Supabase)                             */
+/* ---------------------------------------------------------------- */
+
+type DbRow = {
+  id: string;
+  name: string;
+  description?: string | null;
+  base_url: string;
+  endpoint_path: string;
+  method: string;
+  auth_type: string;
+  sap_client: string;
+  timeout: string;
+  connection_mode: string;
+  connection_mode_url: string;
+  connection_mode_password: string;
+  username: string;
+  password: string;
+  status: string;
+  fields: unknown;
+  response_preview?: string | null;
+};
+
+const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: unknown; responsePreview?: string } => ({
+  id: r.id,
+  name: r.name,
+  baseUrl: r.base_url,
+  endpointPath: r.endpoint_path,
+  method: r.method,
+  authType: r.auth_type,
+  username: r.username,
+  password: r.password,
+  connectionMode: r.connection_mode,
+  connectionModeUrl: r.connection_mode_url,
+  connectionModePassword: r.connection_mode_password,
+  sapClient: r.sap_client,
+  timeout: r.timeout,
+  status: (r.status === 'Active' ? 'Active' : 'Inactive'),
+  // Extra fields used by SapIntegration page UI; harmless for other consumers.
+  description: r.description ?? '',
+  fields: Array.isArray(r.fields) ? r.fields : [],
+  responsePreview: r.response_preview ?? '',
+} as any);
+
+const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
+  id: c.id,
+  name: c.name ?? '',
+  description: c.description ?? '',
+  base_url: c.baseUrl ?? '',
+  endpoint_path: c.endpointPath ?? '',
+  method: c.method ?? 'GET',
+  auth_type: c.authType ?? 'Basic Auth',
+  sap_client: c.sapClient ?? '',
+  timeout: c.timeout ?? '30000',
+  connection_mode: c.connectionMode ?? '',
+  connection_mode_url: c.connectionModeUrl ?? '',
+  connection_mode_password: c.connectionModePassword ?? '',
+  username: c.username ?? '',
+  password: c.password ?? '',
+  status: c.status === 'Active' ? 'Active' : 'Inactive',
+  fields: Array.isArray(c.fields) ? c.fields : [],
+  response_preview: c.responsePreview ?? '',
+});
+
+// UUID check — DB requires uuid for `id`. Legacy local ids (e.g. "1", "abc123")
+// must be replaced before insert.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ensureUuid = (id: string): string => {
+  if (id && UUID_RE.test(id)) return id;
+  // crypto.randomUUID is available in modern browsers
+  return (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+    ? (crypto as any).randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`.replace(/[^0-9a-f-]/g, '0').slice(0, 36);
+};
+
+/** Fetch all configs from cloud, hydrate localStorage cache, and return them. */
+export const fetchSapConfigs = async (): Promise<SapApiConfig[]> => {
+  try {
+    const { data, error } = await supabase
+      .from('sap_api_configs')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    const configs = (data ?? []).map(rowToConfig) as SapApiConfig[];
+    saveSapConfigs(configs);
+    return configs;
+  } catch (e) {
+    console.error('fetchSapConfigs failed, falling back to local cache:', e);
+    return loadSapConfigs();
+  }
+};
+
+/** Insert or update a config in cloud + mirror to localStorage cache.
+ *  Returns the saved config (with a possibly-rewritten UUID). */
+export const upsertSapConfig = async (cfg: any): Promise<SapApiConfig> => {
+  const withUuid = { ...cfg, id: ensureUuid(cfg.id) };
+  const row = configToRow(withUuid);
+  const { data, error } = await supabase
+    .from('sap_api_configs')
+    .upsert(row as any, { onConflict: 'id' })
+    .select()
+    .single();
+  if (error) throw error;
+  const saved = rowToConfig(data as DbRow) as SapApiConfig;
+  // Update local cache
+  const existing = loadSapConfigs();
+  const idx = existing.findIndex(c => c.id === saved.id);
+  const next = idx >= 0
+    ? existing.map(c => (c.id === saved.id ? saved : c))
+    : [...existing, saved];
+  saveSapConfigs(next);
+  return saved;
+};
+
+/** Insert many configs (used to seed defaults on first load). */
+export const bulkInsertSapConfigs = async (cfgs: any[]): Promise<void> => {
+  if (!cfgs.length) return;
+  const rows = cfgs.map(c => configToRow({ ...c, id: ensureUuid(c.id) }));
+  const { error } = await supabase.from('sap_api_configs').insert(rows as any);
+  if (error) throw error;
+};
+
+/** Delete a config from cloud + local cache. */
+export const deleteSapConfig = async (id: string): Promise<void> => {
+  const { error } = await supabase.from('sap_api_configs').delete().eq('id', id);
+  if (error) throw error;
+  const next = loadSapConfigs().filter(c => c.id !== id);
+  saveSapConfigs(next);
+};
+
 /** Find the active config matching a keyword in name, endpoint, or description.
  *  Prefers configs that have credentials configured over those without. */
 export const findActiveConfig = (keyword: string, method?: string): SapApiConfig | undefined => {
