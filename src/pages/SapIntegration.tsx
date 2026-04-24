@@ -375,9 +375,17 @@ export default function SapIntegration() {
               <Globe className="h-5 w-5 text-primary" />
               <CardTitle className="text-base">API Configurations</CardTitle>
             </div>
-            <CardDescription>{configs.length} configuration(s) found</CardDescription>
+            <CardDescription>
+              {loading ? 'Loading from cloud…' : `${configs.length} configuration(s) found`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
+            {loading && (
+              <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading SAP configurations…
+              </div>
+            )}
+            {!loading && (
             <Table>
               <TableHeader>
                 <TableRow>
