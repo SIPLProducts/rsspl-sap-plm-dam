@@ -100,9 +100,45 @@ const HelpSupport = () => {
           </Card>
         </div>
 
-        {/* Right: Contact + Ticket */}
+        {/* Right: Resources + Contact + Ticket */}
         <div className="space-y-6">
+          {/* Resources & Downloads */}
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><BookOpen className="h-4 w-4 text-primary" /> Resources & Downloads</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <a
+                href="/Plant_Maintenance_Overview.pptx"
+                download
+                className="flex items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 transition-colors group"
+              >
+                <div className="rounded-md bg-primary/10 p-2 shrink-0">
+                  <Presentation className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm">Plant Maintenance Overview Deck</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Executive summary, features, scenarios, process flows & KPIs (.pptx)</p>
+                </div>
+                <Download className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0 mt-1" />
+              </a>
+              <a
+                href="/Plant_Maintenance_KPI_Functional_Spec.docx"
+                download
+                className="flex items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 transition-colors group"
+              >
+                <div className="rounded-md bg-primary/10 p-2 shrink-0">
+                  <FileText className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm">KPI Functional Specification</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">SAP tables, field mappings, joins & sample queries (.docx)</p>
+                </div>
+                <Download className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0 mt-1" />
+              </a>
+            </CardContent>
+          </Card>
+
           {/* Contact Info */}
+
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Phone className="h-4 w-4 text-primary" /> Contact Support</CardTitle></CardHeader>
             <CardContent className="space-y-3">
