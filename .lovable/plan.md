@@ -1,96 +1,106 @@
+## Plant Maintenance Overview Deck (PPTX) + Help & Support Integration
 
-
-## Functional Specification Document — Plant Maintenance KPIs
-
-Generate a professional **Microsoft Word (.docx)** functional specification document covering all 7 Plant Maintenance KPIs in this app. The document will detail SAP table structures, field-level mappings, table joins, and data flow logic that a SAP ABAP / functional consultant can use to build each KPI from scratch. A condensed version of the same content will also be made available **inside each KPI screen** as an additional "Tech Spec" tab in the existing cheat sheet panel.
+Generate a polished **Microsoft PowerPoint deck** that gives a complete walkthrough of the Plant Maintenance application — **executive summary**, features, real-world scenarios, end-to-end process flows, and KPI definitions — and surface it as a download card on the **Help & Support page**.
 
 ---
 
-### Deliverable 1 — Word Document (`/mnt/documents/`)
+### Deliverable 1 — PowerPoint File (`/mnt/documents/`)
 
-**File**: `Plant_Maintenance_KPI_Functional_Spec.docx`
+**File**: `Plant_Maintenance_Overview.pptx` (~28–30 slides, 16:9, Midnight Executive palette — navy `#1E2761` + ice-blue `#CADCFC` + white, matching the app brand).
 
-**Document structure**:
+**Deck structure**:
 
-1. **Cover page** — Title, version (v1.0), date, author (Sharvi AI Plant Maintenance Suite).
-2. **Table of contents** (auto-generated, hyperlinked).
-3. **Introduction** — Purpose, audience (SAP functional/ABAP consultants), scope, glossary.
-4. **Common SAP tables reference** — One-page summary of recurring tables (`EQUI`, `EQKT`, `IFLOT`, `AFKO`, `AFRU`, `AUFK`, `QMEL`, `QMIH`, `IHPA`, `T352B`, `MARA`, `MSEG`, `COEP`, `MPLA`, `MHIS`).
-5. **Per-KPI sections** (7 sections, one per KPI), each containing:
-   - **KPI name + business definition** (1 paragraph)
-   - **Formula** (boxed, monospace)
-   - **Source SAP tables table** — columns: Table | Description | Key fields
-   - **Field-level mapping table** — columns: KPI variable | SAP table | SAP field | Data type | Notes
-   - **Join logic** — explained step-by-step + ASCII join diagram
-   - **Sample SQL/SE16 pseudo-query**
-   - **Worked example** with real values
-   - **Thresholds / RAG colour rules**
-   - **Edge cases & assumptions**
-6. **Appendix** — Common SAP status codes, transaction-code cross-reference (IW39, IW28, IH08, IK17, IP24, MB51, etc.), revision history.
+1. **Cover** — Title, subtitle "Sharvi AI Plant Maintenance Suite — Executive Summary, Features, Scenarios, Process Flows & KPIs", date, version.
+2. **Agenda** — 7 sections with icons.
 
-**KPIs covered** (each ≈ 2 pages):
+**Executive Summary section (3 slides)** — NEW:
+3. **Executive Summary — At a Glance** — One-page board-ready summary: vision, problem statement, solution in 1 line, 4 big-stat callouts (e.g. "7 KPIs tracked", "5 personas", "100% SAP-aligned", "Real-time dashboards").
+4. **Business Value & ROI** — Three columns: Cost reduction (lower MTTR, fewer breakdowns), Productivity (higher availability, PM compliance), Compliance (audit trail, calibration certs). Each with a stat + 2-line writeup.
+5. **Why this Solution** — Differentiators: SAP ECC-aligned data model, Sharvi AI assistant, mobile/PWA, role-based access, plug-and-play with live SAP via proxy.
 
-| # | KPI | Primary tables | Key joins |
-|---|---|---|---|
-| 1 | Equipment Availability % | `EQUI`, `AFKO`, `AFRU`, `QMEL`, `QMIH` | EQUI.EQUNR → AFIH.EQUNR → AFKO.AUFNR → AFRU.AUFNR; EQUI.EQUNR → QMIH.EQUNR → QMEL.QMNUM |
-| 2 | MTBF | `EQUI`, `QMEL`, `QMIH`, `IHPA`, `IK17` (IMRG/IMPTT) | EQUI.EQUNR → QMIH.EQUNR (filter QMART='M2'); EQUI.EQUNR → IMPTT.MPOBJ → IMRG (operating hours) |
-| 3 | MTTR | `AFKO`, `AFIH`, `AFVC`, `AFRU` | AFIH.AUFNR → AFKO.AUFNR → AFVC.AUFPL → AFRU.AUFPL (sum ISMNW) |
-| 4 | PM Compliance | `MPLA`, `MHIS`, `AFKO`, `AFIH` | MPLA.WARPL → MHIS.WARPL (scheduled call dates) → AFIH.WARPL → AFKO.AUFNR (actual finish GLTRI) |
-| 5 | Breakdown Frequency | `QMEL`, `QMIH`, `EQUI`, `IFLOT` | QMEL.QMNUM → QMIH.QMNUM (filter QMART='M2'); QMIH.EQUNR → EQUI; QMIH.TPLNR → IFLOT |
-| 6 | Maintenance Cost | `AUFK`, `AFKO`, `COEP`, `COSS`, `COSP`, `MSEG` | AUFK.AUFNR → COEP.OBJNR (actual costs); AUFK.AUFNR → MSEG.AUFNR (material issues 261) |
-| 7 | Spare Life | `MARA`, `MARC`, `MSEG`, `EQBS`, `EQUI` | MARA.MATNR → MSEG.MATNR (movement 261/262 install date) → EQBS.EQUNR; MARA classification → expected life characteristic via `AUSP`/`KSML` |
+**Solution Overview**:
+6. **What is Plant Maintenance?** — Definition, business value, SAP PM module scope.
+7. **Solution Architecture** — Diagram (UI → Lovable Cloud → SAP ECC mock/live layer).
+8. **Module Map** — Visual 3×3 grid: Equipment, Functional Locations, Work Orders, Notifications, Maintenance Plans, Calibration, Inventory, Procurement, Reports.
 
-**Document styling**:
-- US Letter, 1" margins, Arial 11pt body, navy `#1E2761` headings.
-- Boxed formulas in light grey shading.
-- Tables with header shading, cell borders, alternating row stripe.
-- Page header: *"Plant Maintenance KPI — Functional Specification"*.
-- Page footer: page numbers + confidentiality note.
+**Features section (5 slides)** — one slide per pillar, icon + 4–5 bullets each:
+9. Equipment & Functional Location management (IE01/IE02, IL01, QR codes, warranty)
+10. Notifications & Work Orders (IW21, IW31, IW32, confirmations, RBAC)
+11. Preventive & Calibration Maintenance (MPLA, IP24, IK17, due-date logic)
+12. Inventory, Spares & Procurement (MB51, ME51N/ME52N, permits)
+13. Dashboards, KPIs & Sharvi AI assistant
+
+**Scenarios section (4 slides)** — real-world "day in the life" stories with roles:
+14. *Breakdown Scenario* — Operator raises QM01 → Planner creates IW31 → Technician confirms IW41 → KPI updates.
+15. *Preventive Maintenance Scenario* — IP10 schedule call → Auto WO → Compliance KPI.
+16. *Calibration Scenario* — Due list → IK17 reading → Cert upload → Next due date.
+17. *Procurement Scenario* — Stock shortfall → ME51N PR → Approval → GR → Issue to WO.
+
+**Process Flows section (4 slides)** — flow diagrams built with native PPTX shapes & arrows:
+18. **Breakdown Maintenance Flow**: Notification → Assign → Plan → Release → Execute → Confirm → TECO → Close.
+19. **Preventive Maintenance Flow**: Strategy → Task list → Maintenance plan → Schedule call → Order → Execute → Counter update.
+20. **Calibration Flow**: Measuring point → Reading → Tolerance check → Notification (if OOT) → Cert → Next due.
+21. **Procure-to-Pay for Spares**: Reservation → PR → PO → GR → Issue → Cost posting.
+
+**KPIs section (8 slides)** — overview + one slide per KPI with formula box, target band, and short writeup:
+22. KPI dashboard overview (7 KPIs at a glance)
+23. Equipment Availability % — formula, ≥95% target, business meaning
+24. MTBF — Mean Time Between Failures
+25. MTTR — Mean Time To Repair
+26. PM Compliance %
+27. Breakdown Frequency
+28. Maintenance Cost
+29. Spare Life
+
+**Closing**:
+30. Roadmap & roles (Admin / Planner / Technician / Production / Viewer)
+31. Thank-you / contact slide
+
+**Design system**:
+- Cover + section dividers: dark navy background, white text.
+- Executive Summary slides: premium feel — large stat callouts (60–72 pt numbers) with small labels, ice-blue accent shapes.
+- Content slides: white background, navy headings (32–40 pt), 14–16 pt body.
+- Every slide has a visual element (icon-in-circle, flow arrows, stat callout, or 2-column layout).
+- Process-flow slides use rounded rectangles + arrow connectors built natively in PPTX.
+- KPI slides use a boxed grey formula block + colored RAG threshold pills.
+- Footer: "Sharvi AI Plant Maintenance Suite • Confidential" + slide number.
 
 **Generation method**:
-- Use `docx-js` skill (Node script, `npm install -g docx`).
-- Generate to `/mnt/documents/Plant_Maintenance_KPI_Functional_Spec.docx`.
-- QA: convert to PDF + per-page JPEGs via LibreOffice and visually inspect every page; fix layout/overflow issues; re-render until clean.
-- Deliver via `<lov-artifact>` tag.
+- Node script (`/tmp/build_pm_deck.js`) using `pptxgenjs`.
+- QA: convert to PDF + per-slide JPEGs via LibreOffice; visually inspect every slide for overflow / overlap / cut-off text; re-render until clean.
+- Deliver via `<lov-artifact>`.
 
 ---
 
-### Deliverable 2 — In-app "Tech Spec" tab on KPI Cheat Sheet
+### Deliverable 2 — Help & Support page integration
 
-Extend the existing `KpiCheatSheet.tsx` so each KPI panel becomes a **two-tab** view:
+Extend `src/pages/HelpSupport.tsx` to add a new **"Resources & Downloads"** card (placed in the right-hand column above "Contact Support") containing:
 
-- **Overview** (existing content — what it is, formula, example, thresholds)
-- **Tech Spec** (new) — condensed version of the Word doc content for that single KPI:
-  - SAP tables list (Badge-styled)
-  - Field-mapping table (UI variable → SAP table.field)
-  - Join logic (small ASCII diagram in a `<pre>` block)
-  - Sample SE16 / SQL snippet
-  - Link/button: *"Download full functional spec (.docx)"* — points to the generated artifact
+- **Plant Maintenance Overview Deck (.pptx)** — title, 1-line description, Download button → links to `/Plant_Maintenance_Overview.pptx` (copied into `public/`).
+- **Plant Maintenance KPI Functional Spec (.docx)** — already in `public/`, surfaced here too for consistency.
 
-**Implementation**:
-- Extend `KPI_CHEAT_SHEETS` constant with a new `techSpec: { tables, fieldMap, joins, sampleQuery }` block per KPI.
-- Use existing shadcn `Tabs`, `Table`, `Badge`, `ScrollArea` — no new dependencies.
-- Tech Spec content is purely static client-side reference (no backend).
+Card uses existing shadcn `Card`, `Button`, `Download` icon — no new dependencies.
 
 ```text
-KPI Cheat Sheet (Sheet panel)
- ├── Tab: Overview     ← existing
- └── Tab: Tech Spec    ← new
-       ├── SAP Tables (badges)
-       ├── Field Mapping (table)
-       ├── Join Logic (ASCII diagram)
-       ├── Sample Query (code block)
-       └── [ Download full spec .docx ]
+Help & Support
+ ├── Search
+ ├── Quick Guides + FAQs (left col)
+ └── Right column
+      ├── Resources & Downloads   ← NEW
+      │    ├── PM Overview (.pptx)   [Download]
+      │    └── KPI Functional Spec (.docx) [Download]
+      ├── Contact Support
+      ├── Submit a Ticket
+      └── System Info
 ```
 
 ---
 
 ### Technical Details
 
-- **Doc generation script**: ad-hoc Node script (`/tmp/build_kpi_spec.js`) using `docx-js`. Not committed to the repo.
-- **Files added**: none on backend; only `KpiCheatSheet.tsx` extended.
-- **Files modified**: `src/pages/kpi/KpiCheatSheet.tsx` (add Tabs + techSpec data + download button).
-- **No DB / edge-function changes**.
-- **No new npm dependencies** (Tabs already in shadcn).
-- **Artifact delivery**: Word file emitted to `/mnt/documents/` and surfaced via `<lov-artifact>` so the user can download immediately and also reference it from inside each KPI screen.
-
+- **Files added**: `public/Plant_Maintenance_Overview.pptx` (copied from `/mnt/documents/` after generation).
+- **Files modified**: `src/pages/HelpSupport.tsx` — add Resources card.
+- **Build script**: ad-hoc Node script in `/tmp/`, not committed.
+- **Dependencies**: none new (`pptxgenjs` used at build-time only).
+- **No DB / edge-function / auth changes**.
+- **Artifact delivery**: `<lov-artifact path="Plant_Maintenance_Overview.pptx" mime_type="application/vnd.openxmlformats-officedocument.presentationml.presentation">` for immediate download, plus permanent in-app access via Help & Support.
