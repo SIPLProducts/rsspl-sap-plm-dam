@@ -11,7 +11,10 @@ import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import type { Equipment } from '@/types/sap';
+
+const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
   for (const key of keys) {
@@ -35,8 +38,18 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
   manufacturingDate: pick(item as Record<string, unknown>, ['ManufacturingDate', 'HERLD', 'INBDT']),
   warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2026-02-26',
   costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '17101101',
+  companyCode: pick(item as Record<string, unknown>, ['CompanyCode', 'BUKRS']) || pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
   description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'Sample Equipment Descrip 11',
 });
+
+const loadWorkingChangeEquipmentTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CHANGE_EQUIPMENT_TEMPLATE_KEY);
+    return raw ? normalizeChangeEquipmentPayload(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+};
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
@@ -63,6 +76,7 @@ const CreateEquipment = () => {
     manufacturingDate: '',
     warrantyEndDate: '2026-02-26',
     costCentre: '17101101',
+    companyCode: '1710',
     description: 'Sample Equipment Descrip 11',
   });
 
