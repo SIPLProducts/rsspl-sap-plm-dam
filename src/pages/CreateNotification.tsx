@@ -14,7 +14,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
-import { findStoredNotification, upsertStoredNotification } from '@/lib/notificationStore';
+import { findStoredNotification } from '@/lib/notificationStore';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -242,12 +242,11 @@ const CreateNotification = () => {
 
       if (isEditMode) {
         // Look for a Change/Update Notification API (POST, PUT or PATCH)
-        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH') || findActiveConfig('Change Notification', 'POST');
+        const changeConfig = findActiveConfig('Change Notification') || findActiveConfig('Update Notification');
+        config = changeConfig ? { ...changeConfig, method: 'POST' } : undefined;
         if (!config) {
-          upsertStoredNotification(buildNotificationRecord());
-          toast.success(`Notification #${editNotifNumber} updated successfully.`);
+          toast.error('No active "Change Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
-          navigate('/notifications');
           return;
         }
         // Pad QMNUM to 12 digits as SAP expects
