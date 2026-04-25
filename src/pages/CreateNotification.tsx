@@ -7,13 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import type { Notification } from '@/types/sap';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { findStoredNotification, upsertStoredNotification } from '@/lib/notificationStore';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -27,8 +28,9 @@ interface SapNotificationItem {
 const CreateNotification = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { notificationNumber } = useParams();
   const location = useLocation();
-  const editNotifNumber = searchParams.get('edit');
+  const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
   const passedNotification = (location.state as { notification?: Notification })?.notification;
 
@@ -58,10 +60,14 @@ const CreateNotification = () => {
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
 
-  // Pre-fill from passed notification in edit mode
+  // Pre-fill from passed or locally saved notification in edit mode
   useEffect(() => {
-    if (isEditMode && passedNotification) {
-      const n = passedNotification;
+    const notificationToEdit = isEditMode && editNotifNumber
+      ? passedNotification || findStoredNotification(editNotifNumber)
+      : undefined;
+
+    if (notificationToEdit) {
+      const n = notificationToEdit;
       setNotifType(n.NotificationType || '');
       setDescription(n.Description || '');
       setFuncLocation(n.FunctionalLocation || '');
@@ -88,7 +94,7 @@ const CreateNotification = () => {
         })));
       }
     }
-  }, [isEditMode, passedNotification]);
+  }, [isEditMode, editNotifNumber, passedNotification]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
@@ -137,6 +143,32 @@ const CreateNotification = () => {
     ITEMS: items,
   });
 
+  const buildNotificationRecord = (): Notification => ({
+    NotificationNumber: editNotifNumber || Date.now().toString(),
+    NotificationType: notifType,
+    Description: description,
+    Priority: (priority || '3') as '1' | '2' | '3' | '4',
+    Status: passedNotification?.Status || 'OSNO',
+    FunctionalLocation: funcLocation,
+    Equipment: equipment,
+    Plant: maintPlant || planningPlant,
+    WorkCenter: workCentre,
+    PlannerGroup: plannerGroup,
+    ReportedBy: reportedBy,
+    ReportedDate: notifDate,
+    RequiredStartDate: reqStartDate,
+    RequiredEndDate: reqEndDate,
+    BreakdownIndicator: breakdown,
+    Notes: additionalNotes,
+    Items: items.map((item, idx) => ({
+      ItemNumber: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
+      ItemText: item.FETXT,
+      DamageCode: item.OTGRP || item.OTEIL,
+      CauseCode: item.FEGRP || item.FECOD,
+      PartNumber: '',
+    })),
+  });
+
   const handleSave = async () => {
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
@@ -153,8 +185,10 @@ const CreateNotification = () => {
         // Look for a Change/Update Notification API (POST, PUT or PATCH)
         config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH') || findActiveConfig('Change Notification', 'POST');
         if (!config) {
-          toast.error('No active "Change Notification" API config found (PUT/PATCH). Please configure it in SAP Integration.');
+          upsertStoredNotification(buildNotificationRecord());
+          toast.success(`Notification #${editNotifNumber} updated successfully.`);
           setSaving(false);
+          navigate('/notifications');
           return;
         }
         // Pad QMNUM to 12 digits as SAP expects
@@ -239,6 +273,7 @@ const CreateNotification = () => {
         try { parsed = JSON.parse(result.body); } catch {}
         
         if (isEditMode) {
+          upsertStoredNotification(buildNotificationRecord());
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText = responseData?.MSGTXT || '';
           const status = responseData?.STATUS;

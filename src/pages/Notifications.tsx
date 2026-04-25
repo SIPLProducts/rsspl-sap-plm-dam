@@ -13,6 +13,7 @@ import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { toast } from 'sonner';
 import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
+import { getStoredNotifications } from '@/lib/notificationStore';
 
 const statusColors: Record<string, string> = {
   ORNO: 'hsl(var(--primary))',
@@ -86,7 +87,7 @@ const Notifications = () => {
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
 
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<Notification[]>(getStoredNotifications);
   const [loading, setLoading] = useState(false);
   const [usingSap, setUsingSap] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
@@ -122,7 +123,7 @@ const Notifications = () => {
     if (!config) {
       console.log('No active GET Notification API config found, using mock data');
       toast.info('No GET Notification API configured. Go to SAP Integration to set it up.');
-      setNotifications(mockNotifications);
+      setNotifications(getStoredNotifications());
       setUsingSap(false);
       return;
     }
@@ -172,20 +173,20 @@ const Notifications = () => {
             setNotifications([pendingNewNotification]);
             setUsingSap(true);
           } else {
-            toast.info('SAP returned no notifications, showing mock data');
-            setNotifications(mockNotifications);
+            toast.info('SAP returned no notifications, showing saved demo data');
+            setNotifications(getStoredNotifications());
             setUsingSap(false);
           }
         }
       } else {
         toast.error(`SAP API error: ${res.status}`);
-        setNotifications(mockNotifications);
+        setNotifications(getStoredNotifications());
         setUsingSap(false);
       }
     } catch (err) {
       console.error('Error fetching notifications:', err);
-      toast.error('Failed to fetch from SAP, using mock data');
-      setNotifications(mockNotifications);
+      toast.error('Failed to fetch from SAP, using saved demo data');
+      setNotifications(getStoredNotifications());
       setUsingSap(false);
     } finally {
       setLoading(false);
@@ -511,9 +512,19 @@ const Notifications = () => {
                   const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
                   const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0') || displayNum === highlightId);
                   return (
-                  <TableRow key={n.NotificationNumber} className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}>
+                    <TableRow
+                      key={n.NotificationNumber}
+                      className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
+                      onClick={() => !isReadOnly && navigate(`/notifications/${displayNum}`, { state: { notification: n } })}
+                    >
                     <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
-                      {displayNum}
+                      <button
+                        type="button"
+                        className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        onClick={(e) => { e.stopPropagation(); if (!isReadOnly) navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}
+                      >
+                        {displayNum}
+                      </button>
                       {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
                     </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap hidden md:table-cell text-muted-foreground">
@@ -529,7 +540,7 @@ const Notifications = () => {
                     <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedBy}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedDate}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/create?edit=${n.NotificationNumber}`, { state: { notification: n } }); }}>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={isReadOnly} onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
                       </Button>
                     </TableCell>
