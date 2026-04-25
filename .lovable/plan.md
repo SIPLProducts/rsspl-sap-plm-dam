@@ -1,78 +1,71 @@
-## Add Application Screenshots to Plant Maintenance Overview Deck
+Plan to complete the Notification Change (IW22) integration
 
-Enhance the existing `Plant_Maintenance_Overview.pptx` by embedding **real screenshots from the running application** next to the relevant feature, scenario, process flow, and KPI slides — so viewers see exactly what each module looks like in the product.
+1. Update the edit-save payload to match your SAP Change API exactly
+   - For edit mode, send the request body as:
+     ```text
+     {
+       "CHANGE": {
+         "QMNUM": "000010000447",
+         "QMTXT": "...",
+         "TPLNR": "...",
+         "EQUNR": "...",
+         "INGRP": "...",
+         "IWERK": "...",
+         "GEWRK": "...",
+         "SWERK": "...",
+         "MSAUS": "X",
+         "QMNAM": "...",
+         "PRIOK": "...",
+         "QMDAT": "YYYY-MM-DD",
+         "MZEIT": "00:00:00",
+         "STRMN": "YYYY-MM-DD",
+         "LTRMN": "YYYY-MM-DD",
+         "AUSVN": "",
+         "AUZTV": "",
+         "ITEMS": [...]
+       }
+     }
+     ```
+   - Remove the extra root-level `QMNUM` currently being sent outside `CHANGE`.
+   - Remove `QMART` from the change payload unless it is needed elsewhere, because your provided IW22 body does not include it.
 
----
+2. Ensure the app finds the configured API named “Change Notification”
+   - Keep edit mode mapped to the active API config named `Change Notification`.
+   - Use that config’s method, endpoint, credentials, proxy URL, and proxy secret.
+   - Preserve CSRF token fetch before sending the change request, since SAP write APIs usually require it.
 
-### Approach
+3. Improve response handling for your SAP response format
+   - Parse array responses like:
+     ```text
+     [{ "MSGTXT": "Notification 10000447 updated successfully", "NUMBER": "200", "STATUS": "TRUE" }]
+     ```
+   - Treat `STATUS: "TRUE"` and HTTP 2xx as success.
+   - Show the SAP message text directly in the success toast.
+   - Treat `STATUS: "FALSE"` or non-2xx responses as an error and show the SAP message/body.
 
-1. **Capture screenshots** of every relevant route in the live preview using the browser tool at 1920×1080:
-   - `/` Dashboard
-   - `/equipment`, `/functional-locations`, `/work-centres`
-   - `/notifications`, `/work-orders`, `/order-confirmation`
-   - `/maintenance-due`, `/calibration-due`, `/measuring-points`, `/measuring-documents`
-   - `/inventory/*` (stock, permits), `/planning/*` (PR, PO)
-   - `/sharvi-ai`, `/sap-integration`, `/user-roles`
-   - `/kpi/equipment-availability`, `/kpi/mtbf`, `/kpi/mttr`, `/kpi/pm-compliance`, `/kpi/breakdown-frequency`, `/kpi/maintenance-cost`, `/kpi/spare-life`
-   - `/login` (for cover/intro visual)
+4. Refresh the notification list after update
+   - Save the updated record locally as an immediate fallback/cache.
+   - Navigate back to `/notifications` with a success state/query so the updated notification is highlighted.
+   - The notification list will then reload using the configured GET Notification API and show SAP’s latest data.
 
-2. Save each screenshot as a JPEG under `/tmp/pm_shots/` and embed as **base64** in the PPTX (required for LibreOffice PDF QA).
+5. Validate the edit screen data mapping
+   - Confirm the form fields map to your IW22 fields:
+     - Description → `QMTXT`
+     - Functional Location → `TPLNR`
+     - Equipment → `EQUNR`
+     - Planner Group → `INGRP`
+     - Planning Plant → `IWERK`
+     - Work Centre → `GEWRK`
+     - Maintenance Plant → `SWERK`
+     - Breakdown → `MSAUS`
+     - Reported By → `QMNAM`
+     - Priority → `PRIOK`
+     - Dates/times → `QMDAT`, `MZEIT`, `STRMN`, `LTRMN`, `AUSVN`, `AUZTV`
+     - Item rows → `ITEMS`
 
-3. **Re-generate** `Plant_Maintenance_Overview.pptx` via an updated Node script (`pptxgenjs`), keeping the existing 31-slide structure and Midnight Executive palette, and adding screenshots in a consistent **right-half image / left-half text** layout (or full-bleed for dashboard-style slides).
-
----
-
-### Slide-by-Slide Screenshot Mapping
-
-| # | Slide | Screenshot |
-|---|-------|------------|
-| 1 | Cover | Subtle dashboard thumbnail bottom-right |
-| 6 | What is PM? | Dashboard hero |
-| 8 | Module Map | Sidebar nav screenshot |
-| 9 | Equipment & FLOC | `/equipment` + `/functional-locations` (2-up) |
-| 10 | Notifications & WO | `/notifications` + `/work-orders` (2-up) |
-| 11 | Preventive & Calibration | `/maintenance-due` + `/calibration-due` (2-up) |
-| 12 | Inventory & Procurement | `/inventory/stock` + `/planning/pr` (2-up) |
-| 13 | Dashboards & Sharvi AI | `/` dashboard + `/sharvi-ai` (2-up) |
-| 14 | Breakdown Scenario | `/notifications` create + `/work-orders` |
-| 15 | PM Scenario | `/maintenance-due` |
-| 16 | Calibration Scenario | `/measuring-documents` |
-| 17 | Procurement Scenario | `/planning/pr` |
-| 22 | KPI overview | KPI dashboard tiles |
-| 23–29 | Per-KPI slides | One screenshot of each `/kpi/*` page |
-| 30 | Roadmap & roles | `/user-roles` |
-
-Slides without a natural screen (Executive Summary 3–5, Architecture 7, Process Flow diagrams 18–21, Closing 31) keep their current visual treatment.
-
----
-
-### Layout Pattern for Screenshot Slides
-
-```text
-┌─────────────────────────────────────────────┐
-│ Slide Title (navy, 32pt)                    │
-│ ─────                                        │
-│  ┌──────────────┐   ┌──────────────────┐   │
-│  │              │   │                  │   │
-│  │  Bullets /   │   │   App Screenshot │   │
-│  │  Key points  │   │   (rounded,      │   │
-│  │              │   │    drop shadow)  │   │
-│  └──────────────┘   └──────────────────┘   │
-│ Footer: Sharvi AI PM Suite • Page X         │
-└─────────────────────────────────────────────┘
-```
-
-Screenshots get a 1px navy border + soft shadow to feel like product chrome.
-
----
-
-### Technical Details
-
-- **Capture tool**: `browser--navigate_to_sandbox` + `browser--screenshot` for each route at 1920×1080. Brief login as Admin demo user once at the start.
-- **Storage**: `/tmp/pm_shots/<route>.jpg`, downsized to ~1200px wide with `nix run nixpkgs#imagemagick` to keep pptx size reasonable.
-- **Generation script**: `/tmp/build_pm_deck.js` (updated), `npm i -g pptxgenjs`, embed images as `data:image/jpeg;base64,...`.
-- **QA**: Convert the new pptx to PDF via LibreOffice, render every page with `pdftoppm`, visually inspect each slide for overlap/cut-off; iterate until clean.
-- **Output**: Overwrite `/mnt/documents/Plant_Maintenance_Overview.pptx` and copy to `public/Plant_Maintenance_Overview.pptx` (Help & Support download link is already wired).
-- **No code changes** to `HelpSupport.tsx` or any React file.
-- **No DB / edge / dependency changes**.
-- **Artifact delivery**: re-emit `<lov-artifact path="Plant_Maintenance_Overview.pptx" mime_type="application/vnd.openxmlformats-officedocument.presentationml.presentation">`.
+Technical files to change
+- `src/pages/CreateNotification.tsx`
+  - Adjust edit-mode payload builder.
+  - Adjust SAP response success/error parsing.
+  - Improve navigation state after update.
+- No database or backend schema changes are needed.

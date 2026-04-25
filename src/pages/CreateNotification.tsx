@@ -205,12 +205,10 @@ const CreateNotification = () => {
           console.warn('⚠️ Could not fetch CSRF token:', e);
         }
 
-        // Wrap in CHANGE structure per SAP API contract
+        // Wrap in CHANGE structure per SAP IW22 Change API contract
         finalPayload = {
-          QMNUM: paddedQmnum,
           CHANGE: {
             QMNUM: paddedQmnum,
-            QMART: notifType || 'M1',
             QMTXT: description,
             TPLNR: funcLocation,
             EQUNR: equipment,
@@ -273,24 +271,31 @@ const CreateNotification = () => {
         try { parsed = JSON.parse(result.body); } catch {}
         
         if (isEditMode) {
-          upsertStoredNotification(buildNotificationRecord());
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText = responseData?.MSGTXT || '';
-          const status = responseData?.STATUS;
+          const msgText = String(responseData?.MSGTXT || '');
+          const status = String(responseData?.STATUS || '').toUpperCase();
           
           if (status === 'FALSE') {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
+            return;
           } else if (!result.body || result.body.trim() === '') {
             // SAP often returns empty body on successful updates - treat as success but advise verification
             console.warn('⚠️ SAP returned empty body. Full response:', JSON.stringify(result));
+            upsertStoredNotification(buildNotificationRecord());
             toast.success(`Notification #${editNotifNumber} update sent to SAP. Refresh the list to verify changes.`, { duration: 10000 });
           } else {
+            upsertStoredNotification(buildNotificationRecord());
             toast.success(
               msgText || `Notification #${editNotifNumber} updated successfully!`,
               { duration: 8000 }
             );
           }
-          navigate('/notifications');
+          navigate(`/notifications${editNotifNumber ? `?new=${editNotifNumber}` : ''}`, {
+            state: {
+              creationMessage: msgText || `Notification #${editNotifNumber} updated successfully`,
+              newNotification: buildNotificationRecord(),
+            },
+          });
         } else {
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText: string = responseData?.MSGTXT || '';
