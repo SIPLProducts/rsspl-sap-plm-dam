@@ -123,7 +123,6 @@ const CreateNotification = () => {
     if (!isEditMode || !editNotifNumber) return;
     let cancelled = false;
     setLoadingLiveNotification(true);
-    if (passedNotification) applyNotificationToForm(passedNotification);
     (async () => {
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
@@ -132,7 +131,7 @@ const CreateNotification = () => {
       setLoadingLiveNotification(false);
     })();
     return () => { cancelled = true; };
-  }, [isEditMode, editNotifNumber, passedNotification]);
+  }, [isEditMode, editNotifNumber]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
