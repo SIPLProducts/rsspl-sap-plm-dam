@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import type { Notification } from '@/types/sap';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -32,7 +31,6 @@ const CreateNotification = () => {
   const location = useLocation();
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
-  const passedNotification = (location.state as { notification?: Notification })?.notification;
 
   const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
@@ -60,34 +58,6 @@ const CreateNotification = () => {
   const [malfuncStartTime, setMalfuncStartTime] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
-
-  const applyNotificationToForm = (n: Notification) => {
-    setNotifType(n.NotificationType || '');
-    setDescription(n.Description || '');
-    setFuncLocation(n.FunctionalLocation || '');
-    setEquipment(n.Equipment || '');
-    setPlannerGroup(n.PlannerGroup || '');
-    setPlanningPlant(n.Plant || '');
-    setWorkCentre(n.WorkCenter || '');
-    setMaintPlant(n.Plant || '');
-    setReportedBy(n.ReportedBy || '');
-    setPriority(n.Priority || '');
-    setNotifDate(n.ReportedDate || new Date().toISOString().slice(0, 10));
-    setReqStartDate(n.RequiredStartDate || '');
-    setReqEndDate(n.RequiredEndDate || '');
-    setBreakdown(n.BreakdownIndicator || false);
-    setAdditionalNotes(n.Notes || '');
-    if (n.Items && n.Items.length > 0) {
-      setItems(n.Items.map((item, idx) => ({
-        QLFDPOS: item.ItemNumber || String(idx + 1).padStart(4, '0'),
-        FETXT: item.ItemText || '',
-        OTGRP: item.OTGRP || item.DamageCode || '',
-        OTEIL: item.OTEIL || item.PartNumber || '',
-        FEGRP: item.FEGRP || item.CauseCode || '',
-        FECOD: item.FECOD || '',
-      })));
-    }
-  };
 
   const applySapRowToForm = (sap: Record<string, unknown>) => {
     setNotifType(String(sap.QMART || ''));
