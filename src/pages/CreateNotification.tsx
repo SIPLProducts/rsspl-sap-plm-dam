@@ -24,6 +24,17 @@ interface SapNotificationItem {
   FECOD: string;
 }
 
+const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
+
+const loadWorkingChangeTemplate = (): Record<string, unknown> | null => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CHANGE_NOTIFICATION_TEMPLATE_KEY) || 'null');
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+};
+
 const CreateNotification = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -208,6 +219,10 @@ const CreateNotification = () => {
 
   const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
+    const workingTemplate = loadWorkingChangeTemplate();
+    const templateChange = workingTemplate?.CHANGE && typeof workingTemplate.CHANGE === 'object'
+      ? workingTemplate.CHANGE as Record<string, unknown>
+      : {};
     const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
     const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
     const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
@@ -229,23 +244,24 @@ const CreateNotification = () => {
 
     return normalizeChangeNotificationPayload({
       CHANGE: {
+        ...templateChange,
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
-        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR),
-        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR),
-        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP),
-        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK),
-        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK),
-        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK),
+        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR, templateChange.TPLNR),
+        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR, templateChange.EQUNR),
+        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP, templateChange.INGRP),
+        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK, templateChange.IWERK),
+        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK, templateChange.GEWRK),
+        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK, templateChange.SWERK),
         MSAUS: breakdown || updateOnly || sapBreakdown ? 'X' : '',
-        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM),
-        PRIOK: firstNonEmpty(priority, liveRow.PRIOK),
-        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT),
-        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, '00:00:00'),
-        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN),
-        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN),
-        AUSVN: malfuncStartDate,
-        AUZTV: malfuncStartTime,
+        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM, templateChange.QMNAM),
+        PRIOK: firstNonEmpty(priority, liveRow.PRIOK, templateChange.PRIOK),
+        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT, templateChange.QMDAT),
+        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, templateChange.MZEIT, '00:00:00'),
+        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN, templateChange.STRMN),
+        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN, templateChange.LTRMN),
+        AUSVN: firstNonEmpty(malfuncStartDate, liveRow.AUSVN, templateChange.AUSVN),
+        AUZTV: firstNonEmpty(malfuncStartTime, liveRow.AUZTV, templateChange.AUZTV),
         ITEMS: payloadItems,
       },
     });
