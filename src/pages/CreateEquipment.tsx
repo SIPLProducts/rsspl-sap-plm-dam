@@ -30,7 +30,7 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
   objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9300',
   maintenancePlant: pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
   planningPlant: pick(item as Record<string, unknown>, ['PlanningPlant', 'IWERK']) || '1710',
-  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'STORT']) || 'YB_1707',
+  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'PMLOC', 'STORT']) || 'YB_1707',
   workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']) || 'RES-0100',
   functionalLocation: pick(item as Record<string, unknown>, ['FunctionalLocation', 'TPLNR']) || 'PLAN-04',
   status: pick(item as Record<string, unknown>, ['Status', 'STATUS']) || 'ACTIVE',
