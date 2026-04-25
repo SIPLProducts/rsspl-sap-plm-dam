@@ -87,10 +87,10 @@ const CreateNotification = () => {
         setItems(n.Items.map((item, idx) => ({
           QLFDPOS: item.ItemNumber || String(idx + 1).padStart(4, '0'),
           FETXT: item.ItemText || '',
-          OTGRP: item.DamageCode || '',
-          OTEIL: '',
-          FEGRP: item.CauseCode || '',
-          FECOD: '',
+          OTGRP: item.OTGRP || item.DamageCode || '',
+          OTEIL: item.OTEIL || item.PartNumber || '',
+          FEGRP: item.FEGRP || item.CauseCode || '',
+          FECOD: item.FECOD || '',
         })));
       }
     }
@@ -177,7 +177,11 @@ const CreateNotification = () => {
       ItemText: item.FETXT,
       DamageCode: item.OTGRP || item.OTEIL,
       CauseCode: item.FEGRP || item.FECOD,
-      PartNumber: '',
+      PartNumber: item.OTEIL || '',
+      OTGRP: item.OTGRP,
+      OTEIL: item.OTEIL,
+      FEGRP: item.FEGRP,
+      FECOD: item.FECOD,
     })),
   });
 

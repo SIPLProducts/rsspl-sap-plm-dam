@@ -58,26 +58,40 @@ const stripLeadingZeros = (v: unknown): string => {
   return noZeros || s;
 };
 
-const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => ({
-  NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
-  NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
-  Description: String(sap.QMTXT || sap.Description || ''),
-  Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
-  Status: normalizeNotificationStatus(sap),
-  FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
-  Equipment: String(sap.EQUNR || sap.Equipment || ''),
-  Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
-  WorkCenter: String(sap.GEWRK || sap.ARBPL || sap.WorkCenter || ''),
-  PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
-  ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
-  ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
-  RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
-  RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
-  BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
-  Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
-  Items: [],
-  OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
-});
+const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => {
+  const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
+
+  return {
+    NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
+    NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
+    Description: String(sap.QMTXT || sap.Description || ''),
+    Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
+    Status: normalizeNotificationStatus(sap),
+    FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
+    Equipment: String(sap.EQUNR || sap.Equipment || ''),
+    Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
+    WorkCenter: String(sap.GEWRK || sap.ARBPL || sap.WorkCenter || ''),
+    PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
+    ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
+    ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
+    RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
+    RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
+    BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
+    Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
+    Items: hasItem ? [{
+      ItemNumber: String(sap.QLFDPOS || '0001').padStart(4, '0'),
+      ItemText: String(sap.FETXT || ''),
+      DamageCode: String(sap.OTGRP || ''),
+      CauseCode: String(sap.FEGRP || ''),
+      PartNumber: String(sap.OTEIL || ''),
+      OTGRP: String(sap.OTGRP || ''),
+      OTEIL: String(sap.OTEIL || ''),
+      FEGRP: String(sap.FEGRP || ''),
+      FECOD: String(sap.FECOD || ''),
+    }] : [],
+    OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
+  };
+};
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -155,13 +169,16 @@ const Notifications = () => {
             ).values()
           ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
 
-          if (newNotifNumber && !mapped.some(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'))) {
-            if (pendingNewNotification) mapped = [pendingNewNotification, ...mapped];
-          } else if (newNotifNumber) {
-            const idx = mapped.findIndex(n => n.NotificationNumber === newNotifNumber || n.NotificationNumber === newNotifNumber.padStart(12, '0'));
-            if (idx > 0) {
-              const [item] = mapped.splice(idx, 1);
-              mapped = [item, ...mapped];
+          if (newNotifNumber) {
+            const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(newNotifNumber));
+
+            if (idx >= 0) {
+              // If the user just changed a notification, keep the edited values visible immediately.
+              // Some SAP list APIs can return a cached/old row right after IW22 update.
+              const [sapItem] = mapped.splice(idx, 1);
+              mapped = [{ ...sapItem, ...(pendingNewNotification || {}) }, ...mapped];
+            } else if (pendingNewNotification) {
+              mapped = [pendingNewNotification, ...mapped];
             }
           }
 
