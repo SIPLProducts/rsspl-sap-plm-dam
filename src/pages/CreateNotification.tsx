@@ -342,7 +342,7 @@ const CreateNotification = () => {
           const msgText = String(responseData?.MSGTXT || parsed || '');
           const status = String(responseData?.STATUS || '').toUpperCase();
           
-          const changeBusiness = 'business' in result ? result.business : undefined;
+          const changeBusiness = ('business' in result ? result.business : undefined) as { message?: string; failed?: boolean } | undefined;
           const failureMessage = changeBusiness?.message || msgText;
           if (changeBusiness?.failed || status === 'FALSE' || /data is not available|no data found|not available|error|failed/i.test(msgText)) {
             toast.error(failureMessage || 'SAP rejected the update. Please check the notification data.', {
