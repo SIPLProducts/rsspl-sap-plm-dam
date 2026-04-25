@@ -198,36 +198,6 @@ const CreateNotification = () => {
     ITEMS: items,
   });
 
-  const buildNotificationRecord = (): Notification => ({
-    NotificationNumber: editNotifNumber || Date.now().toString(),
-    NotificationType: notifType,
-    Description: description,
-    Priority: (priority || '3') as '1' | '2' | '3' | '4',
-    Status: passedNotification?.Status || 'OSNO',
-    FunctionalLocation: funcLocation,
-    Equipment: equipment,
-    Plant: maintPlant || planningPlant,
-    WorkCenter: workCentre,
-    PlannerGroup: plannerGroup,
-    ReportedBy: reportedBy,
-    ReportedDate: notifDate,
-    RequiredStartDate: reqStartDate,
-    RequiredEndDate: reqEndDate,
-    BreakdownIndicator: breakdown,
-    Notes: additionalNotes,
-    Items: items.map((item, idx) => ({
-      ItemNumber: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
-      ItemText: item.FETXT,
-      DamageCode: item.OTGRP || item.OTEIL,
-      CauseCode: item.FEGRP || item.FECOD,
-      PartNumber: item.OTEIL || '',
-      OTGRP: item.OTGRP,
-      OTEIL: item.OTEIL,
-      FEGRP: item.FEGRP,
-      FECOD: item.FECOD,
-    })),
-  });
-
   const handleSave = async () => {
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
