@@ -94,7 +94,6 @@ const CreateNotification = () => {
         })));
       }
     }
-    }
   }, [isEditMode, editNotifNumber, passedNotification]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
