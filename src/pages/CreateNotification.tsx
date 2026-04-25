@@ -211,9 +211,10 @@ const CreateNotification = () => {
       let finalPayload: unknown;
 
       if (isEditMode) {
-        // Look for a Change/Update Notification API (POST, PUT or PATCH)
+        // Look for the configured Change/Update Notification API and use its saved method.
+        // The API Settings test uses this same config, so edit-save must not force another method.
         const changeConfig = findActiveConfig('Change Notification') || findActiveConfig('Update Notification');
-        config = changeConfig ? { ...changeConfig, method: 'POST' } : undefined;
+        config = changeConfig ? { ...changeConfig, method: (changeConfig.method || 'PUT').toUpperCase() } : undefined;
         if (!config) {
           toast.error('No active "Change Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
