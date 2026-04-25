@@ -341,6 +341,8 @@ const CreateNotification = () => {
           if (status === 'FALSE') {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
             return;
+          }
+
           const verification = await verifySapNotificationText(editNotifNumber || '', description);
           if (!verification.verified) {
             toast.error('SAP did not update the notification text.', {
