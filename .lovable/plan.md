@@ -1,66 +1,84 @@
-Plan to fix Change Notification edit/update
+Plan to fix Change Equipment SAP connectivity
 
-Root cause to address
-- The API Settings test and the Edit Notification save flow are not using one shared request builder.
-- The edit screen is rebuilding the payload from form state and sending it separately. SAP is returning `Data is not available`, meaning the Change API is receiving a request it cannot match to an updateable SAP notification.
-- API Settings can work because its test body/method is accepted, but the edit page request can drift from that working request.
+What will change
 
-Implementation plan
+1. Add a shared Change Equipment API helper
+- Create a reusable helper for Change Equipment requests, similar to the existing Change Notification helper.
+- Both screens will use the same helper:
+  - SAP API Settings > Test API
+  - Equipment edit screen > Save
+- This prevents the edit screen from sending a different request than the working API test.
 
-1. Make one shared SAP Change Notification caller
-- Create/reuse a single helper for Change Notification requests.
-- Both places will use it:
-  - SAP Integration > API Settings > Test
-  - Notification edit screen > Save
-- This guarantees the edit screen sends the same method, endpoint, headers, CSRF token, cookie, proxy URL, proxy secret, and body format as the working API Settings test.
-
-2. Fix edit payload generation
-- Before saving, load the live notification row from the configured GET Notifications API.
-- Keep the exact SAP notification number from GET (`QMNUM`) and use that in the Change payload.
-- Merge user-edited fields into the live SAP row instead of replacing missing fields with current/default form values.
-- Preserve existing SAP values for fields the user did not edit, including:
-  - `TPLNR`, `EQUNR`, `INGRP`, `IWERK`, `GEWRK`, `SWERK`
-  - `MSAUS`, `QMNAM`, `PRIOK`
-  - `QMDAT`, `MZEIT`, `STRMN`, `LTRMN`, `AUSVN`, `AUZTV`
-  - `ITEMS` fields like `QLFDPOS`, `OTGRP`, `OTEIL`, `FEGRP`, `FECOD`
-- Send the final body in your IW22 structure:
-  ```text
-  {
-    "CHANGE": {
-      "QMNUM": "000010000447",
-      "QMTXT": "updated text",
-      ...,
-      "ITEMS": [...]
-    }
+2. Use your required payload format for Change Equipment
+- The edit screen will send the SAP body in this exact structure:
+```text
+{
+  "CHANGE": {
+    "EQUNR": "10000065",
+    "EQTYP": "M",
+    "EQART": "9300",
+    "IWERK": "1710",
+    "KTX01": "Sample Equipment Description1",
+    "SWERK": "1710",
+    "PMLOC": "YB_1707",
+    "KOSTL": "17101101",
+    "BUKRS": "1710"
   }
-  ```
+}
+```
+- Map the UI fields as follows:
+  - Equipment Number -> `EQUNR`
+  - Category -> `EQTYP`
+  - Object Type -> `EQART`
+  - Planning Plant -> `IWERK`
+  - Description -> `KTX01`
+  - Maintenance Plant -> `SWERK`
+  - Storage Location -> `PMLOC`
+  - Cost Centre -> `KOSTL`
+  - Company Code -> `BUKRS`
+- Add Company Code (`BUKRS`) to the edit form, defaulting from SAP row if available, otherwise using the plant/default value.
 
-3. Stop false success and show real SAP result
-- Treat these SAP responses as failures:
-  - `Data is not available`
-  - `STATUS: "FALSE"`
-  - any message containing error/failure text
-- Show a clear message with the notification number, method, and endpoint used so it is easy to identify configuration/data issues.
+3. Fix SAP API Settings test body for Change Equipment
+- Detect API configs named like `Change Equipment`.
+- Pre-fill the Test API request body with your working `CHANGE` payload.
+- When the test succeeds, save that successful body as a working template for the equipment edit screen.
 
-4. Verify update through GET API after save
-- After Change Notification returns success, call the configured GET Notifications API.
-- Find the same `QMNUM` in GET response.
-- Confirm that `QMTXT` and other edited fields now match the submitted values.
-- Only then show success and navigate back to Notifications.
-- The Notifications list will reload from GET API, so the changed data displayed will be the real SAP backend data, not local UI cache.
+4. Update Equipment edit save process
+- When clicking an equipment number, load the latest SAP row as it does now.
+- On Save, build the payload from the live SAP row plus user edits.
+- Preserve required SAP fields from the live row/template if the UI does not expose them.
+- Send through the shared helper using the configured active Change Equipment POST API.
 
-5. Remove remaining local/demo fallback from edit flow
-- Do not edit locally stored demo notifications as if they are SAP records.
-- If a notification is not found in the live GET API, block the update and explain that the record is not available in SAP.
+5. Parse your SAP success response correctly
+- Treat this response as success even if there is no `STATUS` field:
+```text
+[
+  {
+    "MSGTXT": "Equpiment 10000065 updated successfully.",
+    "NUMBER": "200"
+  }
+]
+```
+- Treat failure messages like `Data is not available`, `error`, `failed`, or HTTP errors as failures.
+- Show the SAP message directly in the success/error toast.
 
-Technical files to update
-- `src/pages/CreateNotification.tsx`
-  - Replace the current edit-save request logic with the shared Change Notification caller.
-  - Merge live SAP row + user edits into the IW22 payload.
-  - Verify via GET before success.
+Technical details
+
+Files to update:
+- `src/lib/sapEquipmentChange.ts`
+  - New shared helper for Change Equipment.
+  - CSRF pre-fetch with same-session cookie handling.
+  - Payload normalization to enforce `{ CHANGE: { ... } }`.
+  - Business response parsing for `MSGTXT`, `NUMBER`, and optional `STATUS`.
+- `src/pages/CreateEquipment.tsx`
+  - Build the proper `CHANGE` payload.
+  - Use `PMLOC` instead of the current `STORT` field for change payload.
+  - Include `BUKRS`.
+  - Use shared Change Equipment helper in edit mode.
 - `src/pages/SapIntegration.tsx`
-  - Use the same shared caller in API Settings Test so test/edit cannot behave differently.
-- `src/lib/sapConfig.ts` or a new SAP notification helper file
-  - Add shared CSRF, cookie, proxy request, response parsing, and verification utilities.
+  - Add Change Equipment detection.
+  - Pre-fill the Test API body with your sample payload.
+  - Route Change Equipment tests through the same helper.
+  - Store the last successful Change Equipment payload template.
 
-No database/backend schema changes are needed.
+No database or backend schema changes are needed.
