@@ -74,6 +74,8 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 
+const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
+
 const SAP_BASE = 'https://sap-server:8000';
 
 const INITIAL_CONFIGS: ApiConfig[] = [
@@ -380,6 +382,9 @@ export default function SapIntegration() {
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
       const business = getSapBusinessResult(result.body);
+      if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
       else if (statusCode >= 200 && statusCode < 300) toast.success(business.message || `Success — ${statusCode}`);
