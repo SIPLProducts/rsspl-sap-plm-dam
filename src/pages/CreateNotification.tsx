@@ -359,9 +359,10 @@ const CreateNotification = () => {
             return;
           }
 
-          const verification = await verifySapNotificationText(editNotifNumber || '', description);
+          const verificationPayload = (finalPayload as { CHANGE?: Record<string, unknown> }).CHANGE || {};
+          const verification = await verifySapNotificationUpdate(editNotifNumber || '', verificationPayload);
           if (!verification.verified) {
-            toast.error('SAP did not update the notification text.', {
+            toast.error('SAP did not update the notification.', {
               description: verification.reason || 'The Change API returned success, but GET Notifications still returns old data.',
               duration: 12000,
             });
