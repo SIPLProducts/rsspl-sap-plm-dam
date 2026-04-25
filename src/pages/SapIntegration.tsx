@@ -365,6 +365,10 @@ export default function SapIntegration() {
       };
       if (['POST', 'PUT', 'PATCH'].includes(method)) {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
+        if (isChangeEquipmentConfig(editingConfig)) {
+          proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
       }
 
       const elapsed = Math.round(performance.now() - start);
