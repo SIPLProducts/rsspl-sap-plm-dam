@@ -225,6 +225,7 @@ const CreateNotification = () => {
       : {};
     const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
     const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
+    const templateBreakdown = String(templateChange.MSAUS ?? '').toUpperCase() === 'X';
     const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
     const payloadItems = (items.length > 0 ? items : [{
       QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
@@ -253,7 +254,7 @@ const CreateNotification = () => {
         IWERK: firstNonEmpty(planningPlant, liveRow.IWERK, templateChange.IWERK),
         GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK, templateChange.GEWRK),
         SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK, templateChange.SWERK),
-        MSAUS: breakdown || updateOnly || sapBreakdown ? 'X' : '',
+        MSAUS: breakdown || updateOnly || sapBreakdown || templateBreakdown ? 'X' : '',
         QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM, templateChange.QMNAM),
         PRIOK: firstNonEmpty(priority, liveRow.PRIOK, templateChange.PRIOK),
         QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT, templateChange.QMDAT),
