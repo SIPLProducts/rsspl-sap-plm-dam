@@ -27,19 +27,24 @@ const pick = (obj: Record<string, unknown>, keys: string[]): string => {
 const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) => ({
   equipmentNumber: pick(item as Record<string, unknown>, ['EquipmentNumber', 'EQUNR', 'Equipment']),
   category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']) || 'M',
-  objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9300',
+  objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9500',
   maintenancePlant: pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
   planningPlant: pick(item as Record<string, unknown>, ['PlanningPlant', 'IWERK']) || '1710',
-  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'PMLOC', 'STORT']) || 'YB_1707',
-  workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']) || 'RES-0100',
+  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'STORT', 'PMLOC']),
+  workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']),
   functionalLocation: pick(item as Record<string, unknown>, ['FunctionalLocation', 'TPLNR']) || 'PLAN-04',
-  status: pick(item as Record<string, unknown>, ['Status', 'STATUS']) || 'ACTIVE',
-  manufacturer: pick(item as Record<string, unknown>, ['Manufacturer', 'HERST']) || 'SHARVI',
+  status: pick(item as Record<string, unknown>, ['Status', 'STTXT', 'STATUS']) || 'AVLB',
+  manufacturer: pick(item as Record<string, unknown>, ['Manufacturer', 'HERST']),
+  manufacturingYear: pick(item as Record<string, unknown>, ['ManufacturingYear', 'BAUJJ']) || '2014',
+  manufacturingMonth: pick(item as Record<string, unknown>, ['ManufacturingMonth', 'BAUMM']) || '11',
   manufacturingDate: pick(item as Record<string, unknown>, ['ManufacturingDate', 'HERLD', 'INBDT']),
-  warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2026-02-26',
-  costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '17101101',
+  warrantyStartDate: pick(item as Record<string, unknown>, ['WarrantyStartDate', 'WARRANTY_START']),
+  warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY_END', 'WARRANTY', 'GWLEN']),
+  costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '0017101701',
   companyCode: pick(item as Record<string, unknown>, ['CompanyCode', 'BUKRS']) || pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
-  description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'Sample Equipment Descrip 11',
+  equipmentFile: pick(item as Record<string, unknown>, ['EquipmentFile', 'ZEQ_FILE']),
+  equipmentPath: pick(item as Record<string, unknown>, ['EquipmentPath', 'ZEQ_PATH']),
+  description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'TEST',
 });
 
 const loadWorkingChangeEquipmentTemplate = () => {
@@ -65,19 +70,24 @@ const CreateEquipment = () => {
   const [form, setForm] = useState({
     equipmentNumber: '',
     category: 'M',
-    objectType: '9300',
+    objectType: '9500',
     maintenancePlant: '1710',
     planningPlant: '1710',
-    storageLocation: 'YB_1707',
-    workCentre: 'RES-0100',
+    storageLocation: '',
+    workCentre: '',
     functionalLocation: 'PLAN-04',
-    status: 'ACTIVE',
-    manufacturer: 'SHARVI',
+    status: 'AVLB',
+    manufacturer: '',
+    manufacturingYear: '2014',
+    manufacturingMonth: '11',
     manufacturingDate: '',
-    warrantyEndDate: '2026-02-26',
-    costCentre: '17101101',
+    warrantyStartDate: '',
+    warrantyEndDate: '',
+    costCentre: '0017101701',
     companyCode: '1710',
-    description: 'Sample Equipment Descrip 11',
+    equipmentFile: '',
+    equipmentPath: '',
+    description: 'TEST',
   });
 
   const sapEquipmentNumber = useMemo(() => decodeURIComponent(equipmentNumber || form.equipmentNumber || ''), [equipmentNumber, form.equipmentNumber]);
@@ -131,7 +141,6 @@ const CreateEquipment = () => {
   const handleSave = async () => {
     if (!form.description) { toast.error('Description (KTX01) is required'); return; }
     if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
-    if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
 
     if (loadingEquipment) { toast.error('Equipment data is still loading. Please wait and save again.'); return; }
 
@@ -162,15 +171,23 @@ const CreateEquipment = () => {
       ? normalizeChangeEquipmentPayload({
           CHANGE: {
             ...templateChange,
+            STTXT: form.status,
             EQUNR: sapEquipmentNumber,
             EQTYP: form.category,
             EQART: form.objectType,
             IWERK: form.planningPlant,
             KTX01: form.description,
+            HERST: form.manufacturer,
+            BAUJJ: form.manufacturingYear,
+            BAUMM: form.manufacturingMonth,
+            WARRANTY_START: form.warrantyStartDate,
+            WARRANTY_END: form.warrantyEndDate,
             SWERK: form.maintenancePlant,
-            PMLOC: form.storageLocation,
+            STORT: form.storageLocation,
+            LGWID: form.workCentre,
             KOSTL: form.costCentre,
-            BUKRS: form.companyCode || form.maintenancePlant,
+            ZEQ_FILE: form.equipmentFile,
+            ZEQ_PATH: form.equipmentPath,
           },
         })
       : {
@@ -350,6 +367,7 @@ const CreateEquipment = () => {
                   <Select value={form.status} onValueChange={v => update('status', v)}>
                     <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="AVLB">AVLB</SelectItem>
                       <SelectItem value="ACTIVE">Active</SelectItem>
                       <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
@@ -358,10 +376,19 @@ const CreateEquipment = () => {
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturer (HERST)</Label>
                   <Input placeholder="Manufacturer" value={form.manufacturer} onChange={e => update('manufacturer', e.target.value)} />
                 </div>
+                <div className="space-y-1.5"><Label className="text-xs">Manufacturing Year (BAUJJ)</Label>
+                  <Input placeholder="e.g. 2014" value={form.manufacturingYear} onChange={e => update('manufacturingYear', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Manufacturing Month (BAUMM)</Label>
+                  <Input placeholder="e.g. 11" value={form.manufacturingMonth} onChange={e => update('manufacturingMonth', e.target.value)} />
+                </div>
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturing Date</Label>
                   <Input type="date" value={form.manufacturingDate} onChange={e => update('manufacturingDate', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY)</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Warranty Start Date (WARRANTY_START)</Label>
+                  <Input type="date" value={form.warrantyStartDate} onChange={e => update('warrantyStartDate', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY_END)</Label>
                   <Input type="date" value={form.warrantyEndDate} onChange={e => update('warrantyEndDate', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Cost Centre (KOSTL)</Label>
@@ -369,6 +396,12 @@ const CreateEquipment = () => {
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
                   <Input placeholder="Company Code" value={form.companyCode} onChange={e => update('companyCode', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Equipment File (ZEQ_FILE)</Label>
+                  <Input placeholder="Equipment File" value={form.equipmentFile} onChange={e => update('equipmentFile', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Equipment Path (ZEQ_PATH)</Label>
+                  <Input placeholder="Equipment Path" value={form.equipmentPath} onChange={e => update('equipmentPath', e.target.value)} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01) *</Label>
                   <Textarea placeholder="Equipment description" rows={3} value={form.description} onChange={e => update('description', e.target.value)} />

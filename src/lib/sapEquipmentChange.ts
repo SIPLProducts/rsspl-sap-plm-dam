@@ -4,17 +4,27 @@ export type SapProxyResult = { status: number; headers: Record<string, string>; 
 
 export const CHANGE_EQUIPMENT_SAMPLE_PAYLOAD = {
   CHANGE: {
-    EQUNR: '10000065',
+    STTXT: 'AVLB',
+    EQUNR: '217100093',
     EQTYP: 'M',
-    EQART: '9300',
+    EQART: '9500',
     IWERK: '1710',
-    KTX01: 'Sample Equipment Description1',
+    KTX01: 'TEST',
+    HERST: '',
+    BAUJJ: '2014',
+    BAUMM: '11',
+    WARRANTY_START: '',
+    WARRANTY_END: '',
     SWERK: '1710',
-    PMLOC: 'YB_1707',
-    KOSTL: '17101101',
-    BUKRS: '1710',
+    STORT: '',
+    LGWID: '',
+    KOSTL: '0017101701',
+    ZEQ_FILE: '',
+    ZEQ_PATH: '',
   },
 };
+
+const CHANGE_EQUIPMENT_FIELDS = Object.keys(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD.CHANGE);
 
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
@@ -49,10 +59,16 @@ const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(J
 
 export const normalizeChangeEquipmentPayload = (payload: unknown) => {
   const next = clonePayload(payload);
-  const change = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
-  if (!change.EQUNR) return clonePayload(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD);
-  next.CHANGE = change;
-  return next;
+  const source = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
+  if (!source.STORT && source.PMLOC) source.STORT = source.PMLOC;
+  if (!source.EQUNR) return clonePayload(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD);
+
+  const defaults = CHANGE_EQUIPMENT_SAMPLE_PAYLOAD.CHANGE as Record<string, unknown>;
+  const change = CHANGE_EQUIPMENT_FIELDS.reduce<Record<string, unknown>>((acc, key) => {
+    acc[key] = source[key] ?? defaults[key] ?? '';
+    return acc;
+  }, {});
+  return { CHANGE: change };
 };
 
 export const callChangeEquipment = async (
