@@ -308,48 +308,7 @@ const CreateNotification = () => {
           return;
         }
 
-        const payloadItems = items.length > 0 ? items : [{
-          QLFDPOS: String(live.row.QLFDPOS || '0001').padStart(4, '0'),
-          FETXT: String(live.row.FETXT || ''),
-          OTGRP: String(live.row.OTGRP || ''),
-          OTEIL: String(live.row.OTEIL || ''),
-          FEGRP: String(live.row.FEGRP || ''),
-          FECOD: String(live.row.FECOD || ''),
-        }];
-
-        // Use the exact live SAP QMNUM when available, then pad to 12 digits as SAP expects.
-        const paddedQmnum = String(live.row.QMNUM || editNotifNumber || '').padStart(12, '0');
-
-        // Wrap in CHANGE structure per SAP IW22 Change API contract
-        finalPayload = {
-          CHANGE: {
-            QMNUM: paddedQmnum,
-            QMTXT: description,
-            TPLNR: funcLocation || String(live.row.TPLNR || ''),
-            EQUNR: equipment || String(live.row.EQUNR || ''),
-            INGRP: plannerGroup || String(live.row.INGRP || ''),
-            IWERK: planningPlant || String(live.row.IWERK || ''),
-            GEWRK: workCentre || String(live.row.GEWRK || ''),
-            SWERK: maintPlant || String(live.row.SWERK || live.row.IWERK || ''),
-            MSAUS: breakdown ? 'X' : '',
-            QMNAM: reportedBy || String(live.row.QMNAM || ''),
-            PRIOK: priority || String(live.row.PRIOK || ''),
-            QMDAT: notifDate || String(live.row.QMDAT || ''),
-            MZEIT: notifTime || '00:00:00',
-            STRMN: reqStartDate || String(live.row.STRMN || ''),
-            LTRMN: reqEndDate || String(live.row.LTRMN || ''),
-            AUSVN: malfuncStartDate || String(live.row.AUSVN || ''),
-            AUZTV: malfuncStartTime || String(live.row.AUZTV || ''),
-            ITEMS: payloadItems.map((item, idx) => ({
-              QLFDPOS: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
-              FETXT: item.FETXT,
-              OTGRP: item.OTGRP,
-              OTEIL: item.OTEIL,
-              FEGRP: item.FEGRP,
-              FECOD: item.FECOD,
-            })),
-          },
-        };
+        finalPayload = buildChangePayload(live.row, editNotifNumber || '');
 
       } else {
         config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
