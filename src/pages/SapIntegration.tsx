@@ -363,6 +363,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
+      const method = isChangeNotificationConfig(editingConfig) ? 'POST' : editingConfig.method;
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -371,17 +372,31 @@ export default function SapIntegration() {
         sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
 
+      if (isChangeNotificationConfig(editingConfig)) {
+        const csrfPayload = { url: sapUrl, method: 'GET', headers: { ...sapHeaders, 'X-CSRF-Token': 'Fetch' }, timeout: parseInt(editingConfig.timeout) || 30000 };
+        const csrfRes = await fetch(editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-proxy-secret': editingConfig.connectionModePassword || '' },
+          body: JSON.stringify(csrfPayload),
+        });
+        const csrfResult = await csrfRes.json();
+        const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+        const csrfCookie = extractSapCookieHeader(csrfResult.headers || {});
+        if (csrfToken) sapHeaders['X-CSRF-Token'] = csrfToken;
+        if (csrfCookie) sapHeaders.Cookie = csrfCookie;
+      }
+
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
       const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
       const proxySecret = editingConfig.connectionModePassword || '';
 
       const proxyPayload: Record<string, unknown> = {
         url: sapUrl,
-        method: editingConfig.method,
+        method,
         headers: sapHeaders,
         timeout: parseInt(editingConfig.timeout) || 30000,
       };
-      if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
+      if (['POST', 'PUT', 'PATCH'].includes(method)) {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
 
@@ -399,7 +414,9 @@ export default function SapIntegration() {
       setTestStatus(result.status || res.status);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
-      if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(`Success — ${result.status || res.status}`);
+      const business = getSapBusinessResult(result.body);
+      if (business.failed) toast.error(business.message || 'SAP returned an error response');
+      else if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(business.message || `Success — ${result.status || res.status}`);
       else toast.error(`Error — ${result.status || res.status}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
