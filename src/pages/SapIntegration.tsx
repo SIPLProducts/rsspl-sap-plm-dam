@@ -19,6 +19,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
+import { callChangeEquipment, getSapEquipmentBusinessResult } from '@/lib/sapEquipmentChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -73,8 +74,11 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
+const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /change\s+equipment|update\s+equipment/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
+const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
@@ -247,6 +251,20 @@ export default function SapIntegration() {
           ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
         },
       }, null, 2));
+    } else if (isChangeEquipmentConfig(cfg)) {
+      setTestRequestBody(JSON.stringify({
+        CHANGE: {
+          EQUNR: '10000065',
+          EQTYP: 'M',
+          EQART: '9300',
+          IWERK: '1710',
+          KTX01: 'Sample Equipment Description1',
+          SWERK: '1710',
+          PMLOC: 'YB_1707',
+          KOSTL: '17101101',
+          BUKRS: '1710',
+        },
+      }, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
@@ -364,6 +382,8 @@ export default function SapIntegration() {
       const elapsed = Math.round(performance.now() - start);
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -381,9 +401,12 @@ export default function SapIntegration() {
       setTestStatus(statusCode);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
-      const business = getSapBusinessResult(result.body);
+      const business = isChangeEquipmentConfig(editingConfig) ? getSapEquipmentBusinessResult(result.body) : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);

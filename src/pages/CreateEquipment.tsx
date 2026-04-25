@@ -11,7 +11,10 @@ import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import type { Equipment } from '@/types/sap';
+
+const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
   for (const key of keys) {
@@ -27,7 +30,7 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
   objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9300',
   maintenancePlant: pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
   planningPlant: pick(item as Record<string, unknown>, ['PlanningPlant', 'IWERK']) || '1710',
-  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'STORT']) || 'YB_1707',
+  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'PMLOC', 'STORT']) || 'YB_1707',
   workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']) || 'RES-0100',
   functionalLocation: pick(item as Record<string, unknown>, ['FunctionalLocation', 'TPLNR']) || 'PLAN-04',
   status: pick(item as Record<string, unknown>, ['Status', 'STATUS']) || 'ACTIVE',
@@ -35,8 +38,18 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
   manufacturingDate: pick(item as Record<string, unknown>, ['ManufacturingDate', 'HERLD', 'INBDT']),
   warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2026-02-26',
   costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '17101101',
+  companyCode: pick(item as Record<string, unknown>, ['CompanyCode', 'BUKRS']) || pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
   description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'Sample Equipment Descrip 11',
 });
+
+const loadWorkingChangeEquipmentTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CHANGE_EQUIPMENT_TEMPLATE_KEY);
+    return raw ? normalizeChangeEquipmentPayload(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+};
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
@@ -63,6 +76,7 @@ const CreateEquipment = () => {
     manufacturingDate: '',
     warrantyEndDate: '2026-02-26',
     costCentre: '17101101',
+    companyCode: '1710',
     description: 'Sample Equipment Descrip 11',
   });
 
@@ -136,20 +150,35 @@ const CreateEquipment = () => {
       return;
     }
 
-    const payload = {
-      ...(isEditMode ? { EQUNR: sapEquipmentNumber } : {}),
-      EQTYP: form.category,
-      KTX01: form.description,
-      EQART: form.objectType,
-      HERST: form.manufacturer,
-      WARRANTY: form.warrantyEndDate,
-      SWERK: form.maintenancePlant,
-      STORT: form.storageLocation,
-      LGWID: form.workCentre,
-      KOSTL: form.costCentre,
-      IWERK: form.planningPlant,
-      TPLNR: form.functionalLocation,
-    };
+    const templateChange = ((loadWorkingChangeEquipmentTemplate()?.CHANGE || {}) as Record<string, unknown>);
+    const payload = isEditMode
+      ? normalizeChangeEquipmentPayload({
+          CHANGE: {
+            ...templateChange,
+            EQUNR: sapEquipmentNumber,
+            EQTYP: form.category,
+            EQART: form.objectType,
+            IWERK: form.planningPlant,
+            KTX01: form.description,
+            SWERK: form.maintenancePlant,
+            PMLOC: form.storageLocation,
+            KOSTL: form.costCentre,
+            BUKRS: form.companyCode || form.maintenancePlant,
+          },
+        })
+      : {
+          EQTYP: form.category,
+          KTX01: form.description,
+          EQART: form.objectType,
+          HERST: form.manufacturer,
+          WARRANTY: form.warrantyEndDate,
+          SWERK: form.maintenancePlant,
+          STORT: form.storageLocation,
+          LGWID: form.workCentre,
+          KOSTL: form.costCentre,
+          IWERK: form.planningPlant,
+          TPLNR: form.functionalLocation,
+        };
 
     setSaving(true);
     try {
@@ -169,7 +198,9 @@ const CreateEquipment = () => {
       }
 
       const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
-      const res = await callSapViaProxy(cfgWithToken as any, payload);
+      const res = isEditMode
+        ? await callChangeEquipment(postConfig as any, payload)
+        : await callSapViaProxy(cfgWithToken as any, payload);
 
       console.log(`🛠 ${isEditMode ? 'Change' : 'Create'} Equipment response:`, res);
 
@@ -196,13 +227,14 @@ const CreateEquipment = () => {
           // non-JSON body — fall through
         }
 
-        if (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S') {
+        const business = getSapEquipmentBusinessResult(res.body);
+        if (business.failed || (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S')) {
           toast.error(msgTxt || `SAP returned STATUS=${statusFlag}`);
           return;
         }
 
         if (createdEq) update('equipmentNumber', createdEq);
-        toast.success(msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
+        toast.success(business.message || msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
         setTimeout(() => navigate('/equipment'), 1000);
       } else {
         let errMsg = `SAP Error (${res.status})`;
@@ -327,6 +359,9 @@ const CreateEquipment = () => {
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Cost Centre (KOSTL)</Label>
                   <Input placeholder="Cost Centre" value={form.costCentre} onChange={e => update('costCentre', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
+                  <Input placeholder="Company Code" value={form.companyCode} onChange={e => update('companyCode', e.target.value)} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01) *</Label>
                   <Textarea placeholder="Equipment description" rows={3} value={form.description} onChange={e => update('description', e.target.value)} />
