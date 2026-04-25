@@ -14,7 +14,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
-import { callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -182,7 +182,7 @@ const CreateNotification = () => {
     return { row: row || null, reason: row ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
-  const verifySapNotificationText = async (notificationNo: string, expectedText: string) => {
+  const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
     const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
@@ -201,11 +201,11 @@ const CreateNotification = () => {
     const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     if (!row) return { verified: false, reason: `Notification ${notificationNo} was not found in SAP GET response.` };
 
-    const sapText = String(row.QMTXT ?? '').trim();
-    const expected = expectedText.trim();
-    if (sapText === expected) return { verified: true, reason: '' };
+    const compareFields = ['QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM', 'PRIOK', 'QMDAT', 'STRMN', 'LTRMN'];
+    const mismatch = compareFields.find((field) => String(row[field] ?? '').trim() !== String(expectedChange[field] ?? '').trim());
+    if (!mismatch) return { verified: true, reason: '' };
 
-    return { verified: false, reason: `SAP still returns old text: "${sapText || '(blank)'}".` };
+    return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
   const buildSapPayload = () => ({
@@ -228,6 +228,54 @@ const CreateNotification = () => {
     AUZTV: malfuncStartTime,
     ITEMS: items,
   });
+
+  const firstNonEmpty = (...values: unknown[]) => {
+    const value = values.find((item) => String(item ?? '').trim() !== '');
+    return value == null ? '' : String(value);
+  };
+
+  const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
+    const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
+    const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
+    const payloadItems = (items.length > 0 ? items : [{
+      QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
+      FETXT: liveItem('FETXT'),
+      OTGRP: liveItem('OTGRP'),
+      OTEIL: liveItem('OTEIL'),
+      FEGRP: liveItem('FEGRP'),
+      FECOD: liveItem('FECOD'),
+    }]).map((item, idx) => ({
+      QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS, String(idx + 1).padStart(4, '0')).padStart(4, '0'),
+      FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
+      OTGRP: firstNonEmpty(item.OTGRP, liveRow.OTGRP),
+      OTEIL: firstNonEmpty(item.OTEIL, liveRow.OTEIL),
+      FEGRP: firstNonEmpty(item.FEGRP, liveRow.FEGRP),
+      FECOD: firstNonEmpty(item.FECOD, liveRow.FECOD),
+    }));
+
+    return normalizeChangeNotificationPayload({
+      CHANGE: {
+        QMNUM: sapQmnum,
+        QMTXT: description.trim(),
+        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR),
+        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR),
+        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP),
+        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK),
+        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK),
+        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK),
+        MSAUS: breakdown ? 'X' : '',
+        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM),
+        PRIOK: firstNonEmpty(priority, liveRow.PRIOK),
+        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT),
+        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, '00:00:00'),
+        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN),
+        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN),
+        AUSVN: malfuncStartDate,
+        AUZTV: malfuncStartTime,
+        ITEMS: payloadItems,
+      },
+    });
+  };
 
   const handleSave = async () => {
     if (!notifType || !description) {
@@ -260,48 +308,7 @@ const CreateNotification = () => {
           return;
         }
 
-        const payloadItems = items.length > 0 ? items : [{
-          QLFDPOS: String(live.row.QLFDPOS || '0001').padStart(4, '0'),
-          FETXT: String(live.row.FETXT || ''),
-          OTGRP: String(live.row.OTGRP || ''),
-          OTEIL: String(live.row.OTEIL || ''),
-          FEGRP: String(live.row.FEGRP || ''),
-          FECOD: String(live.row.FECOD || ''),
-        }];
-
-        // Use the exact live SAP QMNUM when available, then pad to 12 digits as SAP expects.
-        const paddedQmnum = String(live.row.QMNUM || editNotifNumber || '').padStart(12, '0');
-
-        // Wrap in CHANGE structure per SAP IW22 Change API contract
-        finalPayload = {
-          CHANGE: {
-            QMNUM: paddedQmnum,
-            QMTXT: description,
-            TPLNR: funcLocation || String(live.row.TPLNR || ''),
-            EQUNR: equipment || String(live.row.EQUNR || ''),
-            INGRP: plannerGroup || String(live.row.INGRP || ''),
-            IWERK: planningPlant || String(live.row.IWERK || ''),
-            GEWRK: workCentre || String(live.row.GEWRK || ''),
-            SWERK: maintPlant || String(live.row.SWERK || live.row.IWERK || ''),
-            MSAUS: breakdown ? 'X' : '',
-            QMNAM: reportedBy || String(live.row.QMNAM || ''),
-            PRIOK: priority || String(live.row.PRIOK || ''),
-            QMDAT: notifDate || String(live.row.QMDAT || ''),
-            MZEIT: notifTime || '00:00:00',
-            STRMN: reqStartDate || String(live.row.STRMN || ''),
-            LTRMN: reqEndDate || String(live.row.LTRMN || ''),
-            AUSVN: malfuncStartDate || String(live.row.AUSVN || ''),
-            AUZTV: malfuncStartTime || String(live.row.AUZTV || ''),
-            ITEMS: payloadItems.map((item, idx) => ({
-              QLFDPOS: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
-              FETXT: item.FETXT,
-              OTGRP: item.OTGRP,
-              OTEIL: item.OTEIL,
-              FEGRP: item.FEGRP,
-              FECOD: item.FECOD,
-            })),
-          },
-        };
+        finalPayload = buildChangePayload(live.row, editNotifNumber || '');
 
       } else {
         config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
@@ -352,9 +359,10 @@ const CreateNotification = () => {
             return;
           }
 
-          const verification = await verifySapNotificationText(editNotifNumber || '', description);
+          const verificationPayload = (finalPayload as { CHANGE?: Record<string, unknown> }).CHANGE || {};
+          const verification = await verifySapNotificationUpdate(editNotifNumber || '', verificationPayload);
           if (!verification.verified) {
-            toast.error('SAP did not update the notification text.', {
+            toast.error('SAP did not update the notification.', {
               description: verification.reason || 'The Change API returned success, but GET Notifications still returns old data.',
               duration: 12000,
             });
