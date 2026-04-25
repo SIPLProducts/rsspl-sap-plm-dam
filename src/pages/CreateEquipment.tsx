@@ -141,7 +141,6 @@ const CreateEquipment = () => {
   const handleSave = async () => {
     if (!form.description) { toast.error('Description (KTX01) is required'); return; }
     if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
-    if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
 
     if (loadingEquipment) { toast.error('Equipment data is still loading. Please wait and save again.'); return; }
 
@@ -368,6 +367,7 @@ const CreateEquipment = () => {
                   <Select value={form.status} onValueChange={v => update('status', v)}>
                     <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="AVLB">AVLB</SelectItem>
                       <SelectItem value="ACTIVE">Active</SelectItem>
                       <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
