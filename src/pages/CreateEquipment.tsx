@@ -150,20 +150,35 @@ const CreateEquipment = () => {
       return;
     }
 
-    const payload = {
-      ...(isEditMode ? { EQUNR: sapEquipmentNumber } : {}),
-      EQTYP: form.category,
-      KTX01: form.description,
-      EQART: form.objectType,
-      HERST: form.manufacturer,
-      WARRANTY: form.warrantyEndDate,
-      SWERK: form.maintenancePlant,
-      STORT: form.storageLocation,
-      LGWID: form.workCentre,
-      KOSTL: form.costCentre,
-      IWERK: form.planningPlant,
-      TPLNR: form.functionalLocation,
-    };
+    const templateChange = ((loadWorkingChangeEquipmentTemplate()?.CHANGE || {}) as Record<string, unknown>);
+    const payload = isEditMode
+      ? normalizeChangeEquipmentPayload({
+          CHANGE: {
+            ...templateChange,
+            EQUNR: sapEquipmentNumber,
+            EQTYP: form.category,
+            EQART: form.objectType,
+            IWERK: form.planningPlant,
+            KTX01: form.description,
+            SWERK: form.maintenancePlant,
+            PMLOC: form.storageLocation,
+            KOSTL: form.costCentre,
+            BUKRS: form.companyCode || form.maintenancePlant,
+          },
+        })
+      : {
+          EQTYP: form.category,
+          KTX01: form.description,
+          EQART: form.objectType,
+          HERST: form.manufacturer,
+          WARRANTY: form.warrantyEndDate,
+          SWERK: form.maintenancePlant,
+          STORT: form.storageLocation,
+          LGWID: form.workCentre,
+          KOSTL: form.costCentre,
+          IWERK: form.planningPlant,
+          TPLNR: form.functionalLocation,
+        };
 
     setSaving(true);
     try {
@@ -183,7 +198,9 @@ const CreateEquipment = () => {
       }
 
       const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
-      const res = await callSapViaProxy(cfgWithToken as any, payload);
+      const res = isEditMode
+        ? await callChangeEquipment(postConfig as any, payload)
+        : await callSapViaProxy(cfgWithToken as any, payload);
 
       console.log(`🛠 ${isEditMode ? 'Change' : 'Create'} Equipment response:`, res);
 
@@ -210,13 +227,14 @@ const CreateEquipment = () => {
           // non-JSON body — fall through
         }
 
-        if (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S') {
+        const business = getSapEquipmentBusinessResult(res.body);
+        if (business.failed || (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S')) {
           toast.error(msgTxt || `SAP returned STATUS=${statusFlag}`);
           return;
         }
 
         if (createdEq) update('equipmentNumber', createdEq);
-        toast.success(msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
+        toast.success(business.message || msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
         setTimeout(() => navigate('/equipment'), 1000);
       } else {
         let errMsg = `SAP Error (${res.status})`;
