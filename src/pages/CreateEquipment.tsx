@@ -119,17 +119,25 @@ const CreateEquipment = () => {
     if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
     if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
 
-    const postConfig =
-      findActiveConfig('Create Equipment', 'POST') ||
+    if (loadingEquipment) { toast.error('Equipment data is still loading. Please wait and save again.'); return; }
+
+    const postConfig = isEditMode
+      ? findActiveConfig('Change Equipment', 'POST') ||
+        findActiveConfig('Update Equipment', 'POST') ||
+        findActiveConfig('equipment', 'POST') ||
+        findActiveConfig('equnr', 'POST') ||
+        findActiveConfig('equi', 'POST')
+      : findActiveConfig('Create Equipment', 'POST') ||
       findActiveConfig('equipment', 'POST') ||
       findActiveConfig('equnr', 'POST') ||
       findActiveConfig('equi', 'POST');
     if (!postConfig) {
-      toast.error('No active "Create Equipment" POST API configured. Open SAP Integration and add an Active POST config whose name or endpoint contains "equipment".');
+      toast.error(`No active "${isEditMode ? 'Change' : 'Create'} Equipment" POST API configured. Open SAP Integration and add an Active POST config whose name or endpoint contains "equipment".`);
       return;
     }
 
     const payload = {
+      ...(isEditMode ? { EQUNR: sapEquipmentNumber } : {}),
       EQTYP: form.category,
       KTX01: form.description,
       EQART: form.objectType,
@@ -147,7 +155,7 @@ const CreateEquipment = () => {
     try {
       // Pre-fetch CSRF token via GET
       let csrfToken: string | undefined;
-      const getConfig = findActiveConfig('Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
+      const getConfig = findActiveConfig(isEditMode ? 'Change Equipment' : 'Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
       if (getConfig) {
         try {
           const csrfRes = await callSapViaProxy({ ...getConfig, method: 'GET' });
@@ -163,7 +171,7 @@ const CreateEquipment = () => {
       const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
       const res = await callSapViaProxy(cfgWithToken as any, payload);
 
-      console.log('🛠 Create Equipment response:', res);
+      console.log(`🛠 ${isEditMode ? 'Change' : 'Create'} Equipment response:`, res);
 
       if (res.status >= 200 && res.status < 300) {
         let createdEq = form.equipmentNumber;
@@ -194,7 +202,7 @@ const CreateEquipment = () => {
         }
 
         if (createdEq) update('equipmentNumber', createdEq);
-        toast.success(msgTxt || `Equipment ${createdEq || ''} created successfully`);
+        toast.success(msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
         setTimeout(() => navigate('/equipment'), 1000);
       } else {
         let errMsg = `SAP Error (${res.status})`;
@@ -207,8 +215,8 @@ const CreateEquipment = () => {
         toast.error(errMsg);
       }
     } catch (err) {
-      console.error('Create Equipment failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to create equipment');
+      console.error(`${isEditMode ? 'Change' : 'Create'} Equipment failed:`, err);
+      toast.error(err instanceof Error ? err.message : `Failed to ${isEditMode ? 'update' : 'create'} equipment`);
     } finally {
       setSaving(false);
     }
