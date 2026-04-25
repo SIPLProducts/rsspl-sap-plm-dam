@@ -131,7 +131,7 @@ const CreateNotification = () => {
       else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
       setLoadingLiveNotification(false);
     })();
-    return () => { cancelled = true; setLoadingLiveNotification(false); };
+    return () => { cancelled = true; };
   }, [isEditMode, editNotifNumber, passedNotification]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
