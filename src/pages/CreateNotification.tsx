@@ -281,6 +281,11 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    if (loadingLiveNotification) {
+      toast.error('Live SAP data is still loading. Please wait and save again.');
+      return;
+    }
+
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
       return;
