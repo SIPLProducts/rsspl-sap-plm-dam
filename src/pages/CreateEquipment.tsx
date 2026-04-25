@@ -40,8 +40,14 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { equipmentNumber } = useParams();
+  const isEditMode = Boolean(equipmentNumber);
   const qrRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+  const [loadingEquipment, setLoadingEquipment] = useState(isEditMode);
+
+  const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
   const [form, setForm] = useState({
     equipmentNumber: '',
@@ -60,7 +66,45 @@ const CreateEquipment = () => {
     description: 'Sample Equipment Descrip 11',
   });
 
+  const sapEquipmentNumber = useMemo(() => decodeURIComponent(equipmentNumber || form.equipmentNumber || ''), [equipmentNumber, form.equipmentNumber]);
+
   const update = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    if (passedEquipment) setForm(mapEquipmentToForm(passedEquipment));
+
+    const loadEquipment = async () => {
+      const getConfig =
+        findActiveConfig('Get Equipment', 'GET') ||
+        findActiveConfig('equipment', 'GET') ||
+        findActiveConfig('equi', 'GET') ||
+        findActiveConfig('equnr', 'GET');
+      if (!getConfig) {
+        setLoadingEquipment(false);
+        return;
+      }
+
+      try {
+        const res = await callSapViaProxy(getConfig);
+        const parsed = JSON.parse(res.body);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : parsed?.d?.results || parsed?.results || parsed?.data || parsed?.ITEMS || [parsed?.d || parsed];
+        const current = (Array.isArray(list) ? list : []).find((item: Record<string, unknown>) => {
+          const id = pick(item, ['EquipmentNumber', 'EQUNR', 'Equipment']);
+          return id.replace(/^0+/, '') === sapEquipmentNumber.replace(/^0+/, '');
+        });
+        if (current) setForm(mapEquipmentToForm(current));
+      } catch (err) {
+        console.warn('Equipment live load failed, using selected row data:', err);
+      } finally {
+        setLoadingEquipment(false);
+      }
+    };
+
+    loadEquipment();
+  }, [isEditMode, passedEquipment, sapEquipmentNumber]);
 
   const qrData = JSON.stringify({
     eq: form.equipmentNumber,
