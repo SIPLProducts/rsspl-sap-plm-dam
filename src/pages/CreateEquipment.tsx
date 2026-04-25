@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,11 +6,37 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import type { Equipment } from '@/types/sap';
+
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const key of keys) {
+    const value = obj?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+  }
+  return '';
+};
+
+const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) => ({
+  equipmentNumber: pick(item as Record<string, unknown>, ['EquipmentNumber', 'EQUNR', 'Equipment']),
+  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']) || 'M',
+  objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9300',
+  maintenancePlant: pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
+  planningPlant: pick(item as Record<string, unknown>, ['PlanningPlant', 'IWERK']) || '1710',
+  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'STORT']) || 'YB_1707',
+  workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']) || 'RES-0100',
+  functionalLocation: pick(item as Record<string, unknown>, ['FunctionalLocation', 'TPLNR']) || 'PLAN-04',
+  status: pick(item as Record<string, unknown>, ['Status', 'STATUS']) || 'ACTIVE',
+  manufacturer: pick(item as Record<string, unknown>, ['Manufacturer', 'HERST']) || 'SHARVI',
+  manufacturingDate: pick(item as Record<string, unknown>, ['ManufacturingDate', 'HERLD', 'INBDT']),
+  warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2026-02-26',
+  costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '17101101',
+  description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'Sample Equipment Descrip 11',
+});
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
