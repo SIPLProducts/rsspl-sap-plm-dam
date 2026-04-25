@@ -134,6 +134,49 @@ const CreateNotification = () => {
       .join('; ');
   };
 
+  const stripLeadingZeros = (value: unknown): string => {
+    const raw = String(value ?? '').trim();
+    return raw.replace(/^0+/, '') || raw;
+  };
+
+  const extractSapRows = (payload: unknown): Record<string, unknown>[] => {
+    if (Array.isArray(payload)) return payload as Record<string, unknown>[];
+    if (!payload || typeof payload !== 'object') return [];
+    const obj = payload as Record<string, unknown>;
+    const dObj = obj.d as Record<string, unknown> | undefined;
+    if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
+    if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
+    if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
+    if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
+    return [];
+  };
+
+  const verifySapNotificationText = async (notificationNo: string, expectedText: string) => {
+    const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
+    if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
+
+    const verifyResult = await callSapViaProxy(getConfig);
+    if (verifyResult.status < 200 || verifyResult.status >= 300) {
+      return { verified: false, reason: `GET Notifications returned ${verifyResult.status}.` };
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(verifyResult.body);
+    } catch {
+      return { verified: false, reason: 'GET Notifications response could not be parsed.' };
+    }
+
+    const row = extractSapRows(parsed).find((item) => stripLeadingZeros(item.QMNUM) === stripLeadingZeros(notificationNo));
+    if (!row) return { verified: false, reason: `Notification ${notificationNo} was not found in SAP GET response.` };
+
+    const sapText = String(row.QMTXT ?? '').trim();
+    const expected = expectedText.trim();
+    if (sapText === expected) return { verified: true, reason: '' };
+
+    return { verified: false, reason: `SAP still returns old text: "${sapText || '(blank)'}".` };
+  };
+
   const buildSapPayload = () => ({
     QMART: notifType,
     QMTXT: description,
