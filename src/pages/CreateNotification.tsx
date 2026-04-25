@@ -304,10 +304,10 @@ const CreateNotification = () => {
         
         if (isEditMode) {
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText = String(responseData?.MSGTXT || '');
+          const msgText = String(responseData?.MSGTXT || parsed || '');
           const status = String(responseData?.STATUS || '').toUpperCase();
           
-          if (status === 'FALSE') {
+          if (status === 'FALSE' || /data is not available|not available|error|failed/i.test(msgText)) {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
             return;
           }
