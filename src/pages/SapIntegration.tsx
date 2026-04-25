@@ -382,6 +382,8 @@ export default function SapIntegration() {
       const elapsed = Math.round(performance.now() - start);
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -399,9 +401,12 @@ export default function SapIntegration() {
       setTestStatus(statusCode);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
-      const business = getSapBusinessResult(result.body);
+      const business = isChangeEquipmentConfig(editingConfig) ? getSapEquipmentBusinessResult(result.body) : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
