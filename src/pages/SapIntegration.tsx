@@ -251,6 +251,20 @@ export default function SapIntegration() {
           ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
         },
       }, null, 2));
+    } else if (isChangeEquipmentConfig(cfg)) {
+      setTestRequestBody(JSON.stringify({
+        CHANGE: {
+          EQUNR: '10000065',
+          EQTYP: 'M',
+          EQART: '9300',
+          IWERK: '1710',
+          KTX01: 'Sample Equipment Description1',
+          SWERK: '1710',
+          PMLOC: 'YB_1707',
+          KOSTL: '17101101',
+          BUKRS: '1710',
+        },
+      }, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
