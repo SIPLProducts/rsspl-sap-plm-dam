@@ -39,6 +39,7 @@ const CreateNotification = () => {
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
 
   // SAP fields
   const [notifType, setNotifType] = useState(isEditMode ? '' : 'M2');
@@ -51,8 +52,8 @@ const CreateNotification = () => {
   const [maintPlant, setMaintPlant] = useState(isEditMode ? '' : '1710');
   const [reportedBy, setReportedBy] = useState(isEditMode ? '' : 'SAPUSER');
   const [priority, setPriority] = useState(isEditMode ? '' : '2');
-  const [notifDate, setNotifDate] = useState(new Date().toISOString().slice(0, 10));
-  const [notifTime, setNotifTime] = useState(new Date().toTimeString().slice(0, 8));
+  const [notifDate, setNotifDate] = useState(isEditMode ? '' : new Date().toISOString().slice(0, 10));
+  const [notifTime, setNotifTime] = useState(isEditMode ? '' : new Date().toTimeString().slice(0, 8));
   const [reqStartDate, setReqStartDate] = useState('');
   const [reqEndDate, setReqEndDate] = useState('');
   const [malfuncStartDate, setMalfuncStartDate] = useState('');
@@ -121,14 +122,16 @@ const CreateNotification = () => {
   useEffect(() => {
     if (!isEditMode || !editNotifNumber) return;
     let cancelled = false;
+    setLoadingLiveNotification(true);
     if (passedNotification) applyNotificationToForm(passedNotification);
     (async () => {
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
       if (live.row) applySapRowToForm(live.row);
       else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
+      setLoadingLiveNotification(false);
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; setLoadingLiveNotification(false); };
   }, [isEditMode, editNotifNumber, passedNotification]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
