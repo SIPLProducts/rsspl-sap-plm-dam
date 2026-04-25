@@ -218,9 +218,13 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
   if (config.authType === 'Basic Auth' && config.username && config.password) {
     headers['Authorization'] = `Basic ${btoa(`${config.username}:${config.password}`)}`;
   }
-  // Include CSRF token for write operations (SAP requires this)
+  // Include CSRF token + matching SAP session cookie for write operations.
+  // SAP requires the POST/PUT/PATCH to use the same session that issued the token.
   if ((config as any)._csrfToken) {
     headers['X-CSRF-Token'] = (config as any)._csrfToken;
+  }
+  if ((config as any)._csrfCookie) {
+    headers['Cookie'] = (config as any)._csrfCookie;
   }
   // Request CSRF token on GET calls
   if (config.method === 'GET') {

@@ -122,6 +122,18 @@ const CreateNotification = () => {
     setItems(items.map((item, i) => i === idx ? { ...item, [field]: value } : item));
   };
 
+
+  const extractSapCookieHeader = (headers: Record<string, unknown>): string => {
+    const rawSetCookie = headers?.['set-cookie'] || headers?.['Set-Cookie'];
+    if (!rawSetCookie) return '';
+
+    const cookies = Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)];
+    return cookies
+      .map((cookie) => String(cookie).split(';')[0].trim())
+      .filter(Boolean)
+      .join('; ');
+  };
+
   const buildSapPayload = () => ({
     QMART: notifType,
     QMTXT: description,
@@ -200,7 +212,9 @@ const CreateNotification = () => {
           const csrfConfig = { ...config, method: 'GET' };
           const csrfResult = await callSapViaProxy(csrfConfig);
           csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-          console.log('🔑 CSRF Token fetched:', csrfToken ? 'Yes' : 'No', csrfResult.headers);
+          const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
+          if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
+          console.log('🔑 CSRF Token fetched:', csrfToken ? 'Yes' : 'No', { ...csrfResult.headers, hasCookie: !!csrfCookie });
         } catch (e) {
           console.warn('⚠️ Could not fetch CSRF token:', e);
         }
@@ -254,8 +268,10 @@ const CreateNotification = () => {
           const csrfConfig = { ...config, method: 'GET' };
           const csrfResult = await callSapViaProxy(csrfConfig);
           const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-          console.log('🔑 CSRF Token (create):', csrfToken ? 'Yes' : 'No');
+          const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
+          console.log('🔑 CSRF Token (create):', csrfToken ? 'Yes' : 'No', 'Cookie:', csrfCookie ? 'Yes' : 'No');
           if (csrfToken) (config as any)._csrfToken = csrfToken;
+          if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
         } catch (e) {
           console.warn('⚠️ Could not fetch CSRF token for create:', e);
         }
