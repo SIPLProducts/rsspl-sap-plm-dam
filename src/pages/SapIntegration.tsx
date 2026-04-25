@@ -75,7 +75,7 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
-  /change\s+equipment|update\s+equipment/i.test(cfg.name.toLowerCase().trim());
+  /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
