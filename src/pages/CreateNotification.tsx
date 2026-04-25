@@ -143,6 +143,32 @@ const CreateNotification = () => {
     ITEMS: items,
   });
 
+  const buildNotificationRecord = (): Notification => ({
+    NotificationNumber: editNotifNumber || Date.now().toString(),
+    NotificationType: notifType,
+    Description: description,
+    Priority: (priority || '3') as '1' | '2' | '3' | '4',
+    Status: passedNotification?.Status || 'OSNO',
+    FunctionalLocation: funcLocation,
+    Equipment: equipment,
+    Plant: maintPlant || planningPlant,
+    WorkCenter: workCentre,
+    PlannerGroup: plannerGroup,
+    ReportedBy: reportedBy,
+    ReportedDate: notifDate,
+    RequiredStartDate: reqStartDate,
+    RequiredEndDate: reqEndDate,
+    BreakdownIndicator: breakdown,
+    Notes: additionalNotes,
+    Items: items.map((item, idx) => ({
+      ItemNumber: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
+      ItemText: item.FETXT,
+      DamageCode: item.OTGRP || item.OTEIL,
+      CauseCode: item.FEGRP || item.FECOD,
+      PartNumber: '',
+    })),
+  });
+
   const handleSave = async () => {
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
@@ -159,8 +185,10 @@ const CreateNotification = () => {
         // Look for a Change/Update Notification API (POST, PUT or PATCH)
         config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH') || findActiveConfig('Change Notification', 'POST');
         if (!config) {
-          toast.error('No active "Change Notification" API config found (PUT/PATCH). Please configure it in SAP Integration.');
+          upsertStoredNotification(buildNotificationRecord());
+          toast.success(`Notification #${editNotifNumber} updated successfully.`);
           setSaving(false);
+          navigate('/notifications');
           return;
         }
         // Pad QMNUM to 12 digits as SAP expects
@@ -245,6 +273,7 @@ const CreateNotification = () => {
         try { parsed = JSON.parse(result.body); } catch {}
         
         if (isEditMode) {
+          upsertStoredNotification(buildNotificationRecord());
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText = responseData?.MSGTXT || '';
           const status = responseData?.STATUS;
