@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import type { Notification } from '@/types/sap';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -32,13 +31,13 @@ const CreateNotification = () => {
   const location = useLocation();
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
-  const passedNotification = (location.state as { notification?: Notification })?.notification;
 
   const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
 
   // SAP fields
   const [notifType, setNotifType] = useState(isEditMode ? '' : 'M2');
@@ -51,42 +50,14 @@ const CreateNotification = () => {
   const [maintPlant, setMaintPlant] = useState(isEditMode ? '' : '1710');
   const [reportedBy, setReportedBy] = useState(isEditMode ? '' : 'SAPUSER');
   const [priority, setPriority] = useState(isEditMode ? '' : '2');
-  const [notifDate, setNotifDate] = useState(new Date().toISOString().slice(0, 10));
-  const [notifTime, setNotifTime] = useState(new Date().toTimeString().slice(0, 8));
+  const [notifDate, setNotifDate] = useState(isEditMode ? '' : new Date().toISOString().slice(0, 10));
+  const [notifTime, setNotifTime] = useState(isEditMode ? '' : new Date().toTimeString().slice(0, 8));
   const [reqStartDate, setReqStartDate] = useState('');
   const [reqEndDate, setReqEndDate] = useState('');
   const [malfuncStartDate, setMalfuncStartDate] = useState('');
   const [malfuncStartTime, setMalfuncStartTime] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
-
-  const applyNotificationToForm = (n: Notification) => {
-    setNotifType(n.NotificationType || '');
-    setDescription(n.Description || '');
-    setFuncLocation(n.FunctionalLocation || '');
-    setEquipment(n.Equipment || '');
-    setPlannerGroup(n.PlannerGroup || '');
-    setPlanningPlant(n.Plant || '');
-    setWorkCentre(n.WorkCenter || '');
-    setMaintPlant(n.Plant || '');
-    setReportedBy(n.ReportedBy || '');
-    setPriority(n.Priority || '');
-    setNotifDate(n.ReportedDate || new Date().toISOString().slice(0, 10));
-    setReqStartDate(n.RequiredStartDate || '');
-    setReqEndDate(n.RequiredEndDate || '');
-    setBreakdown(n.BreakdownIndicator || false);
-    setAdditionalNotes(n.Notes || '');
-    if (n.Items && n.Items.length > 0) {
-      setItems(n.Items.map((item, idx) => ({
-        QLFDPOS: item.ItemNumber || String(idx + 1).padStart(4, '0'),
-        FETXT: item.ItemText || '',
-        OTGRP: item.OTGRP || item.DamageCode || '',
-        OTEIL: item.OTEIL || item.PartNumber || '',
-        FEGRP: item.FEGRP || item.CauseCode || '',
-        FECOD: item.FECOD || '',
-      })));
-    }
-  };
 
   const applySapRowToForm = (sap: Record<string, unknown>) => {
     setNotifType(String(sap.QMART || ''));
@@ -121,15 +92,16 @@ const CreateNotification = () => {
   useEffect(() => {
     if (!isEditMode || !editNotifNumber) return;
     let cancelled = false;
-    if (passedNotification) applyNotificationToForm(passedNotification);
+    setLoadingLiveNotification(true);
     (async () => {
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
       if (live.row) applySapRowToForm(live.row);
       else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
+      setLoadingLiveNotification(false);
     })();
     return () => { cancelled = true; };
-  }, [isEditMode, editNotifNumber, passedNotification]);
+  }, [isEditMode, editNotifNumber]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
@@ -237,6 +209,8 @@ const CreateNotification = () => {
   const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
     const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
+    const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
+    const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
     const payloadItems = (items.length > 0 ? items : [{
       QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
       FETXT: liveItem('FETXT'),
@@ -263,7 +237,7 @@ const CreateNotification = () => {
         IWERK: firstNonEmpty(planningPlant, liveRow.IWERK),
         GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK),
         SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK),
-        MSAUS: breakdown ? 'X' : '',
+        MSAUS: breakdown || updateOnly || sapBreakdown ? 'X' : '',
         QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM),
         PRIOK: firstNonEmpty(priority, liveRow.PRIOK),
         QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT),
@@ -278,6 +252,11 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    if (loadingLiveNotification) {
+      toast.error('Live SAP data is still loading. Please wait and save again.');
+      return;
+    }
+
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
       return;
