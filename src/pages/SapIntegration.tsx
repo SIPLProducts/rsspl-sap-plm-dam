@@ -70,6 +70,37 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
+const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  cfg.name.toLowerCase().trim() === 'change notification';
+
+const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string => {
+  const rawSetCookie = headers['set-cookie'] || headers['Set-Cookie'];
+  if (!rawSetCookie) return '';
+
+  return (Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)])
+    .map((cookie) => String(cookie).split(';')[0].trim())
+    .filter(Boolean)
+    .join('; ');
+};
+
+const parseProxyBody = (body: unknown): unknown => {
+  if (typeof body !== 'string') return body;
+  try { return JSON.parse(body); } catch { return body; }
+};
+
+const getSapBusinessResult = (body: unknown) => {
+  const parsed = parseProxyBody(body);
+  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
+  const message = String(obj.MSGTXT || parsed || '').trim();
+  const status = String(obj.STATUS || '').toUpperCase();
+
+  return {
+    message,
+    failed: status === 'FALSE' || /data is not available|not available|error|failed/i.test(message),
+  };
+};
+
 const SAP_BASE = 'https://sap-server:8000';
 
 const INITIAL_CONFIGS: ApiConfig[] = [
@@ -218,9 +249,34 @@ export default function SapIntegration() {
     setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body from field mappings
-    const body: Record<string, string> = {};
-    cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
-    setTestRequestBody(JSON.stringify(body, null, 2));
+    if (isChangeNotificationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify({
+        CHANGE: {
+          QMNUM: '000010000447',
+          QMTXT: 'Sample Test',
+          TPLNR: '1710-SPA-SAC-PLAR3-CLR2',
+          EQUNR: '217100054',
+          INGRP: '920',
+          IWERK: '1710',
+          GEWRK: '10000191',
+          SWERK: '1710',
+          MSAUS: 'X',
+          QMNAM: 'Sandeep',
+          PRIOK: '1',
+          QMDAT: '2025-03-18',
+          MZEIT: '00:00:00',
+          STRMN: '2025-03-18',
+          LTRMN: '2025-03-18',
+          AUSVN: '',
+          AUZTV: '',
+          ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
+        },
+      }, null, 2));
+    } else {
+      const body: Record<string, string> = {};
+      cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
+      setTestRequestBody(JSON.stringify(body, null, 2));
+    }
   };
 
   const saveConfig = async () => {
@@ -307,6 +363,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
+      const method = isChangeNotificationConfig(editingConfig) ? 'POST' : editingConfig.method;
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -315,17 +372,31 @@ export default function SapIntegration() {
         sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
 
+      if (isChangeNotificationConfig(editingConfig)) {
+        const csrfPayload = { url: sapUrl, method: 'GET', headers: { ...sapHeaders, 'X-CSRF-Token': 'Fetch' }, timeout: parseInt(editingConfig.timeout) || 30000 };
+        const csrfRes = await fetch(editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-proxy-secret': editingConfig.connectionModePassword || '' },
+          body: JSON.stringify(csrfPayload),
+        });
+        const csrfResult = await csrfRes.json();
+        const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+        const csrfCookie = extractSapCookieHeader(csrfResult.headers || {});
+        if (csrfToken) sapHeaders['X-CSRF-Token'] = csrfToken;
+        if (csrfCookie) sapHeaders.Cookie = csrfCookie;
+      }
+
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
       const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
       const proxySecret = editingConfig.connectionModePassword || '';
 
       const proxyPayload: Record<string, unknown> = {
         url: sapUrl,
-        method: editingConfig.method,
+        method,
         headers: sapHeaders,
         timeout: parseInt(editingConfig.timeout) || 30000,
       };
-      if (['POST', 'PUT', 'PATCH'].includes(editingConfig.method)) {
+      if (['POST', 'PUT', 'PATCH'].includes(method)) {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
 
@@ -343,7 +414,9 @@ export default function SapIntegration() {
       setTestStatus(result.status || res.status);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
-      if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(`Success — ${result.status || res.status}`);
+      const business = getSapBusinessResult(result.body);
+      if (business.failed) toast.error(business.message || 'SAP returned an error response');
+      else if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(business.message || `Success — ${result.status || res.status}`);
       else toast.error(`Error — ${result.status || res.status}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));

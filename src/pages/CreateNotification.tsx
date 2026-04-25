@@ -14,7 +14,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
-import { findStoredNotification, upsertStoredNotification } from '@/lib/notificationStore';
+import { findStoredNotification } from '@/lib/notificationStore';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -198,36 +198,6 @@ const CreateNotification = () => {
     ITEMS: items,
   });
 
-  const buildNotificationRecord = (): Notification => ({
-    NotificationNumber: editNotifNumber || Date.now().toString(),
-    NotificationType: notifType,
-    Description: description,
-    Priority: (priority || '3') as '1' | '2' | '3' | '4',
-    Status: passedNotification?.Status || 'OSNO',
-    FunctionalLocation: funcLocation,
-    Equipment: equipment,
-    Plant: maintPlant || planningPlant,
-    WorkCenter: workCentre,
-    PlannerGroup: plannerGroup,
-    ReportedBy: reportedBy,
-    ReportedDate: notifDate,
-    RequiredStartDate: reqStartDate,
-    RequiredEndDate: reqEndDate,
-    BreakdownIndicator: breakdown,
-    Notes: additionalNotes,
-    Items: items.map((item, idx) => ({
-      ItemNumber: item.QLFDPOS || String(idx + 1).padStart(4, '0'),
-      ItemText: item.FETXT,
-      DamageCode: item.OTGRP || item.OTEIL,
-      CauseCode: item.FEGRP || item.FECOD,
-      PartNumber: item.OTEIL || '',
-      OTGRP: item.OTGRP,
-      OTEIL: item.OTEIL,
-      FEGRP: item.FEGRP,
-      FECOD: item.FECOD,
-    })),
-  });
-
   const handleSave = async () => {
     if (!notifType || !description) {
       toast.error('Notification Type and Description are required.');
@@ -242,12 +212,11 @@ const CreateNotification = () => {
 
       if (isEditMode) {
         // Look for a Change/Update Notification API (POST, PUT or PATCH)
-        config = findActiveConfig('Change Notification') || findActiveConfig('Update Notification') || findActiveConfig('notification', 'PUT') || findActiveConfig('notification', 'PATCH') || findActiveConfig('Change Notification', 'POST');
+        const changeConfig = findActiveConfig('Change Notification') || findActiveConfig('Update Notification');
+        config = changeConfig ? { ...changeConfig, method: 'POST' } : undefined;
         if (!config) {
-          upsertStoredNotification(buildNotificationRecord());
-          toast.success(`Notification #${editNotifNumber} updated successfully.`);
+          toast.error('No active "Change Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
-          navigate('/notifications');
           return;
         }
         // Pad QMNUM to 12 digits as SAP expects
@@ -335,10 +304,10 @@ const CreateNotification = () => {
         
         if (isEditMode) {
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText = String(responseData?.MSGTXT || '');
+          const msgText = String(responseData?.MSGTXT || parsed || '');
           const status = String(responseData?.STATUS || '').toUpperCase();
           
-          if (status === 'FALSE') {
+          if (status === 'FALSE' || /data is not available|not available|error|failed/i.test(msgText)) {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
             return;
           }
