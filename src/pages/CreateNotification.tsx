@@ -182,7 +182,7 @@ const CreateNotification = () => {
     return { row: row || null, reason: row ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
-  const verifySapNotificationText = async (notificationNo: string, expectedText: string) => {
+  const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
     const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
@@ -201,11 +201,11 @@ const CreateNotification = () => {
     const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     if (!row) return { verified: false, reason: `Notification ${notificationNo} was not found in SAP GET response.` };
 
-    const sapText = String(row.QMTXT ?? '').trim();
-    const expected = expectedText.trim();
-    if (sapText === expected) return { verified: true, reason: '' };
+    const compareFields = ['QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM', 'PRIOK', 'QMDAT', 'STRMN', 'LTRMN'];
+    const mismatch = compareFields.find((field) => String(row[field] ?? '').trim() !== String(expectedChange[field] ?? '').trim());
+    if (!mismatch) return { verified: true, reason: '' };
 
-    return { verified: false, reason: `SAP still returns old text: "${sapText || '(blank)'}".` };
+    return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
   const buildSapPayload = () => ({
