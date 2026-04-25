@@ -363,7 +363,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isChangeNotificationConfig(editingConfig) ? 'POST' : editingConfig.method;
+      const method = (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -372,7 +372,7 @@ export default function SapIntegration() {
         sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
 
-      if (isChangeNotificationConfig(editingConfig)) {
+      if (isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
         const csrfPayload = { url: sapUrl, method: 'GET', headers: { ...sapHeaders, 'X-CSRF-Token': 'Fetch' }, timeout: parseInt(editingConfig.timeout) || 30000 };
         const csrfRes = await fetch(editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL, {
           method: 'POST',
@@ -411,13 +411,16 @@ export default function SapIntegration() {
 
       const elapsed = Math.round(performance.now() - start);
       const result = await res.json();
-      setTestStatus(result.status || res.status);
+      const statusCode = result.status || res.status;
+      const responseBody = typeof result.body === 'string' ? result.body.trim() : JSON.stringify(result.body ?? '').trim();
+      setTestStatus(statusCode);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
       const business = getSapBusinessResult(result.body);
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
-      else if ((result.status || res.status) >= 200 && (result.status || res.status) < 300) toast.success(business.message || `Success — ${result.status || res.status}`);
-      else toast.error(`Error — ${result.status || res.status}`);
+      else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
+      else if (statusCode >= 200 && statusCode < 300) toast.success(business.message || `Success — ${statusCode}`);
+      else toast.error(`Error — ${statusCode}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);
