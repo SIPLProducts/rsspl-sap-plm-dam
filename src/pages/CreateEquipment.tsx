@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,16 +6,48 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import type { Equipment } from '@/types/sap';
+
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const key of keys) {
+    const value = obj?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+  }
+  return '';
+};
+
+const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) => ({
+  equipmentNumber: pick(item as Record<string, unknown>, ['EquipmentNumber', 'EQUNR', 'Equipment']),
+  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']) || 'M',
+  objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9300',
+  maintenancePlant: pick(item as Record<string, unknown>, ['MaintenancePlant', 'SWERK', 'PLANT']) || '1710',
+  planningPlant: pick(item as Record<string, unknown>, ['PlanningPlant', 'IWERK']) || '1710',
+  storageLocation: pick(item as Record<string, unknown>, ['StorageLocation', 'STORT']) || 'YB_1707',
+  workCentre: pick(item as Record<string, unknown>, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']) || 'RES-0100',
+  functionalLocation: pick(item as Record<string, unknown>, ['FunctionalLocation', 'TPLNR']) || 'PLAN-04',
+  status: pick(item as Record<string, unknown>, ['Status', 'STATUS']) || 'ACTIVE',
+  manufacturer: pick(item as Record<string, unknown>, ['Manufacturer', 'HERST']) || 'SHARVI',
+  manufacturingDate: pick(item as Record<string, unknown>, ['ManufacturingDate', 'HERLD', 'INBDT']),
+  warrantyEndDate: pick(item as Record<string, unknown>, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2026-02-26',
+  costCentre: pick(item as Record<string, unknown>, ['CostCenter', 'CostCentre', 'KOSTL']) || '17101101',
+  description: pick(item as Record<string, unknown>, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']) || 'Sample Equipment Descrip 11',
+});
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { equipmentNumber } = useParams();
+  const isEditMode = Boolean(equipmentNumber);
   const qrRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+  const [loadingEquipment, setLoadingEquipment] = useState(isEditMode);
+
+  const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
   const [form, setForm] = useState({
     equipmentNumber: '',
@@ -34,7 +66,45 @@ const CreateEquipment = () => {
     description: 'Sample Equipment Descrip 11',
   });
 
+  const sapEquipmentNumber = useMemo(() => decodeURIComponent(equipmentNumber || form.equipmentNumber || ''), [equipmentNumber, form.equipmentNumber]);
+
   const update = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    if (passedEquipment) setForm(mapEquipmentToForm(passedEquipment));
+
+    const loadEquipment = async () => {
+      const getConfig =
+        findActiveConfig('Get Equipment', 'GET') ||
+        findActiveConfig('equipment', 'GET') ||
+        findActiveConfig('equi', 'GET') ||
+        findActiveConfig('equnr', 'GET');
+      if (!getConfig) {
+        setLoadingEquipment(false);
+        return;
+      }
+
+      try {
+        const res = await callSapViaProxy(getConfig);
+        const parsed = JSON.parse(res.body);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : parsed?.d?.results || parsed?.results || parsed?.data || parsed?.ITEMS || [parsed?.d || parsed];
+        const current = (Array.isArray(list) ? list : []).find((item: Record<string, unknown>) => {
+          const id = pick(item, ['EquipmentNumber', 'EQUNR', 'Equipment']);
+          return id.replace(/^0+/, '') === sapEquipmentNumber.replace(/^0+/, '');
+        });
+        if (current) setForm(mapEquipmentToForm(current));
+      } catch (err) {
+        console.warn('Equipment live load failed, using selected row data:', err);
+      } finally {
+        setLoadingEquipment(false);
+      }
+    };
+
+    loadEquipment();
+  }, [isEditMode, passedEquipment, sapEquipmentNumber]);
 
   const qrData = JSON.stringify({
     eq: form.equipmentNumber,
@@ -49,17 +119,25 @@ const CreateEquipment = () => {
     if (!form.maintenancePlant) { toast.error('Maintenance Plant (SWERK) is required'); return; }
     if (!form.functionalLocation) { toast.error('Functional Location (TPLNR) is required'); return; }
 
-    const postConfig =
-      findActiveConfig('Create Equipment', 'POST') ||
+    if (loadingEquipment) { toast.error('Equipment data is still loading. Please wait and save again.'); return; }
+
+    const postConfig = isEditMode
+      ? findActiveConfig('Change Equipment', 'POST') ||
+        findActiveConfig('Update Equipment', 'POST') ||
+        findActiveConfig('equipment', 'POST') ||
+        findActiveConfig('equnr', 'POST') ||
+        findActiveConfig('equi', 'POST')
+      : findActiveConfig('Create Equipment', 'POST') ||
       findActiveConfig('equipment', 'POST') ||
       findActiveConfig('equnr', 'POST') ||
       findActiveConfig('equi', 'POST');
     if (!postConfig) {
-      toast.error('No active "Create Equipment" POST API configured. Open SAP Integration and add an Active POST config whose name or endpoint contains "equipment".');
+      toast.error(`No active "${isEditMode ? 'Change' : 'Create'} Equipment" POST API configured. Open SAP Integration and add an Active POST config whose name or endpoint contains "equipment".`);
       return;
     }
 
     const payload = {
+      ...(isEditMode ? { EQUNR: sapEquipmentNumber } : {}),
       EQTYP: form.category,
       KTX01: form.description,
       EQART: form.objectType,
@@ -77,7 +155,7 @@ const CreateEquipment = () => {
     try {
       // Pre-fetch CSRF token via GET
       let csrfToken: string | undefined;
-      const getConfig = findActiveConfig('Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
+      const getConfig = findActiveConfig(isEditMode ? 'Change Equipment' : 'Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
       if (getConfig) {
         try {
           const csrfRes = await callSapViaProxy({ ...getConfig, method: 'GET' });
@@ -93,7 +171,7 @@ const CreateEquipment = () => {
       const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
       const res = await callSapViaProxy(cfgWithToken as any, payload);
 
-      console.log('🛠 Create Equipment response:', res);
+      console.log(`🛠 ${isEditMode ? 'Change' : 'Create'} Equipment response:`, res);
 
       if (res.status >= 200 && res.status < 300) {
         let createdEq = form.equipmentNumber;
@@ -124,7 +202,7 @@ const CreateEquipment = () => {
         }
 
         if (createdEq) update('equipmentNumber', createdEq);
-        toast.success(msgTxt || `Equipment ${createdEq || ''} created successfully`);
+        toast.success(msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
         setTimeout(() => navigate('/equipment'), 1000);
       } else {
         let errMsg = `SAP Error (${res.status})`;
@@ -137,8 +215,8 @@ const CreateEquipment = () => {
         toast.error(errMsg);
       }
     } catch (err) {
-      console.error('Create Equipment failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to create equipment');
+      console.error(`${isEditMode ? 'Change' : 'Create'} Equipment failed:`, err);
+      toast.error(err instanceof Error ? err.message : `Failed to ${isEditMode ? 'update' : 'create'} equipment`);
     } finally {
       setSaving(false);
     }
@@ -182,10 +260,10 @@ const CreateEquipment = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Equipment" description="Register new equipment in the system">
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+      <PageHeader title={isEditMode ? 'Change Equipment' : 'Create Equipment'} description={isEditMode ? 'Update equipment master data in SAP' : 'Register new equipment in the system'}>
+        <Button onClick={handleSave} disabled={saving || loadingEquipment} className="gradient-primary border-0 text-white">
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? 'Saving...' : loadingEquipment ? 'Loading...' : 'Save'}
         </Button>
         <Button variant="outline" onClick={() => navigate('/equipment')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
@@ -199,7 +277,7 @@ const CreateEquipment = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs">Equipment Number</Label>
-                  <Input placeholder="Auto-generated by SAP" value={form.equipmentNumber} onChange={e => update('equipmentNumber', e.target.value)} />
+                  <Input placeholder="Auto-generated by SAP" value={form.equipmentNumber} onChange={e => update('equipmentNumber', e.target.value)} disabled={isEditMode} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Category (EQTYP)</Label>
                   <Select value={form.category} onValueChange={v => update('category', v)}>

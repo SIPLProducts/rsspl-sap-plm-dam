@@ -397,8 +397,17 @@ const EquipmentPage = () => {
                   const isExpiringSoon = !isExpired && daysLeft <= 90;
 
                   return (
-                    <TableRow key={e.EquipmentNumber} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="font-mono text-xs font-medium text-primary">{e.EquipmentNumber}</TableCell>
+                    <TableRow key={e.EquipmentNumber} className="hover:bg-muted/50">
+                      <TableCell>
+                        <Button
+                          variant="link"
+                          className="h-auto p-0 font-mono text-xs font-medium text-primary"
+                          onClick={() => navigate(`/equipment/${encodeURIComponent(e.EquipmentNumber)}`, { state: { equipment: e } })}
+                          disabled={isReadOnly}
+                        >
+                          {e.EquipmentNumber}
+                        </Button>
+                      </TableCell>
                       <TableCell className="max-w-[200px] truncate text-xs">{e.Description}</TableCell>
                       <TableCell className="text-xs">{e.ObjectType}</TableCell>
                       <TableCell>
@@ -429,8 +438,8 @@ const EquipmentPage = () => {
                              : `Valid (${daysLeft}d)`}
                          </Badge>
                        </TableCell>
-                       <TableCell>
-                         <Button variant="ghost" size="sm" onClick={() => setSelectedQREquipment(e)}>
+                        <TableCell>
+                          <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); setSelectedQREquipment(e); }}>
                            <QrCode className="h-4 w-4" />
                          </Button>
                        </TableCell>

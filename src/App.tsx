@@ -117,6 +117,7 @@ const App = () => {
             {/* Equipment */}
             <Route path="/equipment" element={<EquipmentPage />} />
             <Route path="/equipment/create" element={<CreateEquipment />} />
+            <Route path="/equipment/:equipmentNumber" element={<CreateEquipment />} />
 
             {/* Functional Locations */}
             <Route path="/functional-locations" element={<FunctionalLocations />} />
