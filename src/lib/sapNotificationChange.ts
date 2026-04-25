@@ -49,29 +49,18 @@ const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string =
 
 const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
 
-const withQmnumVariant = (payload: unknown, qmnum: string, includeRoot: boolean) => {
+export const normalizeChangeNotificationPayload = (payload: unknown) => {
   const next = clonePayload(payload);
-  const change = { ...((next.CHANGE as Record<string, unknown>) || {}), QMNUM: qmnum };
+  const change = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
+  const rawQmnum = stripSapLeadingZeros(change.QMNUM);
+  if (rawQmnum) change.QMNUM = rawQmnum.padStart(12, '0');
+  delete next.QMNUM;
   next.CHANGE = change;
-  if (includeRoot) next.QMNUM = qmnum;
-  else delete next.QMNUM;
   return next;
 };
 
 const buildChangeAttempts = (payload: unknown) => {
-  const base = clonePayload(payload);
-  const change = (base.CHANGE as Record<string, unknown>) || {};
-  const qmnum = String(change.QMNUM || base.QMNUM || '').trim();
-  const rawQmnum = stripSapLeadingZeros(qmnum);
-  const paddedQmnum = rawQmnum ? rawQmnum.padStart(12, '0') : qmnum;
-
-  const variants = [
-    { label: 'configured payload', body: base },
-    ...(paddedQmnum && paddedQmnum !== qmnum ? [{ label: '12-digit QMNUM', body: withQmnumVariant(base, paddedQmnum, false) }] : []),
-    ...(rawQmnum && rawQmnum !== qmnum ? [{ label: 'raw QMNUM', body: withQmnumVariant(base, rawQmnum, false) }] : []),
-    ...(paddedQmnum ? [{ label: 'root + 12-digit QMNUM', body: withQmnumVariant(base, paddedQmnum, true) }] : []),
-    ...(rawQmnum ? [{ label: 'root + raw QMNUM', body: withQmnumVariant(base, rawQmnum, true) }] : []),
-  ];
+  const variants = [{ label: 'CHANGE payload', body: normalizeChangeNotificationPayload(payload) }];
 
   const seen = new Set<string>();
   return variants.filter((attempt) => {
