@@ -272,19 +272,6 @@ const CreateNotification = () => {
         // Use the exact live SAP QMNUM when available, then pad to 12 digits as SAP expects.
         const paddedQmnum = String(live.row.QMNUM || editNotifNumber || '').padStart(12, '0');
 
-        // Fetch CSRF token from SAP before write operation
-        let csrfToken = '';
-        try {
-          const csrfConfig = { ...config, method: 'GET' };
-          const csrfResult = await callSapViaProxy(csrfConfig);
-          csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-          const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
-          if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
-          console.log('🔑 CSRF Token fetched:', csrfToken ? 'Yes' : 'No', { ...csrfResult.headers, hasCookie: !!csrfCookie });
-        } catch (e) {
-          console.warn('⚠️ Could not fetch CSRF token:', e);
-        }
-
         // Wrap in CHANGE structure per SAP IW22 Change API contract
         finalPayload = {
           CHANGE: {
@@ -316,10 +303,6 @@ const CreateNotification = () => {
           },
         };
 
-        // If CSRF token was obtained, pass it as extra header
-        if (csrfToken) {
-          (config as any)._csrfToken = csrfToken;
-        }
       } else {
         config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
         if (!config) {
@@ -345,7 +328,9 @@ const CreateNotification = () => {
 
       console.log('📤 SAP Payload:', JSON.stringify(finalPayload, null, 2));
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
-      const result = await callSapViaProxy(config, finalPayload);
+      const result = isEditMode
+        ? await callChangeNotification(config, finalPayload)
+        : await callSapViaProxy(config, finalPayload);
       console.log('📥 SAP Proxy Response:', { status: result.status, body: result.body, headers: result.headers });
 
       if (result.status >= 200 && result.status < 300) {
@@ -357,8 +342,13 @@ const CreateNotification = () => {
           const msgText = String(responseData?.MSGTXT || parsed || '');
           const status = String(responseData?.STATUS || '').toUpperCase();
           
-          if (status === 'FALSE' || /data is not available|not available|error|failed/i.test(msgText)) {
-            toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
+          const changeBusiness = 'business' in result ? result.business : undefined;
+          const failureMessage = changeBusiness?.message || msgText;
+          if (changeBusiness?.failed || status === 'FALSE' || /data is not available|no data found|not available|error|failed/i.test(msgText)) {
+            toast.error(failureMessage || 'SAP rejected the update. Please check the notification data.', {
+              description: `Notification ${editNotifNumber} | ${config.method} ${config.endpointPath}`,
+              duration: 12000,
+            });
             return;
           }
 
