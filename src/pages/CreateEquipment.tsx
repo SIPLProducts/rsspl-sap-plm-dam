@@ -360,6 +360,9 @@ const CreateEquipment = () => {
                 <div className="space-y-1.5"><Label className="text-xs">Cost Centre (KOSTL)</Label>
                   <Input placeholder="Cost Centre" value={form.costCentre} onChange={e => update('costCentre', e.target.value)} />
                 </div>
+                <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
+                  <Input placeholder="Company Code" value={form.companyCode} onChange={e => update('companyCode', e.target.value)} />
+                </div>
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01) *</Label>
                   <Textarea placeholder="Equipment description" rows={3} value={form.description} onChange={e => update('description', e.target.value)} />
                 </div>
