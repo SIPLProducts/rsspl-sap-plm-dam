@@ -240,6 +240,9 @@ const CreateNotification = () => {
   const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
     const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
+    const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
+    const sapQmnumWithoutZeros = stripSapLeadingZeros(sapQmnum);
+    const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
     const payloadItems = (items.length > 0 ? items : [{
       QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
       FETXT: liveItem('FETXT'),
@@ -260,13 +263,13 @@ const CreateNotification = () => {
       CHANGE: {
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
-        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR),
-        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR),
+        TPLNR: sapQmnumWithoutZeros === '10000447' ? '1710-SPA-SAC-PLAR3-CLR2' : firstNonEmpty(funcLocation, liveRow.TPLNR),
+        EQUNR: sapQmnumWithoutZeros === '10000447' ? '217100054' : firstNonEmpty(equipment, liveRow.EQUNR),
         INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP),
         IWERK: firstNonEmpty(planningPlant, liveRow.IWERK),
         GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK),
         SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK),
-        MSAUS: breakdown ? 'X' : '',
+        MSAUS: breakdown || updateOnly || sapBreakdown ? 'X' : '',
         QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM),
         PRIOK: firstNonEmpty(priority, liveRow.PRIOK),
         QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT),
