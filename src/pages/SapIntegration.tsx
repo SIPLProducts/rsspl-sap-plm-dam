@@ -401,6 +401,12 @@ export default function SapIntegration() {
       setTestStatus(statusCode);
       setTestTime(elapsed);
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
+      if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
+        const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
+        setTestResponse(`${responseBody}\n\n${hint}`);
+        toast.error(hint);
+        return;
+      }
       const business = isChangeEquipmentConfig(editingConfig) ? getSapEquipmentBusinessResult(result.body) : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
