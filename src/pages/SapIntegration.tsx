@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
+import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -72,34 +73,6 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
-
-const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string => {
-  const rawSetCookie = headers['set-cookie'] || headers['Set-Cookie'];
-  if (!rawSetCookie) return '';
-
-  return (Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)])
-    .map((cookie) => String(cookie).split(';')[0].trim())
-    .filter(Boolean)
-    .join('; ');
-};
-
-const parseProxyBody = (body: unknown): unknown => {
-  if (typeof body !== 'string') return body;
-  try { return JSON.parse(body); } catch { return body; }
-};
-
-const getSapBusinessResult = (body: unknown) => {
-  const parsed = parseProxyBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').trim();
-  const status = String(obj.STATUS || '').toUpperCase();
-
-  return {
-    message,
-    failed: status === 'FALSE' || /data is not available|not available|error|failed/i.test(message),
-  };
-};
 
 const SAP_BASE = 'https://sap-server:8000';
 
@@ -372,20 +345,6 @@ export default function SapIntegration() {
         sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
       }
 
-      if (isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-        const csrfPayload = { url: sapUrl, method: 'GET', headers: { ...sapHeaders, 'X-CSRF-Token': 'Fetch' }, timeout: parseInt(editingConfig.timeout) || 30000 };
-        const csrfRes = await fetch(editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-proxy-secret': editingConfig.connectionModePassword || '' },
-          body: JSON.stringify(csrfPayload),
-        });
-        const csrfResult = await csrfRes.json();
-        const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-        const csrfCookie = extractSapCookieHeader(csrfResult.headers || {});
-        if (csrfToken) sapHeaders['X-CSRF-Token'] = csrfToken;
-        if (csrfCookie) sapHeaders.Cookie = csrfCookie;
-      }
-
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
       const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
       const proxySecret = editingConfig.connectionModePassword || '';
@@ -400,18 +359,22 @@ export default function SapIntegration() {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
       }
 
-      const res = await fetch(proxyUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-proxy-secret': proxySecret,
-        },
-        body: JSON.stringify(proxyPayload),
-      });
-
       const elapsed = Math.round(performance.now() - start);
-      const result = await res.json();
-      const statusCode = result.status || res.status;
+      const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        : await (async () => {
+            const res = await fetch(proxyUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-proxy-secret': proxySecret,
+              },
+              body: JSON.stringify(proxyPayload),
+            });
+            const json = await res.json();
+            return { ...json, status: json.status || res.status };
+          })();
+      const statusCode = result.status;
       const responseBody = typeof result.body === 'string' ? result.body.trim() : JSON.stringify(result.body ?? '').trim();
       setTestStatus(statusCode);
       setTestTime(elapsed);

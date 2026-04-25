@@ -1,71 +1,66 @@
-Plan to complete the Notification Change (IW22) integration
+Plan to fix Change Notification edit/update
 
-1. Update the edit-save payload to match your SAP Change API exactly
-   - For edit mode, send the request body as:
-     ```text
-     {
-       "CHANGE": {
-         "QMNUM": "000010000447",
-         "QMTXT": "...",
-         "TPLNR": "...",
-         "EQUNR": "...",
-         "INGRP": "...",
-         "IWERK": "...",
-         "GEWRK": "...",
-         "SWERK": "...",
-         "MSAUS": "X",
-         "QMNAM": "...",
-         "PRIOK": "...",
-         "QMDAT": "YYYY-MM-DD",
-         "MZEIT": "00:00:00",
-         "STRMN": "YYYY-MM-DD",
-         "LTRMN": "YYYY-MM-DD",
-         "AUSVN": "",
-         "AUZTV": "",
-         "ITEMS": [...]
-       }
-     }
-     ```
-   - Remove the extra root-level `QMNUM` currently being sent outside `CHANGE`.
-   - Remove `QMART` from the change payload unless it is needed elsewhere, because your provided IW22 body does not include it.
+Root cause to address
+- The API Settings test and the Edit Notification save flow are not using one shared request builder.
+- The edit screen is rebuilding the payload from form state and sending it separately. SAP is returning `Data is not available`, meaning the Change API is receiving a request it cannot match to an updateable SAP notification.
+- API Settings can work because its test body/method is accepted, but the edit page request can drift from that working request.
 
-2. Ensure the app finds the configured API named “Change Notification”
-   - Keep edit mode mapped to the active API config named `Change Notification`.
-   - Use that config’s method, endpoint, credentials, proxy URL, and proxy secret.
-   - Preserve CSRF token fetch before sending the change request, since SAP write APIs usually require it.
+Implementation plan
 
-3. Improve response handling for your SAP response format
-   - Parse array responses like:
-     ```text
-     [{ "MSGTXT": "Notification 10000447 updated successfully", "NUMBER": "200", "STATUS": "TRUE" }]
-     ```
-   - Treat `STATUS: "TRUE"` and HTTP 2xx as success.
-   - Show the SAP message text directly in the success toast.
-   - Treat `STATUS: "FALSE"` or non-2xx responses as an error and show the SAP message/body.
+1. Make one shared SAP Change Notification caller
+- Create/reuse a single helper for Change Notification requests.
+- Both places will use it:
+  - SAP Integration > API Settings > Test
+  - Notification edit screen > Save
+- This guarantees the edit screen sends the same method, endpoint, headers, CSRF token, cookie, proxy URL, proxy secret, and body format as the working API Settings test.
 
-4. Refresh the notification list after update
-   - Save the updated record locally as an immediate fallback/cache.
-   - Navigate back to `/notifications` with a success state/query so the updated notification is highlighted.
-   - The notification list will then reload using the configured GET Notification API and show SAP’s latest data.
+2. Fix edit payload generation
+- Before saving, load the live notification row from the configured GET Notifications API.
+- Keep the exact SAP notification number from GET (`QMNUM`) and use that in the Change payload.
+- Merge user-edited fields into the live SAP row instead of replacing missing fields with current/default form values.
+- Preserve existing SAP values for fields the user did not edit, including:
+  - `TPLNR`, `EQUNR`, `INGRP`, `IWERK`, `GEWRK`, `SWERK`
+  - `MSAUS`, `QMNAM`, `PRIOK`
+  - `QMDAT`, `MZEIT`, `STRMN`, `LTRMN`, `AUSVN`, `AUZTV`
+  - `ITEMS` fields like `QLFDPOS`, `OTGRP`, `OTEIL`, `FEGRP`, `FECOD`
+- Send the final body in your IW22 structure:
+  ```text
+  {
+    "CHANGE": {
+      "QMNUM": "000010000447",
+      "QMTXT": "updated text",
+      ...,
+      "ITEMS": [...]
+    }
+  }
+  ```
 
-5. Validate the edit screen data mapping
-   - Confirm the form fields map to your IW22 fields:
-     - Description → `QMTXT`
-     - Functional Location → `TPLNR`
-     - Equipment → `EQUNR`
-     - Planner Group → `INGRP`
-     - Planning Plant → `IWERK`
-     - Work Centre → `GEWRK`
-     - Maintenance Plant → `SWERK`
-     - Breakdown → `MSAUS`
-     - Reported By → `QMNAM`
-     - Priority → `PRIOK`
-     - Dates/times → `QMDAT`, `MZEIT`, `STRMN`, `LTRMN`, `AUSVN`, `AUZTV`
-     - Item rows → `ITEMS`
+3. Stop false success and show real SAP result
+- Treat these SAP responses as failures:
+  - `Data is not available`
+  - `STATUS: "FALSE"`
+  - any message containing error/failure text
+- Show a clear message with the notification number, method, and endpoint used so it is easy to identify configuration/data issues.
 
-Technical files to change
+4. Verify update through GET API after save
+- After Change Notification returns success, call the configured GET Notifications API.
+- Find the same `QMNUM` in GET response.
+- Confirm that `QMTXT` and other edited fields now match the submitted values.
+- Only then show success and navigate back to Notifications.
+- The Notifications list will reload from GET API, so the changed data displayed will be the real SAP backend data, not local UI cache.
+
+5. Remove remaining local/demo fallback from edit flow
+- Do not edit locally stored demo notifications as if they are SAP records.
+- If a notification is not found in the live GET API, block the update and explain that the record is not available in SAP.
+
+Technical files to update
 - `src/pages/CreateNotification.tsx`
-  - Adjust edit-mode payload builder.
-  - Adjust SAP response success/error parsing.
-  - Improve navigation state after update.
-- No database or backend schema changes are needed.
+  - Replace the current edit-save request logic with the shared Change Notification caller.
+  - Merge live SAP row + user edits into the IW22 payload.
+  - Verify via GET before success.
+- `src/pages/SapIntegration.tsx`
+  - Use the same shared caller in API Settings Test so test/edit cannot behave differently.
+- `src/lib/sapConfig.ts` or a new SAP notification helper file
+  - Add shared CSRF, cookie, proxy request, response parsing, and verification utilities.
+
+No database/backend schema changes are needed.
