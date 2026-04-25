@@ -19,6 +19,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
+import { callChangeEquipment, getSapEquipmentBusinessResult } from '@/lib/sapEquipmentChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -73,8 +74,11 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
+const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /change\s+equipment|update\s+equipment/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
+const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
