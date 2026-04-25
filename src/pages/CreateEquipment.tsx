@@ -136,8 +136,15 @@ const CreateEquipment = () => {
     if (loadingEquipment) { toast.error('Equipment data is still loading. Please wait and save again.'); return; }
 
     const postConfig = isEditMode
-      ? findActiveConfig('Change Equipment', 'POST') ||
+      ? findActiveConfig('Change Equipment', 'PUT') ||
+        findActiveConfig('change euipment', 'PUT') ||
+        findActiveConfig('Update Equipment', 'PUT') ||
+        findActiveConfig('Change Equipment', 'POST') ||
+        findActiveConfig('change euipment', 'POST') ||
         findActiveConfig('Update Equipment', 'POST') ||
+        findActiveConfig('equipment', 'PUT') ||
+        findActiveConfig('equnr', 'PUT') ||
+        findActiveConfig('equi', 'PUT') ||
         findActiveConfig('equipment', 'POST') ||
         findActiveConfig('equnr', 'POST') ||
         findActiveConfig('equi', 'POST')
