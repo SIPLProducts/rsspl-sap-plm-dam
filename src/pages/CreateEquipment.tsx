@@ -376,10 +376,19 @@ const CreateEquipment = () => {
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturer (HERST)</Label>
                   <Input placeholder="Manufacturer" value={form.manufacturer} onChange={e => update('manufacturer', e.target.value)} />
                 </div>
+                <div className="space-y-1.5"><Label className="text-xs">Manufacturing Year (BAUJJ)</Label>
+                  <Input placeholder="e.g. 2014" value={form.manufacturingYear} onChange={e => update('manufacturingYear', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Manufacturing Month (BAUMM)</Label>
+                  <Input placeholder="e.g. 11" value={form.manufacturingMonth} onChange={e => update('manufacturingMonth', e.target.value)} />
+                </div>
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturing Date</Label>
                   <Input type="date" value={form.manufacturingDate} onChange={e => update('manufacturingDate', e.target.value)} />
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY)</Label>
+                <div className="space-y-1.5"><Label className="text-xs">Warranty Start Date (WARRANTY_START)</Label>
+                  <Input type="date" value={form.warrantyStartDate} onChange={e => update('warrantyStartDate', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY_END)</Label>
                   <Input type="date" value={form.warrantyEndDate} onChange={e => update('warrantyEndDate', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Cost Centre (KOSTL)</Label>
@@ -387,6 +396,12 @@ const CreateEquipment = () => {
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
                   <Input placeholder="Company Code" value={form.companyCode} onChange={e => update('companyCode', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Equipment File (ZEQ_FILE)</Label>
+                  <Input placeholder="Equipment File" value={form.equipmentFile} onChange={e => update('equipmentFile', e.target.value)} />
+                </div>
+                <div className="space-y-1.5"><Label className="text-xs">Equipment Path (ZEQ_PATH)</Label>
+                  <Input placeholder="Equipment Path" value={form.equipmentPath} onChange={e => update('equipmentPath', e.target.value)} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01) *</Label>
                   <Textarea placeholder="Equipment description" rows={3} value={form.description} onChange={e => update('description', e.target.value)} />
