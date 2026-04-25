@@ -85,6 +85,11 @@ export interface NotificationItem {
   DamageCode: string;
   CauseCode: string;
   PartNumber: string;
+  // SAP IW22 item/coding fields used by Change Notification
+  OTGRP?: string;
+  OTEIL?: string;
+  FEGRP?: string;
+  FECOD?: string;
 }
 
 export interface Equipment {
