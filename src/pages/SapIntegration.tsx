@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
+import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -72,34 +73,6 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
-
-const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string => {
-  const rawSetCookie = headers['set-cookie'] || headers['Set-Cookie'];
-  if (!rawSetCookie) return '';
-
-  return (Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)])
-    .map((cookie) => String(cookie).split(';')[0].trim())
-    .filter(Boolean)
-    .join('; ');
-};
-
-const parseProxyBody = (body: unknown): unknown => {
-  if (typeof body !== 'string') return body;
-  try { return JSON.parse(body); } catch { return body; }
-};
-
-const getSapBusinessResult = (body: unknown) => {
-  const parsed = parseProxyBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').trim();
-  const status = String(obj.STATUS || '').toUpperCase();
-
-  return {
-    message,
-    failed: status === 'FALSE' || /data is not available|not available|error|failed/i.test(message),
-  };
-};
 
 const SAP_BASE = 'https://sap-server:8000';
 
