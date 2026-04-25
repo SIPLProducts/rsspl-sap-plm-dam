@@ -14,7 +14,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
-import { callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -228,6 +228,54 @@ const CreateNotification = () => {
     AUZTV: malfuncStartTime,
     ITEMS: items,
   });
+
+  const firstNonEmpty = (...values: unknown[]) => {
+    const value = values.find((item) => String(item ?? '').trim() !== '');
+    return value == null ? '' : String(value);
+  };
+
+  const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
+    const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
+    const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
+    const payloadItems = (items.length > 0 ? items : [{
+      QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
+      FETXT: liveItem('FETXT'),
+      OTGRP: liveItem('OTGRP'),
+      OTEIL: liveItem('OTEIL'),
+      FEGRP: liveItem('FEGRP'),
+      FECOD: liveItem('FECOD'),
+    }]).map((item, idx) => ({
+      QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS, String(idx + 1).padStart(4, '0')).padStart(4, '0'),
+      FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
+      OTGRP: firstNonEmpty(item.OTGRP, liveRow.OTGRP),
+      OTEIL: firstNonEmpty(item.OTEIL, liveRow.OTEIL),
+      FEGRP: firstNonEmpty(item.FEGRP, liveRow.FEGRP),
+      FECOD: firstNonEmpty(item.FECOD, liveRow.FECOD),
+    }));
+
+    return normalizeChangeNotificationPayload({
+      CHANGE: {
+        QMNUM: sapQmnum,
+        QMTXT: description.trim(),
+        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR),
+        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR),
+        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP),
+        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK),
+        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK),
+        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK),
+        MSAUS: breakdown ? 'X' : '',
+        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM),
+        PRIOK: firstNonEmpty(priority, liveRow.PRIOK),
+        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT),
+        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, '00:00:00'),
+        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN),
+        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN),
+        AUSVN: malfuncStartDate,
+        AUZTV: malfuncStartTime,
+        ITEMS: payloadItems,
+      },
+    });
+  };
 
   const handleSave = async () => {
     if (!notifType || !description) {
