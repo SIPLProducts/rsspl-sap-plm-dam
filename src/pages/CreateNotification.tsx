@@ -341,22 +341,19 @@ const CreateNotification = () => {
           if (status === 'FALSE') {
             toast.error(msgText || 'SAP rejected the update. Please check the notification data.');
             return;
-          } else if (!result.body || result.body.trim() === '') {
-            // SAP often returns empty body on successful updates - treat as success but advise verification
-            console.warn('⚠️ SAP returned empty body. Full response:', JSON.stringify(result));
-            upsertStoredNotification(buildNotificationRecord());
-            toast.success(`Notification #${editNotifNumber} update sent to SAP. Refresh the list to verify changes.`, { duration: 10000 });
-          } else {
-            upsertStoredNotification(buildNotificationRecord());
-            toast.success(
-              msgText || `Notification #${editNotifNumber} updated successfully!`,
-              { duration: 8000 }
-            );
+          const verification = await verifySapNotificationText(editNotifNumber || '', description);
+          if (!verification.verified) {
+            toast.error('SAP did not update the notification text.', {
+              description: verification.reason || 'The Change API returned success, but GET Notifications still returns old data.',
+              duration: 12000,
+            });
+            return;
           }
+
+          toast.success(msgText || `Notification #${editNotifNumber} updated successfully in SAP!`, { duration: 8000 });
           navigate(`/notifications${editNotifNumber ? `?new=${editNotifNumber}` : ''}`, {
             state: {
-              creationMessage: msgText || `Notification #${editNotifNumber} updated successfully`,
-              newNotification: buildNotificationRecord(),
+              creationMessage: msgText || `Notification #${editNotifNumber} updated successfully in SAP`,
             },
           });
         } else {
