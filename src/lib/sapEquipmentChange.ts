@@ -47,15 +47,9 @@ export const callChangeEquipment = async (
   const method = (config.method || 'POST').toUpperCase();
   const writeConfig = { ...config, method } as SapApiConfig;
 
-  try {
-    const csrfResult = await callSapViaProxy({ ...writeConfig, method: 'GET' });
-    const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-    const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
-    if (csrfToken) (writeConfig as any)._csrfToken = csrfToken;
-    if (csrfCookie) (writeConfig as any)._csrfCookie = csrfCookie;
-  } catch (error) {
-    console.warn('Could not fetch SAP CSRF token for Change Equipment:', error);
-  }
+  // This custom SAP endpoint accepts the same payload directly from API Settings.
+  // Do not run a CSRF preflight here; it can create a different SAP session/flow
+  // than the working test request and trigger server-side required-field errors.
 
   const result = await callSapViaProxy(writeConfig, normalizeChangeEquipmentPayload(payload));
   return { ...result, business: getSapEquipmentBusinessResult(result.body) };
