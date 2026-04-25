@@ -109,6 +109,7 @@ const App = () => {
             {/* Notifications */}
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/create" element={<CreateNotification />} />
+            <Route path="/notifications/:notificationNumber" element={<CreateNotification />} />
 
             {/* Order Confirmation */}
             <Route path="/order-confirmation" element={<OrderConfirmation />} />
