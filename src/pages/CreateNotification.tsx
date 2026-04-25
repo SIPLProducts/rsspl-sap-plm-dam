@@ -14,6 +14,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -168,23 +169,6 @@ const CreateNotification = () => {
       .join('; ');
   };
 
-  const stripLeadingZeros = (value: unknown): string => {
-    const raw = String(value ?? '').trim();
-    return raw.replace(/^0+/, '') || raw;
-  };
-
-  const extractSapRows = (payload: unknown): Record<string, unknown>[] => {
-    if (Array.isArray(payload)) return payload as Record<string, unknown>[];
-    if (!payload || typeof payload !== 'object') return [];
-    const obj = payload as Record<string, unknown>;
-    const dObj = obj.d as Record<string, unknown> | undefined;
-    if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
-    if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
-    if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
-    if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
-    return [];
-  };
-
   const findSapNotificationRow = async (notificationNo: string) => {
     const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
     if (!getConfig) return { row: null as Record<string, unknown> | null, reason: 'No active GET Notifications API is configured.' };
@@ -194,7 +178,7 @@ const CreateNotification = () => {
     }
     let parsed: unknown;
     try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, reason: 'GET Notifications response could not be parsed.' }; }
-    const row = extractSapRows(parsed).find((item) => stripLeadingZeros(item.QMNUM) === stripLeadingZeros(notificationNo));
+    const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     return { row: row || null, reason: row ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
@@ -214,7 +198,7 @@ const CreateNotification = () => {
       return { verified: false, reason: 'GET Notifications response could not be parsed.' };
     }
 
-    const row = extractSapRows(parsed).find((item) => stripLeadingZeros(item.QMNUM) === stripLeadingZeros(notificationNo));
+    const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     if (!row) return { verified: false, reason: `Notification ${notificationNo} was not found in SAP GET response.` };
 
     const sapText = String(row.QMTXT ?? '').trim();
