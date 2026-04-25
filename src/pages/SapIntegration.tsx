@@ -70,6 +70,37 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
+const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  cfg.name.toLowerCase().trim() === 'change notification';
+
+const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string => {
+  const rawSetCookie = headers['set-cookie'] || headers['Set-Cookie'];
+  if (!rawSetCookie) return '';
+
+  return (Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)])
+    .map((cookie) => String(cookie).split(';')[0].trim())
+    .filter(Boolean)
+    .join('; ');
+};
+
+const parseProxyBody = (body: unknown): unknown => {
+  if (typeof body !== 'string') return body;
+  try { return JSON.parse(body); } catch { return body; }
+};
+
+const getSapBusinessResult = (body: unknown) => {
+  const parsed = parseProxyBody(body);
+  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
+  const message = String(obj.MSGTXT || parsed || '').trim();
+  const status = String(obj.STATUS || '').toUpperCase();
+
+  return {
+    message,
+    failed: status === 'FALSE' || /data is not available|not available|error|failed/i.test(message),
+  };
+};
+
 const SAP_BASE = 'https://sap-server:8000';
 
 const INITIAL_CONFIGS: ApiConfig[] = [
@@ -218,9 +249,34 @@ export default function SapIntegration() {
     setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body from field mappings
-    const body: Record<string, string> = {};
-    cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
-    setTestRequestBody(JSON.stringify(body, null, 2));
+    if (isChangeNotificationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify({
+        CHANGE: {
+          QMNUM: '000010000447',
+          QMTXT: 'Sample Test',
+          TPLNR: '1710-SPA-SAC-PLAR3-CLR2',
+          EQUNR: '217100054',
+          INGRP: '920',
+          IWERK: '1710',
+          GEWRK: '10000191',
+          SWERK: '1710',
+          MSAUS: 'X',
+          QMNAM: 'Sandeep',
+          PRIOK: '1',
+          QMDAT: '2025-03-18',
+          MZEIT: '00:00:00',
+          STRMN: '2025-03-18',
+          LTRMN: '2025-03-18',
+          AUSVN: '',
+          AUZTV: '',
+          ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
+        },
+      }, null, 2));
+    } else {
+      const body: Record<string, string> = {};
+      cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
+      setTestRequestBody(JSON.stringify(body, null, 2));
+    }
   };
 
   const saveConfig = async () => {
