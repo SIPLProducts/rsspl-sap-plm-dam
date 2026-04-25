@@ -2,6 +2,20 @@ import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
+export const CHANGE_EQUIPMENT_SAMPLE_PAYLOAD = {
+  CHANGE: {
+    EQUNR: '10000065',
+    EQTYP: 'M',
+    EQART: '9300',
+    IWERK: '1710',
+    KTX01: 'Sample Equipment Description1',
+    SWERK: '1710',
+    PMLOC: 'YB_1707',
+    KOSTL: '17101101',
+    BUKRS: '1710',
+  },
+};
+
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
   try { return JSON.parse(body); } catch { return body; }
@@ -36,6 +50,7 @@ const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(J
 export const normalizeChangeEquipmentPayload = (payload: unknown) => {
   const next = clonePayload(payload);
   const change = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
+  if (!change.EQUNR) return clonePayload(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD);
   next.CHANGE = change;
   return next;
 };

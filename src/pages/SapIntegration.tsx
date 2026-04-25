@@ -19,7 +19,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
-import { callChangeEquipment, getSapEquipmentBusinessResult } from '@/lib/sapEquipmentChange';
+import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -252,19 +252,7 @@ export default function SapIntegration() {
         },
       }, null, 2));
     } else if (isChangeEquipmentConfig(cfg)) {
-      setTestRequestBody(JSON.stringify({
-        CHANGE: {
-          EQUNR: '10000065',
-          EQTYP: 'M',
-          EQART: '9300',
-          IWERK: '1710',
-          KTX01: 'Sample Equipment Description1',
-          SWERK: '1710',
-          PMLOC: 'YB_1707',
-          KOSTL: '17101101',
-          BUKRS: '1710',
-        },
-      }, null, 2));
+      setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
@@ -377,6 +365,10 @@ export default function SapIntegration() {
       };
       if (['POST', 'PUT', 'PATCH'].includes(method)) {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
+        if (isChangeEquipmentConfig(editingConfig)) {
+          proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
       }
 
       const elapsed = Math.round(performance.now() - start);

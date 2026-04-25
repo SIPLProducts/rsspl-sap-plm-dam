@@ -11,7 +11,7 @@ import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
-import { callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import type { Equipment } from '@/types/sap';
 
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
@@ -45,9 +45,9 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
 const loadWorkingChangeEquipmentTemplate = () => {
   try {
     const raw = localStorage.getItem(CHANGE_EQUIPMENT_TEMPLATE_KEY);
-    return raw ? normalizeChangeEquipmentPayload(JSON.parse(raw)) : null;
+    return raw ? normalizeChangeEquipmentPayload(JSON.parse(raw)) : normalizeChangeEquipmentPayload(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD);
   } catch {
-    return null;
+    return normalizeChangeEquipmentPayload(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD);
   }
 };
 
