@@ -173,10 +173,8 @@ const Notifications = () => {
             const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(newNotifNumber));
 
             if (idx >= 0) {
-              // If the user just changed a notification, keep the edited values visible immediately.
-              // Some SAP list APIs can return a cached/old row right after IW22 update.
               const [sapItem] = mapped.splice(idx, 1);
-              mapped = [{ ...sapItem, ...(pendingNewNotification || {}) }, ...mapped];
+              mapped = [sapItem, ...mapped];
             } else if (pendingNewNotification) {
               mapped = [pendingNewNotification, ...mapped];
             }
