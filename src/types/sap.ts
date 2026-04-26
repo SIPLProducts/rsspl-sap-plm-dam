@@ -118,6 +118,11 @@ export interface FunctionalLocation {
   CostCenter: string;
   MaintenancePlant: string;
   PlanningPlant: string;
+  StorageLocation?: string;
+  PlantSection?: string;
+  LocationAddressId?: string;
+  CompanyCode?: string;
+  StructureIndicator?: string;
   ParentLocation: string;
   Notes: string;
   Latitude: string;
