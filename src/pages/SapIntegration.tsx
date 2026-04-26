@@ -263,6 +263,7 @@ export default function SapIntegration() {
   const saveConfig = async () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
+    if (saving) return;
     setSaving(true);
     try {
       const saved = await upsertSapConfig(editingConfig);
@@ -272,8 +273,8 @@ export default function SapIntegration() {
         : [...configs, saved as unknown as ApiConfig];
       setConfigs(next);
       saveSapConfigs(next as any);
-      toast.success('Saved to cloud');
-      setEditingConfig(null);
+      setEditingConfig(saved as unknown as ApiConfig);
+      toast.success('API configuration saved');
     } catch (err) {
       console.error('Failed to save SAP config to cloud:', err);
       toast.error('Failed to save: ' + (err instanceof Error ? err.message : 'Unknown error'));
@@ -525,8 +526,8 @@ export default function SapIntegration() {
             <span className="text-sm text-muted-foreground">Active</span>
             <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
           </div>
-          <Button variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
-          <Button className="gap-2" onClick={saveConfig} disabled={saving}>
+          <Button type="button" variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
+          <Button type="button" className="gap-2" onClick={saveConfig} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {saving ? 'Saving…' : 'Save'}
           </Button>
