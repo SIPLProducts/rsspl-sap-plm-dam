@@ -274,6 +274,18 @@ const WorkOrders = () => {
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1">
+              <Input
+                placeholder="SAP order number, e.g. 1000043"
+                value={sapOrderNumber}
+                onChange={(e) => setSapOrderNumber(e.target.value)}
+              />
+            </div>
+            <Button variant="outline" onClick={fetchWorkOrders} disabled={loading || !sapOrderNumber.trim()}>
+              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
+            </Button>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search by order number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
