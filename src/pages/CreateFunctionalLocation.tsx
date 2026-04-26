@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,14 +6,48 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
+import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
 import { fetchSapConfigs, findActiveConfig } from '@/lib/sapConfig';
+import type { FunctionalLocation } from '@/types/sap';
+
+const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
+
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const key of keys) {
+    const value = obj?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+  }
+  return '';
+};
+
+const toDateInput = (value: string) => {
+  const clean = value.trim();
+  if (/^\d{8}$/.test(clean)) return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(clean)) return clean.slice(0, 10);
+  return clean;
+};
+
+const loadWorkingChangeFunctionalLocationTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY);
+    return raw ? normalizeChangeFunctionalLocationPayload(JSON.parse(raw)) : normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
+  } catch {
+    return normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
+  }
+};
 
 const CreateFunctionalLocation = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { locationId: routeLocationId } = useParams();
+  const isEditMode = Boolean(routeLocationId);
+  const passedLocation = (location.state as { location?: FunctionalLocation } | null)?.location;
+  const decodedLocationId = useMemo(() => decodeURIComponent(routeLocationId || ''), [routeLocationId]);
   const [locationId, setLocationId] = useState('PLAN-055');
   const [objectType, setObjectType] = useState('9300');
   const [category, setCategory] = useState('A');
