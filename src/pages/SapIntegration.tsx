@@ -21,6 +21,7 @@ import {
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -79,6 +80,8 @@ const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
+const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(order\s*confirmation|create\s+order\s*confirmation|confirm\s+order|confirmation)/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -93,9 +96,32 @@ const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
 ];
 
+const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
+  { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
+  { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: true },
+  { id: 'oc-3', uiFieldName: 'Operation', sapParameter: 'VORNR', dataType: 'String', required: true },
+  { id: 'oc-4', uiFieldName: 'Final Confirmation', sapParameter: 'AUERU', dataType: 'String', required: false },
+  { id: 'oc-5', uiFieldName: 'LEKNW', sapParameter: 'LEKNW', dataType: 'String', required: false },
+  { id: 'oc-6', uiFieldName: 'BEMOT', sapParameter: 'BEMOT', dataType: 'String', required: false },
+  { id: 'oc-7', uiFieldName: 'AUSOR', sapParameter: 'AUSOR', dataType: 'String', required: false },
+  { id: 'oc-8', uiFieldName: 'Actual Work', sapParameter: 'OFMNW_2', dataType: 'String', required: false },
+  { id: 'oc-9', uiFieldName: 'Work Unit', sapParameter: 'OFMNU', dataType: 'String', required: false },
+  { id: 'oc-10', uiFieldName: 'Actual Duration', sapParameter: 'IDAUR', dataType: 'String', required: false },
+  { id: 'oc-11', uiFieldName: 'Duration Unit', sapParameter: 'IDAUE', dataType: 'String', required: false },
+  { id: 'oc-12', uiFieldName: 'Planned End Date', sapParameter: 'PEDD', dataType: 'String', required: false },
+  { id: 'oc-13', uiFieldName: 'Planned End Time', sapParameter: 'PEDZ', dataType: 'String', required: false },
+  { id: 'oc-14', uiFieldName: 'Actual Start Date', sapParameter: 'ISDD', dataType: 'String', required: false },
+  { id: 'oc-15', uiFieldName: 'Actual End Date', sapParameter: 'IEDD', dataType: 'String', required: false },
+  { id: 'oc-16', uiFieldName: 'Actual Start Time', sapParameter: 'ISDZ', dataType: 'String', required: false },
+  { id: 'oc-17', uiFieldName: 'Actual End Time', sapParameter: 'IEDZ', dataType: 'String', required: false },
+  { id: 'oc-18', uiFieldName: 'Reason', sapParameter: 'GRUND', dataType: 'String', required: false },
+  { id: 'oc-19', uiFieldName: 'Confirmation Text', sapParameter: 'LTXA1', dataType: 'String', required: false },
+];
+
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
+const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
