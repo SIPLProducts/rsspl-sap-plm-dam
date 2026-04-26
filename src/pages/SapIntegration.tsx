@@ -21,6 +21,7 @@ import {
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -79,6 +80,8 @@ const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
+const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(order\s*confirmation|create\s+order\s*confirmation|confirm\s+order|confirmation)/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -93,9 +96,32 @@ const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
 ];
 
+const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
+  { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
+  { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: true },
+  { id: 'oc-3', uiFieldName: 'Operation', sapParameter: 'VORNR', dataType: 'String', required: true },
+  { id: 'oc-4', uiFieldName: 'Final Confirmation', sapParameter: 'AUERU', dataType: 'String', required: false },
+  { id: 'oc-5', uiFieldName: 'LEKNW', sapParameter: 'LEKNW', dataType: 'String', required: false },
+  { id: 'oc-6', uiFieldName: 'BEMOT', sapParameter: 'BEMOT', dataType: 'String', required: false },
+  { id: 'oc-7', uiFieldName: 'AUSOR', sapParameter: 'AUSOR', dataType: 'String', required: false },
+  { id: 'oc-8', uiFieldName: 'Actual Work', sapParameter: 'OFMNW_2', dataType: 'String', required: false },
+  { id: 'oc-9', uiFieldName: 'Work Unit', sapParameter: 'OFMNU', dataType: 'String', required: false },
+  { id: 'oc-10', uiFieldName: 'Actual Duration', sapParameter: 'IDAUR', dataType: 'String', required: false },
+  { id: 'oc-11', uiFieldName: 'Duration Unit', sapParameter: 'IDAUE', dataType: 'String', required: false },
+  { id: 'oc-12', uiFieldName: 'Planned End Date', sapParameter: 'PEDD', dataType: 'String', required: false },
+  { id: 'oc-13', uiFieldName: 'Planned End Time', sapParameter: 'PEDZ', dataType: 'String', required: false },
+  { id: 'oc-14', uiFieldName: 'Actual Start Date', sapParameter: 'ISDD', dataType: 'String', required: false },
+  { id: 'oc-15', uiFieldName: 'Actual End Date', sapParameter: 'IEDD', dataType: 'String', required: false },
+  { id: 'oc-16', uiFieldName: 'Actual Start Time', sapParameter: 'ISDZ', dataType: 'String', required: false },
+  { id: 'oc-17', uiFieldName: 'Actual End Time', sapParameter: 'IEDZ', dataType: 'String', required: false },
+  { id: 'oc-18', uiFieldName: 'Reason', sapParameter: 'GRUND', dataType: 'String', required: false },
+  { id: 'oc-19', uiFieldName: 'Confirmation Text', sapParameter: 'LTXA1', dataType: 'String', required: false },
+];
+
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
+const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
@@ -130,6 +156,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: CHANGE_WORK_ORDER_FIELDS,
     responsePreview: '4000682   ORDER UPDATED SUCCESSFULLY',
+  },
+  {
+    id: '9', name: 'Order Confirmation', description: 'Create/save a work order confirmation', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_PROD_ORDER_CONFIRMATION/OrderConfirmation?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: ORDER_CONFIRMATION_FIELDS,
+    responsePreview: '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]',
   },
   {
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
@@ -229,6 +263,16 @@ export default function SapIntegration() {
             if (!cancelled) setConfigs(INITIAL_CONFIGS);
           }
         } else {
+          const hasOrderConfirmation = fromCloud.some(cfg => isOrderConfirmationConfig(cfg as unknown as ApiConfig));
+          if (!hasOrderConfirmation) {
+            const orderConfirmationConfig = INITIAL_CONFIGS.find(cfg => cfg.name === 'Order Confirmation');
+            if (orderConfirmationConfig) {
+              await bulkInsertSapConfigs([orderConfirmationConfig]);
+              const refreshed = await fetchSapConfigs();
+              if (!cancelled) setConfigs(refreshed as unknown as ApiConfig[]);
+              return;
+            }
+          }
           setConfigs(fromCloud as unknown as ApiConfig[]);
         }
       } finally {
@@ -250,7 +294,9 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    const normalizedConfig = isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
+    const normalizedConfig = isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
+      : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
       : cfg;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
@@ -283,6 +329,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else if (isChangeWorkOrderConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
+    } else if (isOrderConfirmationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
@@ -402,6 +450,10 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         }
+        if (isOrderConfirmationConfig(editingConfig)) {
+          proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
       }
 
       const elapsed = Math.round(performance.now() - start);
@@ -411,6 +463,8 @@ export default function SapIntegration() {
         ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
         : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
+        : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callOrderConfirmation(editingConfig as any, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -428,9 +482,12 @@ export default function SapIntegration() {
       const workOrderDisplayMessage = isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
         ? formatChangeWorkOrderSuccessMessage(result.body, proxyPayload.body)
         : '';
+      const orderConfirmationDisplayMessage = isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300
+        ? formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
+        : '';
       setTestStatus(statusCode);
       setTestTime(elapsed);
-      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
+      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(orderConfirmationDisplayMessage || workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
         const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
         setTestResponse(`${responseBody}\n\n${hint}`);
@@ -439,6 +496,8 @@ export default function SapIntegration() {
       }
       const business = isChangeWorkOrderConfig(editingConfig)
         ? getSapWorkOrderBusinessResult(result.body)
+        : isOrderConfirmationConfig(editingConfig)
+        ? getSapOrderConfirmationBusinessResult(result.body)
         : isChangeEquipmentConfig(editingConfig)
         ? getSapEquipmentBusinessResult(result.body)
         : getSapBusinessResult(result.body);
@@ -451,9 +510,12 @@ export default function SapIntegration() {
       if (isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
+      if (isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(ORDER_CONFIRMATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
-      else if (statusCode >= 200 && statusCode < 300) toast.success(workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
+      else if (statusCode >= 200 && statusCode < 300) toast.success(orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
