@@ -1,26 +1,26 @@
 import { callSapViaProxy, SapApiConfig } from '@/lib/sapConfig';
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
-  FUNCLOC: 'PLAN-005',
+  FUNCLOC: 'PLAN-014',
   EQART: '9300',
-  START_FROM: '2025-02-11',
+  START_FROM: '2025-02-14',
   IWERK: '1710',
-  KTX01: 'Sample Equipment Description1',
+  KTX01: 'Sample  Description1',
   SWERK: '1710',
   STORT: 'YB_1707',
   BEBER: 'YAG',
+  LGWID: '00000000',
   KOSTL: '17101101',
   BUKRS: '1710',
   TPLKZ: 'A',
-  EQTYP: 'M',
+  FLTYP: 'M',
   TPLMA: 'PLAN',
 };
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [
   {
-    MSGTXT: 'Function Location PLAN-005 created successfully',
-    NUMBER: '',
-    STATUS: 'TRUE',
+    MSGTXT: 'Function Location PLAN-014 created successfully',
+    NUMBER: '200',
   },
 ];
 
@@ -40,10 +40,11 @@ export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
     SWERK: text(source.SWERK),
     STORT: text(source.STORT),
     BEBER: text(source.BEBER),
+    LGWID: text(source.LGWID),
     KOSTL: text(source.KOSTL),
     BUKRS: text(source.BUKRS),
     TPLKZ: text(source.TPLKZ),
-    EQTYP: text(source.EQTYP),
+    FLTYP: text(source.FLTYP ?? source.EQTYP),
     TPLMA: text(source.TPLMA),
   };
 };
@@ -58,9 +59,11 @@ export const getCreateFunctionalLocationBusinessResult = (body: string) => {
     const parsed = JSON.parse(body);
     const item = Array.isArray(parsed) ? parsed[0] : parsed;
     const status = String(item?.STATUS ?? '').toUpperCase();
+    const number = String(item?.NUMBER ?? '').trim();
     const message = String(item?.MSGTXT ?? '').trim();
-    return { failed: status === 'FALSE' || /error|failed/i.test(message), message };
+    const success = status === 'TRUE' || number === '200' || /created successfully/i.test(message);
+    return { failed: !success || status === 'FALSE' || /internal error|error|failed/i.test(message), message };
   } catch {
-    return { failed: /error|failed/i.test(body), message: body.trim() };
+    return { failed: !/created successfully/i.test(body) || /internal error|error|failed/i.test(body), message: body.trim() };
   }
 };
