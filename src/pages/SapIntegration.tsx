@@ -21,7 +21,7 @@ import {
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
-import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -82,6 +82,8 @@ const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(order\s*confirmation|create\s+order\s*confirmation|confirm\s+order|confirmation)/i.test(cfg.name.toLowerCase().trim());
+const isOrderConfirmationDisplayConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -116,6 +118,10 @@ const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
   { id: 'oc-17', uiFieldName: 'Actual End Time', sapParameter: 'IEDZ', dataType: 'String', required: false },
   { id: 'oc-18', uiFieldName: 'Reason', sapParameter: 'GRUND', dataType: 'String', required: false },
   { id: 'oc-19', uiFieldName: 'Confirmation Text', sapParameter: 'LTXA1', dataType: 'String', required: false },
+];
+
+const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
+  { id: 'ocd-1', uiFieldName: 'Order Number', sapParameter: 'ORDER', dataType: 'String', required: true },
 ];
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
