@@ -571,6 +571,10 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         }
+        if (isCreateWorkOrderConfig(editingConfig)) {
+          proxyPayload.body = normalizeCreateWorkOrderPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
         if (isChangeWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
@@ -598,6 +602,8 @@ export default function SapIntegration() {
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
+        : isCreateWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callCreateWorkOrder(editingConfig as any, proxyPayload.body)
         : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
@@ -641,6 +647,8 @@ export default function SapIntegration() {
       }
       const business = isChangeWorkOrderConfig(editingConfig)
         ? getSapWorkOrderBusinessResult(result.body)
+        : isCreateWorkOrderConfig(editingConfig)
+        ? getSapCreateWorkOrderBusinessResult(result.body)
         : isOrderConfirmationConfig(editingConfig)
         ? getSapOrderConfirmationBusinessResult(result.body)
         : isChangeEquipmentConfig(editingConfig)
