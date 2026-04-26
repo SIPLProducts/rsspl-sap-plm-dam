@@ -172,6 +172,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]',
   },
   {
+    id: '10', name: 'Order Confirmation Display', description: 'Fetch order details for confirmation display', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_PROD_ORDER_CONFIRMATION/OrderDetails?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: ORDER_CONFIRMATION_DISPLAY_FIELDS,
+    responsePreview: JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2),
+  },
+  {
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
@@ -269,11 +277,13 @@ export default function SapIntegration() {
             if (!cancelled) setConfigs(INITIAL_CONFIGS);
           }
         } else {
-          const hasOrderConfirmation = fromCloud.some(cfg => isOrderConfirmationConfig(cfg as unknown as ApiConfig));
-          if (!hasOrderConfirmation) {
-            const orderConfirmationConfig = INITIAL_CONFIGS.find(cfg => cfg.name === 'Order Confirmation');
-            if (orderConfirmationConfig) {
-              await bulkInsertSapConfigs([orderConfirmationConfig]);
+          const missingConfigs = INITIAL_CONFIGS.filter(cfg =>
+            (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig)))
+          );
+          if (missingConfigs.length > 0) {
+            if (missingConfigs.length) {
+              await bulkInsertSapConfigs(missingConfigs);
               const refreshed = await fetchSapConfigs();
               if (!cancelled) setConfigs(refreshed as unknown as ApiConfig[]);
               return;
@@ -300,7 +310,9 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    const normalizedConfig = isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
+    const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
@@ -335,6 +347,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else if (isChangeWorkOrderConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
+    } else if (isOrderConfirmationDisplayConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
