@@ -150,7 +150,7 @@ const WorkOrders = () => {
     setLoading(true);
     try {
       const sapOrder = formatSapOrderNumber(sapOrderNumber);
-      const requestConfig = { ...config, method: 'POST' };
+      const requestConfig = { ...config, method: config.method || 'GET' };
       const res = await callWorkOrderLookup(requestConfig, { order: sapOrder || '000001000043' });
       if (res.status >= 200 && res.status < 300) {
         let parsed: unknown;

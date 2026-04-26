@@ -17,11 +17,13 @@ const hasUsableSapBody = (result: SapProxyResult) => {
   return body.length > 0 && !/data is not available/i.test(body);
 };
 
-const callProxyWithRawJsonBody = async (
+const callProxyWithBody = async (
   config: SapApiConfig,
   payload: Record<string, unknown>,
+  method: 'GET' | 'POST',
+  rawJsonBody = false,
 ): Promise<SapProxyResult> => {
-  const requestConfig = { ...config, method: 'POST' } as SapApiConfig;
+  const requestConfig = { ...config, method } as SapApiConfig;
   const bodyText = JSON.stringify(payload);
   const sapHeaders = {
     ...buildSapHeaders(requestConfig),
@@ -39,10 +41,10 @@ const callProxyWithRawJsonBody = async (
     },
     body: JSON.stringify({
       url: buildSapUrl(config),
-      method: 'POST',
+      method,
       headers: sapHeaders,
       timeout: parseInt(config.timeout) || 30000,
-      body: bodyText,
+      body: rawJsonBody ? bodyText : payload,
     }),
   });
 
@@ -59,16 +61,23 @@ export const callWorkOrderLookup = async (
   payload: unknown,
 ): Promise<SapProxyResult> => {
   const normalized = normalizeWorkOrderLookupPayload(payload);
-  const requestConfig = { ...config, method: 'POST' } as SapApiConfig;
+  const getConfig = { ...config, method: 'GET' } as SapApiConfig;
+  const postConfig = { ...config, method: 'POST' } as SapApiConfig;
 
-  const normalJsonResult = await callSapViaProxy(requestConfig, normalized);
-  if (hasUsableSapBody(normalJsonResult)) return normalJsonResult;
+  const getWithBodyResult = await callProxyWithBody(getConfig, normalized, 'GET');
+  if (hasUsableSapBody(getWithBodyResult)) return getWithBodyResult;
 
-  const rawJsonResult = await callProxyWithRawJsonBody(requestConfig, normalized);
-  if (hasUsableSapBody(rawJsonResult)) return rawJsonResult;
+  const getWithRawJsonResult = await callProxyWithBody(getConfig, normalized, 'GET', true);
+  if (hasUsableSapBody(getWithRawJsonResult)) return getWithRawJsonResult;
 
-  const upperCaseResult = await callSapViaProxy(requestConfig, { ORDER: normalized.order });
+  const postJsonResult = await callSapViaProxy(postConfig, normalized);
+  if (hasUsableSapBody(postJsonResult)) return postJsonResult;
+
+  const postRawJsonResult = await callProxyWithBody(postConfig, normalized, 'POST', true);
+  if (hasUsableSapBody(postRawJsonResult)) return postRawJsonResult;
+
+  const upperCaseResult = await callSapViaProxy(postConfig, { ORDER: normalized.order });
   if (hasUsableSapBody(upperCaseResult)) return upperCaseResult;
 
-  return rawJsonResult.body.trim() ? rawJsonResult : normalJsonResult;
+  return getWithBodyResult.body.trim() ? getWithBodyResult : postJsonResult;
 };
