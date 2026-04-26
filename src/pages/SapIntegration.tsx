@@ -486,7 +486,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) || isWorkOrderLookupConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -505,7 +505,7 @@ export default function SapIntegration() {
         headers: sapHeaders,
         timeout: parseInt(editingConfig.timeout) || 30000,
       };
-      if (['POST', 'PUT', 'PATCH'].includes(method)) {
+      if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
         try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
         if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
@@ -539,7 +539,7 @@ export default function SapIntegration() {
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
-        : isWorkOrderLookupConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        : isWorkOrderLookupConfig(editingConfig)
         ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
