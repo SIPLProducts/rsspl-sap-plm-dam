@@ -12,7 +12,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
-import { findActiveConfig } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, normalizeCreateWorkOrderPayload } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -65,6 +66,19 @@ const loadWorkingChangeWorkOrderTemplate = () => {
   } catch {
     return normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
   }
+};
+
+const isCreateWorkOrderConfig = (cfg: SapApiConfig) => {
+  const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''}`.toLowerCase().trim();
+  const isCreate = /create|add/.test(searchable);
+  const isWorkOrder = /work\s*order|workorder|order/.test(searchable);
+  const isChange = /change|update|modify|edit/.test(searchable);
+  return cfg.status === 'Active' && cfg.method === 'POST' && isCreate && isWorkOrder && !isChange;
+};
+
+const findCreateWorkOrderConfig = (configs: SapApiConfig[]) => {
+  const matches = configs.filter(isCreateWorkOrderConfig);
+  return matches.find(c => (c.username && c.password) || c.connectionModePassword) || matches[0];
 };
 
 const CreateWorkOrder = () => {
