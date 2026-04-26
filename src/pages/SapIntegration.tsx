@@ -263,6 +263,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
+    id: '12', name: 'Change Functional Location', description: 'Update/change an existing functional location in SAP', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS,
+    responsePreview: JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
+  },
+  {
     id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
