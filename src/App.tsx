@@ -105,6 +105,7 @@ const App = () => {
             {/* Work Orders */}
             <Route path="/work-orders" element={<WorkOrders />} />
             <Route path="/work-orders/create" element={<CreateWorkOrder />} />
+            <Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} />
 
             {/* Notifications */}
             <Route path="/notifications" element={<Notifications />} />

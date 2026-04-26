@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,17 +8,79 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Operation, Component } from '@/types/sap';
+import { mockWorkOrders } from '@/data/mockData';
+import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
+
+type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'>;
+
+const emptyWorkOrderForm: WorkOrderForm = {
+  OrderNumber: '',
+  NotificationNumber: '',
+  OrderType: '',
+  Description: '',
+  Priority: '3',
+  Status: 'CRTD',
+  PlanningPlant: '',
+  PlannerGroup: '',
+  WorkCenter: '',
+  FunctionalLocation: '',
+  Equipment: '',
+  StartDate: '',
+  EndDate: '',
+  CreatedDate: new Date().toISOString().slice(0, 10),
+};
+
+const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
+const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
 
 const CreateWorkOrder = () => {
   const navigate = useNavigate();
-  const [operations, setOperations] = useState<Operation[]>([
-    { OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' },
-  ]);
-  const [components, setComponents] = useState<Component[]>([]);
+  const location = useLocation();
+  const { orderNumber } = useParams();
+  const isEditMode = Boolean(orderNumber);
+  const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
+  const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
+  const savedWorkOrder = useMemo(
+    () => passedWorkOrder || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
+    [passedWorkOrder, decodedOrderNumber]
+  );
+
+  const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
+    OrderNumber: savedWorkOrder.OrderNumber,
+    NotificationNumber: savedWorkOrder.NotificationNumber,
+    OrderType: savedWorkOrder.OrderType,
+    Description: savedWorkOrder.Description,
+    Priority: savedWorkOrder.Priority,
+    Status: savedWorkOrder.Status,
+    PlanningPlant: savedWorkOrder.PlanningPlant,
+    PlannerGroup: savedWorkOrder.PlannerGroup,
+    WorkCenter: savedWorkOrder.WorkCenter,
+    FunctionalLocation: savedWorkOrder.FunctionalLocation,
+    Equipment: savedWorkOrder.Equipment,
+    StartDate: savedWorkOrder.StartDate,
+    EndDate: savedWorkOrder.EndDate,
+    CreatedDate: savedWorkOrder.CreatedDate,
+  } : emptyWorkOrderForm);
+  const [operations, setOperations] = useState<Operation[]>(() => {
+    const initial = cloneOperations(savedWorkOrder?.Operations);
+    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }];
+  });
+  const [components, setComponents] = useState<Component[]>(() => cloneComponents(savedWorkOrder?.Components));
+
+  const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
+    setForm(prev => ({ ...prev, [key]: value }));
+  };
+
+  const updateOperation = (idx: number, field: keyof Operation, value: string | number) => {
+    setOperations(prev => prev.map((op, i) => i === idx ? { ...op, [field]: value } : op));
+  };
+
+  const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
+    setComponents(prev => prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp));
+  };
 
   const addOperation = () => {
     const num = String((operations.length + 1) * 10).padStart(4, '0');
@@ -31,13 +93,13 @@ const CreateWorkOrder = () => {
   };
 
   const handleSave = () => {
-    toast.success('Work Order created successfully (mock)');
+    toast.success(isEditMode ? `Work Order ${form.OrderNumber || decodedOrderNumber} updated successfully` : 'Work Order created successfully (mock)');
     navigate('/work-orders');
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Work Order" description="Create a new maintenance work order">
+      <PageHeader title={isEditMode ? 'Change Work Order' : 'Create Work Order'} description={isEditMode ? 'Update saved work order data' : 'Create a new maintenance work order'}>
         <Button onClick={handleSave} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
@@ -48,15 +110,15 @@ const CreateWorkOrder = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs">Order Number</Label>
-              <Input placeholder="Auto-generated" disabled className="bg-muted" />
+              <Input placeholder="Auto-generated" value={form.OrderNumber} onChange={e => updateForm('OrderNumber', e.target.value)} disabled={isEditMode} className={isEditMode ? 'bg-muted' : undefined} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Notification</Label>
-              <Input placeholder="Notification Number" />
+              <Input placeholder="Notification Number" value={form.NotificationNumber} onChange={e => updateForm('NotificationNumber', e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Order Type</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+              <Select value={form.OrderType} onValueChange={value => updateForm('OrderType', value)}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PM01">PM01 - Corrective</SelectItem>
                   <SelectItem value="PM02">PM02 - Preventive</SelectItem>
@@ -66,16 +128,17 @@ const CreateWorkOrder = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
+              <Select value={form.PlanningPlant} onValueChange={value => updateForm('PlanningPlant', value)}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1000">1000 - Main Plant</SelectItem>
                   <SelectItem value="2000">2000 - Sub Plant</SelectItem>
+                  <SelectItem value="3000">3000 - Remote Plant</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Priority</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
+              <Select value={form.Priority} onValueChange={value => updateForm('Priority', value as Priority)}><SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">1 - Very High</SelectItem>
                   <SelectItem value="2">2 - High</SelectItem>
@@ -86,7 +149,7 @@ const CreateWorkOrder = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planner Group</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
+              <Select value={form.PlannerGroup} onValueChange={value => updateForm('PlannerGroup', value)}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PG1">PG1 - Mechanical</SelectItem>
                   <SelectItem value="PG2">PG2 - HVAC</SelectItem>
@@ -94,21 +157,44 @@ const CreateWorkOrder = () => {
                 </SelectContent>
               </Select>
             </div>
+            {isEditMode && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">Status</Label>
+                <Select value={form.Status} onValueChange={value => updateForm('Status', value as OrderStatus)}><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CRTD">Created</SelectItem>
+                    <SelectItem value="REL">Released</SelectItem>
+                    <SelectItem value="PCNF">Partially Confirmed</SelectItem>
+                    <SelectItem value="CNF">Confirmed</SelectItem>
+                    <SelectItem value="TECO">Tech. Complete</SelectItem>
+                    <SelectItem value="CLSD">Closed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
-              <Input placeholder="Work Center" />
+              <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Functional Location</Label>
-              <Input placeholder="Functional Location" />
+              <Input placeholder="Functional Location" value={form.FunctionalLocation} onChange={e => updateForm('FunctionalLocation', e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Equipment</Label>
-              <Input placeholder="Equipment Number" />
+              <Input placeholder="Equipment Number" value={form.Equipment} onChange={e => updateForm('Equipment', e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Start Date</Label>
+              <Input type="date" value={form.StartDate} onChange={e => updateForm('StartDate', e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">End Date</Label>
+              <Input type="date" value={form.EndDate} onChange={e => updateForm('EndDate', e.target.value)} />
             </div>
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
               <Label className="text-xs">Description</Label>
-              <Textarea placeholder="Work order description" rows={3} />
+              <Textarea placeholder="Work order description" rows={3} value={form.Description} onChange={e => updateForm('Description', e.target.value)} />
             </div>
           </div>
         </CardContent>
@@ -145,11 +231,11 @@ const CreateWorkOrder = () => {
                   {operations.map((op, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-mono text-xs">{op.OperationNumber}</TableCell>
-                      <TableCell><Input placeholder="Operation text" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input placeholder="Activity" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" placeholder="0" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" defaultValue={1} className="h-8 text-sm" /></TableCell>
-                      <TableCell className="text-xs">HR</TableCell>
+                      <TableCell><Input value={op.OperationText} onChange={e => updateOperation(idx, 'OperationText', e.target.value)} placeholder="Operation text" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={op.ActivityType} onChange={e => updateOperation(idx, 'ActivityType', e.target.value)} placeholder="Activity" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input type="number" value={op.WorkHours} onChange={e => updateOperation(idx, 'WorkHours', Number(e.target.value))} placeholder="0" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input type="number" value={op.NumberOfPersons} onChange={e => updateOperation(idx, 'NumberOfPersons', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={op.Unit} onChange={e => updateOperation(idx, 'Unit', e.target.value)} className="h-8 text-sm" /></TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOperations(operations.filter((_, i) => i !== idx))}>
                           <Trash2 className="h-3 w-3 text-destructive" />
@@ -189,10 +275,10 @@ const CreateWorkOrder = () => {
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-mono text-xs">{comp.ItemNumber}</TableCell>
-                      <TableCell><Input placeholder="Component number" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" defaultValue={1} className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input placeholder="Type" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input placeholder="Location" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setComponents(components.filter((_, i) => i !== idx))}>
                           <Trash2 className="h-3 w-3 text-destructive" />

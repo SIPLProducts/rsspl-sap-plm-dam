@@ -257,8 +257,16 @@ const WorkOrders = () => {
                 </TableRow>
               ) : (
                 filtered.map((wo) => (
-                  <TableRow key={wo.OrderNumber} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary">{wo.OrderNumber}</TableCell>
+                  <TableRow key={wo.OrderNumber} className="hover:bg-muted/50">
+                    <TableCell>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`, { state: { workOrder: wo } })}
+                        className="font-mono text-xs font-medium text-primary hover:underline"
+                      >
+                        {wo.OrderNumber}
+                      </button>
+                    </TableCell>
                     <TableCell className="max-w-[200px] truncate text-xs">{wo.Description}</TableCell>
                     <TableCell className="text-xs">{wo.OrderType}</TableCell>
                     <TableCell><PriorityBadge priority={wo.Priority} /></TableCell>
