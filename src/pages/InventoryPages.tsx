@@ -13,8 +13,9 @@ import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockDat
 import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
+import { DEFAULT_STOCK_LOOKUP_REQUEST, fetchStockLookupFromSap } from '@/lib/sapStockLookup';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
@@ -492,13 +493,11 @@ export const ChangePurchaseRequisition = () => {
 };
 
 // ============ STOCK LOOKUP (MB52) ============
-const stockPlants = [...new Set(mockStock.map(s => s.Plant))];
-const stockLocations = [...new Set(mockStock.map(s => s.StorageLocation))];
-const materialTypes = [...new Set(mockStock.map(s => s.MaterialType))];
-const materialGroups = [...new Set(mockStock.map(s => s.MaterialGroup))];
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)', 'hsl(0, 70%, 55%)', 'hsl(280, 60%, 55%)'];
 
 export const StockLookup = () => {
+  const [stockItems, setStockItems] = useState(mockStock);
+  const [isLoadingStock, setIsLoadingStock] = useState(false);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
@@ -506,7 +505,38 @@ export const StockLookup = () => {
   const [matGroupFilter, setMatGroupFilter] = useState<string>('all');
   const [stockTypeFilter, setStockTypeFilter] = useState<string>('all');
 
-  const filtered = mockStock.filter(s => {
+  const loadStockFromSap = async () => {
+    setIsLoadingStock(true);
+    try {
+      const rows = await fetchStockLookupFromSap({
+        ...DEFAULT_STOCK_LOOKUP_REQUEST,
+        werks: plantFilter === 'all' ? DEFAULT_STOCK_LOOKUP_REQUEST.werks : plantFilter,
+        lgort: locationFilter === 'all' ? '' : locationFilter,
+        matnr: search.trim(),
+        matart: matTypeFilter === 'all' ? '' : matTypeFilter,
+      });
+      setStockItems(rows);
+      toast.success(`Loaded ${rows.length} stock record(s) from SAP`);
+    } catch (error) {
+      console.error('Stock Lookup SAP fetch failed:', error);
+      setStockItems(mockStock);
+      toast.error(error instanceof Error ? error.message : 'Failed to fetch stock data from SAP');
+    } finally {
+      setIsLoadingStock(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStockFromSap();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const stockPlants = useMemo(() => [...new Set(stockItems.map(s => s.Plant).filter(Boolean))], [stockItems]);
+  const stockLocations = useMemo(() => [...new Set(stockItems.map(s => s.StorageLocation).filter(Boolean))], [stockItems]);
+  const materialTypes = useMemo(() => [...new Set(stockItems.map(s => s.MaterialType).filter(Boolean))], [stockItems]);
+  const materialGroups = useMemo(() => [...new Set(stockItems.map(s => s.MaterialGroup).filter(Boolean))], [stockItems]);
+
+  const filtered = stockItems.filter(s => {
     const matchSearch = s.Description.toLowerCase().includes(search.toLowerCase()) || s.MaterialNumber.toLowerCase().includes(search.toLowerCase());
     const matchPlant = plantFilter === 'all' || s.Plant === plantFilter;
     const matchLocation = locationFilter === 'all' || s.StorageLocation === locationFilter;
@@ -548,7 +578,12 @@ export const StockLookup = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52" />
+      <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52">
+        <Button variant="outline" onClick={loadStockFromSap} disabled={isLoadingStock}>
+          <RotateCcw className={cn("h-4 w-4 mr-1", isLoadingStock && "animate-spin")} />
+          {isLoadingStock ? 'Loading SAP...' : 'Refresh SAP'}
+        </Button>
+      </PageHeader>
 
       {/* Selection Screen */}
       <Card className="glass-card">
