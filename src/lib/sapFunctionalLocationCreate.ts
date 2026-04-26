@@ -30,7 +30,7 @@ const text = (value: unknown) => String(value ?? '').trim();
 export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
   const source = asRecord(payload);
   return {
-    TPLNR: text(source.TPLNR, source.FUNCLOC),
+    TPLNR: text(source.TPLNR || source.FUNCLOC),
     EQART: text(source.EQART),
     START_FROM: text(source.START_FROM),
     IWERK: text(source.IWERK),
