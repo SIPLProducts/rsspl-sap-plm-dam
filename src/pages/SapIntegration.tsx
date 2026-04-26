@@ -136,7 +136,7 @@ const WORK_ORDER_LOOKUP_FIELDS: FieldMapping[] = [
 ];
 
 const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
-  { id: 'fl-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
+  { id: 'fl-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'fl-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
   { id: 'fl-3', uiFieldName: 'Start From', sapParameter: 'START_FROM', dataType: 'Date', required: true },
   { id: 'fl-4', uiFieldName: 'Maintenance Planning Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
