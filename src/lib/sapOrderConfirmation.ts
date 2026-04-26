@@ -37,10 +37,16 @@ export const normalizeOrderConfirmationPayload = (payload: unknown) => {
   const source = clonePayload(payload);
   const defaults = ORDER_CONFIRMATION_SAMPLE_PAYLOAD as Record<string, unknown>;
 
-  return ORDER_CONFIRMATION_FIELDS.reduce<Record<string, unknown>>((acc, key) => {
+  const normalized = ORDER_CONFIRMATION_FIELDS.reduce<Record<string, unknown>>((acc, key) => {
     acc[key] = source[key] ?? defaults[key] ?? '';
     return acc;
   }, {});
+
+  if (String(normalized.AUERU || '').toUpperCase() === 'X') {
+    normalized.OFMNW_2 = '';
+  }
+
+  return normalized;
 };
 
 export const getSapOrderConfirmationBusinessResult = (body: unknown) => {

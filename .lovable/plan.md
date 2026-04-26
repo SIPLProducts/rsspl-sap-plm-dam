@@ -1,72 +1,36 @@
-I’ll add the Order Confirmation API binding using your exact request and response format.
+I found why final confirmation is failing: when `AUERU` is checked, the app is also sending `OFMNW_2: "3"`. SAP is returning:
 
-Implementation plan:
+```json
+[{"MSGTXT":"Enter either remaining work or set the final confirmation indicator","NUMBER":"001","STATUS":"FALSE"}]
+```
 
-1. Add a shared Order Confirmation SAP helper
-   - Create a reusable helper similar to the existing Change Work Order helper.
-   - Define the exact sample request payload:
+The successful request from the network log sends final confirmation as `AUERU: "X"` with `OFMNW_2: ""`. When `AUERU` is unchecked, `OFMNW_2: "3"` succeeds.
+
+Plan to fix:
+
+1. Update Order Confirmation payload rules
+   - If **Final Confirmation** is ON, send:
      ```json
-     {
-       "AUFNRD": "4000775",
-       "RUECK": "2256",
-       "VORNR": "0010",
-       "AUERU": "X",
-       "LEKNW": "",
-       "BEMOT": "",
-       "AUSOR": "",
-       "OFMNW_2": "",
-       "OFMNU": "H",
-       "IDAUR": "",
-       "IDAUE": "H",
-       "PEDD": "",
-       "PEDZ": "",
-       "ISDD": "2025-04-13",
-       "IEDD": "2025-04-13",
-       "ISDZ": "",
-       "IEDZ": "",
-       "GRUND": "",
-       "LTXA1": "Replaced pump seal"
-     }
+     "AUERU": "X",
+     "OFMNW_2": ""
      ```
-   - Parse the exact response array and show `Confirmation of order 4000775 saved successfully` when SAP returns:
-     ```json
-     [
-       {
-         "MSGTXT": "Confirmation of order 4000775 saved successfully",
-         "NUMBER": "200",
-         "STATUS": "TRUE"
-       }
-     ]
-     ```
+   - If **Final Confirmation** is OFF, allow remaining/actual work hours to be sent in `OFMNW_2`.
+   - Keep all other payload fields exactly as already configured.
 
-2. Bind it in API Settings
-   - Add detection for configs named like `Order Confirmation`, `Create Order Confirmation`, or `Confirm Order`.
-   - Add a default API configuration with field mappings for all payload keys: `AUFNRD`, `RUECK`, `VORNR`, `AUERU`, `LEKNW`, `BEMOT`, `AUSOR`, `OFMNW_2`, `OFMNU`, `IDAUR`, `IDAUE`, `PEDD`, `PEDZ`, `ISDD`, `IEDD`, `ISDZ`, `IEDZ`, `GRUND`, `LTXA1`.
-   - When testing this API from API Settings, prefill the request body with your exact sample payload.
-   - Show the exact response body/message from SAP in the test response and toast.
+2. Update the Order Confirmation screen behavior
+   - When the user turns on **Final Confirmation**, automatically clear the **Actual Work Hours** field before calling SAP.
+   - Optionally disable the **Actual Work Hours** input while Final Confirmation is ON so the user cannot send both values together.
+   - When Final Confirmation is OFF, re-enable Actual Work Hours.
 
-3. Update the Order Confirmation create screen
-   - Replace the current mock-only confirmation save with a real API call.
-   - Add form state so the screen fills and sends the exact payload fields.
-   - Map visible screen fields to the payload:
-     - Order Number -> `AUFNRD`
-     - Operation -> `VORNR`
-     - Posting Date / dates -> `ISDD`, `IEDD`
-     - Actual Work Hours -> `OFMNW_2`
-     - Activity Type / reason text fields as applicable
-     - Final Confirmation switch -> `AUERU` as `X` when enabled
-     - Confirmation text -> `LTXA1`
-   - Include additional fields needed for the exact payload, especially `RUECK`, `OFMNU`, and `IDAUE`.
-   - On success, show `MSGTXT` exactly, e.g. `Confirmation of order 4000775 saved successfully`.
-
-4. Keep the working payload reusable
-   - Store the successful Order Confirmation payload template locally, like Change Work Order does, so future confirmations keep the same SAP field structure.
-   - If SAP returns an empty successful body, fallback to: `Confirmation of order <AUFNRD> saved successfully`.
+3. Improve the error/success handling
+   - Continue showing SAP’s exact `MSGTXT` when SAP returns an error or success.
+   - On success, show exactly:
+     `Confirmation of order 4000775 saved successfully`
+   - Do not navigate away if SAP returns `STATUS: "FALSE"`.
 
 Technical details:
 - Files to update:
-  - `src/lib/sapOrderConfirmation.ts` new shared helper
-  - `src/pages/SapIntegration.tsx` API Settings binding and test flow
-  - `src/pages/OrderConfirmation.tsx` real create/confirm API screen
-- The request will use the existing SAP proxy/config system and the active API configuration from API Settings.
-- No database schema changes are needed.
+  - `src/lib/sapOrderConfirmation.ts`
+  - `src/pages/OrderConfirmation.tsx`
+- No database changes are needed.
+- API Settings payload binding will remain the same, but the runtime create screen will enforce SAP’s rule: do not send remaining work hours together with final confirmation.

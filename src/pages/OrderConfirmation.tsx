@@ -34,6 +34,14 @@ const OrderConfirmation = () => {
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
+  const handleFinalConfirmationChange = (checked: boolean) => {
+    setForm(prev => ({
+      ...prev,
+      AUERU: checked ? 'X' : '',
+      OFMNW_2: checked ? '' : prev.OFMNW_2,
+    }));
+  };
+
   const handleConfirm = async () => {
     if (saving) return;
     const postConfig =
@@ -83,12 +91,12 @@ const OrderConfirmation = () => {
             <div className="space-y-1.5"><Label className="text-xs">Operation</Label><Input placeholder="Operation Number" value={form.VORNR} onChange={e => updateForm('VORNR', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Actual Start Date</Label><Input type="date" value={form.ISDD} onChange={e => updateForm('ISDD', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Actual End Date</Label><Input type="date" value={form.IEDD} onChange={e => updateForm('IEDD', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Actual Work Hours</Label><Input type="number" placeholder="Hours" value={form.OFMNW_2} onChange={e => updateForm('OFMNW_2', e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Actual Work Hours</Label><Input type="number" placeholder="Hours" value={form.OFMNW_2} disabled={form.AUERU === 'X'} onChange={e => updateForm('OFMNW_2', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Work Unit</Label><Input placeholder="H" value={form.OFMNU} onChange={e => updateForm('OFMNU', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Duration Unit</Label><Input placeholder="H" value={form.IDAUE} onChange={e => updateForm('IDAUE', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Confirmation Text</Label><Input placeholder="Confirmation text" value={form.LTXA1} onChange={e => updateForm('LTXA1', e.target.value)} /></div>
             <div className="flex items-center gap-3 pt-6">
-              <Switch id="final" checked={form.AUERU === 'X'} onCheckedChange={checked => updateForm('AUERU', checked ? 'X' : '')} />
+              <Switch id="final" checked={form.AUERU === 'X'} onCheckedChange={handleFinalConfirmationChange} />
               <Label htmlFor="final" className="text-xs">Final Confirmation</Label>
             </div>
           </div>
