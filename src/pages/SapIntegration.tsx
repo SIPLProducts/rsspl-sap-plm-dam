@@ -222,12 +222,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Order Type', sapParameter: 'MaintenanceOrderType', dataType: 'String', required: true },
-      { id: '2', uiFieldName: 'Description', sapParameter: 'OrderDescription', dataType: 'String', required: true },
-      { id: '3', uiFieldName: 'Equipment', sapParameter: 'Equipment', dataType: 'String', required: false },
-    ],
-    responsePreview: '',
+    fields: CREATE_WORK_ORDER_FIELDS,
+    responsePreview: JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2),
   },
   {
     id: '8', name: 'Change Work Order', description: 'Update/change an existing PM work order', baseUrl: SAP_BASE,
@@ -368,6 +364,7 @@ export default function SapIntegration() {
           }
         } else {
           const missingConfigs = INITIAL_CONFIGS.filter(cfg =>
+            (cfg.name === 'Create Work Order' && !fromCloud.some(existing => isCreateWorkOrderConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
@@ -404,6 +401,8 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isCreateWorkOrderConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
       : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
@@ -443,6 +442,8 @@ export default function SapIntegration() {
       }, null, 2));
     } else if (isChangeEquipmentConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
+    } else if (isCreateWorkOrderConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CREATE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isChangeWorkOrderConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationDisplayConfig(cfg)) {
