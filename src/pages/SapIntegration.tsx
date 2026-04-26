@@ -306,7 +306,8 @@ export default function SapIntegration() {
         } else {
           const missingConfigs = INITIAL_CONFIGS.filter(cfg =>
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
-            (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig)))
+            (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
@@ -339,6 +340,8 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
@@ -376,6 +379,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationDisplayConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, null, 2));
+    } else if (isCreateFunctionalLocationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
@@ -468,7 +473,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -499,6 +504,9 @@ export default function SapIntegration() {
         }
         if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isCreateFunctionalLocationConfig(editingConfig)) {
+          proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isOrderConfirmationConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
