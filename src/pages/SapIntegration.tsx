@@ -133,6 +133,9 @@ const CREATE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'woc-19', uiFieldName: 'Storage Location', sapParameter: 'COMPONENTS[].LGORT', dataType: 'String', required: false },
 ];
 
+const hasCreateWorkOrderFields = (cfg: Pick<ApiConfig, 'fields'>) =>
+  cfg.fields.some(f => f.sapParameter === 'AUFNR') && cfg.fields.some(f => f.sapParameter === 'OPERATIONS[].LTXA1');
+
 const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
   { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
   { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: true },
@@ -401,7 +404,7 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
-      : isCreateWorkOrderConfig(cfg) && cfg.fields.length === 0
+      : isCreateWorkOrderConfig(cfg) && !hasCreateWorkOrderFields(cfg)
       ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
       : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
