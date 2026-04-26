@@ -126,9 +126,14 @@ const WorkOrders = () => {
   const fetchWorkOrders = async () => {
     await fetchSapConfigs();
     const config =
+      findActiveConfig('/analytics/workorder/order') ||
+      findActiveConfig('Get Work Orders') ||
       findActiveConfig('/analytics/workorder/order', 'GET') ||
+      findActiveConfig('/analytics/workorder/order', 'POST') ||
       findActiveConfig('Get Work Orders', 'GET') ||
+      findActiveConfig('Get Work Orders', 'POST') ||
       findActiveConfig('workorder', 'GET') ||
+      findActiveConfig('workorder', 'POST') ||
       findActiveConfig('work order', 'GET');
 
     const isPlaceholderEndpoint = (cfg: SapApiConfig) =>
@@ -144,8 +149,8 @@ const WorkOrders = () => {
     setLoading(true);
     try {
       const sapOrder = formatSapOrderNumber(sapOrderNumber);
-      const requestConfig = sapOrder ? { ...config, method: 'POST' } : config;
-      const res = await callSapViaProxy(requestConfig, sapOrder ? { order: sapOrder } : undefined);
+      const requestConfig = { ...config, method: 'POST' };
+      const res = await callSapViaProxy(requestConfig, { order: sapOrder || '000001000043' });
       if (res.status >= 200 && res.status < 300) {
         let parsed: unknown;
         try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }

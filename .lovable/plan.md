@@ -1,42 +1,63 @@
-Plan to fix the Get Work Orders screen
+Root cause: the SAP request from API Settings is being sent as `GET` with no request body:
 
-1. Bind the correct request payload
-- Update the Work Orders SAP fetch so it calls the active “Get Work Orders” API with this payload:
-
-```json
-{
-  "order": "000001000043"
-}
+```text
+method: GET
+body: not sent
+SAP response: "Data is not available"
 ```
 
-- Because the current API config is marked as GET, but this endpoint needs a request body, I will make the Work Orders fetch use the configured endpoint/auth/proxy settings but send the request as POST when a payload is required.
+Your Postman request works because it sends this payload:
 
-2. Normalize the SAP response into the Work Orders table
-- Add/adjust mapping for your response fields:
-  - `AUFNR` → Order Number
-  - `AUART` → Order Type
-  - `KTEXT` → Description
-  - `PRIOK` → Priority
-  - `QMNUM` → Notification Number
-  - `TPLNR` → Functional Location
-  - `EQUNR` → Equipment
-  - `INGPR` → Planner Group
-  - `IWERK` → Planning Plant
-  - `VAPLZ` → Work Center
-  - `TXT04` / `STATUS` → Status display
-  - `OPERATIONS` → Operations tab data
-  - `COMPONENTS` → Components tab data
+```json
+{ "order": "000001000043" }
+```
 
-3. Add a Work Order lookup input
-- Add an order number input on the Work Orders screen so you can enter/search a work order number.
-- Default it to `1000043` or `000001000043` so your sample works immediately.
-- Before sending to SAP, automatically zero-pad the value to the SAP format.
+For this SAP endpoint, the URL can stay the same, but the request must be sent as a payload-based lookup. The current API Settings test only attaches request bodies for `POST`, `PUT`, or `PATCH`, so a config saved as `GET` will never send `{ "order": ... }`.
 
-4. Improve error handling
-- If SAP returns `"Data is not available"`, show a clear message that the selected order was not found for the payload sent.
-- If SAP returns an array like your sample response, display it in the Work Orders screen instead of falling back to demo data.
+Plan to fix:
 
-Technical details
-- The issue is currently in `src/pages/WorkOrders.tsx`: it calls `callSapViaProxy(config)` without any body, so the SAP endpoint receives no `{ order: ... }` payload.
-- `callSapViaProxy` only attaches a body for `POST`, `PUT`, or `PATCH`, so sending a payload with a GET config will not work unless the screen overrides the method for this lookup call.
-- I will keep using the existing API Settings config and proxy; no backend/database changes are needed.
+1. Add a dedicated Work Order Detail API detector
+   - Recognize configs named like `Get Work Orders`, `Work Order`, or endpoint `/analytics/workorder/order`.
+   - Treat this endpoint as a payload-based SAP lookup.
+
+2. Fix API Settings test request
+   - Pre-fill the Request Body with:
+     ```json
+     { "order": "000001000043" }
+     ```
+   - Force the test request to send `POST` for this endpoint, even if the saved method is currently `GET`.
+   - Keep the configured URL unchanged:
+     ```text
+     https://49.207.9.62:44325/analytics/workorder/order?sap-client=100
+     ```
+
+3. Fix Work Orders screen config matching
+   - Let the Work Orders screen find the config whether it is saved as `GET` or `POST`.
+   - Always send the payload as:
+     ```json
+     { "order": "000001000043" }
+     ```
+   - Continue zero-padding user-entered order numbers to SAP’s 12-digit format.
+
+4. Improve response handling
+   - Parse SAP’s array response and display:
+     - `AUFNR` as Order Number
+     - `TXT04` / `STATUS` as status
+     - `TPLNR` as Functional Location
+     - `IWERK`, `INGPR`, `VAPLZ`, `AUART` in the table/filter fields
+     - `OPERATIONS` and `COMPONENTS` in the existing order detail data model
+   - Show a clear message only when SAP really returns `"Data is not available"`.
+
+5. Validation
+   - Run a TypeScript/build check after changes.
+   - Confirm the proxy request now shows:
+     ```text
+     method: POST
+     body: { "order": "000001000043" }
+     ```
+
+Files to update:
+
+- `src/pages/SapIntegration.tsx`
+- `src/pages/WorkOrders.tsx`
+- Possibly `src/lib/sapConfig.ts` only if a shared helper is needed for safe payload-based requests.
