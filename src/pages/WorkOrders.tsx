@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
-import { callSapViaProxy, findActiveConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { toast } from 'sonner';
 
 const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
@@ -109,14 +109,18 @@ const WorkOrders = () => {
   }, []);
 
   const fetchWorkOrders = async () => {
+    await fetchSapConfigs();
     const config =
       findActiveConfig('/analytics/workorder/order', 'GET') ||
+      findActiveConfig('Get Work Orders', 'GET') ||
       findActiveConfig('workorder', 'GET') ||
-      findActiveConfig('work order', 'GET') ||
-      findActiveConfig('Get Work Orders', 'GET');
+      findActiveConfig('work order', 'GET');
 
-    if (!config) {
-      toast.info('No active GET Work Orders API configured. Showing saved/demo orders.');
+    const isPlaceholderEndpoint = (cfg: SapApiConfig) =>
+      cfg.baseUrl.includes('sap-server') || cfg.endpointPath === '/api/work-orders';
+
+    if (!config || isPlaceholderEndpoint(config)) {
+      toast.info('No active Work Orders API configured. Check API Settings for Get Work Orders.');
       setSapWorkOrders([]);
       setUsingSap(false);
       return;
