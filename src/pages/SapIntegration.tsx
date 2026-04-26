@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -76,9 +77,12 @@ const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
+const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
+const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
@@ -105,6 +109,25 @@ const INITIAL_CONFIGS: ApiConfig[] = [
       { id: '3', uiFieldName: 'Equipment', sapParameter: 'Equipment', dataType: 'String', required: false },
     ],
     responsePreview: '',
+  },
+  {
+    id: '8', name: 'Change Work Order', description: 'Update/change an existing PM work order', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: [
+      { id: '1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
+      { id: '2', uiFieldName: 'Text', sapParameter: 'TEXT', dataType: 'String', required: true },
+      { id: '3', uiFieldName: 'Planner Group', sapParameter: 'PLNGRP', dataType: 'String', required: false },
+      { id: '4', uiFieldName: 'Main Work Center', sapParameter: 'MWRK_CENT', dataType: 'String', required: false },
+      { id: '5', uiFieldName: 'Plant', sapParameter: 'PLANT', dataType: 'String', required: false },
+      { id: '6', uiFieldName: 'Equipment', sapParameter: 'EQUIPMET', dataType: 'String', required: false },
+      { id: '7', uiFieldName: 'Work Center', sapParameter: 'WEK_CENTR', dataType: 'String', required: false },
+      { id: '8', uiFieldName: 'Operation Text', sapParameter: 'OPRTTEXT', dataType: 'String', required: false },
+      { id: '9', uiFieldName: 'Required Quantity', sapParameter: 'REQ_QUAN', dataType: 'String', required: false },
+      { id: '10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
+    ],
+    responsePreview: '4000682   ORDER UPDATED SUCCESSFULLY',
   },
   {
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
@@ -253,6 +276,8 @@ export default function SapIntegration() {
       }, null, 2));
     } else if (isChangeEquipmentConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
+    } else if (isChangeWorkOrderConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
@@ -368,6 +393,10 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         }
+        if (isChangeWorkOrderConfig(editingConfig)) {
+          proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
       }
 
       const elapsed = Math.round(performance.now() - start);
@@ -375,6 +404,8 @@ export default function SapIntegration() {
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
+        : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -398,12 +429,19 @@ export default function SapIntegration() {
         toast.error(hint);
         return;
       }
-      const business = isChangeEquipmentConfig(editingConfig) ? getSapEquipmentBusinessResult(result.body) : getSapBusinessResult(result.body);
+      const business = isChangeWorkOrderConfig(editingConfig)
+        ? getSapWorkOrderBusinessResult(result.body)
+        : isChangeEquipmentConfig(editingConfig)
+        ? getSapEquipmentBusinessResult(result.body)
+        : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
