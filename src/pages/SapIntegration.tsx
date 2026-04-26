@@ -95,8 +95,10 @@ const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
 const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
 const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
-  /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
-  /get\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get)?/i.test(cfg.name.toLowerCase().trim());
+  !/(create|change|update|add|edit|modify)/i.test(cfg.name.toLowerCase().trim()) && (
+    /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
+    /(get|fetch|lookup|display|detail)\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get|fetch)/i.test(cfg.name.toLowerCase().trim())
+  );
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -573,16 +575,13 @@ export default function SapIntegration() {
         if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
-        }
-        if (isCreateWorkOrderConfig(editingConfig)) {
+        } else if (isCreateWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateWorkOrderPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
-        }
-        if (isChangeWorkOrderConfig(editingConfig)) {
+        } else if (isChangeWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
-        }
-        if (isOrderConfirmationDisplayConfig(editingConfig)) {
+        } else if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isWorkOrderLookupConfig(editingConfig)) {
