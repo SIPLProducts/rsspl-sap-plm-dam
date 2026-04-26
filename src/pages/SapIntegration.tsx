@@ -23,6 +23,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
+import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 
 /* ------------------------------------------------------------------ */
@@ -88,6 +89,8 @@ const isOrderConfirmationDisplayConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
 const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
+const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
 const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
   /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
   /get\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get)?/i.test(cfg.name.toLowerCase().trim());
