@@ -244,9 +244,15 @@ const FunctionalLocations = () => {
                 </TableRow>
               ) : (
                 filtered.map(fl => (
-                  <TableRow key={fl.LocationId} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary flex items-center gap-1.5">
-                      <MapPin className="h-3 w-3" />{fl.LocationId}
+                  <TableRow key={fl.LocationId} className="hover:bg-muted/50">
+                    <TableCell className="font-mono text-xs font-medium text-primary">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 hover:underline"
+                        onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
+                      >
+                        <MapPin className="h-3 w-3" />{fl.LocationId}
+                      </button>
                     </TableCell>
                     <TableCell className="text-sm">{fl.Description}</TableCell>
                     <TableCell className="text-xs">{fl.ObjectType}</TableCell>

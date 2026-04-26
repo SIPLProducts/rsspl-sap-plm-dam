@@ -1,9 +1,40 @@
-I’ll add support for the Functional Location update/change API in API Settings using your exact working structure.
+I’ll wire the Functional Locations list to open an edit screen when clicking a Location ID, then save changes through the same Change Functional Location payload/response binding used in API Settings.
 
-What will be changed:
+Changes to implement:
 
-1. Add a dedicated Change Functional Location SAP helper
-- Create a new utility for the update payload:
+1. Add edit route
+- Add route support for:
+```text
+/functional-locations/:locationId
+```
+- Reuse the existing `CreateFunctionalLocation` page in edit mode.
+
+2. Make Location ID clickable
+- In the Functional Locations table, clicking the Location ID will navigate to the edit screen.
+- The selected row data will be passed to the edit screen so the form opens with saved/list data already filled.
+
+3. Bind saved functional-location data into the edit form
+- Detect edit mode from the URL location id.
+- Pre-fill the form from the selected row:
+  - `FUNCLOC` / Location ID
+  - `EQART`
+  - `START_FROM`
+  - `IWERK`
+  - `KTX01`
+  - `SWERK`
+  - `STORT`
+  - `BEBER`
+  - `LGWID`
+  - `KOSTL`
+  - `BUKRS`
+  - `TPLKZ`
+  - `FLTYP`
+  - `TPLMA`
+- If row data is incomplete, use the same working default values from your sample payload where needed.
+
+4. Save edit using Change Functional Location API
+- In edit mode, Save will call the active “Change Functional Location” API config.
+- Payload will match your API Settings request exactly:
 ```json
 {
   "CHANGE": {
@@ -24,48 +55,24 @@ What will be changed:
   }
 }
 ```
-- Normalize test payloads so API Settings always sends the `CHANGE` wrapper with `FUNCLOC` and the exact field names.
-- Keep `START_FROM` in `YYYY-MM-DD` format for this update API, matching your payload.
+- In create mode, the page will continue using the Create Functional Location API with `TPLNR` and `START_FROM` formatted as `YYYYMMDD`.
 
-2. Bind the response format
-- Parse this response correctly:
+5. Bind update response
+- Parse the Change Functional Location response:
 ```json
 {
   "MSGTXT": "Function Location PLAN-014 updated successfully.",
   "NUMBER": "200"
 }
 ```
-- Treat it as success when `NUMBER` is `200` or the message contains `updated successfully`.
-- Show the SAP `MSGTXT` message in the success toast and test response area.
-
-3. Add API Settings mapping
-- Add field mappings for Change Functional Location:
-  - Functional Location Number -> `FUNCLOC`
-  - Object Type -> `EQART`
-  - Start From -> `START_FROM`
-  - Maintenance Planning Plant -> `IWERK`
-  - Description -> `KTX01`
-  - Planning Plant -> `SWERK`
-  - Storage Location -> `STORT`
-  - Plant Section -> `BEBER`
-  - Location/Address ID -> `LGWID`
-  - Cost Center -> `KOSTL`
-  - Company Code -> `BUKRS`
-  - Structure Indicator -> `TPLKZ`
-  - Category -> `FLTYP`
-  - Parent Functional Location -> `TPLMA`
-
-4. Add or auto-seed the API configuration
-- Add a default “Change Functional Location” config in API Settings.
-- Use POST by default, following the other SAP change APIs already implemented.
-- Make the Edit/Test screen load your sample request automatically when this config is opened.
-
-5. Save successful working payload for reuse
-- When the API Settings test succeeds, store the working Change Functional Location payload in local storage, following the existing pattern used for Change Equipment and Change Work Order.
+- Treat `NUMBER: "200"` or `updated successfully` as success.
+- Show `MSGTXT` in the success toast and navigate back to Functional Locations.
 
 Technical files to update:
-- `src/lib/sapFunctionalLocationChange.ts` — new helper for payload normalization, API call, and response parsing.
-- `src/pages/SapIntegration.tsx` — add config detection, field mappings, test-body binding, request normalization, response parsing, and default config seeding.
+- `src/App.tsx`
+- `src/pages/FunctionalLocations.tsx`
+- `src/pages/CreateFunctionalLocation.tsx`
+- Possibly `src/types/sap.ts` and `src/lib/sapFunctionalLocations.ts` to carry extra SAP fields from list data into the edit form.
 
 Validation:
-- Run the TypeScript check after implementation to confirm the new imports and mappings compile cleanly.
+- Run TypeScript check after changes to confirm routes, imports, and payload mappings compile cleanly.

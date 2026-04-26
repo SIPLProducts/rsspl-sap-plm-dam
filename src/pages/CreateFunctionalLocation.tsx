@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,14 +6,48 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
+import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
 import { fetchSapConfigs, findActiveConfig } from '@/lib/sapConfig';
+import type { FunctionalLocation } from '@/types/sap';
+
+const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
+
+const pick = (obj: Record<string, unknown>, keys: string[]): string => {
+  for (const key of keys) {
+    const value = obj?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+  }
+  return '';
+};
+
+const toDateInput = (value: string) => {
+  const clean = value.trim();
+  if (/^\d{8}$/.test(clean)) return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(clean)) return clean.slice(0, 10);
+  return clean;
+};
+
+const loadWorkingChangeFunctionalLocationTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY);
+    return raw ? normalizeChangeFunctionalLocationPayload(JSON.parse(raw)) : normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
+  } catch {
+    return normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
+  }
+};
 
 const CreateFunctionalLocation = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { locationId: routeLocationId } = useParams();
+  const isEditMode = Boolean(routeLocationId);
+  const passedLocation = (location.state as { location?: FunctionalLocation } | null)?.location;
+  const decodedLocationId = useMemo(() => decodeURIComponent(routeLocationId || ''), [routeLocationId]);
   const [locationId, setLocationId] = useState('PLAN-055');
   const [objectType, setObjectType] = useState('9300');
   const [category, setCategory] = useState('A');
@@ -36,6 +70,45 @@ const CreateFunctionalLocation = () => {
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
+  const applyLocationToForm = (item: Partial<FunctionalLocation> | Record<string, unknown>) => {
+    const source = item as Record<string, unknown>;
+    setLocationId(pick(source, ['LocationId', 'FunctionalLocation', 'FUNCLOC', 'TPLNR']) || decodedLocationId || 'PLAN-014');
+    setObjectType(pick(source, ['ObjectType', 'TechnicalObjectType', 'EQART']) || '9300');
+    setCategory(pick(source, ['StructureIndicator', 'TPLKZ']) || 'A');
+    setStartFrom(toDateInput(pick(source, ['StartFrom', 'ValidFromDate', 'START_FROM', 'DATAB']) || '2025-02-18'));
+    setCostCenter(pick(source, ['CostCenter', 'KOSTL']) || '17101101');
+    setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']) || '1710');
+    setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']) || '1710');
+    setStorageLocation(pick(source, ['StorageLocation', 'STORT']) || 'YB_1707');
+    setPlantSection(pick(source, ['PlantSection', 'BEBER']) || 'YAG');
+    setLocationAddressId(pick(source, ['LocationAddressId', 'LGWID']));
+    setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']) || '1710');
+    setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']) || 'M');
+    setParentLocation(pick(source, ['ParentLocation', 'SuperiorFunctionalLocation', 'ParentFunctionalLocation', 'TPLMA']) || 'PLAN');
+    setDescription(pick(source, ['Description', 'FunctionalLocationName', 'KTX01', 'PLTXT', 'Txtmi']) || 'Sample TEST');
+    setLatitude(pick(source, ['Latitude']));
+    setLongitude(pick(source, ['Longitude']));
+    setAltitude(pick(source, ['Altitude']));
+  };
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    if (passedLocation) applyLocationToForm(passedLocation);
+
+    const loadLocation = async () => {
+      try {
+        const sapLocations = await fetchFunctionalLocationsFromSap();
+        const current = sapLocations.find(fl => fl.LocationId === decodedLocationId);
+        if (current) applyLocationToForm(current);
+      } catch (error) {
+        console.warn('Functional location live load failed, using selected row data:', error);
+        if (!passedLocation) applyLocationToForm({ LocationId: decodedLocationId });
+      }
+    };
+
+    loadLocation();
+  }, [isEditMode, passedLocation, decodedLocationId]);
+
   const handleSave = async () => {
     if (!locationId.trim() || !description.trim()) {
       toast.error('Location ID and Description are required');
@@ -44,39 +117,69 @@ const CreateFunctionalLocation = () => {
     setSaving(true);
     try {
       await fetchSapConfigs();
-      const config = findActiveConfig('Create Functional Location', 'POST')
+      const config = isEditMode
+        ? findActiveConfig('Change Functional Location', 'POST')
+          || findActiveConfig('Update Functional Location', 'POST')
+          || findActiveConfig('Change FunctionalLocation', 'POST')
+        : findActiveConfig('Create Functional Location', 'POST')
         || findActiveConfig('functional location', 'POST')
         || findActiveConfig('FunctionalLocation', 'POST');
       if (!config) {
-        toast.error('No active Create Functional Location API configured in API Settings');
+        toast.error(`No active ${isEditMode ? 'Change' : 'Create'} Functional Location API configured in API Settings`);
         return;
       }
-      const payload = {
-        TPLNR: locationId,
-        EQART: objectType,
-        START_FROM: formatSapDate(startFrom),
-        IWERK: maintenancePlant,
-        KTX01: description,
-        SWERK: planningPlant,
-        STORT: storageLocation,
-        BEBER: plantSection,
-        LGWID: locationAddressId,
-        KOSTL: costCenter,
-        BUKRS: companyCode,
-        TPLKZ: category,
-        FLTYP: functionalLocationCategory,
-        TPLMA: parentLocation,
-      };
-      const result = await callCreateFunctionalLocation(config, payload);
-      const business = getCreateFunctionalLocationBusinessResult(result.body);
+      const templateChange = ((loadWorkingChangeFunctionalLocationTemplate()?.CHANGE || {}) as Record<string, unknown>);
+      const payload = isEditMode
+        ? normalizeChangeFunctionalLocationPayload({
+            CHANGE: {
+              ...templateChange,
+              FUNCLOC: locationId,
+              EQART: objectType,
+              START_FROM: startFrom,
+              IWERK: maintenancePlant,
+              KTX01: description,
+              SWERK: planningPlant,
+              STORT: storageLocation,
+              BEBER: plantSection,
+              LGWID: locationAddressId,
+              KOSTL: costCenter,
+              BUKRS: companyCode,
+              TPLKZ: category,
+              FLTYP: functionalLocationCategory,
+              TPLMA: parentLocation,
+            },
+          })
+        : {
+            TPLNR: locationId,
+            EQART: objectType,
+            START_FROM: formatSapDate(startFrom),
+            IWERK: maintenancePlant,
+            KTX01: description,
+            SWERK: planningPlant,
+            STORT: storageLocation,
+            BEBER: plantSection,
+            LGWID: locationAddressId,
+            KOSTL: costCenter,
+            BUKRS: companyCode,
+            TPLKZ: category,
+            FLTYP: functionalLocationCategory,
+            TPLMA: parentLocation,
+          };
+      const result = isEditMode
+        ? await callChangeFunctionalLocation(config, payload)
+        : await callCreateFunctionalLocation(config, payload);
+      const business = isEditMode
+        ? getSapFunctionalLocationChangeBusinessResult(result.body)
+        : getCreateFunctionalLocationBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
-        toast.success(business.message || `Function Location ${locationId} created successfully`);
+        if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
+        toast.success(business.message || `Function Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
         navigate('/functional-locations');
       } else {
-        toast.error(business.message || `Create failed — ${result.status}`);
+        toast.error(business.message || `${isEditMode ? 'Update' : 'Create'} failed — ${result.status}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Create Functional Location failed');
+      toast.error(error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`);
     } finally {
       setSaving(false);
     }
@@ -108,13 +211,13 @@ const CreateFunctionalLocation = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Functional Location" description="Add a new location to the hierarchy">
+      <PageHeader title={isEditMode ? 'Change Functional Location' : 'Create Functional Location'} description={isEditMode ? 'Update functional location master data in SAP' : 'Add a new location to the hierarchy'}>
         <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="9300" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator</Label><Input placeholder="YBPM" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
