@@ -1,39 +1,42 @@
-Plan to display Functional Locations from the SAP API configured in API Settings:
+Plan to fix the Get Work Orders screen
 
-1. Add a SAP fetch helper for Functional Locations
-   - Create a small helper that finds and calls the active `Get Functional Locations` API configuration.
-   - Use the existing proxy flow and credentials from API Settings.
-   - Keep it as a GET request.
+1. Bind the correct request payload
+- Update the Work Orders SAP fetch so it calls the active “Get Work Orders” API with this payload:
 
-2. Normalize SAP response into the screen’s table format
-   - Support common SAP OData response shapes, including:
-     - `{ d: { results: [...] } }`
-     - `{ value: [...] }`
-     - a direct array response
-   - Map SAP fields into the current UI model:
-     - Functional location ID → `LocationId`
-     - Description → `Description`
-     - Object type → `ObjectType`
-     - Category / type → `Category`
-     - Maintenance plant → `MaintenancePlant`
-     - Planning plant → `PlanningPlant`
-     - Cost center → `CostCenter`
-     - Parent location → `ParentLocation`
-   - Leave latitude/longitude/altitude blank if SAP does not provide them.
+```json
+{
+  "order": "000001000043"
+}
+```
 
-3. Update the Functional Locations screen
-   - Load data from SAP when the page opens.
-   - Replace the current mock-only table/charts with the fetched SAP records.
-   - Add loading state while fetching.
-   - Add Refresh button to manually reload from SAP.
-   - Show a clear error toast if no active API config is found or SAP returns an error.
-   - Keep the existing filters, charts, and table behavior working with SAP data.
+- Because the current API config is marked as GET, but this endpoint needs a request body, I will make the Work Orders fetch use the configured endpoint/auth/proxy settings but send the request as POST when a payload is required.
 
-4. Keep safe fallback behavior
-   - If SAP data cannot be loaded, keep the screen usable and show the existing mock/demo records instead of a blank page.
+2. Normalize the SAP response into the Work Orders table
+- Add/adjust mapping for your response fields:
+  - `AUFNR` → Order Number
+  - `AUART` → Order Type
+  - `KTEXT` → Description
+  - `PRIOK` → Priority
+  - `QMNUM` → Notification Number
+  - `TPLNR` → Functional Location
+  - `EQUNR` → Equipment
+  - `INGPR` → Planner Group
+  - `IWERK` → Planning Plant
+  - `VAPLZ` → Work Center
+  - `TXT04` / `STATUS` → Status display
+  - `OPERATIONS` → Operations tab data
+  - `COMPONENTS` → Components tab data
 
-Technical files to update:
-- `src/lib/sapFunctionalLocations.ts` or equivalent helper file
-- `src/pages/FunctionalLocations.tsx`
+3. Add a Work Order lookup input
+- Add an order number input on the Work Orders screen so you can enter/search a work order number.
+- Default it to `1000043` or `000001000043` so your sample works immediately.
+- Before sending to SAP, automatically zero-pad the value to the SAP format.
 
-No database schema change is required because API Settings already stores the SAP config.
+4. Improve error handling
+- If SAP returns `"Data is not available"`, show a clear message that the selected order was not found for the payload sent.
+- If SAP returns an array like your sample response, display it in the Work Orders screen instead of falling back to demo data.
+
+Technical details
+- The issue is currently in `src/pages/WorkOrders.tsx`: it calls `callSapViaProxy(config)` without any body, so the SAP endpoint receives no `{ order: ... }` payload.
+- `callSapViaProxy` only attaches a body for `POST`, `PUT`, or `PATCH`, so sending a payload with a GET config will not work unless the screen overrides the method for this lookup call.
+- I will keep using the existing API Settings config and proxy; no backend/database changes are needed.

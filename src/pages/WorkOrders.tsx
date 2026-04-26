@@ -31,6 +31,25 @@ const stripLeadingZeros = (value: unknown): string => {
   return stripped || text;
 };
 
+const formatSapOrderNumber = (value: string): string => {
+  const text = value.trim();
+  if (!text) return '';
+  return text.padStart(12, '0');
+};
+
+const normalizeSapStatus = (sap: Record<string, unknown>): WorkOrder['Status'] => {
+  const txt04 = String(sap.TXT04 ?? '').trim().split(/\s+/)[0];
+  if (['CRTD', 'REL', 'PCNF', 'CNF', 'TECO', 'CLSD'].includes(txt04)) return txt04 as WorkOrder['Status'];
+  const status = String(sap.STATUS ?? sap.SystemStatus ?? '').toLowerCase();
+  if (status.includes('created')) return 'CRTD';
+  if (status.includes('released')) return 'REL';
+  if (status.includes('partially')) return 'PCNF';
+  if (status.includes('confirmed')) return 'CNF';
+  if (status.includes('complete')) return 'TECO';
+  if (status.includes('closed')) return 'CLSD';
+  return 'CRTD';
+};
+
 const extractWorkOrderItems = (parsed: unknown): Record<string, unknown>[] => {
   if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
   if (!parsed || typeof parsed !== 'object') return [];
@@ -50,7 +69,7 @@ const mapSapToWorkOrder = (sap: Record<string, unknown>): WorkOrder => ({
   OrderType: String(sap.AUART ?? sap.OrderType ?? sap.MaintenanceOrderType ?? ''),
   Description: String(sap.KTEXT ?? sap.TEXT ?? sap.Description ?? sap.OrderDescription ?? ''),
   Priority: (String(sap.PRIOK ?? sap.Priority ?? '3') || '3') as WorkOrder['Priority'],
-  Status: (String(sap.STATUS ?? sap.TXT04 ?? sap.SystemStatus ?? 'CRTD') || 'CRTD') as WorkOrder['Status'],
+  Status: normalizeSapStatus(sap),
   PlanningPlant: String(sap.IWERK ?? sap.PLANT ?? sap.PlanningPlant ?? sap.MaintenancePlanningPlant ?? ''),
   PlannerGroup: String(sap.INGPR ?? sap.PLNGRP ?? sap.PlannerGroup ?? ''),
   WorkCenter: String(sap.VAPLZ ?? sap.MWRK_CENT ?? sap.WorkCenter ?? sap.MainWorkCenter ?? ''),
@@ -78,11 +97,6 @@ const mapSapToWorkOrder = (sap: Record<string, unknown>): WorkOrder => ({
   })) : [],
 });
 
-const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
-const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
-const equipments = [...new Set(mockWorkOrders.map(wo => wo.Equipment))];
-const funcLocations = [...new Set(mockWorkOrders.map(wo => wo.FunctionalLocation))];
-
 const WorkOrders = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
@@ -97,6 +111,7 @@ const WorkOrders = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
+  const [sapOrderNumber, setSapOrderNumber] = useState('1000043');
 
   useEffect(() => {
     const refreshSavedWorkOrders = () => setSavedWorkOrders(loadSavedWorkOrders());
@@ -128,10 +143,18 @@ const WorkOrders = () => {
 
     setLoading(true);
     try {
-      const res = await callSapViaProxy(config);
+      const sapOrder = formatSapOrderNumber(sapOrderNumber);
+      const requestConfig = sapOrder ? { ...config, method: 'POST' } : config;
+      const res = await callSapViaProxy(requestConfig, sapOrder ? { order: sapOrder } : undefined);
       if (res.status >= 200 && res.status < 300) {
         let parsed: unknown;
         try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
+        if (typeof parsed === 'string' && /data is not available/i.test(parsed)) {
+          toast.info(`No work order found in SAP for ${sapOrder || 'the selected lookup'}.`);
+          setSapWorkOrders([]);
+          setUsingSap(false);
+          return;
+        }
         const mapped = extractWorkOrderItems(parsed)
           .map(mapSapToWorkOrder)
           .filter(wo => wo.OrderNumber || wo.Description);
@@ -194,6 +217,11 @@ const WorkOrders = () => {
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
 
+  const orderTypes = useMemo(() => [...new Set(workOrders.map(wo => wo.OrderType).filter(Boolean))], [workOrders]);
+  const plants = useMemo(() => [...new Set(workOrders.map(wo => wo.PlanningPlant).filter(Boolean))], [workOrders]);
+  const equipments = useMemo(() => [...new Set(workOrders.map(wo => wo.Equipment).filter(Boolean))], [workOrders]);
+  const funcLocations = useMemo(() => [...new Set(workOrders.map(wo => wo.FunctionalLocation).filter(Boolean))], [workOrders]);
+
   const statusColors: Record<string, string> = {
     CRTD: 'hsl(var(--muted-foreground))',
     REL: 'hsl(var(--primary))',
@@ -245,6 +273,18 @@ const WorkOrders = () => {
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1">
+              <Input
+                placeholder="SAP order number, e.g. 1000043"
+                value={sapOrderNumber}
+                onChange={(e) => setSapOrderNumber(e.target.value)}
+              />
+            </div>
+            <Button variant="outline" onClick={fetchWorkOrders} disabled={loading || !sapOrderNumber.trim()}>
+              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
+            </Button>
+          </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
