@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -76,9 +77,12 @@ const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
+const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
+const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
