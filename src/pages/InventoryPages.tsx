@@ -578,7 +578,12 @@ export const StockLookup = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52" />
+      <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52">
+        <Button variant="outline" onClick={loadStockFromSap} disabled={isLoadingStock}>
+          <RotateCcw className={cn("h-4 w-4 mr-1", isLoadingStock && "animate-spin")} />
+          {isLoadingStock ? 'Loading SAP...' : 'Refresh SAP'}
+        </Button>
+      </PageHeader>
 
       {/* Selection Screen */}
       <Card className="glass-card">
