@@ -588,7 +588,16 @@ export default function SapIntegration() {
         timeout: parseInt(editingConfig.timeout) || 30000,
       };
       if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
-        try { proxyPayload.body = JSON.parse(testRequestBody || '{}'); } catch { proxyPayload.body = testRequestBody; }
+        const parsedRequest = parseRequestJson(testRequestBody);
+        if (!parsedRequest.ok) {
+          const message = `Request Body is not valid JSON: ${parsedRequest.message}`;
+          setTestStatus(0);
+          setTestTime(Math.round(performance.now() - start));
+          setTestResponse(JSON.stringify({ error: message }, null, 2));
+          toast.error(message);
+          return;
+        }
+        proxyPayload.body = parsedRequest.value;
         if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
