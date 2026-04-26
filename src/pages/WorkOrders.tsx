@@ -256,12 +256,14 @@ const WorkOrders = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((wo) => (
-                  <TableRow key={wo.OrderNumber} className="hover:bg-muted/50">
+                filtered.map((wo) => {
+                  const openChangeWorkOrder = () => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`, { state: { workOrder: wo } });
+                  return (
+                  <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
                     <TableCell>
                       <button
                         type="button"
-                        onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`, { state: { workOrder: wo } })}
+                        onClick={(event) => { event.stopPropagation(); openChangeWorkOrder(); }}
                         className="font-mono text-xs font-medium text-primary hover:underline"
                       >
                         {wo.OrderNumber}
@@ -277,7 +279,8 @@ const WorkOrders = () => {
                     <TableCell className="text-xs hidden lg:table-cell">{wo.WorkCenter}</TableCell>
                     <TableCell className="text-xs hidden lg:table-cell">{wo.StartDate}</TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
