@@ -7,15 +7,76 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Save, X, Upload, MapPin, LocateFixed } from 'lucide-react';
+import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
+import { fetchSapConfigs, findActiveConfig } from '@/lib/sapConfig';
 
 const CreateFunctionalLocation = () => {
   const navigate = useNavigate();
+  const [locationId, setLocationId] = useState('');
+  const [objectType, setObjectType] = useState('');
+  const [category, setCategory] = useState('A');
+  const [startFrom, setStartFrom] = useState('');
+  const [costCenter, setCostCenter] = useState('');
+  const [maintenancePlant, setMaintenancePlant] = useState('1710');
+  const [planningPlant, setPlanningPlant] = useState('1710');
+  const [storageLocation, setStorageLocation] = useState('');
+  const [plantSection, setPlantSection] = useState('');
+  const [companyCode, setCompanyCode] = useState('1710');
+  const [equipmentCategory, setEquipmentCategory] = useState('M');
+  const [parentLocation, setParentLocation] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
+
+  const handleSave = async () => {
+    if (!locationId.trim() || !description.trim()) {
+      toast.error('Location ID and Description are required');
+      return;
+    }
+    setSaving(true);
+    try {
+      await fetchSapConfigs();
+      const config = findActiveConfig('Create Functional Location', 'POST')
+        || findActiveConfig('functional location', 'POST')
+        || findActiveConfig('FunctionalLocation', 'POST');
+      if (!config) {
+        toast.error('No active Create Functional Location API configured in API Settings');
+        return;
+      }
+      const payload = {
+        FUNCLOC: locationId,
+        EQART: objectType,
+        START_FROM: startFrom,
+        IWERK: maintenancePlant,
+        KTX01: description,
+        SWERK: planningPlant,
+        STORT: storageLocation,
+        BEBER: plantSection,
+        KOSTL: costCenter,
+        BUKRS: companyCode,
+        TPLKZ: category,
+        EQTYP: equipmentCategory,
+        TPLMA: parentLocation,
+      };
+      const result = await callCreateFunctionalLocation(config, payload);
+      const business = getCreateFunctionalLocationBusinessResult(result.body);
+      if (result.status >= 200 && result.status < 300 && !business.failed) {
+        toast.success(business.message || `Function Location ${locationId} created successfully`);
+        navigate('/functional-locations');
+      } else {
+        toast.error(business.message || `Create failed — ${result.status}`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Create Functional Location failed');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -44,19 +105,24 @@ const CreateFunctionalLocation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Functional Location" description="Add a new location to the hierarchy">
-        <Button onClick={() => { toast.success('Location created (mock)'); navigate('/functional-locations'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="FL-XXX-XXX" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="Object Type" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">FL Category</Label><Select><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="A">A</SelectItem><SelectItem value="B">B</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="Cost Centre" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Select><SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Select><SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Description" rows={2} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="9300" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">FL Category</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="A">A</SelectItem><SelectItem value="B">B</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="17101101" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Input placeholder="1710" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input placeholder="1710" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Storage Location</Label><Input placeholder="YB_1707" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant Section</Label><Input placeholder="YAG" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Company Code</Label><Input placeholder="1710" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Equipment Category</Label><Input placeholder="M" value={equipmentCategory} onChange={e => setEquipmentCategory(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Parent Location</Label><Input placeholder="PLAN" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Sample Equipment Description1" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Notes</Label><Textarea placeholder="Notes" rows={2} /></div>
           <div className="space-y-1.5"><Label className="text-xs">File Attachment</Label>
             <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground"><Upload className="h-4 w-4" /><span className="text-xs">Upload files</span></div>
