@@ -90,10 +90,10 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   description: c.description ?? '',
   base_url: c.baseUrl ?? '',
   endpoint_path: c.endpointPath ?? '',
-  method: c.method ?? 'GET',
+  method: c.method || 'GET',
   auth_type: c.authType ?? 'Basic Auth',
   sap_client: c.sapClient ?? '',
-  timeout: c.timeout ?? '30000',
+  timeout: c.timeout || '30000',
   connection_mode: c.connectionMode ?? '',
   connection_mode_url: c.connectionModeUrl ?? '',
   connection_mode_password: c.connectionModePassword ?? '',
@@ -112,7 +112,11 @@ const ensureUuid = (id: string): string => {
   // crypto.randomUUID is available in modern browsers
   return (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
     ? (crypto as any).randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`.replace(/[^0-9a-f-]/g, '0').slice(0, 36);
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+        const rnd = Math.floor(Math.random() * 16);
+        const value = ch === 'x' ? rnd : (rnd & 0x3) | 0x8;
+        return value.toString(16);
+      });
 };
 
 /** Fetch all configs from cloud, hydrate localStorage cache, and return them. */
@@ -134,8 +138,8 @@ export const fetchSapConfigs = async (): Promise<SapApiConfig[]> => {
 
 /** Insert or update a config in cloud + mirror to localStorage cache.
  *  Returns the saved config (with a possibly-rewritten UUID). */
-export const upsertSapConfig = async (cfg: any): Promise<SapApiConfig> => {
-  const withUuid = { ...cfg, id: ensureUuid(cfg.id) };
+export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<SapApiConfig> => {
+  const withUuid = { ...cfg, id: ensureUuid(cfg.id), fields: Array.isArray(cfg.fields) ? cfg.fields : [] };
   const row = configToRow(withUuid);
   const { data, error } = await supabase
     .from('sap_api_configs')
@@ -146,9 +150,9 @@ export const upsertSapConfig = async (cfg: any): Promise<SapApiConfig> => {
   const saved = rowToConfig(data as DbRow) as SapApiConfig;
   // Update local cache
   const existing = loadSapConfigs();
-  const idx = existing.findIndex(c => c.id === saved.id);
+  const idx = existing.findIndex(c => c.id === saved.id || c.id === previousId);
   const next = idx >= 0
-    ? existing.map(c => (c.id === saved.id ? saved : c))
+    ? existing.map((c, i) => (i === idx ? saved : c))
     : [...existing, saved];
   saveSapConfigs(next);
   return saved;

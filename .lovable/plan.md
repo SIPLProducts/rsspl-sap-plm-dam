@@ -1,84 +1,46 @@
-Plan to fix Change Equipment SAP connectivity
+Plan to fix API Settings save/publish removing APIs
 
 What will change
 
-1. Add a shared Change Equipment API helper
-- Create a reusable helper for Change Equipment requests, similar to the existing Change Notification helper.
-- Both screens will use the same helper:
-  - SAP API Settings > Test API
-  - Equipment edit screen > Save
-- This prevents the edit screen from sending a different request than the working API test.
+1. Keep the saved API visible after clicking Save/Publish
+- Update the save flow so it always replaces the current API using the final saved ID returned by the backend.
+- If a new API starts with a temporary browser ID and the backend assigns a UUID, the list will replace the temporary item instead of adding/removing the wrong item.
+- After saving, keep the user on the same API edit screen instead of returning to the list and appearing like APIs refreshed/disappeared.
 
-2. Use your required payload format for Change Equipment
-- The edit screen will send the SAP body in this exact structure:
-```text
-{
-  "CHANGE": {
-    "EQUNR": "10000065",
-    "EQTYP": "M",
-    "EQART": "9300",
-    "IWERK": "1710",
-    "KTX01": "Sample Equipment Description1",
-    "SWERK": "1710",
-    "PMLOC": "YB_1707",
-    "KOSTL": "17101101",
-    "BUKRS": "1710"
-  }
-}
-```
-- Map the UI fields as follows:
-  - Equipment Number -> `EQUNR`
-  - Category -> `EQTYP`
-  - Object Type -> `EQART`
-  - Planning Plant -> `IWERK`
-  - Description -> `KTX01`
-  - Maintenance Plant -> `SWERK`
-  - Storage Location -> `PMLOC`
-  - Cost Centre -> `KOSTL`
-  - Company Code -> `BUKRS`
-- Add Company Code (`BUKRS`) to the edit form, defaulting from SAP row if available, otherwise using the plant/default value.
+2. Make local app cache and cloud data consistent
+- Centralize the cache update inside the shared SAP config helper.
+- Avoid double-writing localStorage from both the helper and the API Settings page, which can overwrite a correct saved list with stale data.
+- Re-fetch the latest API list after a successful save so the application shows the same APIs that were actually saved.
 
-3. Fix SAP API Settings test body for Change Equipment
-- Detect API configs named like `Change Equipment`.
-- Pre-fill the Test API request body with your working `CHANGE` payload.
-- When the test succeeds, save that successful body as a working template for the equipment edit screen.
+3. Protect against incomplete/invalid API data disappearing
+- Normalize fields before saving:
+  - `fields` always saved as an array
+  - required string fields default to empty strings
+  - method defaults to `GET`
+  - status defaults to `Active` or the selected value
+- Add clearer error handling so if a save fails, the API remains on screen and the user sees the real error instead of the list silently changing.
 
-4. Update Equipment edit save process
-- When clicking an equipment number, load the latest SAP row as it does now.
-- On Save, build the payload from the live SAP row plus user edits.
-- Preserve required SAP fields from the live row/template if the UI does not expose them.
-- Send through the shared helper using the configured active Change Equipment POST API.
-
-5. Parse your SAP success response correctly
-- Treat this response as success even if there is no `STATUS` field:
-```text
-[
-  {
-    "MSGTXT": "Equpiment 10000065 updated successfully.",
-    "NUMBER": "200"
-  }
-]
-```
-- Treat failure messages like `Data is not available`, `error`, `failed`, or HTTP errors as failures.
-- Show the SAP message directly in the success/error toast.
+4. Improve action buttons to avoid accidental page/form submit behavior
+- Set all SAP API Settings action buttons to `type="button"` where needed:
+  - Save/Publish
+  - Test
+  - Add Field
+  - Delete Field
+  - Copy
+  - Send Request
+- This prevents browser submit/refresh behavior from interfering with the React state.
 
 Technical details
 
 Files to update:
-- `src/lib/sapEquipmentChange.ts`
-  - New shared helper for Change Equipment.
-  - CSRF pre-fetch with same-session cookie handling.
-  - Payload normalization to enforce `{ CHANGE: { ... } }`.
-  - Business response parsing for `MSGTXT`, `NUMBER`, and optional `STATUS`.
-- `src/pages/CreateEquipment.tsx`
-  - Build the proper `CHANGE` payload.
-  - Use `PMLOC` instead of the current `STORT` field for change payload.
-  - Include `BUKRS`.
-  - Use shared Change Equipment helper in edit mode.
 - `src/pages/SapIntegration.tsx`
-  - Add Change Equipment detection.
-  - Pre-fill the Test API body with your sample payload.
-  - Route Change Equipment tests through the same helper.
-  - Store the last successful Change Equipment payload template.
+  - Update `saveConfig` to use a stable previous ID and the backend-saved ID.
+  - Re-sync list from backend after save.
+  - Keep edit screen open after save.
+  - Add button `type="button"` safeguards.
+- `src/lib/sapConfig.ts`
+  - Make `upsertSapConfig` update localStorage by matching either old temporary ID or saved backend ID.
+  - Optionally accept previous ID for stable cache replacement.
+  - Add safer row/config normalization.
 
-No database or backend schema changes are needed.
+No database schema changes are needed.
