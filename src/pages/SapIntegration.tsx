@@ -80,6 +80,19 @@ const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
 const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 
+const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
+  { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
+  { id: 'wo-2', uiFieldName: 'Text', sapParameter: 'TEXT', dataType: 'String', required: true },
+  { id: 'wo-3', uiFieldName: 'Planner Group', sapParameter: 'PLNGRP', dataType: 'String', required: false },
+  { id: 'wo-4', uiFieldName: 'Main Work Center', sapParameter: 'MWRK_CENT', dataType: 'String', required: false },
+  { id: 'wo-5', uiFieldName: 'Plant', sapParameter: 'PLANT', dataType: 'String', required: false },
+  { id: 'wo-6', uiFieldName: 'Equipment', sapParameter: 'EQUIPMET', dataType: 'String', required: false },
+  { id: 'wo-7', uiFieldName: 'Work Center', sapParameter: 'WEK_CENTR', dataType: 'String', required: false },
+  { id: 'wo-8', uiFieldName: 'Operation Text', sapParameter: 'OPRTTEXT', dataType: 'String', required: false },
+  { id: 'wo-9', uiFieldName: 'Required Quantity', sapParameter: 'REQ_QUAN', dataType: 'String', required: false },
+  { id: 'wo-10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
+];
+
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
@@ -115,18 +128,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     endpointPath: '/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
-      { id: '2', uiFieldName: 'Text', sapParameter: 'TEXT', dataType: 'String', required: true },
-      { id: '3', uiFieldName: 'Planner Group', sapParameter: 'PLNGRP', dataType: 'String', required: false },
-      { id: '4', uiFieldName: 'Main Work Center', sapParameter: 'MWRK_CENT', dataType: 'String', required: false },
-      { id: '5', uiFieldName: 'Plant', sapParameter: 'PLANT', dataType: 'String', required: false },
-      { id: '6', uiFieldName: 'Equipment', sapParameter: 'EQUIPMET', dataType: 'String', required: false },
-      { id: '7', uiFieldName: 'Work Center', sapParameter: 'WEK_CENTR', dataType: 'String', required: false },
-      { id: '8', uiFieldName: 'Operation Text', sapParameter: 'OPRTTEXT', dataType: 'String', required: false },
-      { id: '9', uiFieldName: 'Required Quantity', sapParameter: 'REQ_QUAN', dataType: 'String', required: false },
-      { id: '10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
-    ],
+    fields: CHANGE_WORK_ORDER_FIELDS,
     responsePreview: '4000682   ORDER UPDATED SUCCESSFULLY',
   },
   {
@@ -248,7 +250,10 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
+    const normalizedConfig = isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+      : cfg;
+    setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body from field mappings
     if (isChangeNotificationConfig(cfg)) {

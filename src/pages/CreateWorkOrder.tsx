@@ -12,7 +12,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { findActiveConfig } from '@/lib/sapConfig';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -38,6 +38,25 @@ const emptyWorkOrderForm: WorkOrderForm = {
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
 const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
 const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
+const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
+
+const loadSavedWorkOrders = (): WorkOrder[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_WORK_ORDERS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveUpdatedWorkOrder = (workOrder: WorkOrder) => {
+  const saved = loadSavedWorkOrders();
+  const next = saved.some(item => item.OrderNumber === workOrder.OrderNumber)
+    ? saved.map(item => item.OrderNumber === workOrder.OrderNumber ? workOrder : item)
+    : [...saved, workOrder];
+  localStorage.setItem(SAVED_WORK_ORDERS_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent('saved-work-orders-change'));
+};
 
 const loadWorkingChangeWorkOrderTemplate = () => {
   try {
@@ -56,7 +75,7 @@ const CreateWorkOrder = () => {
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const savedWorkOrder = useMemo(
-    () => passedWorkOrder || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
+    () => passedWorkOrder || loadSavedWorkOrders().find(wo => wo.OrderNumber === decodedOrderNumber) || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
     [passedWorkOrder, decodedOrderNumber]
   );
 
@@ -157,6 +176,7 @@ const CreateWorkOrder = () => {
       const business = getSapWorkOrderBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
+        saveUpdatedWorkOrder({ ...form, Operations: operations, Components: components });
         toast.success(business.message || `Work Order ${form.OrderNumber || decodedOrderNumber} updated successfully`);
         navigate('/work-orders');
       } else {

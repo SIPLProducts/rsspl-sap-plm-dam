@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,18 @@ import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
+import type { WorkOrder } from '@/types/sap';
+
+const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
+
+const loadSavedWorkOrders = (): WorkOrder[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_WORK_ORDERS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
 const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
 const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
@@ -19,6 +31,7 @@ const funcLocations = [...new Set(mockWorkOrders.map(wo => wo.FunctionalLocation
 const WorkOrders = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
+  const [savedWorkOrders, setSavedWorkOrders] = useState<WorkOrder[]>(() => loadSavedWorkOrders());
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -27,7 +40,24 @@ const WorkOrders = () => {
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
 
-  const filtered = mockWorkOrders.filter(wo => {
+  useEffect(() => {
+    const refreshSavedWorkOrders = () => setSavedWorkOrders(loadSavedWorkOrders());
+    window.addEventListener('saved-work-orders-change', refreshSavedWorkOrders);
+    window.addEventListener('storage', refreshSavedWorkOrders);
+    return () => {
+      window.removeEventListener('saved-work-orders-change', refreshSavedWorkOrders);
+      window.removeEventListener('storage', refreshSavedWorkOrders);
+    };
+  }, []);
+
+  const workOrders = useMemo(() => {
+    const savedByNumber = new Map(savedWorkOrders.map(wo => [wo.OrderNumber, wo]));
+    const merged = mockWorkOrders.map(wo => savedByNumber.get(wo.OrderNumber) || wo);
+    const newSaved = savedWorkOrders.filter(wo => !mockWorkOrders.some(item => item.OrderNumber === wo.OrderNumber));
+    return [...merged, ...newSaved];
+  }, [savedWorkOrders]);
+
+  const filtered = workOrders.filter(wo => {
     const matchSearch = wo.Description.toLowerCase().includes(search.toLowerCase()) || wo.OrderNumber.includes(search);
     const matchStatus = statusFilter === 'all' || wo.Status === statusFilter;
     const matchPriority = priorityFilter === 'all' || wo.Priority === priorityFilter;
