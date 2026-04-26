@@ -70,6 +70,45 @@ const CreateFunctionalLocation = () => {
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
+  const applyLocationToForm = (item: Partial<FunctionalLocation> | Record<string, unknown>) => {
+    const source = item as Record<string, unknown>;
+    setLocationId(pick(source, ['LocationId', 'FunctionalLocation', 'FUNCLOC', 'TPLNR']) || decodedLocationId || 'PLAN-014');
+    setObjectType(pick(source, ['ObjectType', 'TechnicalObjectType', 'EQART']) || '9300');
+    setCategory(pick(source, ['StructureIndicator', 'TPLKZ']) || 'A');
+    setStartFrom(toDateInput(pick(source, ['StartFrom', 'ValidFromDate', 'START_FROM', 'DATAB']) || '2025-02-18'));
+    setCostCenter(pick(source, ['CostCenter', 'KOSTL']) || '17101101');
+    setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']) || '1710');
+    setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']) || '1710');
+    setStorageLocation(pick(source, ['StorageLocation', 'STORT']) || 'YB_1707');
+    setPlantSection(pick(source, ['PlantSection', 'BEBER']) || 'YAG');
+    setLocationAddressId(pick(source, ['LocationAddressId', 'LGWID']));
+    setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']) || '1710');
+    setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']) || 'M');
+    setParentLocation(pick(source, ['ParentLocation', 'SuperiorFunctionalLocation', 'ParentFunctionalLocation', 'TPLMA']) || 'PLAN');
+    setDescription(pick(source, ['Description', 'FunctionalLocationName', 'KTX01', 'PLTXT', 'Txtmi']) || 'Sample TEST');
+    setLatitude(pick(source, ['Latitude']));
+    setLongitude(pick(source, ['Longitude']));
+    setAltitude(pick(source, ['Altitude']));
+  };
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    if (passedLocation) applyLocationToForm(passedLocation);
+
+    const loadLocation = async () => {
+      try {
+        const sapLocations = await fetchFunctionalLocationsFromSap();
+        const current = sapLocations.find(fl => fl.LocationId === decodedLocationId);
+        if (current) applyLocationToForm(current);
+      } catch (error) {
+        console.warn('Functional location live load failed, using selected row data:', error);
+        if (!passedLocation) applyLocationToForm({ LocationId: decodedLocationId });
+      }
+    };
+
+    loadLocation();
+  }, [isEditMode, passedLocation, decodedLocationId]);
+
   const handleSave = async () => {
     if (!locationId.trim() || !description.trim()) {
       toast.error('Location ID and Description are required');
