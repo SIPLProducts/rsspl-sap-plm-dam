@@ -51,12 +51,27 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
   };
 };
 
+export const formatChangeWorkOrderSuccessMessage = (body: unknown, payload: unknown) => {
+  const business = getSapWorkOrderBusinessResult(body);
+  if (business.message) return business.message;
+
+  const normalized = normalizeChangeWorkOrderPayload(payload);
+  const change = normalized.CHANGE as Record<string, unknown>;
+  const orderNumber = String(change.NUMBER || '').replace(/^0+/, '') || String(change.NUMBER || '').trim();
+  return `${orderNumber}   ORDER UPDATED SUCCESSFULLY`.trim();
+};
+
 export const callChangeWorkOrder = async (
   config: SapApiConfig,
   payload: unknown,
-): Promise<SapProxyResult & { business: ReturnType<typeof getSapWorkOrderBusinessResult> }> => {
+): Promise<SapProxyResult & { business: ReturnType<typeof getSapWorkOrderBusinessResult>; displayMessage: string }> => {
   const method = (config.method || 'POST').toUpperCase();
   const writeConfig = { ...config, method } as SapApiConfig;
-  const result = await callSapViaProxy(writeConfig, normalizeChangeWorkOrderPayload(payload));
-  return { ...result, business: getSapWorkOrderBusinessResult(result.body) };
+  const normalizedPayload = normalizeChangeWorkOrderPayload(payload);
+  const result = await callSapViaProxy(writeConfig, normalizedPayload);
+  return {
+    ...result,
+    business: getSapWorkOrderBusinessResult(result.body),
+    displayMessage: formatChangeWorkOrderSuccessMessage(result.body, normalizedPayload),
+  };
 };
