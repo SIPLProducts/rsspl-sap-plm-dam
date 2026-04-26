@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
-import { fetchSapConfigs, findActiveConfig } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
 const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
@@ -39,6 +39,16 @@ const loadWorkingChangeFunctionalLocationTemplate = () => {
   } catch {
     return normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
   }
+};
+
+const isChangeFunctionalLocationConfig = (cfg: SapApiConfig) => {
+  const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''}`.toLowerCase().trim();
+  return /(change|update).*?(functional\s*locations?|funct?ional\s*locations?|floc)|(functional\s*locations?|funct?ional\s*locations?|floc).*?(change|update)/i.test(searchable);
+};
+
+const findChangeFunctionalLocationConfig = () => {
+  const matches = getActiveConfigs('POST').filter(isChangeFunctionalLocationConfig);
+  return matches.find(c => (c.username && c.password) || c.connectionModePassword) || matches[0];
 };
 
 const CreateFunctionalLocation = () => {
@@ -118,14 +128,14 @@ const CreateFunctionalLocation = () => {
     try {
       await fetchSapConfigs();
       const config = isEditMode
-        ? findActiveConfig('Change Functional Location', 'POST')
-          || findActiveConfig('Update Functional Location', 'POST')
-          || findActiveConfig('Change FunctionalLocation', 'POST')
+        ? findChangeFunctionalLocationConfig()
         : findActiveConfig('Create Functional Location', 'POST')
         || findActiveConfig('functional location', 'POST')
         || findActiveConfig('FunctionalLocation', 'POST');
       if (!config) {
-        toast.error(`No active ${isEditMode ? 'Change' : 'Create'} Functional Location API configured in API Settings`);
+        toast.error(isEditMode
+          ? 'No active Change Functional Location POST API found. In API Settings, keep the working API Active and name it with Change/Update + Functional Location or FLOC.'
+          : 'No active Create Functional Location API configured in API Settings');
         return;
       }
       const templateChange = ((loadWorkingChangeFunctionalLocationTemplate()?.CHANGE || {}) as Record<string, unknown>);
