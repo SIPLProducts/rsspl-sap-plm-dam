@@ -51,7 +51,10 @@ const OrderConfirmation = () => {
       findActiveConfig('Order Confirmation Display', 'POST') ||
       findActiveConfig('Order Details', 'POST') ||
       findActiveConfig('Fetch Order', 'POST') ||
-      findActiveConfig('Display Order', 'POST');
+      findActiveConfig('Display Order', 'POST') ||
+      findActiveConfig('Display Order Confirmation') ||
+      findActiveConfig('Order Confirmation Display') ||
+      findActiveConfig('Order Details');
 
     if (!displayConfig) {
       toast.error('No active "Order Confirmation Display" API configured. Open API Settings and add an Active POST config for order details.');
@@ -75,7 +78,8 @@ const OrderConfirmation = () => {
         }));
         toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
       } else {
-        toast.error(result.body || `SAP Error (${result.status})`);
+        const message = String(result.body || '').replace(/^"|"$/g, '');
+        toast.error(/data is not available/i.test(message) ? 'No order details found. Please check the order number and Display Order Confirmation API method/payload.' : message || `SAP Error (${result.status})`);
       }
     } catch (err) {
       console.error('Order details fetch failed:', err);
