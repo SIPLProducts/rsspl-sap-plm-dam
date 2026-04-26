@@ -141,8 +141,59 @@ const CreateWorkOrder = () => {
   const handleSave = async () => {
     if (saving) return;
     if (!isEditMode) {
-      toast.success('Work Order created successfully (mock)');
-      navigate('/work-orders');
+      const configs = await fetchSapConfigs();
+      const createConfig = findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
+      if (!createConfig) {
+        toast.error('No active "Create Work Order" API configured. Open API Settings and add an Active POST config named Create Work Order.');
+        return;
+      }
+
+      const firstOperation = operations[0];
+      const firstComponent = components[0];
+      const payload = normalizeCreateWorkOrderPayload({
+        AUFNR: form.OrderNumber || '%00000000001',
+        AUART: form.OrderType || 'YBA1',
+        KTEXT: form.Description,
+        PRIOK: form.Priority,
+        INGPR: form.PlannerGroup,
+        IWERK: form.PlanningPlant,
+        EQUNR: form.Equipment,
+        TPLNR: form.FunctionalLocation,
+        QMNUM: form.NotificationNumber,
+        VAPLZ: form.WorkCenter,
+        VAWRK: form.PlanningPlant,
+        ILART: 'YB1',
+        OPERATIONS: [{
+          LARNT: firstOperation?.ActivityType || '0110',
+          ARBPL: form.WorkCenter || firstOperation?.ActivityType || 'RES-0100',
+          WERKS: form.PlanningPlant,
+          STEUS: 'YBM1',
+          LTXA1: firstOperation?.OperationText || form.Description,
+        }],
+        COMPONENTS: firstComponent ? [{
+          MATNR: firstComponent.ComponentNumber,
+          LGORT: firstComponent.StorageLocation,
+        }] : [],
+      });
+
+      setSaving(true);
+      try {
+        const result = await callCreateWorkOrder(createConfig as any, payload);
+        const business = getSapCreateWorkOrderBusinessResult(result.body);
+        if (result.status >= 200 && result.status < 300 && !business.failed) {
+          const createdNumber = extractCreatedWorkOrderNumber(result.body) || form.OrderNumber;
+          saveUpdatedWorkOrder({ ...form, OrderNumber: createdNumber, Operations: operations, Components: components });
+          toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
+          navigate('/work-orders');
+        } else {
+          toast.error(business.message || `SAP Error (${result.status})`);
+        }
+      } catch (err) {
+        console.error('Create Work Order failed:', err);
+        toast.error(err instanceof Error ? err.message : 'Failed to create work order');
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
