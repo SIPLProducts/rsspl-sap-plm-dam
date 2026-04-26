@@ -555,6 +555,9 @@ export default function SapIntegration() {
         } else if (isWorkOrderLookupConfig(editingConfig)) {
           proxyPayload.body = normalizeWorkOrderLookupPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isChangeFunctionalLocationConfig(editingConfig)) {
+          proxyPayload.body = normalizeChangeFunctionalLocationPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
@@ -575,6 +578,8 @@ export default function SapIntegration() {
         ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
         : isWorkOrderLookupConfig(editingConfig)
         ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
+        : isChangeFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeFunctionalLocation(editingConfig as any, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
@@ -614,6 +619,8 @@ export default function SapIntegration() {
         ? getSapOrderConfirmationBusinessResult(result.body)
         : isChangeEquipmentConfig(editingConfig)
         ? getSapEquipmentBusinessResult(result.body)
+        : isChangeFunctionalLocationConfig(editingConfig)
+        ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : isCreateFunctionalLocationConfig(editingConfig)
         ? getCreateFunctionalLocationBusinessResult(result.body)
         : getSapBusinessResult(result.body);
@@ -628,6 +635,9 @@ export default function SapIntegration() {
       }
       if (isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(ORDER_CONFIRMATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isChangeFunctionalLocationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
