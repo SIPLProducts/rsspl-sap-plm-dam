@@ -345,7 +345,8 @@ export default function SapIntegration() {
           const missingConfigs = INITIAL_CONFIGS.filter(cfg =>
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
-            (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig)))
+            (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
@@ -378,6 +379,8 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isWorkOrderLookupConfig(cfg) && cfg.fields.length === 0
@@ -423,6 +426,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
+    } else if (isChangeFunctionalLocationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
