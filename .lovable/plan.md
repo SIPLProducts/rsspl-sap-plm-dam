@@ -1,46 +1,47 @@
-Plan to fix API Settings save/publish removing APIs
+I’ll update the Work Orders flow so clicking a work order number opens the change screen with that saved work order’s data loaded for editing.
 
-What will change
+Implementation plan:
 
-1. Keep the saved API visible after clicking Save/Publish
-- Update the save flow so it always replaces the current API using the final saved ID returned by the backend.
-- If a new API starts with a temporary browser ID and the backend assigns a UUID, the list will replace the temporary item instead of adding/removing the wrong item.
-- After saving, keep the user on the same API edit screen instead of returning to the list and appearing like APIs refreshed/disappeared.
+1. Add a change route for work orders
+   - Add `/work-orders/:orderNumber` in the app router.
+   - Reuse the existing `CreateWorkOrder` page in edit/change mode, similar to Equipment and Notifications.
 
-2. Make local app cache and cloud data consistent
-- Centralize the cache update inside the shared SAP config helper.
-- Avoid double-writing localStorage from both the helper and the API Settings page, which can overwrite a correct saved list with stale data.
-- Re-fetch the latest API list after a successful save so the application shows the same APIs that were actually saved.
+2. Make work order numbers navigable
+   - In `WorkOrders.tsx`, make the order number cell clickable.
+   - Navigate to `/work-orders/{OrderNumber}` and pass the selected row data through route state for fast prefill.
+   - Keep table filtering and other columns unchanged.
 
-3. Protect against incomplete/invalid API data disappearing
-- Normalize fields before saving:
-  - `fields` always saved as an array
-  - required string fields default to empty strings
-  - method defaults to `GET`
-  - status defaults to `Active` or the selected value
-- Add clearer error handling so if a save fails, the API remains on screen and the user sees the real error instead of the list silently changing.
+3. Convert `CreateWorkOrder` into create/change mode
+   - Read `orderNumber` from the URL.
+   - If present, show title as `Change Work Order`.
+   - Prefill all saved fields from `mockWorkOrders` or route state:
+     - Order Number
+     - Notification
+     - Order Type
+     - Planning Plant
+     - Priority
+     - Planner Group
+     - Work Center
+     - Functional Location
+     - Equipment
+     - Description
+     - Operations
+     - Components
+   - Disable editing of Order Number in change mode.
 
-4. Improve action buttons to avoid accidental page/form submit behavior
-- Set all SAP API Settings action buttons to `type="button"` where needed:
-  - Save/Publish
-  - Test
-  - Add Field
-  - Delete Field
-  - Copy
-  - Send Request
-- This prevents browser submit/refresh behavior from interfering with the React state.
+4. Make form fields editable and state-backed
+   - The current page has several uncontrolled inputs. I’ll convert them to controlled state so changes are actually saved in the screen state.
+   - Operations and components rows will also update their state when edited.
 
-Technical details
+5. Save behavior
+   - In create mode: keep current create behavior and return to Work Orders.
+   - In change mode: show success message like `Work Order 4000001 updated successfully` and navigate back to Work Orders.
+   - Since the current work order list is mock/local data, this will update the change screen behavior without adding a backend database.
 
-Files to update:
-- `src/pages/SapIntegration.tsx`
-  - Update `saveConfig` to use a stable previous ID and the backend-saved ID.
-  - Re-sync list from backend after save.
-  - Keep edit screen open after save.
-  - Add button `type="button"` safeguards.
-- `src/lib/sapConfig.ts`
-  - Make `upsertSapConfig` update localStorage by matching either old temporary ID or saved backend ID.
-  - Optionally accept previous ID for stable cache replacement.
-  - Add safer row/config normalization.
-
-No database schema changes are needed.
+Technical details:
+- Files to update:
+  - `src/App.tsx`
+  - `src/pages/WorkOrders.tsx`
+  - `src/pages/CreateWorkOrder.tsx`
+- No database changes are required.
+- No API settings changes are required unless you later want Work Order changes to call a live SAP Change Work Order API.
