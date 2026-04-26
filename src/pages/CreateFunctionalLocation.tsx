@@ -16,7 +16,7 @@ const CreateFunctionalLocation = () => {
   const navigate = useNavigate();
   const [locationId, setLocationId] = useState('');
   const [objectType, setObjectType] = useState('');
-  const [category, setCategory] = useState('A');
+  const [category, setCategory] = useState('YBPM');
   const [startFrom, setStartFrom] = useState('');
   const [costCenter, setCostCenter] = useState('');
   const [maintenancePlant, setMaintenancePlant] = useState('1710');
@@ -114,7 +114,7 @@ const CreateFunctionalLocation = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="9300" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">FL Category</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="A">A</SelectItem><SelectItem value="B">B</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Structure Indicator</Label><Input placeholder="YBPM" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="17101101" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Input placeholder="1710" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
