@@ -1,18 +1,18 @@
 import { callSapViaProxy, SapApiConfig } from '@/lib/sapConfig';
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
-  FUNCLOC: 'PLAN-014',
+  TPLNR: 'PLAN-014',
   EQART: '9300',
-  START_FROM: '2025-02-14',
-  IWERK: '1710',
+  START_FROM: '20250214',
   KTX01: 'Sample  Description1',
+  IWERK: '1710',
   SWERK: '1710',
   STORT: 'YB_1707',
   BEBER: 'YAG',
   LGWID: '00000000',
   KOSTL: '17101101',
   BUKRS: '1710',
-  TPLKZ: 'YBPM',
+  TPLKZ: 'A',
   FLTYP: 'M',
   TPLMA: 'PLAN',
 };
@@ -30,7 +30,7 @@ const text = (value: unknown) => String(value ?? '').trim();
 export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
   const source = asRecord(payload);
   return {
-    FUNCLOC: text(source.FUNCLOC),
+    TPLNR: text(source.TPLNR, source.FUNCLOC),
     EQART: text(source.EQART),
     START_FROM: text(source.START_FROM),
     IWERK: text(source.IWERK),
