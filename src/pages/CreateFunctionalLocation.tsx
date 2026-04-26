@@ -211,13 +211,13 @@ const CreateFunctionalLocation = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Functional Location" description="Add a new location to the hierarchy">
+      <PageHeader title={isEditMode ? 'Change Functional Location' : 'Create Functional Location'} description={isEditMode ? 'Update functional location master data in SAP' : 'Add a new location to the hierarchy'}>
         <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="9300" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator</Label><Input placeholder="YBPM" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
