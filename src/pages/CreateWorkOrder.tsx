@@ -12,6 +12,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'>;
@@ -35,6 +37,16 @@ const emptyWorkOrderForm: WorkOrderForm = {
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
 const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
+const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
+
+const loadWorkingChangeWorkOrderTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CHANGE_WORK_ORDER_TEMPLATE_KEY);
+    return raw ? normalizeChangeWorkOrderPayload(JSON.parse(raw)) : normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
+  } catch {
+    return normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
+  }
+};
 
 const CreateWorkOrder = () => {
   const navigate = useNavigate();
@@ -69,6 +81,7 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }];
   });
   const [components, setComponents] = useState<Component[]>(() => cloneComponents(savedWorkOrder?.Components));
+  const [saving, setSaving] = useState(false);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -92,16 +105,75 @@ const CreateWorkOrder = () => {
     setComponents([...components, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }]);
   };
 
-  const handleSave = () => {
-    toast.success(isEditMode ? `Work Order ${form.OrderNumber || decodedOrderNumber} updated successfully` : 'Work Order created successfully (mock)');
-    navigate('/work-orders');
+  const handleSave = async () => {
+    if (saving) return;
+    if (!isEditMode) {
+      toast.success('Work Order created successfully (mock)');
+      navigate('/work-orders');
+      return;
+    }
+
+    const postConfig =
+      findActiveConfig('Change Work Order', 'POST') ||
+      findActiveConfig('Change WorkOrder', 'POST') ||
+      findActiveConfig('Update Work Order', 'POST') ||
+      findActiveConfig('work order', 'POST') ||
+      findActiveConfig('workorder', 'POST') ||
+      findActiveConfig('order', 'POST') ||
+      findActiveConfig('Change Work Order', 'PUT') ||
+      findActiveConfig('Update Work Order', 'PUT') ||
+      findActiveConfig('work order', 'PUT') ||
+      findActiveConfig('workorder', 'PUT') ||
+      findActiveConfig('order', 'PUT');
+
+    if (!postConfig) {
+      toast.error('No active "Change Work Order" API configured. Open API Settings and add an Active POST config named Change Work Order.');
+      return;
+    }
+
+    const templateChange = ((loadWorkingChangeWorkOrderTemplate()?.CHANGE || {}) as Record<string, unknown>);
+    const firstOperation = operations[0];
+    const firstComponent = components[0];
+    const payload = normalizeChangeWorkOrderPayload({
+      CHANGE: {
+        ...templateChange,
+        NUMBER: String(form.OrderNumber || decodedOrderNumber).padStart(11, '0'),
+        TEXT: form.Description,
+        PLNGRP: form.PlannerGroup,
+        MWRK_CENT: form.WorkCenter,
+        PLANT: form.PlanningPlant,
+        EQUIPMET: form.Equipment,
+        WEK_CENTR: firstOperation?.ActivityType || form.WorkCenter,
+        OPRTTEXT: firstOperation?.OperationText || '',
+        REQ_QUAN: String(firstComponent?.Quantity ?? firstOperation?.NumberOfPersons ?? '1'),
+        STR_LOC: firstComponent?.StorageLocation || '',
+      },
+    });
+
+    setSaving(true);
+    try {
+      const result = await callChangeWorkOrder(postConfig as any, payload);
+      const business = getSapWorkOrderBusinessResult(result.body);
+      if (result.status >= 200 && result.status < 300 && !business.failed) {
+        localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
+        toast.success(business.message || `Work Order ${form.OrderNumber || decodedOrderNumber} updated successfully`);
+        navigate('/work-orders');
+      } else {
+        toast.error(business.message || `SAP Error (${result.status})`);
+      }
+    } catch (err) {
+      console.error('Change Work Order failed:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update work order');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <PageHeader title={isEditMode ? 'Change Work Order' : 'Create Work Order'} description={isEditMode ? 'Update saved work order data' : 'Create a new maintenance work order'}>
-        <Button onClick={handleSave} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+        <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       <Card className="glass-card">
