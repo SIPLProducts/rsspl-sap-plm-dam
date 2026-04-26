@@ -34,6 +34,8 @@ const CreateFunctionalLocation = () => {
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
 
+  const formatSapDate = (value: string) => value.replace(/-/g, '');
+
   const handleSave = async () => {
     if (!locationId.trim() || !description.trim()) {
       toast.error('Location ID and Description are required');
@@ -50,9 +52,9 @@ const CreateFunctionalLocation = () => {
         return;
       }
       const payload = {
-        FUNCLOC: locationId,
+        TPLNR: locationId,
         EQART: objectType,
-        START_FROM: startFrom,
+        START_FROM: formatSapDate(startFrom),
         IWERK: maintenancePlant,
         KTX01: description,
         SWERK: planningPlant,
