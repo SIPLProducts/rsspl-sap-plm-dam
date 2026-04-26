@@ -352,6 +352,8 @@ export default function SapIntegration() {
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isWorkOrderLookupConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
       : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
@@ -389,6 +391,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationDisplayConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, null, 2));
+    } else if (isWorkOrderLookupConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
@@ -483,7 +487,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) || isWorkOrderLookupConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -514,6 +518,11 @@ export default function SapIntegration() {
         }
         if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isWorkOrderLookupConfig(editingConfig)) {
+          const rawBody = proxyPayload.body && typeof proxyPayload.body === 'object' ? proxyPayload.body as Record<string, unknown> : {};
+          const order = String(rawBody.order ?? rawBody.ORDER ?? rawBody.AUFNR ?? WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD.order).trim().padStart(12, '0');
+          proxyPayload.body = { order };
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
