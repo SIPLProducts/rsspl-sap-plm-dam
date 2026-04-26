@@ -117,39 +117,69 @@ const CreateFunctionalLocation = () => {
     setSaving(true);
     try {
       await fetchSapConfigs();
-      const config = findActiveConfig('Create Functional Location', 'POST')
+      const config = isEditMode
+        ? findActiveConfig('Change Functional Location', 'POST')
+          || findActiveConfig('Update Functional Location', 'POST')
+          || findActiveConfig('Change FunctionalLocation', 'POST')
+        : findActiveConfig('Create Functional Location', 'POST')
         || findActiveConfig('functional location', 'POST')
         || findActiveConfig('FunctionalLocation', 'POST');
       if (!config) {
-        toast.error('No active Create Functional Location API configured in API Settings');
+        toast.error(`No active ${isEditMode ? 'Change' : 'Create'} Functional Location API configured in API Settings`);
         return;
       }
-      const payload = {
-        TPLNR: locationId,
-        EQART: objectType,
-        START_FROM: formatSapDate(startFrom),
-        IWERK: maintenancePlant,
-        KTX01: description,
-        SWERK: planningPlant,
-        STORT: storageLocation,
-        BEBER: plantSection,
-        LGWID: locationAddressId,
-        KOSTL: costCenter,
-        BUKRS: companyCode,
-        TPLKZ: category,
-        FLTYP: functionalLocationCategory,
-        TPLMA: parentLocation,
-      };
-      const result = await callCreateFunctionalLocation(config, payload);
-      const business = getCreateFunctionalLocationBusinessResult(result.body);
+      const templateChange = ((loadWorkingChangeFunctionalLocationTemplate()?.CHANGE || {}) as Record<string, unknown>);
+      const payload = isEditMode
+        ? normalizeChangeFunctionalLocationPayload({
+            CHANGE: {
+              ...templateChange,
+              FUNCLOC: locationId,
+              EQART: objectType,
+              START_FROM: startFrom,
+              IWERK: maintenancePlant,
+              KTX01: description,
+              SWERK: planningPlant,
+              STORT: storageLocation,
+              BEBER: plantSection,
+              LGWID: locationAddressId,
+              KOSTL: costCenter,
+              BUKRS: companyCode,
+              TPLKZ: category,
+              FLTYP: functionalLocationCategory,
+              TPLMA: parentLocation,
+            },
+          })
+        : {
+            TPLNR: locationId,
+            EQART: objectType,
+            START_FROM: formatSapDate(startFrom),
+            IWERK: maintenancePlant,
+            KTX01: description,
+            SWERK: planningPlant,
+            STORT: storageLocation,
+            BEBER: plantSection,
+            LGWID: locationAddressId,
+            KOSTL: costCenter,
+            BUKRS: companyCode,
+            TPLKZ: category,
+            FLTYP: functionalLocationCategory,
+            TPLMA: parentLocation,
+          };
+      const result = isEditMode
+        ? await callChangeFunctionalLocation(config, payload)
+        : await callCreateFunctionalLocation(config, payload);
+      const business = isEditMode
+        ? getSapFunctionalLocationChangeBusinessResult(result.body)
+        : getCreateFunctionalLocationBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
-        toast.success(business.message || `Function Location ${locationId} created successfully`);
+        if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
+        toast.success(business.message || `Function Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
         navigate('/functional-locations');
       } else {
-        toast.error(business.message || `Create failed — ${result.status}`);
+        toast.error(business.message || `${isEditMode ? 'Update' : 'Create'} failed — ${result.status}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Create Functional Location failed');
+      toast.error(error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`);
     } finally {
       setSaving(false);
     }
