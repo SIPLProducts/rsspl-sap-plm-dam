@@ -11,7 +11,8 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
-import { callSapViaProxy, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { callWorkOrderLookup } from '@/lib/sapWorkOrderLookup';
 import { toast } from 'sonner';
 
 const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
@@ -150,7 +151,7 @@ const WorkOrders = () => {
     try {
       const sapOrder = formatSapOrderNumber(sapOrderNumber);
       const requestConfig = { ...config, method: 'POST' };
-      const res = await callSapViaProxy(requestConfig, { order: sapOrder || '000001000043' });
+      const res = await callWorkOrderLookup(requestConfig, { order: sapOrder || '000001000043' });
       if (res.status >= 200 && res.status < 300) {
         let parsed: unknown;
         try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }

@@ -23,6 +23,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
+import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -133,8 +134,6 @@ const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
 const WORK_ORDER_LOOKUP_FIELDS: FieldMapping[] = [
   { id: 'wol-1', uiFieldName: 'Order Number', sapParameter: 'order', dataType: 'String', required: true },
 ];
-
-const WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD = { order: '000001000043' };
 
 const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'fl-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
@@ -520,9 +519,7 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isWorkOrderLookupConfig(editingConfig)) {
-          const rawBody = proxyPayload.body && typeof proxyPayload.body === 'object' ? proxyPayload.body as Record<string, unknown> : {};
-          const order = String(rawBody.order ?? rawBody.ORDER ?? rawBody.AUFNR ?? WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD.order).trim().padStart(12, '0');
-          proxyPayload.body = { order };
+          proxyPayload.body = normalizeWorkOrderLookupPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
@@ -542,6 +539,8 @@ export default function SapIntegration() {
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
+        : isWorkOrderLookupConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
