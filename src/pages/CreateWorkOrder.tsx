@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
 import { findActiveConfig } from '@/lib/sapConfig';
-import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'>;
@@ -177,7 +177,7 @@ const CreateWorkOrder = () => {
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
         saveUpdatedWorkOrder({ ...form, Operations: operations, Components: components });
-        toast.success(business.message || `Work Order ${form.OrderNumber || decodedOrderNumber} updated successfully`);
+        toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
         toast.error(business.message || `SAP Error (${result.status})`);
