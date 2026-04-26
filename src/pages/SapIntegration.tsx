@@ -263,6 +263,16 @@ export default function SapIntegration() {
             if (!cancelled) setConfigs(INITIAL_CONFIGS);
           }
         } else {
+          const hasOrderConfirmation = fromCloud.some(cfg => isOrderConfirmationConfig(cfg as unknown as ApiConfig));
+          if (!hasOrderConfirmation) {
+            const orderConfirmationConfig = INITIAL_CONFIGS.find(cfg => cfg.name === 'Order Confirmation');
+            if (orderConfirmationConfig) {
+              await bulkInsertSapConfigs([orderConfirmationConfig]);
+              const refreshed = await fetchSapConfigs();
+              if (!cancelled) setConfigs(refreshed as unknown as ApiConfig[]);
+              return;
+            }
+          }
           setConfigs(fromCloud as unknown as ApiConfig[]);
         }
       } finally {
