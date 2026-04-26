@@ -276,6 +276,8 @@ export default function SapIntegration() {
       }, null, 2));
     } else if (isChangeEquipmentConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
+    } else if (isChangeWorkOrderConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
@@ -391,6 +393,10 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         }
+        if (isChangeWorkOrderConfig(editingConfig)) {
+          proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        }
       }
 
       const elapsed = Math.round(performance.now() - start);
@@ -398,6 +404,8 @@ export default function SapIntegration() {
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
+        : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -421,12 +429,19 @@ export default function SapIntegration() {
         toast.error(hint);
         return;
       }
-      const business = isChangeEquipmentConfig(editingConfig) ? getSapEquipmentBusinessResult(result.body) : getSapBusinessResult(result.body);
+      const business = isChangeWorkOrderConfig(editingConfig)
+        ? getSapWorkOrderBusinessResult(result.body)
+        : isChangeEquipmentConfig(editingConfig)
+        ? getSapEquipmentBusinessResult(result.body)
+        : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
