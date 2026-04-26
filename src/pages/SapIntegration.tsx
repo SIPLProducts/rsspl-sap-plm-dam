@@ -519,9 +519,7 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isWorkOrderLookupConfig(editingConfig)) {
-          const rawBody = proxyPayload.body && typeof proxyPayload.body === 'object' ? proxyPayload.body as Record<string, unknown> : {};
-          const order = String(rawBody.order ?? rawBody.ORDER ?? rawBody.AUFNR ?? WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD.order).trim().padStart(12, '0');
-          proxyPayload.body = { order };
+          proxyPayload.body = normalizeWorkOrderLookupPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
@@ -541,6 +539,8 @@ export default function SapIntegration() {
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
+        : isWorkOrderLookupConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
