@@ -29,6 +29,7 @@ const callProxyWithBody = async (
     ...buildSapHeaders(requestConfig),
     'Content-Length': String(new TextEncoder().encode(bodyText).length),
   };
+  delete (sapHeaders as Record<string, string>)['X-CSRF-Token'];
   const proxyUrl = config.connectionModeUrl
     ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
     : RENDER_PROXY_URL;
@@ -43,8 +44,44 @@ const callProxyWithBody = async (
       url: buildSapUrl(config),
       method,
       headers: sapHeaders,
-      timeout: parseInt(config.timeout) || 30000,
+      timeout: method === 'GET' ? Math.min(parseInt(config.timeout) || 30000, 10000) : (parseInt(config.timeout) || 30000),
       body: rawJsonBody ? bodyText : payload,
+    }),
+  });
+
+  const json = await res.json();
+  return {
+    status: json.status || res.status,
+    headers: json.headers || {},
+    body: typeof json.body === 'string' ? json.body : JSON.stringify(json.body ?? ''),
+  };
+};
+
+
+const callProxyWithQueryParam = async (
+  config: SapApiConfig,
+  payload: Record<string, unknown>,
+): Promise<SapProxyResult> => {
+  const requestConfig = { ...config, method: 'GET' } as SapApiConfig;
+  const sapHeaders = buildSapHeaders(requestConfig);
+  delete (sapHeaders as Record<string, string>)['X-CSRF-Token'];
+  const url = new URL(buildSapUrl(config));
+  url.searchParams.set('order', String(payload.order || ''));
+  const proxyUrl = config.connectionModeUrl
+    ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
+    : RENDER_PROXY_URL;
+
+  const res = await fetch(proxyUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-proxy-secret': config.connectionModePassword || '',
+    },
+    body: JSON.stringify({
+      url: url.toString(),
+      method: 'GET',
+      headers: sapHeaders,
+      timeout: Math.min(parseInt(config.timeout) || 30000, 10000),
     }),
   });
 
@@ -64,12 +101,6 @@ export const callWorkOrderLookup = async (
   const getConfig = { ...config, method: 'GET' } as SapApiConfig;
   const postConfig = { ...config, method: 'POST' } as SapApiConfig;
 
-  const getWithBodyResult = await callProxyWithBody(getConfig, normalized, 'GET');
-  if (hasUsableSapBody(getWithBodyResult)) return getWithBodyResult;
-
-  const getWithRawJsonResult = await callProxyWithBody(getConfig, normalized, 'GET', true);
-  if (hasUsableSapBody(getWithRawJsonResult)) return getWithRawJsonResult;
-
   const postJsonResult = await callSapViaProxy(postConfig, normalized);
   if (hasUsableSapBody(postJsonResult)) return postJsonResult;
 
@@ -79,5 +110,11 @@ export const callWorkOrderLookup = async (
   const upperCaseResult = await callSapViaProxy(postConfig, { ORDER: normalized.order });
   if (hasUsableSapBody(upperCaseResult)) return upperCaseResult;
 
-  return getWithBodyResult.body.trim() ? getWithBodyResult : postJsonResult;
+  const getWithQueryResult = await callProxyWithQueryParam(getConfig, normalized);
+  if (hasUsableSapBody(getWithQueryResult)) return getWithQueryResult;
+
+  const getWithBodyResult = await callProxyWithBody(getConfig, normalized, 'GET');
+  if (hasUsableSapBody(getWithBodyResult)) return getWithBodyResult;
+
+  return postJsonResult.body.trim() || postJsonResult.status !== 200 ? postJsonResult : getWithQueryResult;
 };
