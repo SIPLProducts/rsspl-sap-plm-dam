@@ -250,7 +250,10 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    setEditingConfig({ ...cfg, fields: cfg.fields.map(f => ({ ...f })) });
+    const normalizedConfig = isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+      : cfg;
+    setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body from field mappings
     if (isChangeNotificationConfig(cfg)) {
