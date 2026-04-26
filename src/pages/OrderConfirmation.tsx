@@ -6,11 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Save, X } from 'lucide-react';
+import { Loader2, Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { findActiveConfig } from '@/lib/sapConfig';
-import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
@@ -24,10 +24,13 @@ const loadWorkingOrderConfirmationTemplate = () => {
 };
 
 type OrderConfirmationForm = typeof ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
+type OrderDetails = Record<string, any>;
 
 const OrderConfirmation = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState<OrderConfirmationForm>(() => loadWorkingOrderConfirmationTemplate() as OrderConfirmationForm);
+  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+  const [fetchingDetails, setFetchingDetails] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const updateForm = <K extends keyof OrderConfirmationForm>(key: K, value: OrderConfirmationForm[K]) => {
@@ -40,6 +43,46 @@ const OrderConfirmation = () => {
       AUERU: checked ? 'X' : '',
       OFMNW_2: checked ? '' : prev.OFMNW_2,
     }));
+  };
+
+  const handleFetchDetails = async () => {
+    if (fetchingDetails) return;
+    const displayConfig =
+      findActiveConfig('Order Confirmation Display', 'POST') ||
+      findActiveConfig('Order Details', 'POST') ||
+      findActiveConfig('Fetch Order', 'POST') ||
+      findActiveConfig('Display Order', 'POST');
+
+    if (!displayConfig) {
+      toast.error('No active "Order Confirmation Display" API configured. Open API Settings and add an Active POST config for order details.');
+      return;
+    }
+
+    setFetchingDetails(true);
+    try {
+      const result = await callOrderConfirmationDetails(displayConfig as any, { ORDER: form.AUFNRD });
+      const details = result.orderDetails as OrderDetails;
+      if (result.status >= 200 && result.status < 300 && details && typeof details === 'object') {
+        const firstOperation = Array.isArray(details.OPERATIONS) ? details.OPERATIONS[0] : undefined;
+        setOrderDetails(details);
+        setForm(prev => ({
+          ...prev,
+          AUFNRD: String(details.AUFNR || prev.AUFNRD || ''),
+          VORNR: String(firstOperation?.ACTIVITY || prev.VORNR || ''),
+          OFMNW_2: prev.AUERU === 'X' ? '' : String(firstOperation?.WORKHOURS ?? prev.OFMNW_2 ?? ''),
+          OFMNU: String(firstOperation?.ARBEH || prev.OFMNU || 'H'),
+          LTXA1: String(firstOperation?.LTXA1 || prev.LTXA1 || ''),
+        }));
+        toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
+      } else {
+        toast.error(result.body || `SAP Error (${result.status})`);
+      }
+    } catch (err) {
+      console.error('Order details fetch failed:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to fetch order details');
+    } finally {
+      setFetchingDetails(false);
+    }
   };
 
   const handleConfirm = async () => {
@@ -78,6 +121,7 @@ const OrderConfirmation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
+        <Button variant="outline" onClick={handleFetchDetails} disabled={fetchingDetails || saving}><Search className="h-4 w-4 mr-1" /> {fetchingDetails ? 'Fetching...' : 'Fetch Details'}</Button>
         <Button onClick={handleConfirm} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
@@ -102,6 +146,42 @@ const OrderConfirmation = () => {
           </div>
         </CardContent>
       </Card>
+
+      {orderDetails && (
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Order Details Display</CardTitle></CardHeader>
+          <CardContent className="space-y-5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+              {[['Order', orderDetails.AUFNR], ['Type', orderDetails.AUART], ['Functional Location', orderDetails.TPLNR], ['Planner Group', orderDetails.INGPR], ['Plant', orderDetails.IWERK], ['Work Center', orderDetails.VAPLZ], ['Maint. Activity', orderDetails.ILART], ['Activity Type', orderDetails.LARNT]].map(([label, value]) => (
+                <div key={label} className="rounded-md border border-border p-3">
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className="font-medium truncate">{String(value || '-')}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Operations</h3>
+              <div className="overflow-x-auto rounded-md border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40"><tr><th className="p-2 text-left">Activity</th><th className="p-2 text-left">Work Center</th><th className="p-2 text-left">Plant</th><th className="p-2 text-left">Text</th><th className="p-2 text-left">Work Hours</th><th className="p-2 text-left">Unit</th></tr></thead>
+                  <tbody>{(orderDetails.OPERATIONS || []).map((op: any, index: number) => <tr key={`${op.ACTIVITY}-${index}`} className="border-t border-border"><td className="p-2">{op.ACTIVITY}</td><td className="p-2">{op.ARBPL}</td><td className="p-2">{op.WERKS}</td><td className="p-2">{op.LTXA1}</td><td className="p-2">{op.WORKHOURS}</td><td className="p-2">{op.ARBEH}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Components</h3>
+              <div className="overflow-x-auto rounded-md border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40"><tr><th className="p-2 text-left">Item</th><th className="p-2 text-left">Material</th><th className="p-2 text-left">Storage</th><th className="p-2 text-left">Quantity</th><th className="p-2 text-left">Product Type</th><th className="p-2 text-left">Item Cat</th></tr></thead>
+                  <tbody>{(orderDetails.COMPONENTS || []).map((item: any, index: number) => <tr key={`${item.ITEMNO}-${index}`} className="border-t border-border"><td className="p-2">{item.ITEMNO}</td><td className="p-2">{item.MATNR}</td><td className="p-2">{item.LGORT}</td><td className="p-2">{item.MENGE}</td><td className="p-2">{item.PRODUCTTYPE}</td><td className="p-2">{item.ITEM_CAT}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
