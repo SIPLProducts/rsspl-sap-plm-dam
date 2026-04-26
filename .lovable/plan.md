@@ -1,44 +1,39 @@
-Plan to bind your latest Create Functional Location API contract:
+Plan to display Functional Locations from the SAP API configured in API Settings:
 
-1. Update the request sample used in API Settings
-   - Set the sample payload to exactly match your latest request:
-     - `FUNCLOC`: `PLAN-014`
-     - `EQART`: `9300`
-     - `START_FROM`: `2025-02-14`
-     - `IWERK`: `1710`
-     - `KTX01`: `Sample  Description1`
-     - `SWERK`: `1710`
-     - `STORT`: `YB_1707`
-     - `BEBER`: `YAG`
-     - `LGWID`: `00000000`
-     - `KOSTL`: `17101101`
-     - `BUKRS`: `1710`
-     - `TPLKZ`: `YBPM`
-     - `FLTYP`: `M`
-     - `TPLMA`: `PLAN`
+1. Add a SAP fetch helper for Functional Locations
+   - Create a small helper that finds and calls the active `Get Functional Locations` API configuration.
+   - Use the existing proxy flow and credentials from API Settings.
+   - Keep it as a GET request.
 
-2. Update the response sample format
-   - Change the sample response from an array to the exact object format you provided:
-     ```json
-     {
-       "MSGTXT": "Function Location PLAN-014 created successfully",
-       "NUMBER": "200"
-     }
-     ```
+2. Normalize SAP response into the screen’s table format
+   - Support common SAP OData response shapes, including:
+     - `{ d: { results: [...] } }`
+     - `{ value: [...] }`
+     - a direct array response
+   - Map SAP fields into the current UI model:
+     - Functional location ID → `LocationId`
+     - Description → `Description`
+     - Object type → `ObjectType`
+     - Category / type → `Category`
+     - Maintenance plant → `MaintenancePlant`
+     - Planning plant → `PlanningPlant`
+     - Cost center → `CostCenter`
+     - Parent location → `ParentLocation`
+   - Leave latitude/longitude/altitude blank if SAP does not provide them.
 
-3. Update the Functional Location creation screen defaults
-   - Default Structure Indicator / `TPLKZ` to `YBPM` instead of `A`.
-   - Keep Functional Location Category / `FLTYP` as `M`.
-   - Keep Location/Address ID / `LGWID` as `00000000`.
-   - Ensure Save sends these values with the same SAP keys as your payload.
+3. Update the Functional Locations screen
+   - Load data from SAP when the page opens.
+   - Replace the current mock-only table/charts with the fetched SAP records.
+   - Add loading state while fetching.
+   - Add Refresh button to manually reload from SAP.
+   - Show a clear error toast if no active API config is found or SAP returns an error.
+   - Keep the existing filters, charts, and table behavior working with SAP data.
 
-4. Keep flexible response handling
-   - Continue treating this as success when `NUMBER` is `200`.
-   - Also keep support for the previous response style so older SAP responses still work.
+4. Keep safe fallback behavior
+   - If SAP data cannot be loaded, keep the screen usable and show the existing mock/demo records instead of a blank page.
 
 Technical files to update:
-- `src/lib/sapFunctionalLocationCreate.ts`
-- `src/pages/CreateFunctionalLocation.tsx`
-- `src/pages/SapIntegration.tsx`
+- `src/lib/sapFunctionalLocations.ts` or equivalent helper file
+- `src/pages/FunctionalLocations.tsx`
 
-No database change is required.
+No database schema change is required because API Settings already stores the SAP config.
