@@ -155,10 +155,28 @@ const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'fl-14', uiFieldName: 'Parent Functional Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
 ];
 
+const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
+  { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
+  { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
+  { id: 'flc-3', uiFieldName: 'Start From', sapParameter: 'START_FROM', dataType: 'Date', required: true },
+  { id: 'flc-4', uiFieldName: 'Maintenance Planning Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
+  { id: 'flc-5', uiFieldName: 'Description', sapParameter: 'KTX01', dataType: 'String', required: true },
+  { id: 'flc-6', uiFieldName: 'Planning Plant', sapParameter: 'SWERK', dataType: 'String', required: true },
+  { id: 'flc-7', uiFieldName: 'Storage Location', sapParameter: 'STORT', dataType: 'String', required: false },
+  { id: 'flc-8', uiFieldName: 'Plant Section', sapParameter: 'BEBER', dataType: 'String', required: false },
+  { id: 'flc-9', uiFieldName: 'Location/Address ID', sapParameter: 'LGWID', dataType: 'String', required: false },
+  { id: 'flc-10', uiFieldName: 'Cost Center', sapParameter: 'KOSTL', dataType: 'String', required: false },
+  { id: 'flc-11', uiFieldName: 'Company Code', sapParameter: 'BUKRS', dataType: 'String', required: false },
+  { id: 'flc-12', uiFieldName: 'Structure Indicator', sapParameter: 'TPLKZ', dataType: 'String', required: false },
+  { id: 'flc-13', uiFieldName: 'Category', sapParameter: 'FLTYP', dataType: 'String', required: false },
+  { id: 'flc-14', uiFieldName: 'Parent Functional Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
+];
+
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
 const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
+const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
 
 const SAP_BASE = 'https://sap-server:8000';
 
