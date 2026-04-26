@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { CREATE_WORK_ORDER_SAMPLE_PAYLOAD, CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, normalizeCreateWorkOrderPayload } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
@@ -81,6 +82,8 @@ const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
+const isCreateWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(create|add)\s+(work\s*order|workorder|order)|work\s*order\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
@@ -106,6 +109,28 @@ const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-8', uiFieldName: 'Operation Text', sapParameter: 'OPRTTEXT', dataType: 'String', required: false },
   { id: 'wo-9', uiFieldName: 'Required Quantity', sapParameter: 'REQ_QUAN', dataType: 'String', required: false },
   { id: 'wo-10', uiFieldName: 'Storage Location', sapParameter: 'STR_LOC', dataType: 'String', required: false },
+];
+
+const CREATE_WORK_ORDER_FIELDS: FieldMapping[] = [
+  { id: 'woc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNR', dataType: 'String', required: false },
+  { id: 'woc-2', uiFieldName: 'Order Type', sapParameter: 'AUART', dataType: 'String', required: true },
+  { id: 'woc-3', uiFieldName: 'Description', sapParameter: 'KTEXT', dataType: 'String', required: true },
+  { id: 'woc-4', uiFieldName: 'Priority', sapParameter: 'PRIOK', dataType: 'String', required: true },
+  { id: 'woc-5', uiFieldName: 'Planner Group', sapParameter: 'INGPR', dataType: 'String', required: true },
+  { id: 'woc-6', uiFieldName: 'Planning Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
+  { id: 'woc-7', uiFieldName: 'Equipment', sapParameter: 'EQUNR', dataType: 'String', required: false },
+  { id: 'woc-8', uiFieldName: 'Functional Location', sapParameter: 'TPLNR', dataType: 'String', required: false },
+  { id: 'woc-9', uiFieldName: 'Notification', sapParameter: 'QMNUM', dataType: 'String', required: false },
+  { id: 'woc-10', uiFieldName: 'Work Center', sapParameter: 'VAPLZ', dataType: 'String', required: true },
+  { id: 'woc-11', uiFieldName: 'Plant', sapParameter: 'VAWRK', dataType: 'String', required: true },
+  { id: 'woc-12', uiFieldName: 'Maintenance Activity Type', sapParameter: 'ILART', dataType: 'String', required: true },
+  { id: 'woc-13', uiFieldName: 'Operation Activity Type', sapParameter: 'OPERATIONS[].LARNT', dataType: 'String', required: true },
+  { id: 'woc-14', uiFieldName: 'Operation Work Center', sapParameter: 'OPERATIONS[].ARBPL', dataType: 'String', required: true },
+  { id: 'woc-15', uiFieldName: 'Operation Plant', sapParameter: 'OPERATIONS[].WERKS', dataType: 'String', required: true },
+  { id: 'woc-16', uiFieldName: 'Control Key', sapParameter: 'OPERATIONS[].STEUS', dataType: 'String', required: true },
+  { id: 'woc-17', uiFieldName: 'Operation Text', sapParameter: 'OPERATIONS[].LTXA1', dataType: 'String', required: true },
+  { id: 'woc-18', uiFieldName: 'Component Material', sapParameter: 'COMPONENTS[].MATNR', dataType: 'String', required: false },
+  { id: 'woc-19', uiFieldName: 'Storage Location', sapParameter: 'COMPONENTS[].LGORT', dataType: 'String', required: false },
 ];
 
 const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
