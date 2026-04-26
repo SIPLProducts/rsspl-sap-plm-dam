@@ -88,6 +88,9 @@ const FunctionalLocations = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Functional Locations" description="Manage functional location hierarchy">
+        <Button variant="outline" onClick={loadFunctionalLocations} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
+        </Button>
         <Button onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Create Location
         </Button>
@@ -227,7 +230,13 @@ const FunctionalLocations = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
+                    Loading functional locations from SAP...
+                  </TableCell>
+                </TableRow>
+              ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
                     No functional locations match the selected filters.
