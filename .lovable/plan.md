@@ -1,10 +1,21 @@
-I’ll update the Work Order create flow so it uses your provided SAP payload and response format instead of the current mock create behavior.
+The payload is not staying because the API Settings test logic is also detecting your `Create Work Order` API as a generic Work Order lookup API. After you click **Send Request**, it normalizes your create payload into the lookup format, which is why it changes/refreshes to an old/simple body like:
+```json
+{"order":"%00000000001"}
+```
+
+I’ll fix the routing so Create Work Order always keeps and sends your full payload.
 
 Changes to implement:
 
-1. Add Create Work Order SAP helper
-- Create a dedicated helper for Create Work Order, similar to the existing change/update helpers.
-- Use your exact sample request format:
+1. Stop Create Work Order from matching Work Order Lookup
+- Update the Work Order lookup matcher so it only matches true lookup/display/get APIs.
+- Exclude APIs whose names include `Create`, `Change`, `Update`, `Add`, `Edit`, or `Modify`.
+- This prevents `Create Work Order` from being treated as a lookup API.
+
+2. Make API Settings test normalization mutually exclusive
+- In `SapIntegration.tsx`, change the request-body normalization chain so only one feature normalizer runs.
+- `Create Work Order` will run first and will not then fall through into Work Order Lookup normalization.
+- Your request body will remain:
 ```json
 {
   "AUFNR": "%00000000001",
@@ -36,57 +47,25 @@ Changes to implement:
   ]
 }
 ```
-- Parse this response format as success when `STATUS = TRUE`, `NUMBER = 200`, or the message contains `created successfully`:
+
+3. Make API call selection mutually exclusive
+- Ensure `Create Work Order` calls `callCreateWorkOrder` only.
+- Ensure Work Order Lookup calls `callWorkOrderLookup` only for actual lookup/display/get configs.
+
+4. Keep response handling correct
+- Continue parsing SAP create responses such as:
 ```json
 [
   {
     "MSGTXT": "Order number 4000659 created successfully",
     "NUMBER": "200",
     "STATUS": "TRUE"
-  },
-  {
-    "MSGTXT": "BAPI control was ended",
-    "NUMBER": "002",
-    "STATUS": ""
   }
 ]
 ```
-
-2. Update API Settings binding
-- Add Create Work Order field mappings for:
-  - AUFNR, AUART, KTEXT, PRIOK, INGPR, IWERK, EQUNR, TPLNR, QMNUM, VAPLZ, VAWRK, ILART
-  - OPERATIONS fields: LARNT, ARBPL, WERKS, STEUS, LTXA1
-  - COMPONENTS fields: MATNR, LGORT
-- When editing/testing the Create Work Order API, auto-fill the Test API request body with your sample payload.
-- Store the sample response preview in the Response tab.
-- Ensure API Settings routes Create Work Order tests through the new Create Work Order helper, so the same normalization and success parsing is used everywhere.
-
-3. Update Create Work Order page
-- In create mode, replace the current mock success with a real SAP API call.
-- Find the active API config named like `Create Work Order` / `Create Workorder` and method `POST`.
-- Build the payload from the form fields:
-  - Order Number → `AUFNR` (falls back to `%00000000001` if blank)
-  - Order Type → `AUART`
-  - Description → `KTEXT`
-  - Priority → `PRIOK`
-  - Planner Group → `INGPR`
-  - Planning Plant → `IWERK`
-  - Equipment → `EQUNR`
-  - Functional Location → `TPLNR`
-  - Notification → `QMNUM`
-  - Work Center → `VAPLZ`
-  - Planning Plant / plant → `VAWRK`
-  - Default maintenance activity type → `ILART`
-  - Operations table → `OPERATIONS`
-  - Components table → `COMPONENTS`
-- On successful response, extract the created order number from `MSGTXT` and save it into the local saved work orders list, then navigate back to Work Orders.
-- If no active Create Work Order API config exists, show a clear toast telling the user to configure an active POST API named `Create Work Order`.
-
-4. Keep Change Work Order untouched
-- Existing edit/change Work Order behavior will continue to use the current `CHANGE` payload.
-- Create mode and edit mode will use separate helpers and separate API configs to avoid mixing create and change calls.
+- Keep SAP business errors visible, like the current activity type error, without changing your request body.
 
 Validation:
-- Run TypeScript check after implementation.
-- Confirm API Settings test body/response preview show the new Create Work Order sample.
-- Confirm Create Work Order save uses SAP response message like `Order number 4000659 created successfully`.
+- Run TypeScript check.
+- Confirm clicking **Send Request** no longer converts the payload to `{ "order": ... }`.
+- Confirm Create Work Order API Settings uses the full create payload and Create Work Order screen uses the same format.
