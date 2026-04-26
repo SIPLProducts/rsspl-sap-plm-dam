@@ -22,6 +22,7 @@ import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificat
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -84,6 +85,8 @@ const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(order\s*confirmation|create\s+order\s*confirmation|confirm\s+order|confirmation)/i.test(cfg.name.toLowerCase().trim());
 const isOrderConfirmationDisplayConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
+const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -122,6 +125,22 @@ const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
 
 const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
   { id: 'ocd-1', uiFieldName: 'Order Number', sapParameter: 'ORDER', dataType: 'String', required: true },
+];
+
+const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
+  { id: 'fl-1', uiFieldName: 'Location ID', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
+  { id: 'fl-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
+  { id: 'fl-3', uiFieldName: 'Start From', sapParameter: 'START_FROM', dataType: 'Date', required: true },
+  { id: 'fl-4', uiFieldName: 'Maintenance Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
+  { id: 'fl-5', uiFieldName: 'Description', sapParameter: 'KTX01', dataType: 'String', required: true },
+  { id: 'fl-6', uiFieldName: 'Planning Plant', sapParameter: 'SWERK', dataType: 'String', required: true },
+  { id: 'fl-7', uiFieldName: 'Storage Location', sapParameter: 'STORT', dataType: 'String', required: false },
+  { id: 'fl-8', uiFieldName: 'Plant Section', sapParameter: 'BEBER', dataType: 'String', required: false },
+  { id: 'fl-9', uiFieldName: 'Cost Centre', sapParameter: 'KOSTL', dataType: 'String', required: false },
+  { id: 'fl-10', uiFieldName: 'Company Code', sapParameter: 'BUKRS', dataType: 'String', required: false },
+  { id: 'fl-11', uiFieldName: 'FL Category', sapParameter: 'TPLKZ', dataType: 'String', required: false },
+  { id: 'fl-12', uiFieldName: 'Equipment Category', sapParameter: 'EQTYP', dataType: 'String', required: false },
+  { id: 'fl-13', uiFieldName: 'Parent Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
 ];
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
@@ -206,6 +225,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
+    id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CREATE_FUNCTIONAL_LOCATION_FIELDS,
+    responsePreview: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
+  },
+  {
     id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
@@ -279,7 +306,8 @@ export default function SapIntegration() {
         } else {
           const missingConfigs = INITIAL_CONFIGS.filter(cfg =>
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
-            (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig)))
+            (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
@@ -312,6 +340,8 @@ export default function SapIntegration() {
   const openEdit = (cfg: ApiConfig) => {
     const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
@@ -349,6 +379,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationDisplayConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, null, 2));
+    } else if (isCreateFunctionalLocationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
@@ -441,7 +473,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -473,6 +505,9 @@ export default function SapIntegration() {
         if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isCreateFunctionalLocationConfig(editingConfig)) {
+          proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isOrderConfirmationConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
@@ -488,6 +523,8 @@ export default function SapIntegration() {
         ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
+        : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmation(editingConfig as any, proxyPayload.body)
         : await (async () => {
@@ -525,6 +562,8 @@ export default function SapIntegration() {
         ? getSapOrderConfirmationBusinessResult(result.body)
         : isChangeEquipmentConfig(editingConfig)
         ? getSapEquipmentBusinessResult(result.body)
+        : isCreateFunctionalLocationConfig(editingConfig)
+        ? getCreateFunctionalLocationBusinessResult(result.body)
         : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
