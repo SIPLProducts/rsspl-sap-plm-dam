@@ -210,6 +210,23 @@ const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_
 
 const SAP_BASE = 'https://sap-server:8000';
 
+const parseRequestJson = (raw: string): { ok: true; value: unknown } | { ok: false; message: string } => {
+  const source = raw.trim() || '{}';
+  try {
+    return { ok: true, value: JSON.parse(source) };
+  } catch (firstError) {
+    const withoutTrailingCommas = source.replace(/,\s*([}\]])/g, '$1');
+    if (withoutTrailingCommas !== source) {
+      try {
+        return { ok: true, value: JSON.parse(withoutTrailingCommas) };
+      } catch {
+        // Fall through to the original parse error message below.
+      }
+    }
+    return { ok: false, message: firstError instanceof Error ? firstError.message : 'Invalid JSON request body' };
+  }
+};
+
 const INITIAL_CONFIGS: ApiConfig[] = [
   {
     id: '1', name: 'Get Work Orders', description: 'Retrieve all PM work orders', baseUrl: SAP_BASE,
