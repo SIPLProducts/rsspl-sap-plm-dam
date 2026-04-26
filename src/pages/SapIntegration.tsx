@@ -441,7 +441,7 @@ export default function SapIntegration() {
     const start = performance.now();
     try {
       const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = (editingConfig.method || 'GET').toUpperCase();
+      const method = isOrderConfirmationDisplayConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',

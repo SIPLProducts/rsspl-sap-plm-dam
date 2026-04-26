@@ -133,8 +133,7 @@ export const callOrderConfirmationDetails = async (
   config: SapApiConfig,
   payload: unknown,
 ): Promise<SapProxyResult & { orderDetails: unknown }> => {
-  const method = (config.method || 'POST').toUpperCase();
-  const fetchConfig = { ...config, method } as SapApiConfig;
+  const fetchConfig = { ...config, method: 'POST' } as SapApiConfig;
   const normalizedPayload = normalizeOrderConfirmationFetchPayload(payload);
   const result = await callSapViaProxy(fetchConfig, normalizedPayload);
   return { ...result, orderDetails: parseOrderDetailsResponse(result.body) };
