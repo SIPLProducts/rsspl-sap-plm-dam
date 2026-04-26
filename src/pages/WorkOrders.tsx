@@ -6,11 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { mockWorkOrders } from '@/data/mockData';
-import { Plus, Search, RotateCcw } from 'lucide-react';
+import { Loader2, Plus, Search, RotateCcw, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
+import { callSapViaProxy, findActiveConfig } from '@/lib/sapConfig';
+import { toast } from 'sonner';
 
 const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
 
@@ -23,6 +25,59 @@ const loadSavedWorkOrders = (): WorkOrder[] => {
   }
 };
 
+const stripLeadingZeros = (value: unknown): string => {
+  const text = String(value ?? '').trim();
+  const stripped = text.replace(/^0+/, '');
+  return stripped || text;
+};
+
+const extractWorkOrderItems = (parsed: unknown): Record<string, unknown>[] => {
+  if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
+  if (!parsed || typeof parsed !== 'object') return [];
+  const obj = parsed as Record<string, unknown>;
+  const dObj = obj.d as Record<string, unknown> | undefined;
+  if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
+  if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
+  if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
+  if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
+  if (dObj && typeof dObj === 'object') return [dObj];
+  return [obj];
+};
+
+const mapSapToWorkOrder = (sap: Record<string, unknown>): WorkOrder => ({
+  OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.ORDER ?? sap.OrderNumber ?? sap.MaintenanceOrder),
+  NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber ?? sap.MaintenanceNotification),
+  OrderType: String(sap.AUART ?? sap.OrderType ?? sap.MaintenanceOrderType ?? ''),
+  Description: String(sap.KTEXT ?? sap.TEXT ?? sap.Description ?? sap.OrderDescription ?? ''),
+  Priority: (String(sap.PRIOK ?? sap.Priority ?? '3') || '3') as WorkOrder['Priority'],
+  Status: (String(sap.STATUS ?? sap.TXT04 ?? sap.SystemStatus ?? 'CRTD') || 'CRTD') as WorkOrder['Status'],
+  PlanningPlant: String(sap.IWERK ?? sap.PLANT ?? sap.PlanningPlant ?? sap.MaintenancePlanningPlant ?? ''),
+  PlannerGroup: String(sap.INGPR ?? sap.PLNGRP ?? sap.PlannerGroup ?? ''),
+  WorkCenter: String(sap.VAPLZ ?? sap.MWRK_CENT ?? sap.WorkCenter ?? sap.MainWorkCenter ?? ''),
+  FunctionalLocation: String(sap.TPLNR ?? sap.FunctionalLocation ?? ''),
+  Equipment: stripLeadingZeros(sap.EQUNR ?? sap.EQUIPMET ?? sap.Equipment),
+  StartDate: String(sap.GSTRP ?? sap.StartDate ?? sap.BasicStartDate ?? ''),
+  EndDate: String(sap.GLTRP ?? sap.EndDate ?? sap.BasicEndDate ?? ''),
+  CreatedDate: String(sap.ERDAT ?? sap.CreatedDate ?? new Date().toISOString().slice(0, 10)),
+  Operations: Array.isArray(sap.OPERATIONS) ? (sap.OPERATIONS as Record<string, unknown>[]).map(op => ({
+    OperationNumber: String(op.ACTIVITY ?? op.VORNR ?? ''),
+    OperationText: String(op.LTXA1 ?? op.OPRTTEXT ?? ''),
+    ActivityType: String(op.LARNT ?? op.ARBPL ?? ''),
+    WorkHours: Number(op.WORKHOURS ?? op.ARBEI ?? 0),
+    NumberOfPersons: Number(op.ANZZL ?? 1),
+    Unit: String(op.ARBEH ?? 'H'),
+  })) : [],
+  Components: Array.isArray(sap.COMPONENTS) ? (sap.COMPONENTS as Record<string, unknown>[]).map(item => ({
+    ItemNumber: String(item.ITEMNO ?? ''),
+    ComponentNumber: String(item.MATNR ?? ''),
+    Description: String(item.MAKTX ?? ''),
+    Quantity: Number(item.MENGE ?? 0),
+    Unit: String(item.MEINS ?? ''),
+    ProductType: String(item.PRODUCTTYPE ?? ''),
+    StorageLocation: String(item.LGORT ?? ''),
+  })) : [],
+});
+
 const orderTypes = [...new Set(mockWorkOrders.map(wo => wo.OrderType))];
 const plants = [...new Set(mockWorkOrders.map(wo => wo.PlanningPlant))];
 const equipments = [...new Set(mockWorkOrders.map(wo => wo.Equipment))];
@@ -32,6 +87,9 @@ const WorkOrders = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
   const [savedWorkOrders, setSavedWorkOrders] = useState<WorkOrder[]>(() => loadSavedWorkOrders());
+  const [sapWorkOrders, setSapWorkOrders] = useState<WorkOrder[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [usingSap, setUsingSap] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -50,12 +108,64 @@ const WorkOrders = () => {
     };
   }, []);
 
+  const fetchWorkOrders = async () => {
+    const config =
+      findActiveConfig('/analytics/workorder/order', 'GET') ||
+      findActiveConfig('workorder', 'GET') ||
+      findActiveConfig('work order', 'GET') ||
+      findActiveConfig('Get Work Orders', 'GET');
+
+    if (!config) {
+      toast.info('No active GET Work Orders API configured. Showing saved/demo orders.');
+      setSapWorkOrders([]);
+      setUsingSap(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await callSapViaProxy(config);
+      if (res.status >= 200 && res.status < 300) {
+        let parsed: unknown;
+        try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
+        const mapped = extractWorkOrderItems(parsed)
+          .map(mapSapToWorkOrder)
+          .filter(wo => wo.OrderNumber || wo.Description);
+        if (mapped.length) {
+          setSapWorkOrders(mapped);
+          setUsingSap(true);
+          toast.success(`Loaded ${mapped.length} work orders from SAP`);
+        } else {
+          setSapWorkOrders([]);
+          setUsingSap(false);
+          toast.info('SAP returned no work orders. Showing saved/demo orders.');
+        }
+      } else {
+        toast.error(`Work Orders API error: ${res.status}`);
+        setSapWorkOrders([]);
+        setUsingSap(false);
+      }
+    } catch (err) {
+      console.error('Error fetching work orders:', err);
+      toast.error('Failed to fetch work orders from SAP. Showing saved/demo orders.');
+      setSapWorkOrders([]);
+      setUsingSap(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWorkOrders();
+  }, []);
+
   const workOrders = useMemo(() => {
-    const savedByNumber = new Map(savedWorkOrders.map(wo => [wo.OrderNumber, wo]));
-    const merged = mockWorkOrders.map(wo => savedByNumber.get(wo.OrderNumber) || wo);
-    const newSaved = savedWorkOrders.filter(wo => !mockWorkOrders.some(item => item.OrderNumber === wo.OrderNumber));
+    const baseOrders = usingSap && sapWorkOrders.length ? sapWorkOrders : mockWorkOrders;
+    const savedByNumber = new Map(savedWorkOrders.map(wo => [stripLeadingZeros(wo.OrderNumber), wo]));
+    const merged = baseOrders.map(wo => savedByNumber.get(stripLeadingZeros(wo.OrderNumber)) || wo);
+    const newSaved = savedWorkOrders.filter(wo => !baseOrders.some(item => stripLeadingZeros(item.OrderNumber) === stripLeadingZeros(wo.OrderNumber)));
     return [...merged, ...newSaved];
-  }, [savedWorkOrders]);
+  }, [savedWorkOrders, sapWorkOrders, usingSap]);
 
   const filtered = workOrders.filter(wo => {
     const matchSearch = wo.Description.toLowerCase().includes(search.toLowerCase()) || wo.OrderNumber.includes(search);
@@ -118,6 +228,9 @@ const WorkOrders = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
+        <Button variant="outline" onClick={fetchWorkOrders} disabled={loading}>
+          {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
+        </Button>
         {!isReadOnly && (
           <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
             <Plus className="h-4 w-4 mr-1" /> Create Work Order
