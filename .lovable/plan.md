@@ -1,72 +1,88 @@
-The “Data is not available” response is happening because the Display Order Confirmation API is configured as GET, and the request being sent has no payload:
+The latest screenshot shows the app is calling the correct URL, but SAP returns:
 
 ```json
 {
-  "method": "GET"
+  "MSGTXT": "Internal error in buffer management for technical objects",
+  "NUMBER": "001",
+  "STATUS": ""
 }
 ```
 
-But your SAP API requires this request payload to fetch the order details:
+Your updated SAP details show the API contract is slightly different from what is currently bound in the app:
 
-```json
-{
-  "ORDER": "4000775"
-}
-```
+- Current app sends `EQTYP`
+- Updated endpoint expects `FLTYP`
+- Updated payload also includes `LGWID`
+- Updated response may be a single object, not always an array
+- Updated credentials are different from the ones currently saved in API Settings
 
-So SAP is receiving a display request without the order number, and it returns `"Data is not available"`.
+Plan:
 
-Plan to fix:
-
-1. Correct the API Settings binding for Order Confirmation Display
-   - Treat Display Order Confirmation as a write-style request that sends a JSON body.
-   - Configure the test request body exactly as:
+1. **Update Functional Location creation payload binding**
+   - Change the create functional location payload to match the updated SAP IL01 payload:
      ```json
      {
-       "ORDER": "4000775"
+       "FUNCLOC": "PLAN-014",
+       "EQART": "9300",
+       "START_FROM": "2025-02-14",
+       "IWERK": "1710",
+       "KTX01": "Sample  Description1",
+       "SWERK": "1710",
+       "STORT": "YB_1707",
+       "BEBER": "YAG",
+       "LGWID": "00000000",
+       "KOSTL": "17101101",
+       "BUKRS": "1710",
+       "TPLKZ": "A",
+       "FLTYP": "M",
+       "TPLMA": "PLAN"
      }
      ```
-   - Ensure the saved field mapping is:
-     - UI field: Order Number
-     - SAP parameter: ORDER
 
-2. Update the Order Confirmation Display call
-   - When the user clicks Fetch Details, send this exact payload:
+2. **Update API Settings field mappings**
+   - Add `LGWID` to the “Create Functional Location” request fields.
+   - Replace `EQTYP` with `FLTYP` for the category field.
+   - Keep labels user-friendly in the UI:
+     - `FUNCLOC` = Function Location Number
+     - `KTX01` = Description
+     - `START_FROM` = Start Date
+     - `EQART` = Object Type
+     - `SWERK` = Maintenance Plant
+     - `STORT` = Location
+     - `BEBER` = Plant Section
+     - `LGWID` = Location/Address ID
+     - `KOSTL` = Cost Center
+     - `IWERK` = Maintenance Planning Plant
+     - `TPLKZ` = Structure Indicator
+     - `FLTYP` = Category
+     - `TPLMA` = Parent Functional Location
+
+3. **Update Create Functional Location screen**
+   - Bind the form’s “Category” value to `FLTYP` instead of `EQTYP`.
+   - Add an input for `LGWID`, defaulting to `00000000`.
+   - Keep the save action using the active “Create Functional Location” API configuration.
+
+4. **Update response handling**
+   - Accept both SAP response formats:
      ```json
-     {
-       "ORDER": "<entered order number>"
-     }
+     [{ "MSGTXT": "Function Location PLAN-005 created successfully", "NUMBER": "", "STATUS": "TRUE" }]
      ```
-   - Do not call the API without the `ORDER` field.
-   - Support the existing API config named `Display Order Confirmation`, even if it was saved as GET, by forcing the runtime fetch-details call to send the payload correctly.
-
-3. Display SAP response data on the Order Confirmation screen
-   - Parse this response format:
+     and:
      ```json
-     [
-       {
-         "AUFNR": "4000775",
-         "OPERATIONS": [],
-         "COMPONENTS": []
-       }
-     ]
+     { "MSGTXT": "Function Location PLAN-014 created successfully", "NUMBER": "200" }
      ```
-   - Show order header fields, operations, and components.
-   - Auto-fill confirmation fields from the first operation:
-     - `AUFNR` → `AUFNRD`
-     - `ACTIVITY` → `VORNR`
-     - `WORKHOURS` → `OFMNW_2`
-     - `ARBEH` → `OFMNU`
-     - `LTXA1` → confirmation text
+   - Treat `STATUS: "TRUE"`, `NUMBER: "200"`, or message containing `created successfully` as success.
+   - Treat SAP messages containing `error`, `failed`, or `Internal error` as failure.
 
-4. Improve error message
-   - If SAP returns `"Data is not available"`, show a clear message like:
-     `No order details found. Please check the order number and Display Order Confirmation API method/payload.`
+5. **Clarify credentials without hardcoding them**
+   - I will not hardcode the SAP credentials into the code.
+   - The app will continue to read them from the API Settings Credentials tab.
+   - After the change, the saved “Create Functional Location” config should use the updated credentials from your ABAP team.
 
-Technical details:
-- Files to update:
-  - `src/lib/sapOrderConfirmation.ts`
-  - `src/pages/OrderConfirmation.tsx`
-  - `src/pages/SapIntegration.tsx`
-- No database schema change is needed.
-- Existing API settings will remain usable; the app will normalize the display call so the `ORDER` payload is sent.
+Technical files to update after approval:
+
+- `src/lib/sapFunctionalLocationCreate.ts`
+- `src/pages/CreateFunctionalLocation.tsx`
+- `src/pages/SapIntegration.tsx`
+
+No database schema change is required.

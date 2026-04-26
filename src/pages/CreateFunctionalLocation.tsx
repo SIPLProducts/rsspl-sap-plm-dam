@@ -23,8 +23,9 @@ const CreateFunctionalLocation = () => {
   const [planningPlant, setPlanningPlant] = useState('1710');
   const [storageLocation, setStorageLocation] = useState('');
   const [plantSection, setPlantSection] = useState('');
+  const [locationAddressId, setLocationAddressId] = useState('00000000');
   const [companyCode, setCompanyCode] = useState('1710');
-  const [equipmentCategory, setEquipmentCategory] = useState('M');
+  const [functionalLocationCategory, setFunctionalLocationCategory] = useState('M');
   const [parentLocation, setParentLocation] = useState('');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,10 +58,11 @@ const CreateFunctionalLocation = () => {
         SWERK: planningPlant,
         STORT: storageLocation,
         BEBER: plantSection,
+        LGWID: locationAddressId,
         KOSTL: costCenter,
         BUKRS: companyCode,
         TPLKZ: category,
-        EQTYP: equipmentCategory,
+        FLTYP: functionalLocationCategory,
         TPLMA: parentLocation,
       };
       const result = await callCreateFunctionalLocation(config, payload);
@@ -119,8 +121,9 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input placeholder="1710" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Storage Location</Label><Input placeholder="YB_1707" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Plant Section</Label><Input placeholder="YAG" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Location/Address ID</Label><Input placeholder="00000000" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code</Label><Input placeholder="1710" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Equipment Category</Label><Input placeholder="M" value={equipmentCategory} onChange={e => setEquipmentCategory(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Category</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Parent Location</Label><Input placeholder="PLAN" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Sample Equipment Description1" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Notes</Label><Textarea placeholder="Notes" rows={2} /></div>

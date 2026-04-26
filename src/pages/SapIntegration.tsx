@@ -128,19 +128,20 @@ const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
 ];
 
 const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
-  { id: 'fl-1', uiFieldName: 'Location ID', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
+  { id: 'fl-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
   { id: 'fl-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
   { id: 'fl-3', uiFieldName: 'Start From', sapParameter: 'START_FROM', dataType: 'Date', required: true },
-  { id: 'fl-4', uiFieldName: 'Maintenance Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
+  { id: 'fl-4', uiFieldName: 'Maintenance Planning Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
   { id: 'fl-5', uiFieldName: 'Description', sapParameter: 'KTX01', dataType: 'String', required: true },
   { id: 'fl-6', uiFieldName: 'Planning Plant', sapParameter: 'SWERK', dataType: 'String', required: true },
-  { id: 'fl-7', uiFieldName: 'Storage Location', sapParameter: 'STORT', dataType: 'String', required: false },
+  { id: 'fl-7', uiFieldName: 'Location', sapParameter: 'STORT', dataType: 'String', required: false },
   { id: 'fl-8', uiFieldName: 'Plant Section', sapParameter: 'BEBER', dataType: 'String', required: false },
-  { id: 'fl-9', uiFieldName: 'Cost Centre', sapParameter: 'KOSTL', dataType: 'String', required: false },
-  { id: 'fl-10', uiFieldName: 'Company Code', sapParameter: 'BUKRS', dataType: 'String', required: false },
-  { id: 'fl-11', uiFieldName: 'FL Category', sapParameter: 'TPLKZ', dataType: 'String', required: false },
-  { id: 'fl-12', uiFieldName: 'Equipment Category', sapParameter: 'EQTYP', dataType: 'String', required: false },
-  { id: 'fl-13', uiFieldName: 'Parent Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
+  { id: 'fl-9', uiFieldName: 'Location/Address ID', sapParameter: 'LGWID', dataType: 'String', required: false },
+  { id: 'fl-10', uiFieldName: 'Cost Center', sapParameter: 'KOSTL', dataType: 'String', required: false },
+  { id: 'fl-11', uiFieldName: 'Company Code', sapParameter: 'BUKRS', dataType: 'String', required: false },
+  { id: 'fl-12', uiFieldName: 'Structure Indicator', sapParameter: 'TPLKZ', dataType: 'String', required: false },
+  { id: 'fl-13', uiFieldName: 'Category', sapParameter: 'FLTYP', dataType: 'String', required: false },
+  { id: 'fl-14', uiFieldName: 'Parent Functional Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
 ];
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
