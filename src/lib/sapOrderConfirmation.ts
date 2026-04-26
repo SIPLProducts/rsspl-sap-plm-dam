@@ -24,6 +24,51 @@ export const ORDER_CONFIRMATION_SAMPLE_PAYLOAD = {
   LTXA1: 'Replaced pump seal',
 };
 
+export const ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD = {
+  ORDER: '4000775',
+};
+
+export const ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE = [
+  {
+    AUFNR: '4000775',
+    AUART: 'YBA1',
+    KTEXT: '',
+    PRIOK: '',
+    QMNUM: '',
+    TPLNR: '1710-SPA-SAC-PLAR2-DSBA',
+    EQUNR: '',
+    INGPR: '920',
+    IWERK: '1710',
+    VAPLZ: 'RES-0100',
+    VAWRK: '',
+    ILART: 'YB1',
+    LARNT: 'YB1',
+    OPERATIONS: [
+      {
+        LARNT: '11',
+        ARBPL: 'RES-0100',
+        WERKS: '1710',
+        STEUS: 'YBM1',
+        LTXA1: 'TEST 123',
+        ANZZL: 1,
+        ARBEH: 'H',
+        ACTIVITY: '0010',
+        WORKHOURS: 2.0,
+      },
+    ],
+    COMPONENTS: [
+      {
+        ITEMNO: '0010',
+        MATNR: 'SP001',
+        LGORT: '171B',
+        MENGE: 2.000,
+        PRODUCTTYPE: '1',
+        ITEM_CAT: 'L',
+      },
+    ],
+  },
+];
+
 const ORDER_CONFIRMATION_FIELDS = Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD);
 
 const parseSapBody = (body: unknown): unknown => {
@@ -72,6 +117,27 @@ export const formatOrderConfirmationSuccessMessage = (body: unknown, payload: un
   const normalized = normalizeOrderConfirmationPayload(payload);
   const orderNumber = String(normalized.AUFNRD || '').trim();
   return `Confirmation of order ${orderNumber} saved successfully`;
+};
+
+export const normalizeOrderConfirmationFetchPayload = (payload: unknown) => {
+  const source = clonePayload(payload);
+  return { ORDER: String(source.ORDER || source.AUFNRD || ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD.ORDER).trim() };
+};
+
+export const parseOrderDetailsResponse = (body: unknown) => {
+  const parsed = parseSapBody(body);
+  return Array.isArray(parsed) ? parsed[0] : parsed;
+};
+
+export const callOrderConfirmationDetails = async (
+  config: SapApiConfig,
+  payload: unknown,
+): Promise<SapProxyResult & { orderDetails: unknown }> => {
+  const method = (config.method || 'POST').toUpperCase();
+  const fetchConfig = { ...config, method } as SapApiConfig;
+  const normalizedPayload = normalizeOrderConfirmationFetchPayload(payload);
+  const result = await callSapViaProxy(fetchConfig, normalizedPayload);
+  return { ...result, orderDetails: parseOrderDetailsResponse(result.body) };
 };
 
 export const callOrderConfirmation = async (
