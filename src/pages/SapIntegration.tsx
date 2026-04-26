@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
-import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -425,9 +425,12 @@ export default function SapIntegration() {
           })();
       const statusCode = result.status;
       const responseBody = typeof result.body === 'string' ? result.body.trim() : JSON.stringify(result.body ?? '').trim();
+      const workOrderDisplayMessage = isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
+        ? formatChangeWorkOrderSuccessMessage(result.body, proxyPayload.body)
+        : '';
       setTestStatus(statusCode);
       setTestTime(elapsed);
-      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(result.body || JSON.stringify(result, null, 2)); }
+      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
         const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
         setTestResponse(`${responseBody}\n\n${hint}`);
@@ -450,7 +453,7 @@ export default function SapIntegration() {
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
-      else if (statusCode >= 200 && statusCode < 300) toast.success(business.message || `Success — ${statusCode}`);
+      else if (statusCode >= 200 && statusCode < 300) toast.success(workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
