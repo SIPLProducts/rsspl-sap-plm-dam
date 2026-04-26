@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,26 +6,49 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockFunctionalLocations } from '@/data/mockData';
-import { Plus, MapPin, Search, RotateCcw } from 'lucide-react';
+import { Plus, MapPin, Search, RotateCcw, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-
-const objectTypes = [...new Set(mockFunctionalLocations.map(fl => fl.ObjectType))];
-const plants = [...new Set(mockFunctionalLocations.map(fl => fl.MaintenancePlant))];
-const categories = [...new Set(mockFunctionalLocations.map(fl => fl.Category))];
-const parents = [...new Set(mockFunctionalLocations.map(fl => fl.ParentLocation).filter(Boolean))];
+import { toast } from 'sonner';
+import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
+import type { FunctionalLocation } from '@/types/sap';
 
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
 const FunctionalLocations = () => {
   const navigate = useNavigate();
+  const [locations, setLocations] = useState<FunctionalLocation[]>(mockFunctionalLocations);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [parentFilter, setParentFilter] = useState<string>('all');
 
-  const filtered = mockFunctionalLocations.filter(fl => {
+  const loadFunctionalLocations = async () => {
+    setLoading(true);
+    try {
+      const sapLocations = await fetchFunctionalLocationsFromSap();
+      setLocations(sapLocations);
+      toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to load functional locations from SAP');
+      setLocations(current => current.length ? current : mockFunctionalLocations);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFunctionalLocations();
+  }, []);
+
+  const objectTypes = useMemo(() => [...new Set(locations.map(fl => fl.ObjectType).filter(Boolean))], [locations]);
+  const plants = useMemo(() => [...new Set(locations.map(fl => fl.MaintenancePlant).filter(Boolean))], [locations]);
+  const categories = useMemo(() => [...new Set(locations.map(fl => fl.Category).filter(Boolean))], [locations]);
+  const parents = useMemo(() => [...new Set(locations.map(fl => fl.ParentLocation).filter(Boolean))], [locations]);
+
+  const filtered = locations.filter(fl => {
     const matchSearch = fl.Description.toLowerCase().includes(search.toLowerCase()) || fl.LocationId.toLowerCase().includes(search.toLowerCase());
     const matchPlant = plantFilter === 'all' || fl.MaintenancePlant === plantFilter;
     const matchType = typeFilter === 'all' || fl.ObjectType === typeFilter;
