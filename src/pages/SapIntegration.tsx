@@ -589,7 +589,7 @@ export default function SapIntegration() {
       };
       if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
         const parsedRequest = parseRequestJson(testRequestBody);
-        if (!parsedRequest.ok) {
+        if (parsedRequest.ok === false) {
           const message = `Request Body is not valid JSON: ${parsedRequest.message}`;
           setTestStatus(0);
           setTestTime(Math.round(performance.now() - start));
