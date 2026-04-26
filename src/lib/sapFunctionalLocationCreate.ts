@@ -12,17 +12,15 @@ export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
   LGWID: '00000000',
   KOSTL: '17101101',
   BUKRS: '1710',
-  TPLKZ: 'A',
+  TPLKZ: 'YBPM',
   FLTYP: 'M',
   TPLMA: 'PLAN',
 };
 
-export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [
-  {
-    MSGTXT: 'Function Location PLAN-014 created successfully',
-    NUMBER: '200',
-  },
-];
+export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = {
+  MSGTXT: 'Function Location PLAN-014 created successfully',
+  NUMBER: '200',
+};
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
