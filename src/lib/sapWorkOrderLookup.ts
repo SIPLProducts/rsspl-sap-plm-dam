@@ -113,8 +113,5 @@ export const callWorkOrderLookup = async (
   const getWithQueryResult = await callProxyWithQueryParam(getConfig, normalized);
   if (hasUsableSapBody(getWithQueryResult)) return getWithQueryResult;
 
-  const getWithBodyResult = await callProxyWithBody(getConfig, normalized, 'GET');
-  if (hasUsableSapBody(getWithBodyResult)) return getWithBodyResult;
-
   return postJsonResult.body.trim() || postJsonResult.status !== 200 ? postJsonResult : getWithQueryResult;
 };
