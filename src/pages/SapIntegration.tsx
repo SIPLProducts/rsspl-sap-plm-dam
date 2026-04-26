@@ -87,6 +87,9 @@ const isOrderConfirmationDisplayConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
 const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
+const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
+  /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
+  /get\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get)?/i.test(cfg.name.toLowerCase().trim());
 
 const CHANGE_WORK_ORDER_FIELDS: FieldMapping[] = [
   { id: 'wo-1', uiFieldName: 'Order Number', sapParameter: 'NUMBER', dataType: 'String', required: true },
@@ -126,6 +129,12 @@ const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
 const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
   { id: 'ocd-1', uiFieldName: 'Order Number', sapParameter: 'ORDER', dataType: 'String', required: true },
 ];
+
+const WORK_ORDER_LOOKUP_FIELDS: FieldMapping[] = [
+  { id: 'wol-1', uiFieldName: 'Order Number', sapParameter: 'order', dataType: 'String', required: true },
+];
+
+const WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD = { order: '000001000043' };
 
 const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'fl-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
