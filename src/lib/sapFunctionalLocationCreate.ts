@@ -1,7 +1,7 @@
 import { callSapViaProxy, SapApiConfig } from '@/lib/sapConfig';
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
-  TPLNR: 'PLAN-014',
+  TPLNR: 'PLAN-055',
   EQART: '9300',
   START_FROM: '20250214',
   KTX01: 'Sample  Description1',
@@ -18,8 +18,9 @@ export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
 };
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = {
-  MSGTXT: 'Function Location PLAN-014 created successfully',
+  MSGTXT: 'Function Location PLAN-055 created successfully',
   NUMBER: '200',
+  STATUS: '',
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>

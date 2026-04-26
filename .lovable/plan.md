@@ -1,22 +1,25 @@
-I found why the Create Functional Location API Settings test is not taking your payload exactly.
+The API Settings test is working because it sends the correct SAP payload with `TPLNR`, `TPLKZ: "A"`, and `START_FROM: "20250214"`. The Create Functional Location screen is close, but it still needs to be aligned with the same working defaults and response handling.
 
-The current code normalizes the request body before sending it. In `src/lib/sapFunctionalLocationCreate.ts`, it always outputs `FUNCLOC` for the functional location number. Your payload uses `TPLNR`:
+Plan:
 
-```json
-{
-  "TPLNR": "PLAN-014"
-}
-```
+1. Update the Create Functional Location screen defaults
+   - Set the default Location ID to `PLAN-055` or leave blank for user entry.
+   - Set Object Type default to `9300`.
+   - Set Structure Indicator default to `A` instead of `YBPM`.
+   - Set Start From default to `2025-02-14` in the date picker, which will be sent to SAP as `20250214`.
+   - Set Storage Location to `YB_1707`.
+   - Set Plant Section to `YAG`.
+   - Set Cost Center to `17101101`.
+   - Set Parent Location to `PLAN`.
+   - Set Description to `Sample  Description1` or keep editable.
 
-So the app is converting/expecting the functional location ID as `FUNCLOC`, while your SAP payload format uses `TPLNR`. Also, the sample payload in API Settings currently uses `FUNCLOC` and date format `2025-02-14`, while your working payload uses `TPLNR` and `20250214`.
-
-Plan to fix it:
-
-1. Update the Create Functional Location sample payload
-   - Change the API Settings default test body to match your exact payload:
+2. Ensure the screen sends the exact SAP payload format
+   - Continue sending `TPLNR` for functional location number.
+   - Continue converting date picker value from `YYYY-MM-DD` to `YYYYMMDD`.
+   - Ensure the final payload shape matches:
    ```json
    {
-     "TPLNR": "PLAN-014",
+     "TPLNR": "PLAN-055",
      "EQART": "9300",
      "START_FROM": "20250214",
      "IWERK": "1710",
@@ -33,26 +36,26 @@ Plan to fix it:
    }
    ```
 
-2. Fix the normalizer
-   - Make `normalizeCreateFunctionalLocationPayload()` send `TPLNR`, not `FUNCLOC`.
-   - Still accept old `FUNCLOC` input as a fallback, so existing forms do not break:
-   ```ts
-   TPLNR: text(source.TPLNR ?? source.FUNCLOC)
+3. Bind the SAP response correctly on the screen
+   - Treat this response as success even when `STATUS` is empty:
+   ```json
+   [
+     {
+       "MSGTXT": "Function Location PLAN-055 created successfully",
+       "NUMBER": "200",
+       "STATUS": ""
+     }
+   ]
    ```
+   - Show `MSGTXT` in the success toast.
+   - Optionally show the latest SAP response on the create screen before navigating, so the user can confirm what SAP returned.
 
-3. Fix field mappings in API Settings
-   - Change the first field from `FUNCLOC` to `TPLNR` so the generated payload and field list match SAP.
-   - Keep the UI label as “Function Location Number”.
+4. Keep API Settings behavior unchanged
+   - API Settings already works, so only align its sample response text to include the array format and empty `STATUS`.
 
-4. Fix the Create Functional Location page
-   - The form can still use `locationId` internally, but the payload sent to SAP should use `TPLNR`.
-   - Ensure the date is formatted as `YYYYMMDD` before sending, because your SAP payload uses `20250214`, not `2025-02-14`.
-
-5. Verify after implementation
-   - Run TypeScript/build check.
-   - Confirm API Settings “Send Request” shows/sends the corrected `TPLNR` payload.
+5. Verify
+   - Run TypeScript build check after changes.
 
 Files to update:
-- `src/lib/sapFunctionalLocationCreate.ts`
-- `src/pages/SapIntegration.tsx`
 - `src/pages/CreateFunctionalLocation.tsx`
+- `src/lib/sapFunctionalLocationCreate.ts`
