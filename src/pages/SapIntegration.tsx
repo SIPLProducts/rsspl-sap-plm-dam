@@ -266,13 +266,11 @@ export default function SapIntegration() {
     if (saving) return;
     setSaving(true);
     try {
-      const saved = await upsertSapConfig(editingConfig);
-      const idx = configs.findIndex(c => c.id === editingConfig.id);
-      const next = idx >= 0
-        ? configs.map(c => (c.id === editingConfig.id ? (saved as unknown as ApiConfig) : c))
-        : [...configs, saved as unknown as ApiConfig];
-      setConfigs(next);
-      saveSapConfigs(next as any);
+      const previousId = editingConfig.id;
+      const saved = await upsertSapConfig(editingConfig, previousId);
+      const synced = await fetchSapConfigs();
+      const next = synced.length > 0 ? synced : loadSapConfigs();
+      setConfigs(next as unknown as ApiConfig[]);
       setEditingConfig(saved as unknown as ApiConfig);
       toast.success('API configuration saved');
     } catch (err) {
@@ -629,7 +627,7 @@ export default function SapIntegration() {
         <TabsContent value="request" className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Map UI fields to SAP request parameters.</p>
-            <Button className="gap-2" onClick={addField}><Plus className="h-4 w-4" /> Add Field</Button>
+            <Button type="button" className="gap-2" onClick={addField}><Plus className="h-4 w-4" /> Add Field</Button>
           </div>
           <Table>
             <TableHeader>
@@ -655,7 +653,7 @@ export default function SapIntegration() {
                     </Select>
                   </TableCell>
                   <TableCell><Switch checked={f.required} onCheckedChange={v => updateField(f.id, { required: v })} /></TableCell>
-                  <TableCell><Button size="icon" variant="ghost" onClick={() => removeField(f.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+                  <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeField(f.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                 </TableRow>
               ))}
               {editingConfig.fields.length === 0 && (
@@ -669,7 +667,7 @@ export default function SapIntegration() {
         <TabsContent value="response" className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Preview or paste expected SAP response structure.</p>
-            <Button variant="outline" size="sm" className="gap-1" onClick={() => { navigator.clipboard.writeText(editingConfig.responsePreview); toast.success('Copied'); }}><Copy className="h-3.5 w-3.5" /> Copy</Button>
+            <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => { navigator.clipboard.writeText(editingConfig.responsePreview); toast.success('Copied'); }}><Copy className="h-3.5 w-3.5" /> Copy</Button>
           </div>
           <Textarea
             value={editingConfig.responsePreview}
@@ -751,7 +749,7 @@ export default function SapIntegration() {
           <div className="flex items-center gap-2">
             <Badge className={`font-mono text-xs border ${METHOD_COLORS[editingConfig.method] || ''}`}>{editingConfig.method}</Badge>
             <code className="flex-1 text-xs bg-muted/50 rounded px-3 py-2 truncate">{editingConfig.baseUrl}{editingConfig.endpointPath}</code>
-            <Button className="gap-2" onClick={runTest} disabled={isTesting}>
+            <Button type="button" className="gap-2" onClick={runTest} disabled={isTesting}>
               {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {isTesting ? 'Sending…' : 'Send Request'}
             </Button>
