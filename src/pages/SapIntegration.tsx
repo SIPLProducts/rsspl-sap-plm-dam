@@ -158,6 +158,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '4000682   ORDER UPDATED SUCCESSFULLY',
   },
   {
+    id: '9', name: 'Order Confirmation', description: 'Create/save a work order confirmation', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_PROD_ORDER_CONFIRMATION/OrderConfirmation?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: ORDER_CONFIRMATION_FIELDS,
+    responsePreview: '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]',
+  },
+  {
     id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
@@ -276,7 +284,9 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    const normalizedConfig = isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
+    const normalizedConfig = isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
+      : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
       : cfg;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
@@ -309,6 +319,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else if (isChangeWorkOrderConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
+    } else if (isOrderConfirmationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else {
       const body: Record<string, string> = {};
       cfg.fields.forEach(f => { if (f.sapParameter) body[f.sapParameter] = ''; });
