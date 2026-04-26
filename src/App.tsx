@@ -123,6 +123,7 @@ const App = () => {
             {/* Functional Locations */}
             <Route path="/functional-locations" element={<FunctionalLocations />} />
             <Route path="/functional-locations/create" element={<CreateFunctionalLocation />} />
+            <Route path="/functional-locations/:locationId" element={<CreateFunctionalLocation />} />
 
             {/* Measuring Points */}
             <Route path="/measuring-points" element={<MeasuringPoints />} />
