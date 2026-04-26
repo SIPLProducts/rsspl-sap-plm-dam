@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
-import { fetchSapConfigs, findActiveConfig, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
 const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
@@ -41,13 +41,19 @@ const loadWorkingChangeFunctionalLocationTemplate = () => {
   }
 };
 
-const isChangeFunctionalLocationConfig = (cfg: SapApiConfig) => {
-  const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''}`.toLowerCase().trim();
-  return /(change|update).*?(functional\s*locations?|funct?ional\s*locations?|floc)|(functional\s*locations?|funct?ional\s*locations?|floc).*?(change|update)/i.test(searchable);
+const isChangeFunctionalLocationConfig = (cfg: SapApiConfig & { description?: string }) => {
+  const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''} ${cfg.description || ''}`.toLowerCase().trim();
+  const hasChangeIntent = /change|update|modify|edit/.test(searchable);
+  const hasLocationIntent = /(functional|function|functinal)\s*locations?|floc|func\s*loc|funcloc/.test(searchable);
+  return hasChangeIntent && hasLocationIntent;
 };
 
-const findChangeFunctionalLocationConfig = () => {
-  const matches = getActiveConfigs('POST').filter(isChangeFunctionalLocationConfig);
+const findChangeFunctionalLocationConfig = (configs: SapApiConfig[]) => {
+  const matches = configs.filter(cfg =>
+    cfg.status === 'Active'
+    && ['POST', 'PUT', 'PATCH'].includes(String(cfg.method || '').toUpperCase())
+    && isChangeFunctionalLocationConfig(cfg)
+  );
   return matches.find(c => (c.username && c.password) || c.connectionModePassword) || matches[0];
 };
 
@@ -126,9 +132,9 @@ const CreateFunctionalLocation = () => {
     }
     setSaving(true);
     try {
-      await fetchSapConfigs();
+      const configs = await fetchSapConfigs();
       const config = isEditMode
-        ? findChangeFunctionalLocationConfig()
+        ? findChangeFunctionalLocationConfig(configs)
         : findActiveConfig('Create Functional Location', 'POST')
         || findActiveConfig('functional location', 'POST')
         || findActiveConfig('FunctionalLocation', 'POST');
