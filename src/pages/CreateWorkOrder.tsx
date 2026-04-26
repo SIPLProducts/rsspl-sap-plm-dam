@@ -114,17 +114,18 @@ const CreateWorkOrder = () => {
     }
 
     const postConfig =
+      findActiveConfig('Change Workorder', 'PUT') ||
+      findActiveConfig('Change Work Order', 'PUT') ||
+      findActiveConfig('Update Workorder', 'PUT') ||
+      findActiveConfig('Update Work Order', 'PUT') ||
+      findActiveConfig('workorder', 'PUT') ||
+      findActiveConfig('work order', 'PUT') ||
       findActiveConfig('Change Work Order', 'POST') ||
       findActiveConfig('Change WorkOrder', 'POST') ||
+      findActiveConfig('Change Workorder', 'POST') ||
       findActiveConfig('Update Work Order', 'POST') ||
-      findActiveConfig('work order', 'POST') ||
       findActiveConfig('workorder', 'POST') ||
-      findActiveConfig('order', 'POST') ||
-      findActiveConfig('Change Work Order', 'PUT') ||
-      findActiveConfig('Update Work Order', 'PUT') ||
-      findActiveConfig('work order', 'PUT') ||
-      findActiveConfig('workorder', 'PUT') ||
-      findActiveConfig('order', 'PUT');
+      findActiveConfig('work order', 'POST');
 
     if (!postConfig) {
       toast.error('No active "Change Work Order" API configured. Open API Settings and add an Active POST config named Change Work Order.');
