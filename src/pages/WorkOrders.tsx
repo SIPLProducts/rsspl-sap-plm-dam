@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
-import { callSapViaProxy, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { callWorkOrderLookup } from '@/lib/sapWorkOrderLookup';
 import { toast } from 'sonner';
 
