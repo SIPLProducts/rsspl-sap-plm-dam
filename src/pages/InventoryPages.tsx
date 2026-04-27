@@ -516,6 +516,9 @@ export const StockLookup = () => {
       matart: requestMaterialType.trim(),
     };
     setCurrentSapRequest(requestPayload);
+    setMatTypeFilter('all');
+    setMatGroupFilter('all');
+    setStockTypeFilter('all');
 
     if (!requestPayload.werks && !requestPayload.lgort && !requestPayload.matnr && !requestPayload.matart) {
       setStockItems([]);
@@ -528,10 +531,11 @@ export const StockLookup = () => {
     try {
       const rows = await fetchStockLookupFromSap(requestPayload);
       const exactRows = rows.filter(row => {
+        const rowMaterialType = row.MaterialType?.trim().toUpperCase();
         const matchesPlant = !requestPayload.werks || row.Plant.toUpperCase() === requestPayload.werks.toUpperCase();
         const matchesLocation = !requestPayload.lgort || row.StorageLocation.toUpperCase() === requestPayload.lgort.toUpperCase();
         const matchesMaterial = !requestPayload.matnr || row.MaterialNumber.toUpperCase() === requestPayload.matnr.toUpperCase();
-        const matchesType = !requestPayload.matart || row.MaterialType?.toUpperCase() === requestPayload.matart.toUpperCase();
+        const matchesType = !requestPayload.matart || !rowMaterialType || rowMaterialType === requestPayload.matart.toUpperCase();
         return matchesPlant && matchesLocation && matchesMaterial && matchesType;
       });
       saveLatestStockLookupPayload(requestPayload);
@@ -616,7 +620,7 @@ export const StockLookup = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input placeholder="Plant e.g. 1710" value={requestPlant} onChange={e => setRequestPlant(e.target.value)} />
             <Input placeholder="Storage Location e.g. 171B" value={requestLocation} onChange={e => setRequestLocation(e.target.value)} />
-            <Input placeholder="Material Type" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
+            <Input placeholder="SAP Material Type e.g. ROH" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Select value={matTypeFilter} onValueChange={setMatTypeFilter}>
