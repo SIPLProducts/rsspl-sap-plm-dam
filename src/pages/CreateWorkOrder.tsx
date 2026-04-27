@@ -224,17 +224,32 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
+  const formRef = useRef(form);
+  const operationsRef = useRef(operations);
+  const componentsRef = useRef(components);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
-    setForm(prev => ({ ...prev, [key]: value }));
+    setForm(prev => {
+      const next = { ...prev, [key]: value };
+      formRef.current = next;
+      return next;
+    });
   };
 
   const updateOperation = (idx: number, field: keyof Operation, value: string | number) => {
-    setOperations(prev => prev.map((op, i) => i === idx ? { ...op, [field]: value } : op));
+    setOperations(prev => {
+      const next = prev.map((op, i) => i === idx ? { ...op, [field]: value } : op);
+      operationsRef.current = next;
+      return next;
+    });
   };
 
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
-    setComponents(prev => prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp));
+    setComponents(prev => {
+      const next = prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp);
+      componentsRef.current = next;
+      return next;
+    });
   };
 
   const addOperation = () => {
