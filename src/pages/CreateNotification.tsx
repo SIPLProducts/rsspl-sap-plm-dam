@@ -710,7 +710,7 @@ const CreateNotification = () => {
                   <TableCell><Input className="h-8 text-sm" placeholder="e.g. ME02" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 text-sm" placeholder="e.g. YB-PMME1" value={item.FEGRP} onChange={e => updateItem(idx, 'FEGRP', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 text-sm" placeholder="e.g. ME02" value={item.FECOD} onChange={e => updateItem(idx, 'FECOD', e.target.value)} /></TableCell>
-                  <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                  <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
