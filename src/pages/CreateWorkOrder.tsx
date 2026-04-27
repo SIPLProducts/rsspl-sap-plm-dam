@@ -20,22 +20,41 @@ import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/t
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
 const emptyWorkOrderForm: WorkOrderForm = {
-  OrderNumber: '',
-  NotificationNumber: '',
-  OrderType: '',
-  Description: '',
-  Priority: '3',
+  OrderNumber: '%00000000001',
+  NotificationNumber: '10000438',
+  OrderType: 'YBA1',
+  Description: 'TEST MAINTENANCE ORDER VIA API',
+  Priority: '1',
   Status: 'CRTD',
-  PlanningPlant: '',
-  PlannerGroup: '',
-  WorkCenter: '',
-  FunctionalLocation: '',
-  Equipment: '',
+  PlanningPlant: '1710',
+  PlannerGroup: '910',
+  WorkCenter: 'RES-0100',
+  FunctionalLocation: 'PLAN',
+  Equipment: '10000039',
   StartDate: '',
   EndDate: '',
   CreatedDate: new Date().toISOString().slice(0, 10),
   MaintenanceActivityType: 'YB1',
 };
+
+const createDefaultOperation = (): Operation => ({
+  OperationNumber: '10',
+  OperationText: 'INSPECTION OPERATION',
+  ActivityType: '11',
+  WorkHours: 1,
+  NumberOfPersons: 1,
+  Unit: 'H',
+});
+
+const createDefaultComponent = (): Component => ({
+  ItemNumber: '0010',
+  ComponentNumber: 'SP001',
+  Description: 'TEST COMPONENT',
+  Quantity: 1,
+  Unit: 'EA',
+  ProductType: '',
+  StorageLocation: '171A',
+});
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
 const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
@@ -113,9 +132,12 @@ const CreateWorkOrder = () => {
   } : emptyWorkOrderForm);
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
+    return initial.length ? initial : [createDefaultOperation()];
   });
-  const [components, setComponents] = useState<Component[]>(() => cloneComponents(savedWorkOrder?.Components));
+  const [components, setComponents] = useState<Component[]>(() => {
+    const initial = cloneComponents(savedWorkOrder?.Components);
+    return initial.length ? initial : [createDefaultComponent()];
+  });
   const [saving, setSaving] = useState(false);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
@@ -185,6 +207,7 @@ const CreateWorkOrder = () => {
           MATXT: component.Description || '',
         })),
       });
+      console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
       try {
