@@ -164,8 +164,8 @@ const CreateNotification = () => {
   }, [searchParams, isEditMode]);
 
   const addItem = () => {
-    setItems([...items, {
-      QLFDPOS: String(items.length + 1).padStart(4, '0'),
+    setItems(current => [...current, {
+      QLFDPOS: String(current.length + 1).padStart(4, '0'),
       FETXT: '',
       OTGRP: '',
       OTEIL: '',
@@ -175,7 +175,7 @@ const CreateNotification = () => {
   };
 
   const updateItem = (idx: number, field: keyof SapNotificationItem, value: string) => {
-    setItems(items.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+    setItems(current => current.map((item, i) => i === idx ? { ...item, [field]: value } : item));
   };
 
 
@@ -229,8 +229,11 @@ const CreateNotification = () => {
     return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
-  const buildSapPayload = (snapshot: NotificationFormSnapshot) => normalizeCreateNotificationPayload({
-    ...loadCreateNotificationTemplate(),
+  const buildSapPayload = (snapshot: NotificationFormSnapshot) => {
+    const savedTemplate = loadCreateNotificationTemplate();
+    const payloadItems = snapshot.items.length > 0 ? snapshot.items : (savedTemplate.ITEMS as SapNotificationItem[] | undefined) || CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS;
+    const finalPayload = normalizeCreateNotificationPayload({
+    ...savedTemplate,
     QMART: snapshot.notifType,
     QMTXT: snapshot.description,
     TPLNR: snapshot.funcLocation,
@@ -248,8 +251,12 @@ const CreateNotification = () => {
     LTRMN: snapshot.reqEndDate,
     AUSVN: snapshot.malfuncStartDate,
     AUZTV: snapshot.malfuncStartTime,
-    ITEMS: snapshot.items,
+    ITEMS: payloadItems,
   });
+    console.log('📋 Create Notification template:', JSON.stringify(savedTemplate, null, 2));
+    console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
+    return finalPayload;
+  };
 
   const findCreateNotificationConfig = (): SapApiConfig | undefined => {
     const configs = loadSapConfigs();
