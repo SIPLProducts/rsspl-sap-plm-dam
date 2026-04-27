@@ -1,32 +1,38 @@
-I found why this is happening: the API Settings test sends the changed payload correctly, but the Stock Lookup screen builds its own payload from screen filters/defaults. It does not reuse the payload you edited in API Settings.
+The Stock Lookup screen still uses filter dropdown behavior, so it is not ideal for your requirement. You need direct input fields that send exactly what you enter, like API Settings does.
 
 Plan:
 
-1. Save the latest Stock Lookup test payload
-   - When you click Send Request for the Stock Lookup / MB52 API in API Settings, store the exact request body that was sent successfully.
-   - Example stored payload:
+1. Change Stock Lookup selection fields to direct request inputs
+   - Replace/adjust the current Plant and Storage Location dropdown behavior so you can enter values directly:
+     - Plant: `1710`
+     - Storage Location: `171B`
+     - Material: optional
+     - Material Type: optional
+
+2. Send exactly those values to SAP
+   - When you click Refresh SAP / Display Stock, the request will be built directly from the screen fields:
      ```json
-     { "werks": "", "lgort": "171B", "matnr": "", "matart": "" }
+     {
+       "werks": "1710",
+       "lgort": "171B",
+       "matnr": "",
+       "matart": ""
+     }
      ```
+   - If only Plant is entered, it sends plant-related data.
+   - If Storage Location is entered, it sends location-related data.
 
-2. Make the Stock Lookup screen use that saved payload
-   - Update the Warehouse Stocks / MB52 screen so Refresh SAP starts from the latest saved API Settings payload instead of always using the hardcoded default:
-     ```json
-     { "werks": "1710", "lgort": "", "matnr": "", "matart": "" }
-     ```
-   - Then apply any filters selected on the Stock screen only when the user changes them.
+3. Keep API Settings payload as default
+   - If you test a payload in API Settings, the Stock Lookup screen will prefill from that latest payload.
+   - After that, whatever you type on the Stock Lookup screen takes priority.
 
-3. Keep API Settings and Stock screen in sync
-   - If you test `lgort: "171B"` in API Settings, the Stock screen will also request `171B` by default.
-   - If you later test `lgort: "171A"`, the Stock screen will update to `171A`.
-
-4. Improve screen feedback
-   - Add a small “Current SAP Request” display or status text on the Stock screen so you can see which `werks`, `lgort`, `matnr`, and `matart` are being sent.
-   - This will make it clear whether the screen is using the same payload as API Settings.
+4. Make the request visible
+   - Keep the “Current SAP Request” display so you can confirm what is being sent.
+   - Add/update button label to make it clear this is fetching from SAP based on the entered criteria.
 
 Technical details:
 
-- Update `src/pages/SapIntegration.tsx` to persist successful Stock Lookup request bodies to localStorage.
-- Update `src/lib/sapStockLookup.ts` to expose helpers for loading/saving the latest stock lookup payload.
-- Update `src/pages/InventoryPages.tsx` so `StockLookup.loadStockFromSap()` uses the saved payload instead of `DEFAULT_STOCK_LOOKUP_REQUEST` only.
-- Keep existing SAP proxy/API config behavior unchanged.
+- Update `src/pages/InventoryPages.tsx` StockLookup state to use editable request fields instead of relying only on dropdown filter state.
+- Use `loadLatestStockLookupPayload()` to initialize the fields.
+- On fetch, call `fetchStockLookupFromSap()` with the exact field values.
+- Save the successful request with `saveLatestStockLookupPayload()` so the screen and API Settings stay synchronized.
