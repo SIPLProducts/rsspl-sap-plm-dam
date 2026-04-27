@@ -438,7 +438,9 @@ const CreateWorkOrder = () => {
                   <TableRow>
                     <TableHead className="w-16">Item</TableHead>
                     <TableHead>Component</TableHead>
+                    <TableHead>Description</TableHead>
                     <TableHead className="w-16">Qty</TableHead>
+                    <TableHead className="w-16">Unit</TableHead>
                     <TableHead className="w-24">Type</TableHead>
                     <TableHead className="w-24">Stor. Loc.</TableHead>
                     <TableHead className="w-12"></TableHead>
@@ -446,12 +448,14 @@ const CreateWorkOrder = () => {
                 </TableHeader>
                 <TableBody>
                   {components.length === 0 ? (
-                    <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-mono text-xs">{comp.ItemNumber}</TableCell>
                       <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.Description} onChange={e => updateComponent(idx, 'Description', e.target.value)} placeholder="Component text" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.Unit} onChange={e => updateComponent(idx, 'Unit', e.target.value)} placeholder="EA" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
                       <TableCell>
