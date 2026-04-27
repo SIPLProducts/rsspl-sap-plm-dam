@@ -1,43 +1,54 @@
 Plan:
 
-1. Fix why Material Type results disappear on the Stock Lookup screen
-   - The API Settings test can return correct data for `matart`, but the SAP rows may not include the Material Type field back in the response.
-   - The screen currently does a second safety filter after SAP returns data. For Material Type, if the returned row has blank `MaterialType`, the screen removes it even though SAP already filtered it correctly.
-   - Update this logic so Material Type is only checked on the screen when the returned row actually contains a Material Type value. If SAP returns no Material Type field, trust the SAP API response for the `matart` request.
+1. Remove the unwanted default Plant value from Stock Lookup
+   - The screen is still sending `werks: "1710"` when you enter only Material Type.
+   - The network request shows this payload from the Stock Lookup screen:
+     ```json
+     { "werks": "1710", "lgort": "", "matnr": "", "matart": "31" }
+     ```
+   - API Settings works because you are testing with Plant blank:
+     ```json
+     { "werks": "", "lgort": "", "matnr": "", "matart": "31" }
+     ```
+   - Update Stock Lookup so Plant is blank by default and only sends Plant when you actually type it.
 
-2. Keep Plant and Storage Location strict
-   - Continue strict screen-side filtering for Plant and Storage Location because SAP returns `WERKS` and `LGORT`, so those values can be verified safely.
-   - Material Number will also remain strict when SAP returns material numbers.
+2. Fix saved payload normalization
+   - Current helper logic can re-add default Plant `1710` when a saved payload does not include `werks`.
+   - Change this so missing/blank `werks` stays blank.
+   - This prevents old/default plant values from being silently added back into Material Type searches.
 
-3. Prevent old dropdown filters from hiding new API results
-   - When clicking Display Stock, reset the local “All Types / Material Type dropdown” filter to `all` so an old selection does not hide the freshly returned SAP results.
-   - Keep the SAP Material Type input as the main field for API payload `matart`.
+3. Make Display Stock send exactly what is typed now
+   - Material Type-only search must send:
+     ```json
+     { "werks": "", "lgort": "", "matnr": "", "matart": "31" }
+     ```
+   - Plant search must send Plant only when the Plant input has a value.
+   - Location search must send Location only when the Location input has a value.
 
-4. Improve clarity in the UI
-   - Rename/clarify the input placeholder to show it is the SAP Material Type request field, for example: `SAP Material Type e.g. ROH`.
-   - Keep the “Current SAP Request” panel so you can confirm `matart` is being sent.
+4. Improve SAP error visibility
+   - If SAP returns an HTML error page, extract the readable SAP message when possible.
+   - Example: show `The material type 31 does not exist` instead of a large HTML error.
 
 Technical details:
 
-- Modify `src/pages/InventoryPages.tsx` in `StockLookup`:
-  - Change Material Type post-filter from requiring an exact match even when the row has no type:
+- Modify `src/lib/sapStockLookup.ts`:
+  - Change default payload from:
     ```ts
-    const matchesType = !requestPayload.matart || row.MaterialType?.toUpperCase() === requestPayload.matart.toUpperCase();
+    werks: '1710'
     ```
-  - To only enforce if the response row includes Material Type:
+    to:
     ```ts
-    const rowMaterialType = row.MaterialType?.trim().toUpperCase();
-    const matchesType = !requestPayload.matart || !rowMaterialType || rowMaterialType === requestPayload.matart.toUpperCase();
+    werks: ''
     ```
-  - Reset local table dropdown filters before/after fetch so previous selections do not hide results:
-    ```ts
-    setMatTypeFilter('all');
-    setMatGroupFilter('all');
-    setStockTypeFilter('all');
-    ```
+  - Change `normalizeStockLookupRequest` so it does not add default `1710` when `werks` is missing.
+  - Add small error cleanup for SAP HTML response bodies if needed.
+
+- Modify `src/pages/InventoryPages.tsx`:
+  - Keep building request payload directly from input values only.
+  - Ensure reset clears Plant, Location, Material Number, and Material Type.
+  - Keep the “Current SAP Request” display so you can confirm Plant remains blank when only Material Type is entered.
 
 Expected result:
-- Enter only Material Type and click Display Stock.
-- Payload sends `matart` correctly.
-- If SAP returns matching data without a Material Type column, the screen still displays those records instead of showing “No materials found.”
-- Plant and Storage Location searches remain restricted to only the entered values.
+- If you enter only Material Type `31`, Stock Lookup sends `werks` blank and `matart: "31"`, same as API Settings.
+- If API Settings returns records for that payload, the Stock Lookup screen will display those same records.
+- Plant and Storage Location searches continue to work exactly as before.

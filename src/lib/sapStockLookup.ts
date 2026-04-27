@@ -9,7 +9,7 @@ export type StockLookupRequest = {
 };
 
 export const DEFAULT_STOCK_LOOKUP_REQUEST: StockLookupRequest = {
-  werks: '1710',
+  werks: '',
   lgort: '',
   matnr: '',
   matart: '',
@@ -19,9 +19,8 @@ export const STOCK_LOOKUP_PAYLOAD_KEY = 'sap_stock_lookup_working_payload';
 
 export const normalizeStockLookupRequest = (payload: unknown): StockLookupRequest => {
   const source = asRecord(payload);
-  const hasWerks = Object.prototype.hasOwnProperty.call(source, 'werks') || Object.prototype.hasOwnProperty.call(source, 'WERKS');
   return {
-    werks: hasWerks ? text(source.werks, source.WERKS) : DEFAULT_STOCK_LOOKUP_REQUEST.werks,
+    werks: text(source.werks, source.WERKS),
     lgort: text(source.lgort, source.LGORT),
     matnr: text(source.matnr, source.MATNR),
     matart: text(source.matart, source.MATART),
@@ -123,13 +122,20 @@ export const getStockLookupConfig = async (): Promise<SapApiConfig | undefined> 
     || findActiveConfig('stock', 'GET');
 };
 
+const readableSapError = (body: string) => {
+  const messageMatch = body.match(/<span[^>]*id=["']msgText["'][^>]*>(.*?)<\/span>/is);
+  const rawMessage = messageMatch?.[1] || body;
+  const plainMessage = rawMessage.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return plainMessage || body;
+};
+
 export const fetchStockLookupFromSap = async (payload: StockLookupRequest = DEFAULT_STOCK_LOOKUP_REQUEST): Promise<StockItem[]> => {
   const config = await getStockLookupConfig();
   if (!config) throw new Error('No active Stock Lookup API configured in API Settings');
 
   const result = await callSapViaProxy({ ...config, method: config.method || 'POST' }, payload);
   if (result.status < 200 || result.status >= 300) {
-    throw new Error(result.body || `Stock Lookup failed — ${result.status}`);
+    throw new Error(result.body ? readableSapError(result.body) : `Stock Lookup failed — ${result.status}`);
   }
 
   const rows = normalizeStockLookupRows(result.body);
