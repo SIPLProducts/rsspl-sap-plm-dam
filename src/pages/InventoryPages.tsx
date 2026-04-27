@@ -496,14 +496,12 @@ export const ChangePurchaseRequisition = () => {
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)', 'hsl(0, 70%, 55%)', 'hsl(280, 60%, 55%)'];
 
 export const StockLookup = () => {
-  const [stockItems, setStockItems] = useState(mockStock);
+  const [stockItems, setStockItems] = useState<typeof mockStock>([]);
   const [isLoadingStock, setIsLoadingStock] = useState(false);
   const [search, setSearch] = useState('');
   const [requestPlant, setRequestPlant] = useState(() => loadLatestStockLookupPayload().werks);
   const [requestLocation, setRequestLocation] = useState(() => loadLatestStockLookupPayload().lgort);
   const [requestMaterialType, setRequestMaterialType] = useState(() => loadLatestStockLookupPayload().matart);
-  const [plantFilter, setPlantFilter] = useState<string>('all');
-  const [locationFilter, setLocationFilter] = useState<string>('all');
   const [matTypeFilter, setMatTypeFilter] = useState<string>('all');
   const [matGroupFilter, setMatGroupFilter] = useState<string>('all');
   const [stockTypeFilter, setStockTypeFilter] = useState<string>('all');
@@ -512,22 +510,27 @@ export const StockLookup = () => {
   const loadStockFromSap = async () => {
     setIsLoadingStock(true);
     try {
-      const latestPayload = loadLatestStockLookupPayload();
       const requestPayload = {
-        ...latestPayload,
         werks: requestPlant.trim(),
         lgort: requestLocation.trim(),
-        matnr: search.trim() || latestPayload.matnr,
+        matnr: search.trim(),
         matart: requestMaterialType.trim(),
       };
       setCurrentSapRequest(requestPayload);
       const rows = await fetchStockLookupFromSap(requestPayload);
+      const exactRows = rows.filter(row => {
+        const matchesPlant = !requestPayload.werks || row.Plant === requestPayload.werks;
+        const matchesLocation = !requestPayload.lgort || row.StorageLocation === requestPayload.lgort;
+        const matchesMaterial = !requestPayload.matnr || row.MaterialNumber === requestPayload.matnr;
+        const matchesType = !requestPayload.matart || row.MaterialType === requestPayload.matart;
+        return matchesPlant && matchesLocation && matchesMaterial && matchesType;
+      });
       saveLatestStockLookupPayload(requestPayload);
-      setStockItems(rows);
-      toast.success(`Loaded ${rows.length} stock record(s) from SAP`);
+      setStockItems(exactRows);
+      toast.success(`Loaded ${exactRows.length} stock record(s) from SAP`);
     } catch (error) {
       console.error('Stock Lookup SAP fetch failed:', error);
-      setStockItems(mockStock);
+      setStockItems([]);
       toast.error(error instanceof Error ? error.message : 'Failed to fetch stock data from SAP');
     } finally {
       setIsLoadingStock(false);
@@ -539,15 +542,11 @@ export const StockLookup = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stockPlants = useMemo(() => [...new Set(stockItems.map(s => s.Plant).filter(Boolean))], [stockItems]);
-  const stockLocations = useMemo(() => [...new Set(stockItems.map(s => s.StorageLocation).filter(Boolean))], [stockItems]);
   const materialTypes = useMemo(() => [...new Set(stockItems.map(s => s.MaterialType).filter(Boolean))], [stockItems]);
   const materialGroups = useMemo(() => [...new Set(stockItems.map(s => s.MaterialGroup).filter(Boolean))], [stockItems]);
 
   const filtered = stockItems.filter(s => {
     const matchSearch = s.Description.toLowerCase().includes(search.toLowerCase()) || s.MaterialNumber.toLowerCase().includes(search.toLowerCase());
-    const matchPlant = plantFilter === 'all' || s.Plant === plantFilter;
-    const matchLocation = locationFilter === 'all' || s.StorageLocation === locationFilter;
     const matchMatType = matTypeFilter === 'all' || s.MaterialType === matTypeFilter;
     const matchMatGroup = matGroupFilter === 'all' || s.MaterialGroup === matGroupFilter;
     const matchStockType = stockTypeFilter === 'all' ||
@@ -556,11 +555,11 @@ export const StockLookup = () => {
       (stockTypeFilter === 'blocked' && s.BlockedStock > 0) ||
       (stockTypeFilter === 'intransit' && s.InTransitStock > 0) ||
       (stockTypeFilter === 'zero' && s.TotalStock === 0);
-    return matchSearch && matchPlant && matchLocation && matchMatType && matchMatGroup && matchStockType;
+    return matchSearch && matchMatType && matchMatGroup && matchStockType;
   });
 
-  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setPlantFilter('all'); setLocationFilter('all'); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
-  const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || plantFilter !== 'all' || locationFilter !== 'all' || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
+  const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
 
   const totals = useMemo(() => ({
     unrestricted: filtered.reduce((a, s) => a + s.UnrestrictedStock, 0),
@@ -613,21 +612,7 @@ export const StockLookup = () => {
             <Input placeholder="Storage Location e.g. 171B" value={requestLocation} onChange={e => setRequestLocation(e.target.value)} />
             <Input placeholder="Material Type" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <Select value={plantFilter} onValueChange={setPlantFilter}>
-              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Plants</SelectItem>
-                {stockPlants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={locationFilter} onValueChange={setLocationFilter}>
-              <SelectTrigger className="text-xs"><SelectValue placeholder="Stor. Location" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Locations</SelectItem>
-                {stockLocations.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Select value={matTypeFilter} onValueChange={setMatTypeFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Material Type" /></SelectTrigger>
               <SelectContent>
