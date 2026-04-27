@@ -5,45 +5,63 @@ export type SapProxyResult = { status: number; headers: Record<string, string>; 
 export const CREATE_WORK_ORDER_SAMPLE_PAYLOAD = {
   AUFNR: '%00000000001',
   AUART: 'YBA1',
-  KTEXT: 'TEST',
+  KTEXT: 'TEST MAINTENANCE ORDER VIA API',
   PRIOK: '1',
   INGPR: '910',
-  IWERK: '1710',
+  QMNUM: '10000438',
   EQUNR: '10000039',
   TPLNR: 'PLAN',
-  QMNUM: '10000438',
+  IWERK: '1710',
   VAPLZ: 'RES-0100',
   VAWRK: '1710',
   ILART: 'YB1',
   OPERATIONS: [
     {
-      LARNT: '0110',
+      STEUS: 'YBM1',
       ARBPL: 'RES-0100',
       WERKS: '1710',
-      STEUS: 'YBM1',
-      LTXA1: 'testing',
+      LTXA1: 'INSPECTION OPERATION',
+      ANZZL: '1',
+      ARBEH: 'H',
+      WORKHOURS: '1',
+      ACTIVITY: '10',
+      LARNT: '11',
     },
   ],
   COMPONENTS: [
     {
+      ITEMNO: '0010',
       MATNR: 'SP001',
       LGORT: '171A',
+      PRODUCTTYPE: '',
+      ITEM_CAT: 'L',
+      MENGE: '1',
+      EINHEIT: 'EA',
+      MATXT: 'TEST COMPONENT',
     },
   ],
 };
 
 export const CREATE_WORK_ORDER_SAMPLE_RESPONSE = [
   {
-    MSGTXT: 'Order number 4000659 created successfully',
+    MSGTXT: 'Calculation executed',
+    NUMBER: '200',
+    STATUS: 'TRUE',
+  },
+  {
+    MSGTXT: 'Order %00000000001 saved with number 4001184',
     NUMBER: '200',
     STATUS: 'TRUE',
   },
   {
     MSGTXT: 'BAPI control was ended',
-    NUMBER: '002',
-    STATUS: '',
+    NUMBER: '200',
+    STATUS: 'TRUE',
   },
 ];
+
+export const CREATE_WORK_ORDER_TEMPLATE_KEY = 'sap_create_work_order_working_payload';
+export const CREATE_WORK_ORDER_RESPONSE_KEY = 'sap_create_work_order_last_response';
 
 const CREATE_WORK_ORDER_FIELDS = [
   'AUFNR', 'AUART', 'KTEXT', 'PRIOK', 'INGPR', 'IWERK',
@@ -99,6 +117,24 @@ export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
 
   return normalized;
 };
+
+export const saveCreateWorkOrderTemplate = (payload: unknown, response?: unknown) => {
+  localStorage.setItem(CREATE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(normalizeCreateWorkOrderPayload(payload)));
+  if (response !== undefined) {
+    localStorage.setItem(CREATE_WORK_ORDER_RESPONSE_KEY, typeof response === 'string' ? response : JSON.stringify(response));
+  }
+};
+
+export const loadCreateWorkOrderTemplate = () => {
+  try {
+    const raw = localStorage.getItem(CREATE_WORK_ORDER_TEMPLATE_KEY);
+    return raw ? normalizeCreateWorkOrderPayload(JSON.parse(raw)) : normalizeCreateWorkOrderPayload(CREATE_WORK_ORDER_SAMPLE_PAYLOAD);
+  } catch {
+    return normalizeCreateWorkOrderPayload(CREATE_WORK_ORDER_SAMPLE_PAYLOAD);
+  }
+};
+
+export const loadCreateWorkOrderLastResponse = () => localStorage.getItem(CREATE_WORK_ORDER_RESPONSE_KEY) || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2);
 
 export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);

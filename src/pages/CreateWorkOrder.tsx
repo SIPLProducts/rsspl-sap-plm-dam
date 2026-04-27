@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
-import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, normalizeCreateWorkOrderPayload } from '@/lib/sapWorkOrderCreate';
+import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderLastResponse, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -88,6 +88,49 @@ const loadWorkingChangeWorkOrderTemplate = () => {
   }
 };
 
+const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrderForm => ({
+  OrderNumber: String(payload.AUFNR || ''),
+  NotificationNumber: String(payload.QMNUM || ''),
+  OrderType: String(payload.AUART || ''),
+  Description: String(payload.KTEXT || ''),
+  Priority: (String(payload.PRIOK || '1') || '1') as Priority,
+  Status: 'CRTD',
+  PlanningPlant: String(payload.IWERK || payload.VAWRK || ''),
+  PlannerGroup: String(payload.INGPR || ''),
+  WorkCenter: String(payload.VAPLZ || ''),
+  FunctionalLocation: String(payload.TPLNR || ''),
+  Equipment: String(payload.EQUNR || ''),
+  StartDate: '',
+  EndDate: '',
+  CreatedDate: new Date().toISOString().slice(0, 10),
+  MaintenanceActivityType: String(payload.ILART || 'YB1'),
+});
+
+const createOperationsFromPayload = (payload: Record<string, unknown>): Operation[] => {
+  const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
+  return rows.length ? rows.map(op => ({
+    OperationNumber: String(op.ACTIVITY || '10'),
+    OperationText: String(op.LTXA1 || ''),
+    ActivityType: String(op.LARNT || ''),
+    WorkHours: Number(op.WORKHOURS || 1),
+    NumberOfPersons: Number(op.ANZZL || 1),
+    Unit: String(op.ARBEH || 'H'),
+  })) : [createDefaultOperation()];
+};
+
+const createComponentsFromPayload = (payload: Record<string, unknown>): Component[] => {
+  const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
+  return rows.length ? rows.map(comp => ({
+    ItemNumber: String(comp.ITEMNO || '0010'),
+    ComponentNumber: String(comp.MATNR || ''),
+    Description: String(comp.MATXT || ''),
+    Quantity: Number(comp.MENGE || 1),
+    Unit: String(comp.EINHEIT || 'EA'),
+    ProductType: String(comp.PRODUCTTYPE || ''),
+    StorageLocation: String(comp.LGORT || ''),
+  })) : [createDefaultComponent()];
+};
+
 const isCreateWorkOrderConfig = (cfg: SapApiConfig) => {
   const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''}`.toLowerCase().trim();
   const isCreate = /create|add/.test(searchable);
@@ -112,6 +155,7 @@ const CreateWorkOrder = () => {
     () => passedWorkOrder || loadSavedWorkOrders().find(wo => wo.OrderNumber === decodedOrderNumber) || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
     [passedWorkOrder, decodedOrderNumber]
   );
+  const createTemplate = useMemo(() => loadCreateWorkOrderTemplate() as Record<string, unknown>, []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -129,16 +173,20 @@ const CreateWorkOrder = () => {
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
     MaintenanceActivityType: 'YB1',
-  } : emptyWorkOrderForm);
+  } : createFormFromCreatePayload(createTemplate));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : [createDefaultOperation()];
+    return initial.length ? initial : createOperationsFromPayload(createTemplate);
   });
   const [components, setComponents] = useState<Component[]>(() => {
     const initial = cloneComponents(savedWorkOrder?.Components);
-    return initial.length ? initial : [createDefaultComponent()];
+    return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
+  const [lastSapResponse, setLastSapResponse] = useState(() => loadCreateWorkOrderLastResponse());
   const [saving, setSaving] = useState(false);
+  const formattedLastSapResponse = useMemo(() => {
+    try { return JSON.stringify(JSON.parse(lastSapResponse), null, 2); } catch { return lastSapResponse; }
+  }, [lastSapResponse]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -215,6 +263,8 @@ const CreateWorkOrder = () => {
         const business = getSapCreateWorkOrderBusinessResult(result.body);
         if (result.status >= 200 && result.status < 300 && !business.failed) {
           const createdNumber = extractCreatedWorkOrderNumber(result.body) || form.OrderNumber;
+          saveCreateWorkOrderTemplate(payload, result.body);
+          setLastSapResponse(result.body);
           saveUpdatedWorkOrder({ ...form, OrderNumber: createdNumber, Operations: operations, Components: components });
           toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
           navigate('/work-orders');
@@ -397,6 +447,17 @@ const CreateWorkOrder = () => {
           </div>
         </CardContent>
       </Card>
+
+      {!isEditMode && lastSapResponse && (
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Last SAP Response</CardTitle></CardHeader>
+          <CardContent>
+            <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap font-mono">
+              {formattedLastSapResponse}
+            </pre>
+          </CardContent>
+        </Card>
+      )}
 
       <Tabs defaultValue="operations">
         <TabsList>
