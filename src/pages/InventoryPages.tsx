@@ -499,6 +499,9 @@ export const StockLookup = () => {
   const [stockItems, setStockItems] = useState(mockStock);
   const [isLoadingStock, setIsLoadingStock] = useState(false);
   const [search, setSearch] = useState('');
+  const [requestPlant, setRequestPlant] = useState(() => loadLatestStockLookupPayload().werks);
+  const [requestLocation, setRequestLocation] = useState(() => loadLatestStockLookupPayload().lgort);
+  const [requestMaterialType, setRequestMaterialType] = useState(() => loadLatestStockLookupPayload().matart);
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [matTypeFilter, setMatTypeFilter] = useState<string>('all');
@@ -512,10 +515,10 @@ export const StockLookup = () => {
       const latestPayload = loadLatestStockLookupPayload();
       const requestPayload = {
         ...latestPayload,
-        werks: plantFilter === 'all' ? latestPayload.werks : plantFilter,
-        lgort: locationFilter === 'all' ? latestPayload.lgort : locationFilter,
+        werks: requestPlant.trim(),
+        lgort: requestLocation.trim(),
         matnr: search.trim() || latestPayload.matnr,
-        matart: matTypeFilter === 'all' ? latestPayload.matart : matTypeFilter,
+        matart: requestMaterialType.trim(),
       };
       setCurrentSapRequest(requestPayload);
       const rows = await fetchStockLookupFromSap(requestPayload);
@@ -556,8 +559,8 @@ export const StockLookup = () => {
     return matchSearch && matchPlant && matchLocation && matchMatType && matchMatGroup && matchStockType;
   });
 
-  const resetFilters = () => { setSearch(''); setPlantFilter('all'); setLocationFilter('all'); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
-  const hasActiveFilters = search || plantFilter !== 'all' || locationFilter !== 'all' || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setPlantFilter('all'); setLocationFilter('all'); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
+  const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || plantFilter !== 'all' || locationFilter !== 'all' || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
 
   const totals = useMemo(() => ({
     unrestricted: filtered.reduce((a, s) => a + s.UnrestrictedStock, 0),
@@ -586,7 +589,7 @@ export const StockLookup = () => {
       <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52">
         <Button variant="outline" onClick={loadStockFromSap} disabled={isLoadingStock}>
           <RotateCcw className={cn("h-4 w-4 mr-1", isLoadingStock && "animate-spin")} />
-          {isLoadingStock ? 'Loading SAP...' : 'Refresh SAP'}
+          {isLoadingStock ? 'Loading SAP...' : 'Display Stock'}
         </Button>
       </PageHeader>
 
@@ -597,13 +600,18 @@ export const StockLookup = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Material number or description..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder="Material number..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
             </div>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
                 <RotateCcw className="h-3 w-3 mr-1" /> Reset
               </Button>
             )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input placeholder="Plant e.g. 1710" value={requestPlant} onChange={e => setRequestPlant(e.target.value)} />
+            <Input placeholder="Storage Location e.g. 171B" value={requestLocation} onChange={e => setRequestLocation(e.target.value)} />
+            <Input placeholder="Material Type" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Select value={plantFilter} onValueChange={setPlantFilter}>
