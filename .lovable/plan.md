@@ -1,43 +1,46 @@
 Plan:
 
-1. Stop loading records automatically on page open
-   - The Stock Lookup screen will initially show an empty table/message such as “Enter Plant or Storage Location and click Display Stock.”
-   - It will not call SAP automatically on page load and will not show all/mock records initially.
+1. Fix the Material Type field mapping
+   - The SAP response you showed contains material type as `MATART`.
+   - The app currently reads only `MTART` / `matart` for Material Type, so rows returned with `MATART` become blank in the screen.
+   - Update the stock row normalization so `MATART` is also mapped into `MaterialType`.
 
-2. Fetch by exactly the entered criteria
-   - If Plant is entered, send only that plant-related request, for example:
+2. Make Material Type lookup work like Plant and Storage Location
+   - When the user enters only Material Type and clicks Display Stock, send:
      ```json
-     { "werks": "1710", "lgort": "", "matnr": "", "matart": "" }
+     { "werks": "", "lgort": "", "matnr": "", "matart": "entered value" }
      ```
-   - If Storage Location is entered, send only that location-related request, for example:
-     ```json
-     { "werks": "", "lgort": "171C", "matnr": "", "matart": "" }
-     ```
-   - If both Plant and Storage Location are entered, send both and show only matching rows.
+   - Display only rows where Material Type matches the entered value.
 
-3. Keep results restricted to the entered values
-   - After SAP returns data, apply a safety filter before displaying:
-     - Plant input `1710` means only rows with `WERKS/Plant = 1710` display.
-     - Storage Location input `171C` means only rows with `LGORT/StorageLocation = 171C` display.
-   - This ensures unrelated records never appear on the screen.
+3. Avoid double-filtering the Material Number input
+   - The current Material Number search field is used both as SAP request `matnr` and as a local table search after results return.
+   - Keep this behavior for material number, but ensure it does not accidentally hide valid Material Type results.
 
-4. Improve empty/error behavior
-   - If the user clicks Display Stock without Plant, Storage Location, Material, or Material Type, show a clear warning instead of fetching all records.
-   - If SAP returns no rows for `171C`, show “No materials found for this selection.”
-   - If the SAP request fails, keep the table empty and show the error message; do not show mock/all records.
+4. Improve validation and message text
+   - Update the empty-search warning to mention Material Type also, not only Plant or Storage Location.
+   - Update the initial empty table message to say the user can enter Plant, Storage Location, Material, or Material Type.
 
 Technical details:
 
-- Update `src/pages/InventoryPages.tsx` in the `StockLookup` component.
-- Remove the initial `useEffect(() => loadStockFromSap(), [])` auto-fetch.
-- Build request payload directly from current input fields only:
-  ```ts
-  {
-    werks: requestPlant.trim(),
-    lgort: requestLocation.trim(),
-    matnr: search.trim(),
-    matart: requestMaterialType.trim()
-  }
-  ```
-- Add a guard before calling SAP so at least one input field is required.
-- Keep the “Current SAP Request” display so you can verify exactly what is being sent.
+- Modify `src/lib/sapStockLookup.ts`:
+  - Change Material Type normalization from:
+    ```ts
+    MaterialType: text(source.MaterialType, source.MTART, source.matart)
+    ```
+    to include SAP field `MATART`:
+    ```ts
+    MaterialType: text(source.MaterialType, source.MTART, source.MATART, source.matart)
+    ```
+
+- Modify `src/pages/InventoryPages.tsx`:
+  - Keep request payload using `matart: requestMaterialType.trim()`.
+  - Keep exact post-fetch matching, but make it safe for blank row fields:
+    ```ts
+    const matchesType = !requestPayload.matart || row.MaterialType?.toUpperCase() === requestPayload.matart.toUpperCase();
+    ```
+  - Update user-facing messages so Material Type is clearly supported.
+
+Expected result:
+- If you enter Plant `1710`, only `1710` plant data displays.
+- If you enter Storage Location `171C`, only `171C` location data displays.
+- If you enter Material Type, only that Material Type data displays, including SAP responses where the field name is `MATART`.

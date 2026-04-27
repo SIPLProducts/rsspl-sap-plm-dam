@@ -93,7 +93,7 @@ export const normalizeStockLookupRows = (body: string): StockItem[] => {
       Plant: text(source.Plant, source.WERKS, source.werks),
       MaterialNumber: text(source.MaterialNumber, source.MATNR, source.matnr, source.Material),
       Description: text(source.Description, source.MAKTX, source.MAKTG, source.MaterialDescription),
-      MaterialType: text(source.MaterialType, source.MTART, source.matart),
+      MaterialType: text(source.MaterialType, source.MTART, source.MATART, source.matart),
       MaterialGroup: text(source.MaterialGroup, source.MATKL, source.materialGroup),
       StorageLocation: text(source.StorageLocation, source.LGORT, source.lgort),
       Batch: text(source.Batch, source.CHARG, source.batch),
