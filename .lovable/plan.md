@@ -1,52 +1,52 @@
-Reason for the issue:
+I found the main problem: the request being sent from the Create Notification flow is using the update/change payload and method.
 
-The Create Work Order screen currently ignores the description you type when creating the SAP request. In `handleSave`, it sends only:
+The network log shows this exact request while you were on `/notifications/create`:
 
-```ts
-const payload = normalizeCreateWorkOrderPayload(loadCreateWorkOrderTemplate());
+```text
+method: PUT
+body: { CHANGE: { QMNUM: "000010001164", ... } }
+SAP response: "Notification 10001164 updated successfully"
 ```
 
-That means the request uses the saved API Settings template, including the old `KTEXT`, instead of the current screen value from `form.Description`. The work order saved into the app also uses the local form, but the payload sent to SAP still has the old description.
+So SAP is not creating a new notification. It is updating the existing notification `10001164`, which is why the same number appears again and again.
 
 Plan:
 
-1. Keep API Settings as the base template
-   - Continue loading the working API Settings payload so SAP still receives the same valid structure and required default values.
-   - This avoids returning to the old invalid work center/problem values.
+1. Separate Create Notification from Change Notification
+   - Add a dedicated create-notification payload helper, similar to the work order create helper.
+   - Create mode will never include `CHANGE` and never include `QMNUM`.
+   - Edit mode will continue using `CHANGE` + `QMNUM`.
 
-2. Bind current screen fields into the payload before sending
-   - Build the SAP create payload from the saved template plus the current screen values.
-   - Specifically bind:
-     - `KTEXT` from `form.Description`
-     - `AUFNR` from `form.OrderNumber`
-     - `AUART` from `form.OrderType`
-     - `PRIOK` from `form.Priority`
-     - `INGPR` from `form.PlannerGroup`
-     - `QMNUM` from `form.NotificationNumber`
-     - `EQUNR` from `form.Equipment`
-     - `TPLNR` from `form.FunctionalLocation`
-     - `IWERK` / `VAWRK` from `form.PlanningPlant`
-     - `VAPLZ` from `form.WorkCenter`
-     - `ILART` from `form.MaintenanceActivityType`
-   - Bind operation and component rows from the screen while preserving SAP-specific defaults like `STEUS`, `WERKS`, `ITEM_CAT`, etc.
+2. Bind Create Notification to the API Settings create payload
+   - Store the successful API Settings payload for `Create Notification` when its test succeeds.
+   - On `/notifications/create`, load that saved create template as the base.
+   - Override only the current UI fields at click-time:
+     - `QMART`, `QMTXT`, `TPLNR`, `EQUNR`, `INGRP`, `IWERK`, `GEWRK`, `SWERK`, `MSAUS`, `QMNAM`, `PRIOK`, dates/times, and `ITEMS`.
+   - Ensure no stale `QMNUM` or `CHANGE.QMNUM` can leak into a new create request.
 
-3. Remove stale-description behavior
-   - The final payload will use the description typed on the Create Work Order screen.
-   - Example: if you type `NEW TEST DESCRIPTION`, the outgoing SAP body will contain:
+3. Fix API config matching so Create does not pick Change API
+   - Update create-mode lookup to select a real `Create Notification` config only.
+   - If the active config method is `PUT` or the payload contains `CHANGE`, show a clear error instead of sending an update request.
+   - Prefer POST create configs and reject change/update configs for creation.
 
-```json
-{
-  "KTEXT": "NEW TEST DESCRIPTION"
-}
-```
+4. Capture latest UI values at Save click-time
+   - Add refs for notification form fields and items, like the work order fix.
+   - Build the payload from those refs during `handleSave`, so edited text/dates/items are not stale.
 
-4. Save the created work order with the actual submitted values
-   - After SAP returns success, save the work order in the app using the same screen values and SAP-created order number.
-   - This ensures the Work Orders list shows the new description, not the old template description.
+5. Add safe retry logic for create notification
+   - Retry only transient failures: network error, 408, 429, or 500+.
+   - Do not retry SAP business success/failure responses with status 200, to avoid duplicate notifications.
+
+6. Fix the “829 only getting again and again” list issue
+   - Improve notification list handling after creation:
+     - Show the newly created notification immediately from the create response/route state.
+     - If SAP GET returns a fixed/limited page, keep the newly created item at the top until the backend list contains it.
+     - Show the real loaded count from SAP, and avoid implying it is the full SAP total when the API only returns a limited set.
 
 Technical details:
 
-- Modify `src/pages/CreateWorkOrder.tsx`.
-- Add a small helper to merge the working API Settings template with the current form/operation/component state.
-- Keep the successful API Settings template as fallback only, not as a hardcoded replacement for all screen input.
-- No database or backend changes are needed.
+- Modify `src/pages/CreateNotification.tsx`.
+- Add/extend notification create helper logic in `src/lib`, likely `src/lib/sapNotificationCreate.ts` or inside the existing notification helper.
+- Modify `src/pages/SapIntegration.tsx` so successful Create Notification API tests save the create template separately from Change Notification.
+- Modify `src/pages/Notifications.tsx` to preserve the just-created notification at the top even if GET list is delayed/limited.
+- No database changes are needed.

@@ -169,14 +169,15 @@ const Notifications = () => {
             ).values()
           ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
 
-          if (newNotifNumber) {
-            const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(newNotifNumber));
+          const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
+          if (pendingNumber) {
+            const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(pendingNumber));
 
             if (idx >= 0) {
               const [sapItem] = mapped.splice(idx, 1);
               mapped = [sapItem, ...mapped];
             } else if (pendingNewNotification) {
-              mapped = [pendingNewNotification, ...mapped];
+              mapped = [pendingNewNotification, ...mapped.filter(n => stripLeadingZeros(n.NotificationNumber) !== stripLeadingZeros(pendingNumber))];
             }
           }
 

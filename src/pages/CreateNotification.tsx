@@ -8,12 +8,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -23,6 +24,28 @@ interface SapNotificationItem {
   FEGRP: string;
   FECOD: string;
 }
+
+type NotificationFormSnapshot = {
+  notifType: string;
+  description: string;
+  funcLocation: string;
+  equipment: string;
+  plannerGroup: string;
+  planningPlant: string;
+  workCentre: string;
+  maintPlant: string;
+  reportedBy: string;
+  priority: string;
+  notifDate: string;
+  notifTime: string;
+  reqStartDate: string;
+  reqEndDate: string;
+  malfuncStartDate: string;
+  malfuncStartTime: string;
+  breakdown: boolean;
+  additionalNotes: string;
+  items: SapNotificationItem[];
+};
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 
@@ -69,6 +92,21 @@ const CreateNotification = () => {
   const [malfuncStartTime, setMalfuncStartTime] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
+  const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
+
+  useEffect(() => {
+    snapshotRef.current = {
+      notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
+      reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
+      breakdown, additionalNotes, items,
+    };
+  }, [notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant, reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime, breakdown, additionalNotes, items]);
+
+  const getSnapshot = (): NotificationFormSnapshot => snapshotRef.current || {
+    notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
+    reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
+    breakdown, additionalNotes, items,
+  };
 
   const applySapRowToForm = (sap: Record<string, unknown>) => {
     setNotifType(String(sap.QMART || ''));
@@ -191,26 +229,44 @@ const CreateNotification = () => {
     return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
-  const buildSapPayload = () => ({
-    QMART: notifType,
-    QMTXT: description,
-    TPLNR: funcLocation,
-    EQUNR: equipment,
-    INGRP: plannerGroup,
-    IWERK: planningPlant,
-    GEWRK: workCentre,
-    SWERK: maintPlant,
-    MSAUS: breakdown ? 'X' : '',
-    QMNAM: reportedBy,
-    PRIOK: priority,
-    QMDAT: notifDate,
-    MZEIT: notifTime,
-    STRMN: reqStartDate,
-    LTRMN: reqEndDate,
-    AUSVN: malfuncStartDate,
-    AUZTV: malfuncStartTime,
-    ITEMS: items,
+  const buildSapPayload = (snapshot: NotificationFormSnapshot) => normalizeCreateNotificationPayload({
+    ...loadCreateNotificationTemplate(),
+    QMART: snapshot.notifType,
+    QMTXT: snapshot.description,
+    TPLNR: snapshot.funcLocation,
+    EQUNR: snapshot.equipment,
+    INGRP: snapshot.plannerGroup,
+    IWERK: snapshot.planningPlant,
+    GEWRK: snapshot.workCentre,
+    SWERK: snapshot.maintPlant,
+    MSAUS: snapshot.breakdown ? 'X' : '',
+    QMNAM: snapshot.reportedBy,
+    PRIOK: snapshot.priority,
+    QMDAT: snapshot.notifDate,
+    MZEIT: snapshot.notifTime,
+    STRMN: snapshot.reqStartDate,
+    LTRMN: snapshot.reqEndDate,
+    AUSVN: snapshot.malfuncStartDate,
+    AUZTV: snapshot.malfuncStartTime,
+    ITEMS: snapshot.items,
   });
+
+  const findCreateNotificationConfig = (): SapApiConfig | undefined => {
+    const configs = loadSapConfigs();
+    return configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
+      || configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && /create\s+notification/i.test(cfg.name));
+  };
+
+  const callCreateNotificationWithRetry = async (config: SapApiConfig, payload: unknown) => {
+    let lastResult: Awaited<ReturnType<typeof callCreateNotification>> | null = null;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const result = await callCreateNotification(config, payload);
+      lastResult = result;
+      const retryable = result.status === 0 || result.status === 408 || result.status === 429 || result.status >= 500;
+      if ((result.status >= 200 && result.status < 300) || !retryable || attempt === 3) return result;
+    }
+    return lastResult!;
+  };
 
   const firstNonEmpty = (...values: unknown[]) => {
     const value = values.find((item) => String(item ?? '').trim() !== '');
@@ -269,12 +325,13 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
       return;
     }
 
-    if (!notifType || !description) {
+    if (!snapshot.notifType || !snapshot.description) {
       toast.error('Notification Type and Description are required.');
       return;
     }
@@ -307,13 +364,19 @@ const CreateNotification = () => {
         finalPayload = buildChangePayload(live.row, editNotifNumber || '');
 
       } else {
-        config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
+        config = findCreateNotificationConfig();
         if (!config) {
-          toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
+          toast.error('No active POST "Create Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
           return;
         }
-        finalPayload = buildSapPayload();
+        finalPayload = buildSapPayload(snapshot);
+
+        if ((config.method || '').toUpperCase() !== 'POST' || (finalPayload as Record<string, unknown>).CHANGE || (finalPayload as Record<string, unknown>).QMNUM) {
+          toast.error('Create Notification is configured like a Change API. Use POST without CHANGE/QMNUM for new notifications.');
+          setSaving(false);
+          return;
+        }
 
         // Pre-fetch CSRF token (SAP requires this for write operations)
         try {
@@ -333,7 +396,7 @@ const CreateNotification = () => {
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
-        : await callSapViaProxy(config, finalPayload);
+        : await callCreateNotificationWithRetry(config, finalPayload);
       console.log('📥 SAP Proxy Response:', { status: result.status, body: result.body, headers: result.headers });
 
       if (result.status >= 200 && result.status < 300) {
@@ -368,20 +431,21 @@ const CreateNotification = () => {
             },
           });
         } else {
+          const createBusiness = ('business' in result ? result.business : undefined) as { message?: string; failed?: boolean } | undefined;
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText: string = responseData?.MSGTXT || '';
           const status: string = String(responseData?.STATUS || '').toUpperCase();
 
           // SAP returned an explicit failure
-          if (status === 'FALSE') {
-            toast.error(msgText || 'SAP rejected the notification creation.');
+          if (createBusiness?.failed || status === 'FALSE' || /updated successfully/i.test(msgText)) {
+            toast.error(createBusiness?.message || msgText || 'SAP rejected the notification creation.');
             return;
           }
 
           // Extract notification number from MSGTXT (e.g. "Notification 10000447 created successfully")
-          let notifNum = '';
+          let notifNum = extractCreatedNotificationNumber(result.body);
           const match = msgText.match(/Notification\s+(\d+)/i);
-          if (match) notifNum = match[1];
+          if (!notifNum && match && /created successfully/i.test(msgText)) notifNum = match[1];
 
           // Fallback: SAP often returns 200 with EMPTY body on success.
           // Recover the new notification number by calling the GET list and picking the highest QMNUM.
@@ -424,21 +488,21 @@ const CreateNotification = () => {
               creationMessage: successMessage,
               newNotification: notifNum ? {
                 NotificationNumber: notifNum,
-                NotificationType: notifType,
-                Description: description,
-                Priority: priority as '1' | '2' | '3' | '4',
+                NotificationType: snapshot.notifType,
+                Description: snapshot.description,
+                Priority: snapshot.priority as '1' | '2' | '3' | '4',
                 Status: 'OSNO' as const,
-                FunctionalLocation: funcLocation,
-                Equipment: equipment,
-                Plant: maintPlant,
-                WorkCenter: workCentre,
-                PlannerGroup: plannerGroup,
-                ReportedBy: reportedBy,
-                ReportedDate: notifDate,
-                RequiredStartDate: reqStartDate,
-                RequiredEndDate: reqEndDate,
-                BreakdownIndicator: breakdown,
-                Notes: additionalNotes,
+                FunctionalLocation: snapshot.funcLocation,
+                Equipment: snapshot.equipment,
+                Plant: snapshot.maintPlant,
+                WorkCenter: snapshot.workCentre,
+                PlannerGroup: snapshot.plannerGroup,
+                ReportedBy: snapshot.reportedBy,
+                ReportedDate: snapshot.notifDate,
+                RequiredStartDate: snapshot.reqStartDate,
+                RequiredEndDate: snapshot.reqEndDate,
+                BreakdownIndicator: snapshot.breakdown,
+                Notes: snapshot.additionalNotes,
                 Items: [],
               } : undefined,
             },

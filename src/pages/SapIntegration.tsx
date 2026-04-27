@@ -27,6 +27,7 @@ import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_S
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
+import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -81,6 +82,8 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
+const isCreateNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /^create\s+notification$/i.test(cfg.name.toLowerCase().trim());
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 const isCreateWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
@@ -465,6 +468,8 @@ export default function SapIntegration() {
           ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
         },
       }, null, 2));
+    } else if (isCreateNotificationConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(CREATE_NOTIFICATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isChangeEquipmentConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateWorkOrderConfig(cfg)) {
@@ -606,6 +611,9 @@ export default function SapIntegration() {
         if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isCreateNotificationConfig(editingConfig)) {
+          proxyPayload.body = normalizeCreateNotificationPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateWorkOrderPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
@@ -633,6 +641,8 @@ export default function SapIntegration() {
       const elapsed = Math.round(performance.now() - start);
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callCreateNotification(editingConfig as any, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
         : isCreateWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
@@ -689,6 +699,8 @@ export default function SapIntegration() {
         ? getSapOrderConfirmationBusinessResult(result.body)
         : isChangeEquipmentConfig(editingConfig)
         ? getSapEquipmentBusinessResult(result.body)
+        : isCreateNotificationConfig(editingConfig)
+        ? getSapCreateNotificationBusinessResult(result.body)
         : isChangeFunctionalLocationConfig(editingConfig)
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : isCreateFunctionalLocationConfig(editingConfig)
@@ -696,6 +708,9 @@ export default function SapIntegration() {
         : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isCreateNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        saveCreateNotificationTemplate(proxyPayload.body);
       }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
