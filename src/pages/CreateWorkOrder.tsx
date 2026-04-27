@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -158,6 +158,31 @@ const buildCreatePayloadFromScreen = (
     // screen values like 17101701/HR/LARNT 2 are never sent to SAP again.
     KTEXT: form.Description?.trim() || normalizedTemplate.KTEXT,
   });
+};
+
+const retryDelay = (attempt: number) => new Promise(resolve => window.setTimeout(resolve, attempt * 700));
+
+const isRetryableStatus = (status: number) => status === 0 || status === 408 || status === 429 || status >= 500;
+
+const callCreateWorkOrderWithRetry = async (
+  config: SapApiConfig,
+  payload: unknown,
+  maxAttempts = 3,
+) => {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const result = await callCreateWorkOrder(config, payload);
+      const business = getSapCreateWorkOrderBusinessResult(result.body);
+      if (business.failed || !isRetryableStatus(result.status) || attempt === maxAttempts) return result;
+      await retryDelay(attempt);
+    } catch (err) {
+      lastError = err;
+      if (attempt === maxAttempts) throw err;
+      await retryDelay(attempt);
+    }
+  }
+  throw lastError;
 };
 
 const CreateWorkOrder = () => {
