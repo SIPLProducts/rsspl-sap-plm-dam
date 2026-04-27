@@ -15,7 +15,7 @@ import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriang
 import { toast } from 'sonner';
 import { useEffect, useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { DEFAULT_STOCK_LOOKUP_REQUEST, fetchStockLookupFromSap } from '@/lib/sapStockLookup';
+import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
@@ -504,17 +504,22 @@ export const StockLookup = () => {
   const [matTypeFilter, setMatTypeFilter] = useState<string>('all');
   const [matGroupFilter, setMatGroupFilter] = useState<string>('all');
   const [stockTypeFilter, setStockTypeFilter] = useState<string>('all');
+  const [currentSapRequest, setCurrentSapRequest] = useState(() => loadLatestStockLookupPayload());
 
   const loadStockFromSap = async () => {
     setIsLoadingStock(true);
     try {
-      const rows = await fetchStockLookupFromSap({
-        ...DEFAULT_STOCK_LOOKUP_REQUEST,
-        werks: plantFilter === 'all' ? DEFAULT_STOCK_LOOKUP_REQUEST.werks : plantFilter,
-        lgort: locationFilter === 'all' ? '' : locationFilter,
-        matnr: search.trim(),
-        matart: matTypeFilter === 'all' ? '' : matTypeFilter,
-      });
+      const latestPayload = loadLatestStockLookupPayload();
+      const requestPayload = {
+        ...latestPayload,
+        werks: plantFilter === 'all' ? latestPayload.werks : plantFilter,
+        lgort: locationFilter === 'all' ? latestPayload.lgort : locationFilter,
+        matnr: search.trim() || latestPayload.matnr,
+        matart: matTypeFilter === 'all' ? latestPayload.matart : matTypeFilter,
+      };
+      setCurrentSapRequest(requestPayload);
+      const rows = await fetchStockLookupFromSap(requestPayload);
+      saveLatestStockLookupPayload(requestPayload);
       setStockItems(rows);
       toast.success(`Loaded ${rows.length} stock record(s) from SAP`);
     } catch (error) {
@@ -640,6 +645,10 @@ export const StockLookup = () => {
                 <SelectItem value="zero">Zero Stock</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Current SAP Request:</span>{' '}
+            werks={currentSapRequest.werks || 'blank'}, lgort={currentSapRequest.lgort || 'blank'}, matnr={currentSapRequest.matnr || 'blank'}, matart={currentSapRequest.matart || 'blank'}
           </div>
         </CardContent>
       </Card>
