@@ -19,8 +19,9 @@ export const STOCK_LOOKUP_PAYLOAD_KEY = 'sap_stock_lookup_working_payload';
 
 export const normalizeStockLookupRequest = (payload: unknown): StockLookupRequest => {
   const source = asRecord(payload);
+  const hasWerks = Object.prototype.hasOwnProperty.call(source, 'werks') || Object.prototype.hasOwnProperty.call(source, 'WERKS');
   return {
-    werks: text(source.werks, source.WERKS, DEFAULT_STOCK_LOOKUP_REQUEST.werks),
+    werks: hasWerks ? text(source.werks, source.WERKS) : DEFAULT_STOCK_LOOKUP_REQUEST.werks,
     lgort: text(source.lgort, source.LGORT),
     matnr: text(source.matnr, source.MATNR),
     matart: text(source.matart, source.MATART),
