@@ -496,14 +496,12 @@ export const ChangePurchaseRequisition = () => {
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)', 'hsl(0, 70%, 55%)', 'hsl(280, 60%, 55%)'];
 
 export const StockLookup = () => {
-  const [stockItems, setStockItems] = useState([]);
+  const [stockItems, setStockItems] = useState<typeof mockStock>([]);
   const [isLoadingStock, setIsLoadingStock] = useState(false);
   const [search, setSearch] = useState('');
   const [requestPlant, setRequestPlant] = useState(() => loadLatestStockLookupPayload().werks);
   const [requestLocation, setRequestLocation] = useState(() => loadLatestStockLookupPayload().lgort);
   const [requestMaterialType, setRequestMaterialType] = useState(() => loadLatestStockLookupPayload().matart);
-  const [plantFilter, setPlantFilter] = useState<string>('all');
-  const [locationFilter, setLocationFilter] = useState<string>('all');
   const [matTypeFilter, setMatTypeFilter] = useState<string>('all');
   const [matGroupFilter, setMatGroupFilter] = useState<string>('all');
   const [stockTypeFilter, setStockTypeFilter] = useState<string>('all');
@@ -528,8 +526,6 @@ export const StockLookup = () => {
         return matchesPlant && matchesLocation && matchesMaterial && matchesType;
       });
       saveLatestStockLookupPayload(requestPayload);
-      setPlantFilter('all');
-      setLocationFilter('all');
       setStockItems(exactRows);
       toast.success(`Loaded ${exactRows.length} stock record(s) from SAP`);
     } catch (error) {
@@ -546,15 +542,11 @@ export const StockLookup = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stockPlants = useMemo(() => [...new Set(stockItems.map(s => s.Plant).filter(Boolean))], [stockItems]);
-  const stockLocations = useMemo(() => [...new Set(stockItems.map(s => s.StorageLocation).filter(Boolean))], [stockItems]);
   const materialTypes = useMemo(() => [...new Set(stockItems.map(s => s.MaterialType).filter(Boolean))], [stockItems]);
   const materialGroups = useMemo(() => [...new Set(stockItems.map(s => s.MaterialGroup).filter(Boolean))], [stockItems]);
 
   const filtered = stockItems.filter(s => {
     const matchSearch = s.Description.toLowerCase().includes(search.toLowerCase()) || s.MaterialNumber.toLowerCase().includes(search.toLowerCase());
-    const matchPlant = plantFilter === 'all' || s.Plant === plantFilter;
-    const matchLocation = locationFilter === 'all' || s.StorageLocation === locationFilter;
     const matchMatType = matTypeFilter === 'all' || s.MaterialType === matTypeFilter;
     const matchMatGroup = matGroupFilter === 'all' || s.MaterialGroup === matGroupFilter;
     const matchStockType = stockTypeFilter === 'all' ||
@@ -563,11 +555,11 @@ export const StockLookup = () => {
       (stockTypeFilter === 'blocked' && s.BlockedStock > 0) ||
       (stockTypeFilter === 'intransit' && s.InTransitStock > 0) ||
       (stockTypeFilter === 'zero' && s.TotalStock === 0);
-    return matchSearch && matchPlant && matchLocation && matchMatType && matchMatGroup && matchStockType;
+    return matchSearch && matchMatType && matchMatGroup && matchStockType;
   });
 
-  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setPlantFilter('all'); setLocationFilter('all'); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
-  const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || plantFilter !== 'all' || locationFilter !== 'all' || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
+  const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
 
   const totals = useMemo(() => ({
     unrestricted: filtered.reduce((a, s) => a + s.UnrestrictedStock, 0),
