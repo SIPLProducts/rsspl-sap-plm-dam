@@ -232,7 +232,7 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form, operations, components);
+      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form);
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
