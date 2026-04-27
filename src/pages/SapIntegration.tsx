@@ -27,6 +27,7 @@ import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_S
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
+import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -81,6 +82,8 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
 
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
+const isCreateNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /^create\s+notification$/i.test(cfg.name.toLowerCase().trim());
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 const isCreateWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
