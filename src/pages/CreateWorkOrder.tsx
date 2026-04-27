@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
-import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderLastResponse, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
+import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -182,11 +182,7 @@ const CreateWorkOrder = () => {
     const initial = cloneComponents(savedWorkOrder?.Components);
     return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
-  const [lastSapResponse, setLastSapResponse] = useState(() => loadCreateWorkOrderLastResponse());
   const [saving, setSaving] = useState(false);
-  const formattedLastSapResponse = useMemo(() => {
-    try { return JSON.stringify(JSON.parse(lastSapResponse), null, 2); } catch { return lastSapResponse; }
-  }, [lastSapResponse]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -220,41 +216,7 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = normalizeCreateWorkOrderPayload({
-        AUFNR: form.OrderNumber || '%00000000001',
-        AUART: form.OrderType || 'YBA1',
-        KTEXT: form.Description,
-        PRIOK: form.Priority,
-        INGPR: form.PlannerGroup,
-        IWERK: form.PlanningPlant,
-        EQUNR: form.Equipment,
-        TPLNR: form.FunctionalLocation,
-        QMNUM: form.NotificationNumber,
-        VAPLZ: form.WorkCenter,
-        VAWRK: form.PlanningPlant,
-        ILART: form.MaintenanceActivityType || 'YB1',
-        OPERATIONS: operations.map(op => ({
-          STEUS: 'YBM1',
-          ARBPL: form.WorkCenter,
-          WERKS: form.PlanningPlant,
-          LTXA1: op.OperationText || form.Description,
-          ANZZL: String(op.NumberOfPersons || 1),
-          ARBEH: op.Unit || 'H',
-          WORKHOURS: String(op.WorkHours || 1),
-          ACTIVITY: String(op.OperationNumber || '').replace(/^0+/, '') || '10',
-          LARNT: op.ActivityType,
-        })),
-        COMPONENTS: components.map(component => ({
-          ITEMNO: component.ItemNumber,
-          MATNR: component.ComponentNumber,
-          LGORT: component.StorageLocation,
-          PRODUCTTYPE: component.ProductType || '',
-          ITEM_CAT: 'L',
-          MENGE: String(component.Quantity || 1),
-          EINHEIT: component.Unit || 'EA',
-          MATXT: component.Description || '',
-        })),
-      });
+      const payload = normalizeCreateWorkOrderPayload(loadCreateWorkOrderTemplate());
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
@@ -264,7 +226,6 @@ const CreateWorkOrder = () => {
         if (result.status >= 200 && result.status < 300 && !business.failed) {
           const createdNumber = extractCreatedWorkOrderNumber(result.body) || form.OrderNumber;
           saveCreateWorkOrderTemplate(payload, result.body);
-          setLastSapResponse(result.body);
           saveUpdatedWorkOrder({ ...form, OrderNumber: createdNumber, Operations: operations, Components: components });
           toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
           navigate('/work-orders');
@@ -447,17 +408,6 @@ const CreateWorkOrder = () => {
           </div>
         </CardContent>
       </Card>
-
-      {!isEditMode && lastSapResponse && (
-        <Card className="glass-card">
-          <CardHeader><CardTitle className="text-base">Last SAP Response</CardTitle></CardHeader>
-          <CardContent>
-            <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap font-mono">
-              {formattedLastSapResponse}
-            </pre>
-          </CardContent>
-        </Card>
-      )}
 
       <Tabs defaultValue="operations">
         <TabsList>
