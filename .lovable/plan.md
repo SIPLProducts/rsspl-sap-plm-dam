@@ -1,40 +1,43 @@
-The API Settings request is working correctly. The Stock Lookup screen needs one more fix so it does not fall back to old/mock/all records and so the screen filters match the request fields.
-
 Plan:
 
-1. Make the Stock Lookup screen use only the live SAP response
-   - When the user enters:
+1. Stop loading records automatically on page open
+   - The Stock Lookup screen will initially show an empty table/message such as “Enter Plant or Storage Location and click Display Stock.”
+   - It will not call SAP automatically on page load and will not show all/mock records initially.
+
+2. Fetch by exactly the entered criteria
+   - If Plant is entered, send only that plant-related request, for example:
      ```json
-     {
-       "werks": "",
-       "lgort": "171B",
-       "matnr": "",
-       "matart": ""
-     }
+     { "werks": "1710", "lgort": "", "matnr": "", "matart": "" }
      ```
-     the screen will call SAP with exactly those values.
-   - The table will display only the rows returned by SAP for `LGORT = 171B`.
-   - If SAP request fails, the screen will show the error instead of replacing the table with mock/all stock data.
+   - If Storage Location is entered, send only that location-related request, for example:
+     ```json
+     { "werks": "", "lgort": "171C", "matnr": "", "matart": "" }
+     ```
+   - If both Plant and Storage Location are entered, send both and show only matching rows.
 
-2. Remove duplicate/confusing filters for Plant and Storage Location
-   - The direct input fields will be treated as the actual SAP selection criteria.
-   - The old dropdown filters for Plant and Storage Location will no longer cause all records or mismatched filtering.
-   - The visible “Current SAP Request” will show the exact payload being sent.
+3. Keep results restricted to the entered values
+   - After SAP returns data, apply a safety filter before displaying:
+     - Plant input `1710` means only rows with `WERKS/Plant = 1710` display.
+     - Storage Location input `171C` means only rows with `LGORT/StorageLocation = 171C` display.
+   - This ensures unrelated records never appear on the screen.
 
-3. Keep material search separate and clear
-   - Material Number input/search will still send `matnr` to SAP when filled.
-   - If Material is blank, it will send `matnr: ""`, matching API Settings behavior.
-
-4. Add a small client-side safety filter after SAP returns rows
-   - Even though SAP should return filtered data, the screen will additionally filter returned rows by the entered values:
-     - if `lgort = 171B`, only rows with `StorageLocation/LGORT = 171B` display
-     - if `werks = 1710`, only rows with `Plant/WERKS = 1710` display
-   - This prevents unrelated records from appearing if the backend or cached response includes extra rows.
+4. Improve empty/error behavior
+   - If the user clicks Display Stock without Plant, Storage Location, Material, or Material Type, show a clear warning instead of fetching all records.
+   - If SAP returns no rows for `171C`, show “No materials found for this selection.”
+   - If the SAP request fails, keep the table empty and show the error message; do not show mock/all records.
 
 Technical details:
 
 - Update `src/pages/InventoryPages.tsx` in the `StockLookup` component.
-- Change `loadStockFromSap()` so the payload is built only from the screen inputs, not merged with older saved payload values that can reintroduce old criteria.
-- Remove the `setStockItems(mockStock)` fallback in the catch block for SAP fetch failures.
-- Reset old dropdown filter state when a new SAP request succeeds, or remove Plant/Location dropdown filtering from the Stock Lookup UI.
-- Keep saving the latest successful payload with `saveLatestStockLookupPayload()` so API Settings and the Stock Lookup screen remain synchronized.
+- Remove the initial `useEffect(() => loadStockFromSap(), [])` auto-fetch.
+- Build request payload directly from current input fields only:
+  ```ts
+  {
+    werks: requestPlant.trim(),
+    lgort: requestLocation.trim(),
+    matnr: search.trim(),
+    matart: requestMaterialType.trim()
+  }
+  ```
+- Add a guard before calling SAP so at least one input field is required.
+- Keep the “Current SAP Request” display so you can verify exactly what is being sent.
