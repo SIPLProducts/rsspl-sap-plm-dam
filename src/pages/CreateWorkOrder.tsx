@@ -150,8 +150,6 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const firstOperation = operations[0];
-      const firstComponent = components[0];
       const payload = normalizeCreateWorkOrderPayload({
         AUFNR: form.OrderNumber || '%00000000001',
         AUART: form.OrderType || 'YBA1',
@@ -164,18 +162,28 @@ const CreateWorkOrder = () => {
         QMNUM: form.NotificationNumber,
         VAPLZ: form.WorkCenter,
         VAWRK: form.PlanningPlant,
-        ILART: 'YB1',
-        OPERATIONS: [{
-          LARNT: firstOperation?.ActivityType || '0110',
-          ARBPL: form.WorkCenter || firstOperation?.ActivityType || 'RES-0100',
-          WERKS: form.PlanningPlant,
+        ILART: form.MaintenanceActivityType || 'YB1',
+        OPERATIONS: operations.map(op => ({
           STEUS: 'YBM1',
-          LTXA1: firstOperation?.OperationText || form.Description,
-        }],
-        COMPONENTS: firstComponent ? [{
-          MATNR: firstComponent.ComponentNumber,
-          LGORT: firstComponent.StorageLocation,
-        }] : [],
+          ARBPL: form.WorkCenter,
+          WERKS: form.PlanningPlant,
+          LTXA1: op.OperationText || form.Description,
+          ANZZL: String(op.NumberOfPersons || 1),
+          ARBEH: op.Unit || 'H',
+          WORKHOURS: String(op.WorkHours || 1),
+          ACTIVITY: String(op.OperationNumber || '').replace(/^0+/, '') || '10',
+          LARNT: op.ActivityType,
+        })),
+        COMPONENTS: components.map(component => ({
+          ITEMNO: component.ItemNumber,
+          MATNR: component.ComponentNumber,
+          LGORT: component.StorageLocation,
+          PRODUCTTYPE: component.ProductType || '',
+          ITEM_CAT: 'L',
+          MENGE: String(component.Quantity || 1),
+          EINHEIT: component.Unit || 'EA',
+          MATXT: component.Description || '',
+        })),
       });
 
       setSaving(true);
