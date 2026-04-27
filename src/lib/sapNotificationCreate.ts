@@ -17,12 +17,12 @@ export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
   MSAUS: 'X',
   QMNAM: 'Sandeep',
   PRIOK: '1',
-  QMDAT: new Date().toISOString().slice(0, 10),
-  MZEIT: new Date().toTimeString().slice(0, 8),
-  STRMN: new Date().toISOString().slice(0, 10),
-  LTRMN: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-  AUSVN: new Date().toISOString().slice(0, 10),
-  AUZTV: new Date().toTimeString().slice(0, 8),
+  QMDAT: '2025-03-17',
+  MZEIT: '21:04:17',
+  STRMN: '2025-03-17',
+  LTRMN: '2025-03-19',
+  AUSVN: '2025-03-17',
+  AUZTV: '21:04:17',
   ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
 };
 
@@ -48,7 +48,7 @@ export const normalizeCreateNotificationPayload = (payload: unknown) => {
   const normalized = cleanValue({ ...CREATE_NOTIFICATION_SAMPLE_PAYLOAD, ...unwrapped }) as Record<string, unknown>;
   delete normalized.CHANGE;
   delete normalized.QMNUM;
-  normalized.ITEMS = Array.isArray(unwrapped.ITEMS) ? cleanValue(unwrapped.ITEMS) : cleanValue(CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS);
+  normalized.ITEMS = Array.isArray(unwrapped.ITEMS) && unwrapped.ITEMS.length > 0 ? cleanValue(unwrapped.ITEMS) : cleanValue(CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS);
   return normalized;
 };
 
