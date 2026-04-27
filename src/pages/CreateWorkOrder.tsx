@@ -184,6 +184,9 @@ const CreateWorkOrder = () => {
   });
   const [lastSapResponse, setLastSapResponse] = useState(() => loadCreateWorkOrderLastResponse());
   const [saving, setSaving] = useState(false);
+  const formattedLastSapResponse = useMemo(() => {
+    try { return JSON.stringify(JSON.parse(lastSapResponse), null, 2); } catch { return lastSapResponse; }
+  }, [lastSapResponse]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -444,6 +447,17 @@ const CreateWorkOrder = () => {
           </div>
         </CardContent>
       </Card>
+
+      {!isEditMode && lastSapResponse && (
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Last SAP Response</CardTitle></CardHeader>
+          <CardContent>
+            <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap font-mono">
+              {formattedLastSapResponse}
+            </pre>
+          </CardContent>
+        </Card>
+      )}
 
       <Tabs defaultValue="operations">
         <TabsList>
