@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -160,6 +160,31 @@ const buildCreatePayloadFromScreen = (
   });
 };
 
+const retryDelay = (attempt: number) => new Promise(resolve => window.setTimeout(resolve, attempt * 700));
+
+const isRetryableStatus = (status: number) => status === 0 || status === 408 || status === 429 || status >= 500;
+
+const callCreateWorkOrderWithRetry = async (
+  config: SapApiConfig,
+  payload: unknown,
+  maxAttempts = 3,
+) => {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const result = await callCreateWorkOrder(config, payload);
+      const business = getSapCreateWorkOrderBusinessResult(result.body);
+      if (business.failed || !isRetryableStatus(result.status) || attempt === maxAttempts) return result;
+      await retryDelay(attempt);
+    } catch (err) {
+      lastError = err;
+      if (attempt === maxAttempts) throw err;
+      await retryDelay(attempt);
+    }
+  }
+  throw lastError;
+};
+
 const CreateWorkOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -199,31 +224,53 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
+  const formRef = useRef(form);
+  const operationsRef = useRef(operations);
+  const componentsRef = useRef(components);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
-    setForm(prev => ({ ...prev, [key]: value }));
+    setForm(prev => {
+      const next = { ...prev, [key]: value };
+      formRef.current = next;
+      return next;
+    });
   };
 
   const updateOperation = (idx: number, field: keyof Operation, value: string | number) => {
-    setOperations(prev => prev.map((op, i) => i === idx ? { ...op, [field]: value } : op));
+    setOperations(prev => {
+      const next = prev.map((op, i) => i === idx ? { ...op, [field]: value } : op);
+      operationsRef.current = next;
+      return next;
+    });
   };
 
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
-    setComponents(prev => prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp));
+    setComponents(prev => {
+      const next = prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp);
+      componentsRef.current = next;
+      return next;
+    });
   };
 
   const addOperation = () => {
-    const num = String((operations.length + 1) * 10).padStart(4, '0');
-    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }]);
+    const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
+    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
+    operationsRef.current = next;
+    setOperations(next);
   };
 
   const addComponent = () => {
-    const num = String((components.length + 1) * 10).padStart(4, '0');
-    setComponents([...components, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }]);
+    const num = String((componentsRef.current.length + 1) * 10).padStart(4, '0');
+    const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
+    componentsRef.current = next;
+    setComponents(next);
   };
 
   const handleSave = async () => {
     if (saving) return;
+    const latestForm = formRef.current;
+    const latestOperations = operationsRef.current;
+    const latestComponents = componentsRef.current;
     if (!isEditMode) {
       const configs = await fetchSapConfigs();
       const createConfig = findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
@@ -232,17 +279,17 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form);
+      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, latestForm);
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
       try {
-        const result = await callCreateWorkOrder(createConfig as any, payload);
+        const result = await callCreateWorkOrderWithRetry(createConfig as any, payload);
         const business = getSapCreateWorkOrderBusinessResult(result.body);
         if (result.status >= 200 && result.status < 300 && !business.failed) {
-          const createdNumber = extractCreatedWorkOrderNumber(result.body) || form.OrderNumber;
+          const createdNumber = extractCreatedWorkOrderNumber(result.body) || latestForm.OrderNumber;
           saveCreateWorkOrderTemplate(payload, result.body);
-          saveUpdatedWorkOrder({ ...form, OrderNumber: createdNumber, Operations: operations, Components: components });
+          saveUpdatedWorkOrder({ ...latestForm, OrderNumber: createdNumber, Operations: latestOperations, Components: latestComponents });
           toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
           navigate('/work-orders');
         } else {
@@ -277,17 +324,17 @@ const CreateWorkOrder = () => {
     }
 
     const templateChange = ((loadWorkingChangeWorkOrderTemplate()?.CHANGE || {}) as Record<string, unknown>);
-    const firstOperation = operations[0];
-    const firstComponent = components[0];
+    const firstOperation = latestOperations[0];
+    const firstComponent = latestComponents[0];
     const payload = normalizeChangeWorkOrderPayload({
       CHANGE: {
         ...templateChange,
-        NUMBER: String(form.OrderNumber || decodedOrderNumber).padStart(11, '0'),
-        TEXT: form.Description,
-        PLNGRP: form.PlannerGroup,
-        MWRK_CENT: form.WorkCenter,
-        PLANT: form.PlanningPlant,
-        EQUIPMET: form.Equipment,
+        NUMBER: String(latestForm.OrderNumber || decodedOrderNumber).padStart(11, '0'),
+        TEXT: latestForm.Description,
+        PLNGRP: latestForm.PlannerGroup,
+        MWRK_CENT: latestForm.WorkCenter,
+        PLANT: latestForm.PlanningPlant,
+        EQUIPMET: latestForm.Equipment,
         WEK_CENTR: firstOperation?.ActivityType || form.WorkCenter,
         OPRTTEXT: firstOperation?.OperationText || '',
         REQ_QUAN: String(firstComponent?.Quantity ?? firstOperation?.NumberOfPersons ?? '1'),
@@ -301,7 +348,7 @@ const CreateWorkOrder = () => {
       const business = getSapWorkOrderBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
-        saveUpdatedWorkOrder({ ...form, Operations: operations, Components: components });
+        saveUpdatedWorkOrder({ ...latestForm, Operations: latestOperations, Components: latestComponents });
         toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
@@ -462,7 +509,11 @@ const CreateWorkOrder = () => {
                       <TableCell><Input type="number" value={op.NumberOfPersons} onChange={e => updateOperation(idx, 'NumberOfPersons', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={op.Unit} onChange={e => updateOperation(idx, 'Unit', e.target.value)} className="h-8 text-sm" /></TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOperations(operations.filter((_, i) => i !== idx))}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                          const next = operationsRef.current.filter((_, i) => i !== idx);
+                          operationsRef.current = next;
+                          setOperations(next);
+                        }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
                       </TableCell>
@@ -509,7 +560,11 @@ const CreateWorkOrder = () => {
                       <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setComponents(components.filter((_, i) => i !== idx))}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                          const next = componentsRef.current.filter((_, i) => i !== idx);
+                          componentsRef.current = next;
+                          setComponents(next);
+                        }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
                       </TableCell>
