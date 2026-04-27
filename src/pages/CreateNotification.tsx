@@ -229,26 +229,44 @@ const CreateNotification = () => {
     return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
-  const buildSapPayload = () => ({
-    QMART: notifType,
-    QMTXT: description,
-    TPLNR: funcLocation,
-    EQUNR: equipment,
-    INGRP: plannerGroup,
-    IWERK: planningPlant,
-    GEWRK: workCentre,
-    SWERK: maintPlant,
-    MSAUS: breakdown ? 'X' : '',
-    QMNAM: reportedBy,
-    PRIOK: priority,
-    QMDAT: notifDate,
-    MZEIT: notifTime,
-    STRMN: reqStartDate,
-    LTRMN: reqEndDate,
-    AUSVN: malfuncStartDate,
-    AUZTV: malfuncStartTime,
-    ITEMS: items,
+  const buildSapPayload = (snapshot: NotificationFormSnapshot) => normalizeCreateNotificationPayload({
+    ...loadCreateNotificationTemplate(),
+    QMART: snapshot.notifType,
+    QMTXT: snapshot.description,
+    TPLNR: snapshot.funcLocation,
+    EQUNR: snapshot.equipment,
+    INGRP: snapshot.plannerGroup,
+    IWERK: snapshot.planningPlant,
+    GEWRK: snapshot.workCentre,
+    SWERK: snapshot.maintPlant,
+    MSAUS: snapshot.breakdown ? 'X' : '',
+    QMNAM: snapshot.reportedBy,
+    PRIOK: snapshot.priority,
+    QMDAT: snapshot.notifDate,
+    MZEIT: snapshot.notifTime,
+    STRMN: snapshot.reqStartDate,
+    LTRMN: snapshot.reqEndDate,
+    AUSVN: snapshot.malfuncStartDate,
+    AUZTV: snapshot.malfuncStartTime,
+    ITEMS: snapshot.items,
   });
+
+  const findCreateNotificationConfig = (): SapApiConfig | undefined => {
+    const configs = loadSapConfigs();
+    return configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
+      || configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && /create\s+notification/i.test(cfg.name));
+  };
+
+  const callCreateNotificationWithRetry = async (config: SapApiConfig, payload: unknown) => {
+    let lastResult: Awaited<ReturnType<typeof callCreateNotification>> | null = null;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const result = await callCreateNotification(config, payload);
+      lastResult = result;
+      const retryable = result.status === 0 || result.status === 408 || result.status === 429 || result.status >= 500;
+      if ((result.status >= 200 && result.status < 300) || !retryable || attempt === 3) return result;
+    }
+    return lastResult!;
+  };
 
   const firstNonEmpty = (...values: unknown[]) => {
     const value = values.find((item) => String(item ?? '').trim() !== '');
