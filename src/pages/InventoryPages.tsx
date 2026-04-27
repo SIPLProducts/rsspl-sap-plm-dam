@@ -612,21 +612,7 @@ export const StockLookup = () => {
             <Input placeholder="Storage Location e.g. 171B" value={requestLocation} onChange={e => setRequestLocation(e.target.value)} />
             <Input placeholder="Material Type" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <Select value={plantFilter} onValueChange={setPlantFilter}>
-              <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Plants</SelectItem>
-                {stockPlants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={locationFilter} onValueChange={setLocationFilter}>
-              <SelectTrigger className="text-xs"><SelectValue placeholder="Stor. Location" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Locations</SelectItem>
-                {stockLocations.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Select value={matTypeFilter} onValueChange={setMatTypeFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Material Type" /></SelectTrigger>
               <SelectContent>
