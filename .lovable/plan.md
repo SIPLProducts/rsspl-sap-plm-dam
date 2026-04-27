@@ -1,65 +1,52 @@
-Do I know what the issue is? Yes.
+Reason for the issue:
 
-The network logs show two failed Create Work Order requests were still sent with old screen values:
+The Create Work Order screen currently ignores the description you type when creating the SAP request. In `handleSave`, it sends only:
 
-```json
-{
-  "KTEXT": "Testing the workorder application",
-  "PRIOK": "3",
-  "TPLNR": "",
-  "QMNUM": "",
-  "VAPLZ": "17101701",
-  "OPERATIONS": [{ "ARBPL": "17101701", "ARBEH": "HR", "LARNT": "2" }]
-}
+```ts
+const payload = normalizeCreateWorkOrderPayload(loadCreateWorkOrderTemplate());
 ```
 
-SAP rejects that with:
-
-```text
-Work center 17101701 does not exist in plant 1710
-Error during processing of BAPI methods
-```
-
-The later request with your exact API Settings payload succeeds. So the fix is to stop building the SAP request from stale Create Work Order screen fields and bind/send the exact API Settings working payload template.
+That means the request uses the saved API Settings template, including the old `KTEXT`, instead of the current screen value from `form.Description`. The work order saved into the app also uses the local form, but the payload sent to SAP still has the old description.
 
 Plan:
 
-1. Remove the Last SAP Response card from Create Work Order
-   - Delete the “Last SAP Response” section completely from `src/pages/CreateWorkOrder.tsx`.
-   - Remove unused response state/imports related to that card.
+1. Keep API Settings as the base template
+   - Continue loading the working API Settings payload so SAP still receives the same valid structure and required default values.
+   - This avoids returning to the old invalid work center/problem values.
 
-2. Make Create Work Order send the exact API Settings payload template
-   - On Save, load the latest saved Create Work Order payload from API Settings using `loadCreateWorkOrderTemplate()`.
-   - Use that payload as the base SAP request.
-   - Only override values from the screen when the screen field is non-empty and valid.
-   - For your current need, this means the final request will keep:
-     - `KTEXT: "TEST MAINTENANCE ORDER VIA API"`
-     - `PRIOK: "1"`
-     - `QMNUM: "10000438"`
-     - `TPLNR: "PLAN"`
-     - `VAPLZ: "RES-0100"`
-     - operation `ARBPL: "RES-0100"`
-     - operation `ARBEH: "H"`
-     - operation `LARNT: "11"`
+2. Bind current screen fields into the payload before sending
+   - Build the SAP create payload from the saved template plus the current screen values.
+   - Specifically bind:
+     - `KTEXT` from `form.Description`
+     - `AUFNR` from `form.OrderNumber`
+     - `AUART` from `form.OrderType`
+     - `PRIOK` from `form.Priority`
+     - `INGPR` from `form.PlannerGroup`
+     - `QMNUM` from `form.NotificationNumber`
+     - `EQUNR` from `form.Equipment`
+     - `TPLNR` from `form.FunctionalLocation`
+     - `IWERK` / `VAWRK` from `form.PlanningPlant`
+     - `VAPLZ` from `form.WorkCenter`
+     - `ILART` from `form.MaintenanceActivityType`
+   - Bind operation and component rows from the screen while preserving SAP-specific defaults like `STEUS`, `WERKS`, `ITEM_CAT`, etc.
 
-3. Prevent old invalid values from being sent
-   - If the screen has stale values like `17101701`, blank `QMNUM`, blank `TPLNR`, `HR`, or `LARNT: 2`, the payload builder will fall back to the working API Settings values instead of sending those invalid values.
-   - The request body should match the working payload that produced:
-     ```json
-     [
-       { "MSGTXT": "Calculation executed", "NUMBER": "200", "STATUS": "TRUE" },
-       { "MSGTXT": "Order %00000000001 saved with number 4001185", "NUMBER": "200", "STATUS": "TRUE" },
-       { "MSGTXT": "BAPI control was ended", "NUMBER": "200", "STATUS": "TRUE" }
-     ]
-     ```
+3. Remove stale-description behavior
+   - The final payload will use the description typed on the Create Work Order screen.
+   - Example: if you type `NEW TEST DESCRIPTION`, the outgoing SAP body will contain:
 
-4. Keep API Settings and Create Work Order synchronized
-   - API Settings successful Create Work Order request remains the source template.
-   - Create Work Order screen will use the same template payload for SAP creation.
-   - After a successful Create Work Order screen request, save that successful payload again as the working template.
+```json
+{
+  "KTEXT": "NEW TEST DESCRIPTION"
+}
+```
+
+4. Save the created work order with the actual submitted values
+   - After SAP returns success, save the work order in the app using the same screen values and SAP-created order number.
+   - This ensures the Work Orders list shows the new description, not the old template description.
 
 Technical details:
 
-- Modify `src/pages/CreateWorkOrder.tsx` only unless TypeScript cleanup requires a small import adjustment elsewhere.
-- No database/backend changes are needed.
-- The main behavior change is: Create Work Order will send API Settings’ working payload, not stale local screen values, so SAP receives the exact same structure that works in API Settings.
+- Modify `src/pages/CreateWorkOrder.tsx`.
+- Add a small helper to merge the working API Settings template with the current form/operation/component state.
+- Keep the successful API Settings template as fallback only, not as a hardcoded replacement for all screen input.
+- No database or backend changes are needed.
