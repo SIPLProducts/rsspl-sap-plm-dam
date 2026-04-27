@@ -13,7 +13,7 @@ import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockDat
 import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
@@ -506,41 +506,47 @@ export const StockLookup = () => {
   const [matGroupFilter, setMatGroupFilter] = useState<string>('all');
   const [stockTypeFilter, setStockTypeFilter] = useState<string>('all');
   const [currentSapRequest, setCurrentSapRequest] = useState(() => loadLatestStockLookupPayload());
+  const [hasRequestedStock, setHasRequestedStock] = useState(false);
 
   const loadStockFromSap = async () => {
+    const requestPayload = {
+      werks: requestPlant.trim(),
+      lgort: requestLocation.trim(),
+      matnr: search.trim(),
+      matart: requestMaterialType.trim(),
+    };
+    setCurrentSapRequest(requestPayload);
+
+    if (!requestPayload.werks && !requestPayload.lgort && !requestPayload.matnr && !requestPayload.matart) {
+      setStockItems([]);
+      setHasRequestedStock(false);
+      toast.warning('Enter Plant or Storage Location before displaying stock');
+      return;
+    }
+
     setIsLoadingStock(true);
     try {
-      const requestPayload = {
-        werks: requestPlant.trim(),
-        lgort: requestLocation.trim(),
-        matnr: search.trim(),
-        matart: requestMaterialType.trim(),
-      };
-      setCurrentSapRequest(requestPayload);
       const rows = await fetchStockLookupFromSap(requestPayload);
       const exactRows = rows.filter(row => {
-        const matchesPlant = !requestPayload.werks || row.Plant === requestPayload.werks;
-        const matchesLocation = !requestPayload.lgort || row.StorageLocation === requestPayload.lgort;
-        const matchesMaterial = !requestPayload.matnr || row.MaterialNumber === requestPayload.matnr;
-        const matchesType = !requestPayload.matart || row.MaterialType === requestPayload.matart;
+        const matchesPlant = !requestPayload.werks || row.Plant.toUpperCase() === requestPayload.werks.toUpperCase();
+        const matchesLocation = !requestPayload.lgort || row.StorageLocation.toUpperCase() === requestPayload.lgort.toUpperCase();
+        const matchesMaterial = !requestPayload.matnr || row.MaterialNumber.toUpperCase() === requestPayload.matnr.toUpperCase();
+        const matchesType = !requestPayload.matart || row.MaterialType.toUpperCase() === requestPayload.matart.toUpperCase();
         return matchesPlant && matchesLocation && matchesMaterial && matchesType;
       });
       saveLatestStockLookupPayload(requestPayload);
+      setHasRequestedStock(true);
       setStockItems(exactRows);
       toast.success(`Loaded ${exactRows.length} stock record(s) from SAP`);
     } catch (error) {
       console.error('Stock Lookup SAP fetch failed:', error);
+      setHasRequestedStock(true);
       setStockItems([]);
       toast.error(error instanceof Error ? error.message : 'Failed to fetch stock data from SAP');
     } finally {
       setIsLoadingStock(false);
     }
   };
-
-  useEffect(() => {
-    loadStockFromSap();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const materialTypes = useMemo(() => [...new Set(stockItems.map(s => s.MaterialType).filter(Boolean))], [stockItems]);
   const materialGroups = useMemo(() => [...new Set(stockItems.map(s => s.MaterialGroup).filter(Boolean))], [stockItems]);
@@ -558,7 +564,7 @@ export const StockLookup = () => {
     return matchSearch && matchMatType && matchMatGroup && matchStockType;
   });
 
-  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); };
+  const resetFilters = () => { setSearch(''); setRequestPlant(''); setRequestLocation(''); setRequestMaterialType(''); setMatTypeFilter('all'); setMatGroupFilter('all'); setStockTypeFilter('all'); setStockItems([]); setHasRequestedStock(false); setCurrentSapRequest({ werks: '', lgort: '', matnr: '', matart: '' }); };
   const hasActiveFilters = search || requestPlant || requestLocation || requestMaterialType || matTypeFilter !== 'all' || matGroupFilter !== 'all' || stockTypeFilter !== 'all';
 
   const totals = useMemo(() => ({
