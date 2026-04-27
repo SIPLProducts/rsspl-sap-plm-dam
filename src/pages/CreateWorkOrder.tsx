@@ -147,53 +147,16 @@ const findCreateWorkOrderConfig = (configs: SapApiConfig[]) => {
 const buildCreatePayloadFromScreen = (
   template: Record<string, unknown>,
   form: WorkOrderForm,
-  operations: Operation[],
-  components: Component[],
 ) => {
-  const templateOperations = Array.isArray(template.OPERATIONS) ? template.OPERATIONS as Record<string, unknown>[] : [];
-  const templateComponents = Array.isArray(template.COMPONENTS) ? template.COMPONENTS as Record<string, unknown>[] : [];
+  const normalizedTemplate = normalizeCreateWorkOrderPayload(template) as Record<string, unknown>;
 
   return normalizeCreateWorkOrderPayload({
-    ...template,
-    AUFNR: form.OrderNumber,
-    AUART: form.OrderType,
-    KTEXT: form.Description,
-    PRIOK: form.Priority,
-    INGPR: form.PlannerGroup,
-    QMNUM: form.NotificationNumber,
-    EQUNR: form.Equipment,
-    TPLNR: form.FunctionalLocation,
-    IWERK: form.PlanningPlant,
-    VAPLZ: form.WorkCenter,
-    VAWRK: form.PlanningPlant,
-    ILART: form.MaintenanceActivityType,
-    OPERATIONS: operations.map((op, index) => {
-      const base = templateOperations[index] || templateOperations[0] || {};
-      return {
-        ...base,
-        ARBPL: form.WorkCenter,
-        WERKS: form.PlanningPlant,
-        LTXA1: op.OperationText,
-        ANZZL: String(op.NumberOfPersons || 1),
-        ARBEH: op.Unit || base.ARBEH || 'H',
-        WORKHOURS: String(op.WorkHours || 1),
-        ACTIVITY: op.OperationNumber || base.ACTIVITY || '10',
-        LARNT: op.ActivityType || base.LARNT || '11',
-      };
-    }),
-    COMPONENTS: components.map((comp, index) => {
-      const base = templateComponents[index] || templateComponents[0] || {};
-      return {
-        ...base,
-        ITEMNO: comp.ItemNumber || base.ITEMNO || '0010',
-        MATNR: comp.ComponentNumber,
-        LGORT: comp.StorageLocation,
-        PRODUCTTYPE: comp.ProductType,
-        MENGE: String(comp.Quantity || 1),
-        EINHEIT: comp.Unit || base.EINHEIT || 'EA',
-        MATXT: comp.Description,
-      };
-    }),
+    ...normalizedTemplate,
+    // Keep the exact SAP-working payload from API Settings for plant, work center,
+    // notification, functional location, operations, and components. Only the
+    // user-facing description is allowed to override the template, so stale
+    // screen values like 17101701/HR/LARNT 2 are never sent to SAP again.
+    KTEXT: form.Description?.trim() || normalizedTemplate.KTEXT,
   });
 };
 
@@ -269,7 +232,7 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form, operations, components);
+      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form);
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
