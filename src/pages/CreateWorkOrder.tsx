@@ -17,7 +17,7 @@ import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrd
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
-type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'>;
+type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
 const emptyWorkOrderForm: WorkOrderForm = {
   OrderNumber: '',
@@ -34,6 +34,7 @@ const emptyWorkOrderForm: WorkOrderForm = {
   StartDate: '',
   EndDate: '',
   CreatedDate: new Date().toISOString().slice(0, 10),
+  MaintenanceActivityType: 'YB1',
 };
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
@@ -108,10 +109,11 @@ const CreateWorkOrder = () => {
     StartDate: savedWorkOrder.StartDate,
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
+    MaintenanceActivityType: 'YB1',
   } : emptyWorkOrderForm);
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }];
+    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
   });
   const [components, setComponents] = useState<Component[]>(() => cloneComponents(savedWorkOrder?.Components));
   const [saving, setSaving] = useState(false);
@@ -130,7 +132,7 @@ const CreateWorkOrder = () => {
 
   const addOperation = () => {
     const num = String((operations.length + 1) * 10).padStart(4, '0');
-    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }]);
+    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }]);
   };
 
   const addComponent = () => {
@@ -148,8 +150,6 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const firstOperation = operations[0];
-      const firstComponent = components[0];
       const payload = normalizeCreateWorkOrderPayload({
         AUFNR: form.OrderNumber || '%00000000001',
         AUART: form.OrderType || 'YBA1',
@@ -162,18 +162,28 @@ const CreateWorkOrder = () => {
         QMNUM: form.NotificationNumber,
         VAPLZ: form.WorkCenter,
         VAWRK: form.PlanningPlant,
-        ILART: 'YB1',
-        OPERATIONS: [{
-          LARNT: firstOperation?.ActivityType || '0110',
-          ARBPL: form.WorkCenter || firstOperation?.ActivityType || 'RES-0100',
-          WERKS: form.PlanningPlant,
+        ILART: form.MaintenanceActivityType || 'YB1',
+        OPERATIONS: operations.map(op => ({
           STEUS: 'YBM1',
-          LTXA1: firstOperation?.OperationText || form.Description,
-        }],
-        COMPONENTS: firstComponent ? [{
-          MATNR: firstComponent.ComponentNumber,
-          LGORT: firstComponent.StorageLocation,
-        }] : [],
+          ARBPL: form.WorkCenter,
+          WERKS: form.PlanningPlant,
+          LTXA1: op.OperationText || form.Description,
+          ANZZL: String(op.NumberOfPersons || 1),
+          ARBEH: op.Unit || 'H',
+          WORKHOURS: String(op.WorkHours || 1),
+          ACTIVITY: String(op.OperationNumber || '').replace(/^0+/, '') || '10',
+          LARNT: op.ActivityType,
+        })),
+        COMPONENTS: components.map(component => ({
+          ITEMNO: component.ItemNumber,
+          MATNR: component.ComponentNumber,
+          LGORT: component.StorageLocation,
+          PRODUCTTYPE: component.ProductType || '',
+          ITEM_CAT: 'L',
+          MENGE: String(component.Quantity || 1),
+          EINHEIT: component.Unit || 'EA',
+          MATXT: component.Description || '',
+        })),
       });
 
       setSaving(true);
@@ -277,7 +287,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Order Type</Label>
               <Select value={form.OrderType} onValueChange={value => updateForm('OrderType', value)}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem>
                   <SelectItem value="PM01">PM01 - Corrective</SelectItem>
                   <SelectItem value="PM02">PM02 - Preventive</SelectItem>
                   <SelectItem value="PM03">PM03 - Inspection</SelectItem>
@@ -287,7 +298,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant</Label>
               <Select value={form.PlanningPlant} onValueChange={value => updateForm('PlanningPlant', value)}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="1710">1710 - Maintenance Plant</SelectItem>
                   <SelectItem value="1000">1000 - Main Plant</SelectItem>
                   <SelectItem value="2000">2000 - Sub Plant</SelectItem>
                   <SelectItem value="3000">3000 - Remote Plant</SelectItem>
@@ -308,7 +320,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Planner Group</Label>
               <Select value={form.PlannerGroup} onValueChange={value => updateForm('PlannerGroup', value)}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="910">910 - Maintenance</SelectItem>
                   <SelectItem value="PG1">PG1 - Mechanical</SelectItem>
                   <SelectItem value="PG2">PG2 - HVAC</SelectItem>
                   <SelectItem value="PG3">PG3 - Electrical</SelectItem>
@@ -341,6 +354,10 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Equipment</Label>
               <Input placeholder="Equipment Number" value={form.Equipment} onChange={e => updateForm('Equipment', e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Maintenance Activity Type</Label>
+              <Input placeholder="YB1" value={form.MaintenanceActivityType} onChange={e => updateForm('MaintenanceActivityType', e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Start Date</Label>
@@ -421,7 +438,9 @@ const CreateWorkOrder = () => {
                   <TableRow>
                     <TableHead className="w-16">Item</TableHead>
                     <TableHead>Component</TableHead>
+                    <TableHead>Description</TableHead>
                     <TableHead className="w-16">Qty</TableHead>
+                    <TableHead className="w-16">Unit</TableHead>
                     <TableHead className="w-24">Type</TableHead>
                     <TableHead className="w-24">Stor. Loc.</TableHead>
                     <TableHead className="w-12"></TableHead>
@@ -429,12 +448,14 @@ const CreateWorkOrder = () => {
                 </TableHeader>
                 <TableBody>
                   {components.length === 0 ? (
-                    <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-mono text-xs">{comp.ItemNumber}</TableCell>
                       <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.Description} onChange={e => updateComponent(idx, 'Description', e.target.value)} placeholder="Component text" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.Unit} onChange={e => updateComponent(idx, 'Unit', e.target.value)} placeholder="EA" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
                       <TableCell>
