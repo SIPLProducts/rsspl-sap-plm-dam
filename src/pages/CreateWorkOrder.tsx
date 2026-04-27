@@ -409,17 +409,6 @@ const CreateWorkOrder = () => {
         </CardContent>
       </Card>
 
-      {!isEditMode && lastSapResponse && (
-        <Card className="glass-card">
-          <CardHeader><CardTitle className="text-base">Last SAP Response</CardTitle></CardHeader>
-          <CardContent>
-            <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap font-mono">
-              {formattedLastSapResponse}
-            </pre>
-          </CardContent>
-        </Card>
-      )}
-
       <Tabs defaultValue="operations">
         <TabsList>
           <TabsTrigger value="operations">Operations</TabsTrigger>
