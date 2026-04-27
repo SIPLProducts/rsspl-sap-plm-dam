@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
-import { CREATE_WORK_ORDER_SAMPLE_PAYLOAD, CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, normalizeCreateWorkOrderPayload } from '@/lib/sapWorkOrderCreate';
+import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
@@ -468,7 +468,7 @@ export default function SapIntegration() {
     } else if (isChangeEquipmentConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateWorkOrderConfig(cfg)) {
-      setTestRequestBody(JSON.stringify(CREATE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
+      setTestRequestBody(JSON.stringify(loadCreateWorkOrderTemplate(), null, 2));
     } else if (isChangeWorkOrderConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationDisplayConfig(cfg)) {
@@ -699,6 +699,9 @@ export default function SapIntegration() {
       }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_EQUIPMENT_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isCreateWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        saveCreateWorkOrderTemplate(proxyPayload.body, result.body);
       }
       if (isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
