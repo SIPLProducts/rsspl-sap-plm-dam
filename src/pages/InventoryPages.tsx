@@ -496,7 +496,7 @@ export const ChangePurchaseRequisition = () => {
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)', 'hsl(0, 70%, 55%)', 'hsl(280, 60%, 55%)'];
 
 export const StockLookup = () => {
-  const [stockItems, setStockItems] = useState(mockStock);
+  const [stockItems, setStockItems] = useState([]);
   const [isLoadingStock, setIsLoadingStock] = useState(false);
   const [search, setSearch] = useState('');
   const [requestPlant, setRequestPlant] = useState(() => loadLatestStockLookupPayload().werks);
@@ -512,22 +512,29 @@ export const StockLookup = () => {
   const loadStockFromSap = async () => {
     setIsLoadingStock(true);
     try {
-      const latestPayload = loadLatestStockLookupPayload();
       const requestPayload = {
-        ...latestPayload,
         werks: requestPlant.trim(),
         lgort: requestLocation.trim(),
-        matnr: search.trim() || latestPayload.matnr,
+        matnr: search.trim(),
         matart: requestMaterialType.trim(),
       };
       setCurrentSapRequest(requestPayload);
       const rows = await fetchStockLookupFromSap(requestPayload);
+      const exactRows = rows.filter(row => {
+        const matchesPlant = !requestPayload.werks || row.Plant === requestPayload.werks;
+        const matchesLocation = !requestPayload.lgort || row.StorageLocation === requestPayload.lgort;
+        const matchesMaterial = !requestPayload.matnr || row.MaterialNumber === requestPayload.matnr;
+        const matchesType = !requestPayload.matart || row.MaterialType === requestPayload.matart;
+        return matchesPlant && matchesLocation && matchesMaterial && matchesType;
+      });
       saveLatestStockLookupPayload(requestPayload);
-      setStockItems(rows);
-      toast.success(`Loaded ${rows.length} stock record(s) from SAP`);
+      setPlantFilter('all');
+      setLocationFilter('all');
+      setStockItems(exactRows);
+      toast.success(`Loaded ${exactRows.length} stock record(s) from SAP`);
     } catch (error) {
       console.error('Stock Lookup SAP fetch failed:', error);
-      setStockItems(mockStock);
+      setStockItems([]);
       toast.error(error instanceof Error ? error.message : 'Failed to fetch stock data from SAP');
     } finally {
       setIsLoadingStock(false);
