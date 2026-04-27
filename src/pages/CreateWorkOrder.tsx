@@ -253,14 +253,14 @@ const CreateWorkOrder = () => {
   };
 
   const addOperation = () => {
-    const num = String((operations.length + 1) * 10).padStart(4, '0');
+    const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
     const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
     operationsRef.current = next;
     setOperations(next);
   };
 
   const addComponent = () => {
-    const num = String((components.length + 1) * 10).padStart(4, '0');
+    const num = String((componentsRef.current.length + 1) * 10).padStart(4, '0');
     const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
     componentsRef.current = next;
     setComponents(next);
