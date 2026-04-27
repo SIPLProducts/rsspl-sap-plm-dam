@@ -1,49 +1,71 @@
 Plan:
 
-1. Stop replacing your typed Create Work Order payload with old/sample values
-   - The current Create Work Order normalizer fills missing fields from `CREATE_WORK_ORDER_SAMPLE_PAYLOAD`.
-   - It also rebuilds `OPERATIONS` and `COMPONENTS` using only a small fixed list of fields, so fields like `ACTIVITY`, `ANZZL`, `ARBEH`, `WORKHOURS`, `ITEMNO`, `ITEM_CAT`, `MENGE`, `EINHEIT`, and `MATXT` can be dropped.
-   - Update it so the JSON you paste in API Settings is preserved and sent.
+1. Use the same Create Work Order payload shape on the Create Work Order screen
+   - Update `src/pages/CreateWorkOrder.tsx` so the Save action builds the same SAP request body as API Settings.
+   - Include the fields from your working payload: `AUFNR`, `AUART`, `KTEXT`, `PRIOK`, `INGPR`, `QMNUM`, `EQUNR`, `TPLNR`, `IWERK`, `VAPLZ`, `VAWRK`, `ILART`, `OPERATIONS`, and `COMPONENTS`.
 
-2. Preserve all operation and component fields from the request body
-   - Keep the full object for every item in `OPERATIONS` and `COMPONENTS`.
-   - Trim string values but do not remove unknown SAP fields.
-   - Only use sample defaults when there is no request body at all, not when you typed a new payload.
+2. Bind form fields to SAP payload fields correctly
+   - Root fields:
+     ```text
+     Order Number -> AUFNR
+     Order Type -> AUART
+     Description -> KTEXT
+     Priority -> PRIOK
+     Planner Group -> INGPR
+     Notification -> QMNUM
+     Equipment -> EQUNR
+     Functional Location -> TPLNR
+     Planning Plant -> IWERK and VAWRK
+     Work Center -> VAPLZ
+     Maintenance Activity Type -> ILART
+     ```
+   - Operations:
+     ```text
+     Operation No -> ACTIVITY
+     Operation Text -> LTXA1
+     Activity -> LARNT
+     Hours -> WORKHOURS
+     Persons -> ANZZL
+     Unit -> ARBEH
+     Work Center -> ARBPL
+     Planning Plant -> WERKS
+     Control Key -> STEUS
+     ```
+   - Components:
+     ```text
+     Item -> ITEMNO
+     Component -> MATNR
+     Description -> MATXT
+     Quantity -> MENGE
+     Unit -> EINHEIT
+     Type -> PRODUCTTYPE
+     Storage Location -> LGORT
+     Item Category -> ITEM_CAT
+     ```
 
-3. Make Send Request use the parsed textarea payload as the source of truth
-   - In `src/pages/SapIntegration.tsx`, continue parsing the Request Body textarea when clicking Send Request.
-   - After normalization, show the exact payload that will be sent so you can confirm it includes your new data before checking the SAP response.
+3. Add missing screen inputs needed by the payload
+   - Add a Maintenance Activity Type input/select for `ILART`, defaulting to `YB1` for new orders.
+   - Add/create defaults for operation control key `STEUS` as `YBM1` and component item category `ITEM_CAT` as `L`.
+   - Update select dropdown options so values like `YBA1`, `1710`, and `910` can be selected/used instead of only demo values like `PM01`, `1000`, and `PG1`.
 
-4. Improve Create Work Order success/error messaging
-   - Use the `displayMessage` returned from the Create Work Order helper where available.
-   - If SAP returns a BAPI error like `Enter an activity number`, show that clearly instead of only showing a generic error.
+4. Send all operations and all components, not only the first row
+   - Currently the screen sends only the first operation and first component.
+   - Change it to map every operation row into `OPERATIONS[]` and every component row into `COMPONENTS[]`.
+   - Keep using `normalizeCreateWorkOrderPayload` so the final payload is consistent with API Settings and preserves SAP fields.
+
+5. Save the created order locally after SAP succeeds
+   - Continue saving the created order in the app after SAP returns success.
+   - Use the SAP-created order number from the response when available.
 
 Technical details:
 
-- Modify `src/lib/sapWorkOrderCreate.ts`:
-  - Change `normalizeCreateWorkOrderPayload` to preserve all root fields from the pasted JSON.
-  - Preserve all keys inside `OPERATIONS[]` and `COMPONENTS[]` instead of reconstructing them with a limited schema.
-  - Include common fields from your payload such as:
-    ```text
-    OPERATIONS[].ACTIVITY
-    OPERATIONS[].ANZZL
-    OPERATIONS[].ARBEH
-    OPERATIONS[].WORKHOURS
-    COMPONENTS[].ITEMNO
-    COMPONENTS[].PRODUCTTYPE
-    COMPONENTS[].ITEM_CAT
-    COMPONENTS[].MENGE
-    COMPONENTS[].EINHEIT
-    COMPONENTS[].MATXT
-    ```
-
-- Modify `src/pages/SapIntegration.tsx`:
-  - Keep `parseRequestJson(testRequestBody)` as the source for Send Request.
-  - Ensure the Create Work Order branch does not silently fall back to the old sample payload when your textarea has valid JSON.
+- Modify `src/pages/CreateWorkOrder.tsx` only.
+- No backend/database changes are needed.
+- The existing fixed helper in `src/lib/sapWorkOrderCreate.ts` will be reused.
 
 Expected result:
 
-- When you paste this payload and click Send Request, the app sends that same payload to SAP:
+- If you fill the Create Work Order screen with the same values from API Settings, clicking Save sends the same payload structure:
   ```json
   {
     "AUFNR": "%00000000001",
@@ -58,9 +80,31 @@ Expected result:
     "VAPLZ": "RES-0100",
     "VAWRK": "1710",
     "ILART": "YB1",
-    "OPERATIONS": [{ "ACTIVITY": "10", "STEUS": "YBM1", "ARBPL": "RES-0100", "WERKS": "1710" }],
-    "COMPONENTS": [{ "ITEMNO": "0010", "MATNR": "SP001", "LGORT": "171A" }]
+    "OPERATIONS": [
+      {
+        "STEUS": "YBM1",
+        "ARBPL": "RES-0100",
+        "WERKS": "1710",
+        "LTXA1": "INSPECTION OPERATION",
+        "ANZZL": "1",
+        "ARBEH": "H",
+        "WORKHOURS": "1",
+        "ACTIVITY": "10",
+        "LARNT": "11"
+      }
+    ],
+    "COMPONENTS": [
+      {
+        "ITEMNO": "0010",
+        "MATNR": "SP001",
+        "LGORT": "171A",
+        "PRODUCTTYPE": "",
+        "ITEM_CAT": "L",
+        "MENGE": "1",
+        "EINHEIT": "EA",
+        "MATXT": "TEST COMPONENT"
+      }
+    ]
   }
   ```
-- The request body will not refresh back to the old sample values after clicking Send Request.
-- SAP should no longer complain about missing activity number if `ACTIVITY` is present in your pasted operation row.
+- Create Work Order screen and API Settings will use matching request format for create work order.

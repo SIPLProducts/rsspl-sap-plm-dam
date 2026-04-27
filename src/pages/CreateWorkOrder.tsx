@@ -17,7 +17,7 @@ import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrd
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
-type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'>;
+type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
 const emptyWorkOrderForm: WorkOrderForm = {
   OrderNumber: '',
@@ -34,6 +34,7 @@ const emptyWorkOrderForm: WorkOrderForm = {
   StartDate: '',
   EndDate: '',
   CreatedDate: new Date().toISOString().slice(0, 10),
+  MaintenanceActivityType: 'YB1',
 };
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
@@ -108,10 +109,11 @@ const CreateWorkOrder = () => {
     StartDate: savedWorkOrder.StartDate,
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
+    MaintenanceActivityType: 'YB1',
   } : emptyWorkOrderForm);
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }];
+    return initial.length ? initial : [{ OperationNumber: '0010', OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
   });
   const [components, setComponents] = useState<Component[]>(() => cloneComponents(savedWorkOrder?.Components));
   const [saving, setSaving] = useState(false);
@@ -130,7 +132,7 @@ const CreateWorkOrder = () => {
 
   const addOperation = () => {
     const num = String((operations.length + 1) * 10).padStart(4, '0');
-    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 1, Unit: 'HR' }]);
+    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }]);
   };
 
   const addComponent = () => {
