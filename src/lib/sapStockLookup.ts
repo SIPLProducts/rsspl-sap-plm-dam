@@ -122,13 +122,20 @@ export const getStockLookupConfig = async (): Promise<SapApiConfig | undefined> 
     || findActiveConfig('stock', 'GET');
 };
 
+const readableSapError = (body: string) => {
+  const messageMatch = body.match(/<span[^>]*id=["']msgText["'][^>]*>(.*?)<\/span>/is);
+  const rawMessage = messageMatch?.[1] || body;
+  const plainMessage = rawMessage.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return plainMessage || body;
+};
+
 export const fetchStockLookupFromSap = async (payload: StockLookupRequest = DEFAULT_STOCK_LOOKUP_REQUEST): Promise<StockItem[]> => {
   const config = await getStockLookupConfig();
   if (!config) throw new Error('No active Stock Lookup API configured in API Settings');
 
   const result = await callSapViaProxy({ ...config, method: config.method || 'POST' }, payload);
   if (result.status < 200 || result.status >= 300) {
-    throw new Error(result.body || `Stock Lookup failed — ${result.status}`);
+    throw new Error(result.body ? readableSapError(result.body) : `Stock Lookup failed — ${result.status}`);
   }
 
   const rows = normalizeStockLookupRows(result.body);
