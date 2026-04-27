@@ -325,12 +325,13 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
       return;
     }
 
-    if (!notifType || !description) {
+    if (!snapshot.notifType || !snapshot.description) {
       toast.error('Notification Type and Description are required.');
       return;
     }
@@ -363,13 +364,19 @@ const CreateNotification = () => {
         finalPayload = buildChangePayload(live.row, editNotifNumber || '');
 
       } else {
-        config = findActiveConfig('Create Notification', 'POST') || findActiveConfig('Create Notification') || findActiveConfig('notification', 'POST');
+        config = findCreateNotificationConfig();
         if (!config) {
-          toast.error('No active "Create Notification" API config found. Please configure it in SAP Integration.');
+          toast.error('No active POST "Create Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
           return;
         }
-        finalPayload = buildSapPayload();
+        finalPayload = buildSapPayload(snapshot);
+
+        if ((config.method || '').toUpperCase() !== 'POST' || (finalPayload as Record<string, unknown>).CHANGE || (finalPayload as Record<string, unknown>).QMNUM) {
+          toast.error('Create Notification is configured like a Change API. Use POST without CHANGE/QMNUM for new notifications.');
+          setSaving(false);
+          return;
+        }
 
         // Pre-fetch CSRF token (SAP requires this for write operations)
         try {
@@ -389,7 +396,7 @@ const CreateNotification = () => {
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
-        : await callSapViaProxy(config, finalPayload);
+        : await callCreateNotificationWithRetry(config, finalPayload);
       console.log('📥 SAP Proxy Response:', { status: result.status, body: result.body, headers: result.headers });
 
       if (result.status >= 200 && result.status < 300) {
@@ -424,20 +431,21 @@ const CreateNotification = () => {
             },
           });
         } else {
+          const createBusiness = ('business' in result ? result.business : undefined) as { message?: string; failed?: boolean } | undefined;
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
           const msgText: string = responseData?.MSGTXT || '';
           const status: string = String(responseData?.STATUS || '').toUpperCase();
 
           // SAP returned an explicit failure
-          if (status === 'FALSE') {
-            toast.error(msgText || 'SAP rejected the notification creation.');
+          if (createBusiness?.failed || status === 'FALSE' || /updated successfully/i.test(msgText)) {
+            toast.error(createBusiness?.message || msgText || 'SAP rejected the notification creation.');
             return;
           }
 
           // Extract notification number from MSGTXT (e.g. "Notification 10000447 created successfully")
-          let notifNum = '';
+          let notifNum = extractCreatedNotificationNumber(result.body);
           const match = msgText.match(/Notification\s+(\d+)/i);
-          if (match) notifNum = match[1];
+          if (!notifNum && match && /created successfully/i.test(msgText)) notifNum = match[1];
 
           // Fallback: SAP often returns 200 with EMPTY body on success.
           // Recover the new notification number by calling the GET list and picking the highest QMNUM.
@@ -480,21 +488,21 @@ const CreateNotification = () => {
               creationMessage: successMessage,
               newNotification: notifNum ? {
                 NotificationNumber: notifNum,
-                NotificationType: notifType,
-                Description: description,
-                Priority: priority as '1' | '2' | '3' | '4',
+                NotificationType: snapshot.notifType,
+                Description: snapshot.description,
+                Priority: snapshot.priority as '1' | '2' | '3' | '4',
                 Status: 'OSNO' as const,
-                FunctionalLocation: funcLocation,
-                Equipment: equipment,
-                Plant: maintPlant,
-                WorkCenter: workCentre,
-                PlannerGroup: plannerGroup,
-                ReportedBy: reportedBy,
-                ReportedDate: notifDate,
-                RequiredStartDate: reqStartDate,
-                RequiredEndDate: reqEndDate,
-                BreakdownIndicator: breakdown,
-                Notes: additionalNotes,
+                FunctionalLocation: snapshot.funcLocation,
+                Equipment: snapshot.equipment,
+                Plant: snapshot.maintPlant,
+                WorkCenter: snapshot.workCentre,
+                PlannerGroup: snapshot.plannerGroup,
+                ReportedBy: snapshot.reportedBy,
+                ReportedDate: snapshot.notifDate,
+                RequiredStartDate: snapshot.reqStartDate,
+                RequiredEndDate: snapshot.reqEndDate,
+                BreakdownIndicator: snapshot.breakdown,
+                Notes: snapshot.additionalNotes,
                 Items: [],
               } : undefined,
             },
