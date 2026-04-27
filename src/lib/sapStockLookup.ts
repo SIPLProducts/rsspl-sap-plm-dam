@@ -15,6 +15,31 @@ export const DEFAULT_STOCK_LOOKUP_REQUEST: StockLookupRequest = {
   matart: '',
 };
 
+export const STOCK_LOOKUP_PAYLOAD_KEY = 'sap_stock_lookup_working_payload';
+
+export const normalizeStockLookupRequest = (payload: unknown): StockLookupRequest => {
+  const source = asRecord(payload);
+  return {
+    werks: text(source.werks, source.WERKS, DEFAULT_STOCK_LOOKUP_REQUEST.werks),
+    lgort: text(source.lgort, source.LGORT),
+    matnr: text(source.matnr, source.MATNR),
+    matart: text(source.matart, source.MATART),
+  };
+};
+
+export const loadLatestStockLookupPayload = (): StockLookupRequest => {
+  try {
+    const raw = localStorage.getItem(STOCK_LOOKUP_PAYLOAD_KEY);
+    return raw ? normalizeStockLookupRequest(JSON.parse(raw)) : DEFAULT_STOCK_LOOKUP_REQUEST;
+  } catch {
+    return DEFAULT_STOCK_LOOKUP_REQUEST;
+  }
+};
+
+export const saveLatestStockLookupPayload = (payload: unknown) => {
+  localStorage.setItem(STOCK_LOOKUP_PAYLOAD_KEY, JSON.stringify(normalizeStockLookupRequest(payload)));
+};
+
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
