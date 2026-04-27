@@ -760,7 +760,7 @@ export const StockLookup = () => {
                 {filtered.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={14} className="text-center text-sm text-muted-foreground py-8">
-                      No materials found matching the selection criteria.
+                      {hasRequestedStock ? 'No materials found for this selection.' : 'Enter Plant or Storage Location and click Display Stock.'}
                     </TableCell>
                   </TableRow>
                 ) : (
