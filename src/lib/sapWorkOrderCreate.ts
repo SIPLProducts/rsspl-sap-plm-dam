@@ -71,6 +71,12 @@ const parseSapBody = (body: unknown): unknown => {
   try { return JSON.parse(body); } catch { return body; }
 };
 
+const getSapResponseRows = (body: unknown): Record<string, unknown>[] => {
+  const parsed = parseSapBody(body);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  return rows.filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object');
+};
+
 export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
   const source = asRecord(payload);
   const defaults = CREATE_WORK_ORDER_SAMPLE_PAYLOAD as Record<string, unknown>;
@@ -96,26 +102,31 @@ export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
 
 export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').replace(/^"|"$/g, '').trim();
-  const status = String(obj.STATUS || '').toUpperCase();
-  const number = String(obj.NUMBER || '').trim();
+  const rows = getSapResponseRows(body);
+  const messages = rows.map(row => String(row.MSGTXT || '').trim()).filter(Boolean);
+  const successRow = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '').trim() === '200');
+  const createdMessage = messages.find(message => /created successfully|saved with number/i.test(message));
+  const errorMessage = messages.find(message => /data is not available|no data found|not available|internal error|error|failed/i.test(message));
+  const first = rows[0] || {};
+  const message = createdMessage || errorMessage || messages[0] || String(parsed || '').replace(/^"|"$/g, '').trim();
+  const status = String(successRow?.STATUS || first.STATUS || '').toUpperCase();
+  const number = String(successRow?.NUMBER || first.NUMBER || '').trim();
 
   return {
     message,
     number,
-    failed: status === 'FALSE' || /data is not available|no data found|not available|internal error|error|failed/i.test(message),
-    success: status === 'TRUE' || number === '200' || /created successfully/i.test(message),
+    failed: status === 'FALSE' || !!errorMessage,
+    success: !errorMessage && (status === 'TRUE' || number === '200' || /created successfully|saved with number/i.test(message)),
   };
 };
 
 export const extractCreatedWorkOrderNumber = (body: unknown) => {
   const parsed = parseSapBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').trim();
-  return message.match(/order\s+number\s+([^\s]+)\s+created/i)?.[1] || '';
+  const messages = getSapResponseRows(body).map(row => String(row.MSGTXT || '').trim()).filter(Boolean);
+  const message = messages.find(item => /saved with number|created successfully/i.test(item)) || String(parsed || '').trim();
+  return message.match(/saved\s+with\s+number\s+([^\s]+)/i)?.[1]
+    || message.match(/order\s+number\s+([^\s]+)\s+created/i)?.[1]
+    || '';
 };
 
 export const formatCreateWorkOrderSuccessMessage = (body: unknown, payload: unknown) => {
