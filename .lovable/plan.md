@@ -1,52 +1,46 @@
-I found the main problem: the request being sent from the Create Notification flow is using the update/change payload and method.
-
-The network log shows this exact request while you were on `/notifications/create`:
-
-```text
-method: PUT
-body: { CHANGE: { QMNUM: "000010001164", ... } }
-SAP response: "Notification 10001164 updated successfully"
-```
-
-So SAP is not creating a new notification. It is updating the existing notification `10001164`, which is why the same number appears again and again.
+I found why API Settings works but the Create Notification screen can still fail: the screen builds its own payload from UI defaults and a saved template. Those defaults do not match your working payload exactly, and the saved template is only updated when the API Settings test succeeds. Also, items start empty on the screen, so the screen may send fallback/sample item data or missing item data differently from the payload you tested.
 
 Plan:
 
-1. Separate Create Notification from Change Notification
-   - Add a dedicated create-notification payload helper, similar to the work order create helper.
-   - Create mode will never include `CHANGE` and never include `QMNUM`.
-   - Edit mode will continue using `CHANGE` + `QMNUM`.
+1. Make Create Notification screen use your working payload shape exactly
+   - Set the Create Notification defaults to match your successful payload:
+     - `QMART: M1`
+     - `QMTXT: Sample Test`
+     - `INGRP: 920`
+     - `QMNAM: Sandeep`
+     - `PRIOK: 1`
+     - `MSAUS: X`
+     - dates/times and item fields as shown in your working API Settings payload.
+   - Initialize the Items table with the working item row instead of empty items.
 
-2. Bind Create Notification to the API Settings create payload
-   - Store the successful API Settings payload for `Create Notification` when its test succeeds.
-   - On `/notifications/create`, load that saved create template as the base.
-   - Override only the current UI fields at click-time:
-     - `QMART`, `QMTXT`, `TPLNR`, `EQUNR`, `INGRP`, `IWERK`, `GEWRK`, `SWERK`, `MSAUS`, `QMNAM`, `PRIOK`, dates/times, and `ITEMS`.
-   - Ensure no stale `QMNUM` or `CHANGE.QMNUM` can leak into a new create request.
+2. Strengthen payload building on `/notifications/create`
+   - Build the final SAP request from the latest UI values at Save click-time.
+   - Always include the full `ITEMS` array in the same format as your API Settings payload.
+   - Never include `QMNUM` or `CHANGE` for create mode.
+   - Force the create call to use the active `Create Notification` POST config only.
 
-3. Fix API config matching so Create does not pick Change API
-   - Update create-mode lookup to select a real `Create Notification` config only.
-   - If the active config method is `PUT` or the payload contains `CHANGE`, show a clear error instead of sending an update request.
-   - Prefer POST create configs and reject change/update configs for creation.
+3. Persist the successful API Settings payload reliably
+   - When the `Create Notification` API Settings test returns success (`STATUS: TRUE`, `NUMBER: 200`, or “created successfully”), save that tested request body as the create template.
+   - The creation screen will load that saved template and override it with current form values only, so the screen follows the same working structure you tested.
 
-4. Capture latest UI values at Save click-time
-   - Add refs for notification form fields and items, like the work order fix.
-   - Build the payload from those refs during `handleSave`, so edited text/dates/items are not stale.
+4. Improve success/failure handling
+   - Treat this response as success:
+     ```json
+     [{ "MSGTXT": "Notification 10001166 created successfully", "NUMBER": "200", "STATUS": "TRUE" }]
+     ```
+   - Extract `10001166` from `MSGTXT` and pass it to the Notifications list so the new notification appears immediately.
+   - Keep retry only for transient network/server failures, not for SAP business responses.
 
-5. Add safe retry logic for create notification
-   - Retry only transient failures: network error, 408, 429, or 500+.
-   - Do not retry SAP business success/failure responses with status 200, to avoid duplicate notifications.
+5. Add debug visibility for this issue
+   - Log the exact payload and config used by the Create Notification screen before sending.
+   - If the screen payload differs from the saved API Settings payload, the console will clearly show the difference.
 
-6. Fix the “829 only getting again and again” list issue
-   - Improve notification list handling after creation:
-     - Show the newly created notification immediately from the create response/route state.
-     - If SAP GET returns a fixed/limited page, keep the newly created item at the top until the backend list contains it.
-     - Show the real loaded count from SAP, and avoid implying it is the full SAP total when the API only returns a limited set.
+6. Fix the visible console warning on SAP Integration
+   - Update the Badge component usage/wrapper so React no longer warns about refs being passed to a function component.
 
-Technical details:
+Files to update:
+- `src/pages/CreateNotification.tsx`
+- `src/lib/sapNotificationCreate.ts`
+- `src/pages/SapIntegration.tsx`
 
-- Modify `src/pages/CreateNotification.tsx`.
-- Add/extend notification create helper logic in `src/lib`, likely `src/lib/sapNotificationCreate.ts` or inside the existing notification helper.
-- Modify `src/pages/SapIntegration.tsx` so successful Create Notification API tests save the create template separately from Change Notification.
-- Modify `src/pages/Notifications.tsx` to preserve the just-created notification at the top even if GET list is delayed/limited.
-- No database changes are needed.
+No database changes are needed.
