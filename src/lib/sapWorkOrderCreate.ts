@@ -55,6 +55,17 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const text = (value: unknown) => String(value ?? '').trim();
 
+const cleanValue = (value: unknown): unknown => {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map(cleanValue);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, cleanValue(item)]),
+    );
+  }
+  return value;
+};
+
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
   try { return JSON.parse(body); } catch { return body; }
@@ -63,33 +74,22 @@ const parseSapBody = (body: unknown): unknown => {
 export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
   const source = asRecord(payload);
   const defaults = CREATE_WORK_ORDER_SAMPLE_PAYLOAD as Record<string, unknown>;
-  const normalized = CREATE_WORK_ORDER_FIELDS.reduce<Record<string, unknown>>((acc, key) => {
-    acc[key] = text(source[key] ?? defaults[key]);
-    return acc;
-  }, {});
+  const hasTypedPayload = Object.keys(source).length > 0;
+  const normalized = cleanValue(hasTypedPayload ? source : defaults) as Record<string, unknown>;
+
+  CREATE_WORK_ORDER_FIELDS.forEach((key) => {
+    if (!hasTypedPayload || normalized[key] === undefined || normalized[key] === null) {
+      normalized[key] = text(defaults[key]);
+    } else if (typeof normalized[key] === 'string') {
+      normalized[key] = text(normalized[key]);
+    }
+  });
 
   const operations = Array.isArray(source.OPERATIONS) ? source.OPERATIONS : CREATE_WORK_ORDER_SAMPLE_PAYLOAD.OPERATIONS;
-  normalized.OPERATIONS = operations.map(item => {
-    const op = asRecord(item);
-    const fallback = CREATE_WORK_ORDER_SAMPLE_PAYLOAD.OPERATIONS[0];
-    return {
-      LARNT: text(op.LARNT ?? fallback.LARNT),
-      ARBPL: text(op.ARBPL ?? fallback.ARBPL),
-      WERKS: text(op.WERKS ?? fallback.WERKS),
-      STEUS: text(op.STEUS ?? fallback.STEUS),
-      LTXA1: text(op.LTXA1 ?? fallback.LTXA1),
-    };
-  });
+  normalized.OPERATIONS = operations.map(item => cleanValue(asRecord(item)));
 
   const components = Array.isArray(source.COMPONENTS) ? source.COMPONENTS : CREATE_WORK_ORDER_SAMPLE_PAYLOAD.COMPONENTS;
-  normalized.COMPONENTS = components.map(item => {
-    const component = asRecord(item);
-    const fallback = CREATE_WORK_ORDER_SAMPLE_PAYLOAD.COMPONENTS[0];
-    return {
-      MATNR: text(component.MATNR ?? fallback.MATNR),
-      LGORT: text(component.LGORT ?? fallback.LGORT),
-    };
-  });
+  normalized.COMPONENTS = components.map(item => cleanValue(asRecord(item)));
 
   return normalized;
 };
