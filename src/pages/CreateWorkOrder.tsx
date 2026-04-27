@@ -287,7 +287,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Order Type</Label>
               <Select value={form.OrderType} onValueChange={value => updateForm('OrderType', value)}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem>
                   <SelectItem value="PM01">PM01 - Corrective</SelectItem>
                   <SelectItem value="PM02">PM02 - Preventive</SelectItem>
                   <SelectItem value="PM03">PM03 - Inspection</SelectItem>
@@ -297,7 +298,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant</Label>
               <Select value={form.PlanningPlant} onValueChange={value => updateForm('PlanningPlant', value)}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="1710">1710 - Maintenance Plant</SelectItem>
                   <SelectItem value="1000">1000 - Main Plant</SelectItem>
                   <SelectItem value="2000">2000 - Sub Plant</SelectItem>
                   <SelectItem value="3000">3000 - Remote Plant</SelectItem>
@@ -318,7 +320,8 @@ const CreateWorkOrder = () => {
             <div className="space-y-1.5">
               <Label className="text-xs">Planner Group</Label>
               <Select value={form.PlannerGroup} onValueChange={value => updateForm('PlannerGroup', value)}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
-                <SelectContent>
+                  <SelectContent>
+                  <SelectItem value="910">910 - Maintenance</SelectItem>
                   <SelectItem value="PG1">PG1 - Mechanical</SelectItem>
                   <SelectItem value="PG2">PG2 - HVAC</SelectItem>
                   <SelectItem value="PG3">PG3 - Electrical</SelectItem>
