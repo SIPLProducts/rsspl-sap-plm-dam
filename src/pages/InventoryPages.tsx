@@ -600,13 +600,18 @@ export const StockLookup = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Material number or description..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder="Material number..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
             </div>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
                 <RotateCcw className="h-3 w-3 mr-1" /> Reset
               </Button>
             )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input placeholder="Plant e.g. 1710" value={requestPlant} onChange={e => setRequestPlant(e.target.value)} />
+            <Input placeholder="Storage Location e.g. 171B" value={requestLocation} onChange={e => setRequestLocation(e.target.value)} />
+            <Input placeholder="Material Type" value={requestMaterialType} onChange={e => setRequestMaterialType(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Select value={plantFilter} onValueChange={setPlantFilter}>
