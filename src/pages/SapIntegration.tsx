@@ -669,9 +669,12 @@ export default function SapIntegration() {
       const orderConfirmationDisplayMessage = isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300
         ? formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
         : '';
+      const createWorkOrderDisplayMessage = isCreateWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
+        ? String((result as any).displayMessage || '')
+        : '';
       setTestStatus(statusCode);
       setTestTime(elapsed);
-      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(orderConfirmationDisplayMessage || workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
+      try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
         const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
         setTestResponse(`${responseBody}\n\n${hint}`);
@@ -711,7 +714,7 @@ export default function SapIntegration() {
       }
       if (business.failed) toast.error(business.message || 'SAP returned an error response');
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
-      else if (statusCode >= 200 && statusCode < 300) toast.success(orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
+      else if (statusCode >= 200 && statusCode < 300) toast.success(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
     } catch (err: any) {
       setTestTime(Math.round(performance.now() - start));
