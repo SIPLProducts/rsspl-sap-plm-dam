@@ -356,6 +356,10 @@ const CreateWorkOrder = () => {
               <Input placeholder="Equipment Number" value={form.Equipment} onChange={e => updateForm('Equipment', e.target.value)} />
             </div>
             <div className="space-y-1.5">
+              <Label className="text-xs">Maintenance Activity Type</Label>
+              <Input placeholder="YB1" value={form.MaintenanceActivityType} onChange={e => updateForm('MaintenanceActivityType', e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
               <Label className="text-xs">Start Date</Label>
               <Input type="date" value={form.StartDate} onChange={e => updateForm('StartDate', e.target.value)} />
             </div>
