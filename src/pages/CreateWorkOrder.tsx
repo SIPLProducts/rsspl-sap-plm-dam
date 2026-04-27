@@ -254,16 +254,23 @@ const CreateWorkOrder = () => {
 
   const addOperation = () => {
     const num = String((operations.length + 1) * 10).padStart(4, '0');
-    setOperations([...operations, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }]);
+    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
+    operationsRef.current = next;
+    setOperations(next);
   };
 
   const addComponent = () => {
     const num = String((components.length + 1) * 10).padStart(4, '0');
-    setComponents([...components, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }]);
+    const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
+    componentsRef.current = next;
+    setComponents(next);
   };
 
   const handleSave = async () => {
     if (saving) return;
+    const latestForm = formRef.current;
+    const latestOperations = operationsRef.current;
+    const latestComponents = componentsRef.current;
     if (!isEditMode) {
       const configs = await fetchSapConfigs();
       const createConfig = findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
@@ -272,17 +279,17 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, form);
+      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, latestForm);
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
       try {
-        const result = await callCreateWorkOrder(createConfig as any, payload);
+        const result = await callCreateWorkOrderWithRetry(createConfig as any, payload);
         const business = getSapCreateWorkOrderBusinessResult(result.body);
         if (result.status >= 200 && result.status < 300 && !business.failed) {
-          const createdNumber = extractCreatedWorkOrderNumber(result.body) || form.OrderNumber;
+          const createdNumber = extractCreatedWorkOrderNumber(result.body) || latestForm.OrderNumber;
           saveCreateWorkOrderTemplate(payload, result.body);
-          saveUpdatedWorkOrder({ ...form, OrderNumber: createdNumber, Operations: operations, Components: components });
+          saveUpdatedWorkOrder({ ...latestForm, OrderNumber: createdNumber, Operations: latestOperations, Components: latestComponents });
           toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
           navigate('/work-orders');
         } else {
@@ -317,17 +324,17 @@ const CreateWorkOrder = () => {
     }
 
     const templateChange = ((loadWorkingChangeWorkOrderTemplate()?.CHANGE || {}) as Record<string, unknown>);
-    const firstOperation = operations[0];
-    const firstComponent = components[0];
+    const firstOperation = latestOperations[0];
+    const firstComponent = latestComponents[0];
     const payload = normalizeChangeWorkOrderPayload({
       CHANGE: {
         ...templateChange,
-        NUMBER: String(form.OrderNumber || decodedOrderNumber).padStart(11, '0'),
-        TEXT: form.Description,
-        PLNGRP: form.PlannerGroup,
-        MWRK_CENT: form.WorkCenter,
-        PLANT: form.PlanningPlant,
-        EQUIPMET: form.Equipment,
+        NUMBER: String(latestForm.OrderNumber || decodedOrderNumber).padStart(11, '0'),
+        TEXT: latestForm.Description,
+        PLNGRP: latestForm.PlannerGroup,
+        MWRK_CENT: latestForm.WorkCenter,
+        PLANT: latestForm.PlanningPlant,
+        EQUIPMET: latestForm.Equipment,
         WEK_CENTR: firstOperation?.ActivityType || form.WorkCenter,
         OPRTTEXT: firstOperation?.OperationText || '',
         REQ_QUAN: String(firstComponent?.Quantity ?? firstOperation?.NumberOfPersons ?? '1'),
@@ -341,7 +348,7 @@ const CreateWorkOrder = () => {
       const business = getSapWorkOrderBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
-        saveUpdatedWorkOrder({ ...form, Operations: operations, Components: components });
+        saveUpdatedWorkOrder({ ...latestForm, Operations: latestOperations, Components: latestComponents });
         toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
