@@ -92,6 +92,21 @@ const CreateNotification = () => {
   const [malfuncStartTime, setMalfuncStartTime] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
+  const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
+
+  useEffect(() => {
+    snapshotRef.current = {
+      notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
+      reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
+      breakdown, additionalNotes, items,
+    };
+  }, [notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant, reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime, breakdown, additionalNotes, items]);
+
+  const getSnapshot = (): NotificationFormSnapshot => snapshotRef.current || {
+    notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
+    reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
+    breakdown, additionalNotes, items,
+  };
 
   const applySapRowToForm = (sap: Record<string, unknown>) => {
     setNotifType(String(sap.QMART || ''));
