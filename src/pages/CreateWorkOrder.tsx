@@ -509,7 +509,11 @@ const CreateWorkOrder = () => {
                       <TableCell><Input type="number" value={op.NumberOfPersons} onChange={e => updateOperation(idx, 'NumberOfPersons', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={op.Unit} onChange={e => updateOperation(idx, 'Unit', e.target.value)} className="h-8 text-sm" /></TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOperations(operations.filter((_, i) => i !== idx))}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                          const next = operationsRef.current.filter((_, i) => i !== idx);
+                          operationsRef.current = next;
+                          setOperations(next);
+                        }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
                       </TableCell>
@@ -556,7 +560,11 @@ const CreateWorkOrder = () => {
                       <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
                       <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setComponents(components.filter((_, i) => i !== idx))}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                          const next = componentsRef.current.filter((_, i) => i !== idx);
+                          componentsRef.current = next;
+                          setComponents(next);
+                        }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
                       </TableCell>
