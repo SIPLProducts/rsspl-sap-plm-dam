@@ -520,7 +520,7 @@ export const StockLookup = () => {
     if (!requestPayload.werks && !requestPayload.lgort && !requestPayload.matnr && !requestPayload.matart) {
       setStockItems([]);
       setHasRequestedStock(false);
-      toast.warning('Enter Plant or Storage Location before displaying stock');
+      toast.warning('Enter Plant, Storage Location, Material, or Material Type before displaying stock');
       return;
     }
 
@@ -531,7 +531,7 @@ export const StockLookup = () => {
         const matchesPlant = !requestPayload.werks || row.Plant.toUpperCase() === requestPayload.werks.toUpperCase();
         const matchesLocation = !requestPayload.lgort || row.StorageLocation.toUpperCase() === requestPayload.lgort.toUpperCase();
         const matchesMaterial = !requestPayload.matnr || row.MaterialNumber.toUpperCase() === requestPayload.matnr.toUpperCase();
-        const matchesType = !requestPayload.matart || row.MaterialType.toUpperCase() === requestPayload.matart.toUpperCase();
+        const matchesType = !requestPayload.matart || row.MaterialType?.toUpperCase() === requestPayload.matart.toUpperCase();
         return matchesPlant && matchesLocation && matchesMaterial && matchesType;
       });
       saveLatestStockLookupPayload(requestPayload);
@@ -760,7 +760,7 @@ export const StockLookup = () => {
                 {filtered.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={14} className="text-center text-sm text-muted-foreground py-8">
-                      {hasRequestedStock ? 'No materials found for this selection.' : 'Enter Plant or Storage Location and click Display Stock.'}
+                      {hasRequestedStock ? 'No materials found for this selection.' : 'Enter Plant, Storage Location, Material, or Material Type and click Display Stock.'}
                     </TableCell>
                   </TableRow>
                 ) : (
