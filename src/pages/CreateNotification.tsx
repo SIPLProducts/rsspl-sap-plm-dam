@@ -8,12 +8,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -23,6 +24,28 @@ interface SapNotificationItem {
   FEGRP: string;
   FECOD: string;
 }
+
+type NotificationFormSnapshot = {
+  notifType: string;
+  description: string;
+  funcLocation: string;
+  equipment: string;
+  plannerGroup: string;
+  planningPlant: string;
+  workCentre: string;
+  maintPlant: string;
+  reportedBy: string;
+  priority: string;
+  notifDate: string;
+  notifTime: string;
+  reqStartDate: string;
+  reqEndDate: string;
+  malfuncStartDate: string;
+  malfuncStartTime: string;
+  breakdown: boolean;
+  additionalNotes: string;
+  items: SapNotificationItem[];
+};
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
 
