@@ -1,46 +1,45 @@
-I found why API Settings works but the Create Notification screen can still fail: the screen builds its own payload from UI defaults and a saved template. Those defaults do not match your working payload exactly, and the saved template is only updated when the API Settings test succeeds. Also, items start empty on the screen, so the screen may send fallback/sample item data or missing item data differently from the payload you tested.
+Plan to update Task Lists
 
-Plan:
+1. Update the Task List data model
+- Add the SAP fields you listed to the `TaskList` type:
+  - `PLNTY` Task List Type
+  - `PLNAL` Group Counter
+  - `VERWE` Task List Usage
+  - `WERKS` Plant
+  - `STATU` Status
+  - `KTEXT` Routing Description
+  - `STRAT` Maintenance Strategy
+  - `SLWBEZ` Identifier for Inspection Point Field Combination
+  - `ARBPL` Work Center
+- Keep compatibility with the existing task list mock structure where useful, but show the new SAP field names in the UI.
 
-1. Make Create Notification screen use your working payload shape exactly
-   - Set the Create Notification defaults to match your successful payload:
-     - `QMART: M1`
-     - `QMTXT: Sample Test`
-     - `INGRP: 920`
-     - `QMNAM: Sandeep`
-     - `PRIOK: 1`
-     - `MSAUS: X`
-     - dates/times and item fields as shown in your working API Settings payload.
-   - Initialize the Items table with the working item row instead of empty items.
+2. Update sample Task List table data
+- Replace or extend the current mock task list record so the list table has values for all requested SAP fields.
+- Use realistic default sample values such as `PLNTY: A`, `PLNAL: 01`, `VERWE: 4`, `WERKS: 1710`, `STATU: 4`, `ARBPL: 10000191` unless you provide different defaults later.
 
-2. Strengthen payload building on `/notifications/create`
-   - Build the final SAP request from the latest UI values at Save click-time.
-   - Always include the full `ITEMS` array in the same format as your API Settings payload.
-   - Never include `QMNUM` or `CHANGE` for create mode.
-   - Force the create call to use the active `Create Notification` POST config only.
+3. Update the Task Lists table
+- Change the `/task-lists` table columns to show the requested fields instead of the older generic columns.
+- Proposed columns:
+  - PLNTY / Task List Type
+  - PLNAL / Group Counter
+  - VERWE / Usage
+  - WERKS / Plant
+  - STATU / Status
+  - KTEXT / Routing Description
+  - STRAT / Maintenance Strategy
+  - SLWBEZ / Inspection Point Field Combination
+  - ARBPL / Work Center
+- Use horizontal scrolling if needed so all columns are visible on smaller screens.
 
-3. Persist the successful API Settings payload reliably
-   - When the `Create Notification` API Settings test returns success (`STATUS: TRUE`, `NUMBER: 200`, or “created successfully”), save that tested request body as the create template.
-   - The creation screen will load that saved template and override it with current form values only, so the screen follows the same working structure you tested.
+4. Update the Create Task List form
+- Replace the current fields with inputs/selects for exactly the requested SAP fields.
+- Use labels that show both code and description, for example: `PLNTY - Task List Type`.
+- Keep Save and Cancel behavior consistent with the current mock flow.
 
-4. Improve success/failure handling
-   - Treat this response as success:
-     ```json
-     [{ "MSGTXT": "Notification 10001166 created successfully", "NUMBER": "200", "STATUS": "TRUE" }]
-     ```
-   - Extract `10001166` from `MSGTXT` and pass it to the Notifications list so the new notification appears immediately.
-   - Keep retry only for transient network/server failures, not for SAP business responses.
-
-5. Add debug visibility for this issue
-   - Log the exact payload and config used by the Create Notification screen before sending.
-   - If the screen payload differs from the saved API Settings payload, the console will clearly show the difference.
-
-6. Fix the visible console warning on SAP Integration
-   - Update the Badge component usage/wrapper so React no longer warns about refs being passed to a function component.
-
-Files to update:
-- `src/pages/CreateNotification.tsx`
-- `src/lib/sapNotificationCreate.ts`
-- `src/pages/SapIntegration.tsx`
-
-No database changes are needed.
+Technical notes
+- Primary files to edit:
+  - `src/types/sap.ts`
+  - `src/data/mockData.ts`
+  - `src/pages/PlanningPages.tsx`
+- No backend/database change is required for this request because the current Task List page is mock/static UI only.
+- No changes will be made to SAP notification/work order logic.

@@ -226,6 +226,15 @@ export interface MaintenancePlan {
 
 export interface TaskList {
   TaskListId: string;
+  PLNTY: string;
+  PLNAL: string;
+  VERWE: string;
+  WERKS: string;
+  STATU: string;
+  KTEXT: string;
+  STRAT: string;
+  SLWBEZ: string;
+  ARBPL: string;
   PlanningPlant: string;
   WorkCenter: string;
   Usage: string;
