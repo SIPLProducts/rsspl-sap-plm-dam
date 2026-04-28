@@ -550,7 +550,7 @@ export default function SapIntegration() {
       await deleteSapConfig(deleteId);
       const next = configs.filter(c => c.id !== deleteId);
       setConfigs(next);
-      saveSapConfigs(next as any);
+      saveSapConfigs(next as unknown as SapApiConfig[]);
       toast.success('Configuration deleted');
     } catch (err) {
       console.error('Failed to delete SAP config:', err);
@@ -567,7 +567,7 @@ export default function SapIntegration() {
     // Optimistic UI
     const next = configs.map(c => (c.id === id ? updated : c));
     setConfigs(next);
-    saveSapConfigs(next as any);
+    saveSapConfigs(next as unknown as SapApiConfig[]);
     try {
       await upsertSapConfig(updated);
     } catch (err) {
@@ -575,7 +575,7 @@ export default function SapIntegration() {
       toast.error('Failed to update status');
       // Revert
       setConfigs(configs);
-      saveSapConfigs(configs as any);
+      saveSapConfigs(configs as unknown as SapApiConfig[]);
     }
   };
 
