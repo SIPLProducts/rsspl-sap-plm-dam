@@ -214,7 +214,7 @@ export const CreateMaintenancePlan = () => {
 // ============ TASK LISTS ============
 const SAVED_TASK_LISTS_KEY = 'saved_task_lists';
 
-type TaskListForm = ReturnType<typeof loadCreateTaskListTemplate>;
+type TaskListForm = ReturnType<typeof loadCreateTaskListTemplate> & { CreatedDate: string };
 
 const loadSavedTaskLists = (): TaskList[] => {
   try {
@@ -265,9 +265,9 @@ export const TaskLists = () => {
         <Button onClick={() => navigate('/task-lists/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
-        <Table><TableHeader><TableRow><TableHead>Task List Type</TableHead><TableHead>Group Counter</TableHead><TableHead>Task List Usage</TableHead><TableHead>Plant</TableHead><TableHead>Status</TableHead><TableHead>Routing Description</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Inspection Point Field Combination</TableHead><TableHead>Work Center</TableHead></TableRow></TableHeader>
+        <Table><TableHeader><TableRow><TableHead>Task List</TableHead><TableHead>Description</TableHead><TableHead>Planning Plant</TableHead><TableHead>Work Center</TableHead><TableHead>Usage</TableHead><TableHead>Status</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Field Combination</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
           <TableBody>{taskLists.map(tl => (
-            <TableRow key={tl.TaskListId} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{tl.PLNTY}</TableCell><TableCell className="font-mono text-xs">{tl.PLNAL}</TableCell><TableCell className="font-mono text-xs">{tl.VERWE}</TableCell><TableCell className="font-mono text-xs">{tl.WERKS}</TableCell><TableCell><Badge variant="outline" className="text-[11px]">{tl.STATU}</Badge></TableCell><TableCell className="min-w-[220px] text-sm">{tl.KTEXT}</TableCell><TableCell className="font-mono text-xs">{tl.STRAT}</TableCell><TableCell className="font-mono text-xs">{tl.SLWBEZ}</TableCell><TableCell className="font-mono text-xs">{tl.ARBPL}</TableCell></TableRow>
+            <TableRow key={tl.TaskListId} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{tl.TaskListId}</TableCell><TableCell className="min-w-[220px] text-sm">{tl.Description || tl.KTEXT}</TableCell><TableCell className="font-mono text-xs">{tl.PlanningPlant || tl.WERKS}</TableCell><TableCell className="font-mono text-xs">{tl.WorkCenter || tl.ARBPL}</TableCell><TableCell className="font-mono text-xs">{tl.Usage || tl.VERWE}</TableCell><TableCell><Badge variant="outline" className="text-[11px]">{tl.Status || tl.STATU}</Badge></TableCell><TableCell className="font-mono text-xs">{tl.MaintenanceStrategy || tl.STRAT}</TableCell><TableCell className="font-mono text-xs">{tl.InspectionPoint || tl.SLWBEZ}</TableCell><TableCell className="font-mono text-xs">{tl.CreatedDate}</TableCell></TableRow>
           ))}</TableBody></Table>
       </CardContent></Card>
     </div>
