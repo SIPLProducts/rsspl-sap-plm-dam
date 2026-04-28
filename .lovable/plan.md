@@ -1,40 +1,79 @@
-Plan to restore the old Task List create fields and keep the API working
+I will update the existing Word document `Sharvi_HBL_SAP_PM_SOW_Project_Scope.docx` and create a new downloadable version that clearly includes the sidebar functionalities as part of the project scope, grouped by category.
 
-1. Revert the visible Create Task List form fields
-- Remove the newly added SAP-key-style visible fields from the form layout where they are not wanted.
-- Bring back the old user-facing fields, including date-related fields such as Created Date/Date, plus the previous business labels like Planning Plant, Work Center, Usage, Status, Maintenance Strategy, Inspection Point/Field Combination, and Description.
-- Keep Work Center and Field Combination aligned in the same row with the existing responsive grid.
+Planned document update:
 
-2. Keep SAP API mapping internally
-- Do not show SAP keys like `PLNTY`, `PLNAL`, `VERWE`, `WERKS`, `STATU`, `KTEXT`, `STRAT`, `SLWBEZ`, `ARBPL` on top of fields.
-- Map the restored old fields to the required SAP payload internally:
-```json
-{
-  "PLNTY": "A",
-  "PLNAL": "1",
-  "VERWE": "Usage field",
-  "WERKS": "Planning Plant field",
-  "STATU": "Status field",
-  "KTEXT": "Description field",
-  "STRAT": "Maintenance Strategy field",
-  "SLWBEZ": "Field Combination field",
-  "ARBPL": "Work Center field"
-}
-```
-- Keep defaults from your working payload where the old form does not have a direct input, for example `PLNTY: A` and `PLNAL: 1`.
+1. Add a new section in the SOW document
+   - Section title: `Sidebar Functionalities and Project Scope Categories`
+   - Place it after the current `4. Project Scope` section or as a sub-section under Project Scope.
+   - Purpose: make the application sidebar/menu functions part of the formal project scope.
 
-3. Preserve Create Task List API integration
-- Keep the current API Settings binding and Create Task List POST behavior.
-- Continue using the active Create Task List API config.
-- Continue sending the verified SAP payload structure.
-- Continue parsing success responses like `General task list 199 created successfully` and adding the new task list to the table.
+2. Include all sidebar categories from the current application
+   The document will list the project scope using the same categories shown in the app sidebar:
 
-4. Update table/display only if needed
-- Keep the Task Lists table user-friendly.
-- If the table currently shows too many SAP-key columns, adjust headers back to old-style labels while still displaying the created SAP values correctly.
+   - Overview
+     - Dashboard
 
-Files to update
-- `src/pages/PlanningPages.tsx`
+   - AI Assistant
+     - Sharvi AI
 
-Technical note
-- No backend/database change is needed. This is a UI/form mapping adjustment only.
+   - Operations
+     - Work Orders
+     - Notifications
+     - Order Confirmation
+
+   - Asset Management
+     - Equipment
+     - Functional Locations
+     - Measuring Points
+     - Measuring Documents
+     - Work Centre
+     - Calibration Due
+     - Maintenance Due
+
+   - Planning
+     - Maintenance Plans
+     - Task Lists
+     - BOM
+     - Characteristics
+     - Class Management
+     - Catalog
+
+   - Inventory
+     - Stock Lookup
+     - Purchase Requisition
+     - Permits
+
+   - Plant Maintenance KPIs
+     - Equipment Availability
+     - MTBF
+     - MTTR
+     - Maintenance Cost
+     - Breakdown Frequency
+     - PM Compliance
+     - Spare Life
+
+   - SAP Integration
+     - API Settings
+     - SAP configuration/API responsibility note
+
+   - Administration
+     - User & Roles
+     - Help & Support
+     - Salient Features
+
+3. Add scope descriptions for each category
+   - Each category will have a short business description explaining what is included in scope.
+   - SAP Integration will mention that SAP API configuration, endpoint setup, proxy connectivity, CSRF handling, and plant-wise configuration support are part of the agreed implementation approach.
+
+4. Add rollout approach wording
+   - Include your agreed approach: first complete one pilot site/plant with full functionality and go-live checklist, stabilize the system, then extend the same model to additional plants.
+   - This will align the SOW with your phased rollout plan.
+
+5. Save as a new downloadable Word file
+   - I will preserve the existing document and create a revised version, for example:
+     `Sharvi_HBL_SAP_PM_SOW_Project_Scope_v2.docx`
+
+6. Quality check
+   - Validate that the Word document opens correctly.
+   - Convert/preview pages where possible to check that the inserted table/section is readable and not broken.
+   - Provide the download link here once ready.
