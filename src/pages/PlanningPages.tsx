@@ -294,17 +294,18 @@ export const CreateTaskList = () => {
     }
     setSaving(true);
     try {
+      const requestConfig = { ...config } as SapApiConfig & { _csrfToken?: string; _csrfCookie?: string };
       try {
-        const csrfResult = await callSapViaProxy({ ...config, method: 'GET' });
+        const csrfResult = await callSapViaProxy({ ...requestConfig, method: 'GET' });
         const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
         const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
-        if (csrfToken) (config as any)._csrfToken = csrfToken;
-        if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
+        if (csrfToken) requestConfig._csrfToken = csrfToken;
+        if (csrfCookie) requestConfig._csrfCookie = csrfCookie;
       } catch (e) {
         console.warn('Could not fetch CSRF token for Create Task List:', e);
       }
 
-      const result = await callCreateTaskListWithRetry(config, payload);
+      const result = await callCreateTaskListWithRetry(requestConfig, payload);
       if (result.status < 200 || result.status >= 300 || result.business.failed) {
         toast.error(result.business.message || `Create Task List failed — ${result.status}`);
         return;
