@@ -284,7 +284,7 @@ export const CreateTaskList = () => {
   const handleSaveTaskList = async () => {
     const payload = normalizeCreateTaskListPayload(form);
     if (!payload.PLNTY || !payload.KTEXT) {
-      toast.error('Task List Type and Routing Description are required.');
+      toast.error('Description is required.');
       return;
     }
     const config = findCreateTaskListConfig();
@@ -353,9 +353,9 @@ export const CreateTaskList = () => {
           <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input value={form.WERKS} onChange={e => updateForm('WERKS', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Usage</Label><Input value={form.VERWE} onChange={e => updateForm('VERWE', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select value={form.STATU} onValueChange={value => updateForm('STATU', value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input value={form.STRAT} onChange={e => updateForm('STRAT', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input value={form.ARBPL} onChange={e => updateForm('ARBPL', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Field Combination</Label><Input value={form.SLWBEZ} onChange={e => updateForm('SLWBEZ', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input value={form.STRAT} onChange={e => updateForm('STRAT', e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea rows={2} value={form.KTEXT} onChange={e => updateForm('KTEXT', e.target.value)} /></div>
         </div>
       </CardContent></Card>
