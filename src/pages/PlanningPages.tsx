@@ -212,8 +212,53 @@ export const CreateMaintenancePlan = () => {
 };
 
 // ============ TASK LISTS ============
+const SAVED_TASK_LISTS_KEY = 'saved_task_lists';
+
+type TaskListForm = ReturnType<typeof loadCreateTaskListTemplate>;
+
+const loadSavedTaskLists = (): TaskList[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_TASK_LISTS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCreatedTaskList = (taskList: TaskList) => {
+  const next = [taskList, ...loadSavedTaskLists().filter(item => item.TaskListId !== taskList.TaskListId)];
+  localStorage.setItem(SAVED_TASK_LISTS_KEY, JSON.stringify(next));
+};
+
+const findCreateTaskListConfig = (): SapApiConfig | undefined => {
+  const configs = loadSapConfigs();
+  return configs.find(cfg => cfg.status === 'Active' && cfg.method === 'POST' && /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name))
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method === 'POST' && /task\s*list/i.test(`${cfg.name} ${cfg.endpointPath}`) && !/change|update|modify|edit/i.test(cfg.name));
+};
+
+const extractSapCookieHeader = (headers: Record<string, unknown>): string => {
+  const rawSetCookie = headers?.['set-cookie'] || headers?.['Set-Cookie'];
+  if (!rawSetCookie) return '';
+  const cookies = Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)];
+  return cookies.map(cookie => String(cookie).split(';')[0].trim()).filter(Boolean).join('; ');
+};
+
+const callCreateTaskListWithRetry = async (config: SapApiConfig, payload: unknown) => {
+  let lastResult: Awaited<ReturnType<typeof callCreateTaskList>> | null = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const result = await callCreateTaskList(config, payload);
+    lastResult = result;
+    const retryable = result.status === 0 || result.status === 408 || result.status === 429 || result.status >= 500;
+    if ((result.status >= 200 && result.status < 300) || result.business.failed || !retryable || attempt === 3) return result;
+    await new Promise(resolve => window.setTimeout(resolve, attempt * 700));
+  }
+  return lastResult!;
+};
+
 export const TaskLists = () => {
   const navigate = useNavigate();
+  const savedTaskLists = loadSavedTaskLists();
+  const taskLists = [...savedTaskLists, ...mockTaskLists.filter(item => !savedTaskLists.some(saved => saved.TaskListId === item.TaskListId))];
   return (
     <div className="space-y-6">
       <PageHeader title="General Task Lists" description="Standardized maintenance procedures">
@@ -221,7 +266,7 @@ export const TaskLists = () => {
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
         <Table><TableHeader><TableRow><TableHead>Task List Type</TableHead><TableHead>Group Counter</TableHead><TableHead>Task List Usage</TableHead><TableHead>Plant</TableHead><TableHead>Status</TableHead><TableHead>Routing Description</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Inspection Point Field Combination</TableHead><TableHead>Work Center</TableHead></TableRow></TableHeader>
-          <TableBody>{mockTaskLists.map(tl => (
+          <TableBody>{taskLists.map(tl => (
             <TableRow key={tl.TaskListId} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{tl.PLNTY}</TableCell><TableCell className="font-mono text-xs">{tl.PLNAL}</TableCell><TableCell className="font-mono text-xs">{tl.VERWE}</TableCell><TableCell className="font-mono text-xs">{tl.WERKS}</TableCell><TableCell><Badge variant="outline" className="text-[11px]">{tl.STATU}</Badge></TableCell><TableCell className="min-w-[220px] text-sm">{tl.KTEXT}</TableCell><TableCell className="font-mono text-xs">{tl.STRAT}</TableCell><TableCell className="font-mono text-xs">{tl.SLWBEZ}</TableCell><TableCell className="font-mono text-xs">{tl.ARBPL}</TableCell></TableRow>
           ))}</TableBody></Table>
       </CardContent></Card>
