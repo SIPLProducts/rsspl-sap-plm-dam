@@ -14,6 +14,9 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callCreateTaskList, extractCreatedTaskListNumber, loadCreateTaskListTemplate, normalizeCreateTaskListPayload } from '@/lib/sapTaskListCreate';
+import type { TaskList } from '@/types/sap';
 
 // ============ CHARACTERISTICS ============
 export const Characteristics = () => {
