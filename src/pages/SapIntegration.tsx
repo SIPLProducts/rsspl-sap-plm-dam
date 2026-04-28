@@ -28,7 +28,7 @@ import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_S
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
-import { CREATE_TASK_LIST_SAMPLE_PAYLOAD, callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
+import { callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -375,7 +375,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
-  fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs,
+  fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
 } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
