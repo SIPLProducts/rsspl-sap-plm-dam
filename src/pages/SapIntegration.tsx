@@ -738,6 +738,8 @@ export default function SapIntegration() {
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : isCreateFunctionalLocationConfig(editingConfig)
         ? getCreateFunctionalLocationBusinessResult(result.body)
+        : isCreateTaskListConfig(editingConfig)
+        ? getSapCreateTaskListBusinessResult(result.body)
         : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
@@ -759,6 +761,9 @@ export default function SapIntegration() {
       }
       if (isChangeFunctionalLocationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
+      }
+      if (isCreateTaskListConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        saveCreateTaskListTemplate(proxyPayload.body);
       }
       if (isStockLookupConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         saveLatestStockLookupPayload(proxyPayload.body);
