@@ -327,6 +327,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
+    id: '13', name: 'Create Task List', description: 'Create a general task list in SAP', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_TASKLIST/TaskList?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CREATE_TASK_LIST_FIELDS,
+    responsePreview: '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]',
+  },
+  {
     id: '12', name: 'Change Functional Location', description: 'Update/change an existing functional location in SAP', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
@@ -411,6 +419,7 @@ export default function SapIntegration() {
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
           if (missingConfigs.length > 0) {
