@@ -276,23 +276,87 @@ export const TaskLists = () => {
 
 export const CreateTaskList = () => {
   const navigate = useNavigate();
+  const [form, setForm] = useState<TaskListForm>(() => loadCreateTaskListTemplate());
+  const [saving, setSaving] = useState(false);
+
+  const updateForm = (field: keyof TaskListForm, value: string) => setForm(current => ({ ...current, [field]: value }));
+
+  const handleSaveTaskList = async () => {
+    const payload = normalizeCreateTaskListPayload(form);
+    if (!payload.PLNTY || !payload.KTEXT) {
+      toast.error('Task List Type and Routing Description are required.');
+      return;
+    }
+    const config = findCreateTaskListConfig();
+    if (!config) {
+      toast.error('No active POST "Create Task List" API config found. Please configure it in SAP Integration.');
+      return;
+    }
+    setSaving(true);
+    try {
+      try {
+        const csrfResult = await callSapViaProxy({ ...config, method: 'GET' });
+        const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+        const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
+        if (csrfToken) (config as any)._csrfToken = csrfToken;
+        if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
+      } catch (e) {
+        console.warn('Could not fetch CSRF token for Create Task List:', e);
+      }
+
+      const result = await callCreateTaskListWithRetry(config, payload);
+      if (result.status < 200 || result.status >= 300 || result.business.failed) {
+        toast.error(result.business.message || `Create Task List failed — ${result.status}`);
+        return;
+      }
+
+      const createdNumber = extractCreatedTaskListNumber(result.body) || payload.PLNAL;
+      saveCreatedTaskList({
+        TaskListId: createdNumber,
+        PLNTY: payload.PLNTY,
+        PLNAL: createdNumber || payload.PLNAL,
+        VERWE: payload.VERWE,
+        WERKS: payload.WERKS,
+        STATU: payload.STATU,
+        KTEXT: payload.KTEXT,
+        STRAT: payload.STRAT,
+        SLWBEZ: payload.SLWBEZ,
+        ARBPL: payload.ARBPL,
+        PlanningPlant: payload.WERKS,
+        WorkCenter: payload.ARBPL,
+        Usage: payload.VERWE,
+        Status: payload.STATU,
+        MaintenanceStrategy: payload.STRAT,
+        InspectionPoint: payload.SLWBEZ,
+        Description: payload.KTEXT,
+        CreatedDate: new Date().toISOString().slice(0, 10),
+        Operations: [],
+        Components: [],
+      });
+      toast.success(result.business.message || `General task list ${createdNumber} created successfully`);
+      navigate('/task-lists');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Create Task List">
-        <Button onClick={() => { toast.success('Task List created (mock)'); navigate('/task-lists'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button onClick={handleSaveTaskList} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/task-lists')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input defaultValue="A" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input defaultValue="01" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input defaultValue="4" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input defaultValue="1710" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select defaultValue="4"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input defaultValue="TIME" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input defaultValue="PM_INSPECTION" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input defaultValue="10000191" /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} defaultValue="Standard pump inspection" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input value={form.PLNTY} onChange={e => updateForm('PLNTY', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input value={form.PLNAL} onChange={e => updateForm('PLNAL', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input value={form.VERWE} onChange={e => updateForm('VERWE', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input value={form.WERKS} onChange={e => updateForm('WERKS', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select value={form.STATU} onValueChange={value => updateForm('STATU', value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input value={form.STRAT} onChange={e => updateForm('STRAT', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input value={form.SLWBEZ} onChange={e => updateForm('SLWBEZ', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input value={form.ARBPL} onChange={e => updateForm('ARBPL', e.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} value={form.KTEXT} onChange={e => updateForm('KTEXT', e.target.value)} /></div>
         </div>
       </CardContent></Card>
     </div>
