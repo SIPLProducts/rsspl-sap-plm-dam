@@ -202,8 +202,10 @@ export const mockMaintenancePlans: MaintenancePlan[] = [
 
 export const mockTaskLists: TaskList[] = [
   {
-    TaskListId: 'TL-001', PlanningPlant: '1000', WorkCenter: 'MECH01', Usage: 'PM', Status: 'Active',
-    MaintenanceStrategy: 'Time-based', InspectionPoint: 'Yes', Description: 'Standard pump inspection',
+    TaskListId: 'TL-001', PLNTY: 'A', PLNAL: '01', VERWE: '4', WERKS: '1710', STATU: '4',
+    KTEXT: 'Standard pump inspection', STRAT: 'TIME', SLWBEZ: 'PM_INSPECTION', ARBPL: '10000191',
+    PlanningPlant: '1710', WorkCenter: '10000191', Usage: '4', Status: '4',
+    MaintenanceStrategy: 'TIME', InspectionPoint: 'PM_INSPECTION', Description: 'Standard pump inspection',
     CreatedDate: '2025-01-15',
     Operations: [
       { OperationNumber: '0010', OperationText: 'Visual inspection', ActivityType: 'PM01', WorkHours: 0.5, NumberOfPersons: 1, Unit: 'HR' },
