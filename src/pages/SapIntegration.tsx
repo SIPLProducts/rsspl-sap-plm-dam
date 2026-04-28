@@ -670,28 +670,29 @@ export default function SapIntegration() {
       }
 
       const elapsed = Math.round(performance.now() - start);
+      const sapConfig = editingConfig as unknown as SapApiConfig;
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateNotification(editingConfig as any, proxyPayload.body)
+        ? await callCreateNotification(sapConfig, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
+        ? await callChangeEquipment(sapConfig, proxyPayload.body)
         : isCreateWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateWorkOrder(editingConfig as any, proxyPayload.body)
+        ? await callCreateWorkOrder(sapConfig, proxyPayload.body)
         : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
+        ? await callChangeWorkOrder(sapConfig, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
+        ? await callOrderConfirmationDetails(sapConfig, proxyPayload.body)
         : isWorkOrderLookupConfig(editingConfig)
-        ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
+        ? await callWorkOrderLookup(sapConfig, proxyPayload.body)
         : isChangeFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeFunctionalLocation(editingConfig as any, proxyPayload.body)
+        ? await callChangeFunctionalLocation(sapConfig, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
+        ? await callCreateFunctionalLocation(sapConfig, proxyPayload.body)
         : isCreateTaskListConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateTaskList(editingConfig as any, proxyPayload.body)
+        ? await callCreateTaskList(sapConfig, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callOrderConfirmation(editingConfig as any, proxyPayload.body)
+        ? await callOrderConfirmation(sapConfig, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
