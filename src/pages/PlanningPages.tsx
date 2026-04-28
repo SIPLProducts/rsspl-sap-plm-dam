@@ -236,13 +236,15 @@ export const CreateTaskList = () => {
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Date</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Work Centre</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Usage</Label><Input placeholder="PM" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Active">Active</SelectItem><SelectItem value="Inactive">Inactive</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea rows={2} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">PLNTY - Task List Type</Label><Input defaultValue="A" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">PLNAL - Group Counter</Label><Input defaultValue="01" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">VERWE - Task List Usage</Label><Input defaultValue="4" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">WERKS - Plant</Label><Input defaultValue="1710" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">STATU - Status</Label><Select defaultValue="4"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">STRAT - Maintenance Strategy</Label><Input defaultValue="TIME" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">SLWBEZ - Inspection Point Field Combination</Label><Input defaultValue="PM_INSPECTION" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">ARBPL - Work Center</Label><Input defaultValue="10000191" /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">KTEXT - Routing Description</Label><Textarea rows={2} defaultValue="Standard pump inspection" /></div>
         </div>
       </CardContent></Card>
     </div>
