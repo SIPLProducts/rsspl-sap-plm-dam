@@ -28,6 +28,7 @@ import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_S
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
+import { callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -98,6 +99,8 @@ const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
+const isCreateTaskListConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name.toLowerCase().trim());
 const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
   !/(create|change|update|add|edit|modify)/i.test(cfg.name.toLowerCase().trim()) && (
     /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
@@ -143,6 +146,18 @@ const CREATE_WORK_ORDER_FIELDS: FieldMapping[] = [
 
 const hasCreateWorkOrderFields = (cfg: Pick<ApiConfig, 'fields'>) =>
   cfg.fields.some(f => f.sapParameter === 'AUFNR') && cfg.fields.some(f => f.sapParameter === 'OPERATIONS[].LTXA1');
+
+const CREATE_TASK_LIST_FIELDS: FieldMapping[] = [
+  { id: 'tlc-1', uiFieldName: 'Task List Type', sapParameter: 'PLNTY', dataType: 'String', required: true },
+  { id: 'tlc-2', uiFieldName: 'Group Counter', sapParameter: 'PLNAL', dataType: 'String', required: true },
+  { id: 'tlc-3', uiFieldName: 'Task List Usage', sapParameter: 'VERWE', dataType: 'String', required: true },
+  { id: 'tlc-4', uiFieldName: 'Plant', sapParameter: 'WERKS', dataType: 'String', required: true },
+  { id: 'tlc-5', uiFieldName: 'Status', sapParameter: 'STATU', dataType: 'String', required: true },
+  { id: 'tlc-6', uiFieldName: 'Routing Description', sapParameter: 'KTEXT', dataType: 'String', required: true },
+  { id: 'tlc-7', uiFieldName: 'Maintenance Strategy', sapParameter: 'STRAT', dataType: 'String', required: true },
+  { id: 'tlc-8', uiFieldName: 'Inspection Point Field Combination', sapParameter: 'SLWBEZ', dataType: 'String', required: true },
+  { id: 'tlc-9', uiFieldName: 'Work Center', sapParameter: 'ARBPL', dataType: 'String', required: true },
+];
 
 const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
   { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
@@ -312,6 +327,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
+    id: '13', name: 'Create Task List', description: 'Create a general task list in SAP', baseUrl: SAP_BASE,
+    endpointPath: '/sap/opu/odata/sap/API_TASKLIST/TaskList?sap-client=100', method: 'POST',
+    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+     status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CREATE_TASK_LIST_FIELDS,
+    responsePreview: '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]',
+  },
+  {
     id: '12', name: 'Change Functional Location', description: 'Update/change an existing functional location in SAP', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
@@ -352,7 +375,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* ================================================================== */
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
-  fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs,
+  fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
 } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
@@ -396,6 +419,7 @@ export default function SapIntegration() {
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
           if (missingConfigs.length > 0) {
@@ -435,6 +459,8 @@ export default function SapIntegration() {
       ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isCreateTaskListConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isWorkOrderLookupConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
       : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
@@ -482,6 +508,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
+    } else if (isCreateTaskListConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(loadCreateTaskListTemplate(), null, 2));
     } else if (isChangeFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
@@ -522,7 +550,7 @@ export default function SapIntegration() {
       await deleteSapConfig(deleteId);
       const next = configs.filter(c => c.id !== deleteId);
       setConfigs(next);
-      saveSapConfigs(next as any);
+      saveSapConfigs(next as unknown as SapApiConfig[]);
       toast.success('Configuration deleted');
     } catch (err) {
       console.error('Failed to delete SAP config:', err);
@@ -539,7 +567,7 @@ export default function SapIntegration() {
     // Optimistic UI
     const next = configs.map(c => (c.id === id ? updated : c));
     setConfigs(next);
-    saveSapConfigs(next as any);
+    saveSapConfigs(next as unknown as SapApiConfig[]);
     try {
       await upsertSapConfig(updated);
     } catch (err) {
@@ -547,7 +575,7 @@ export default function SapIntegration() {
       toast.error('Failed to update status');
       // Revert
       setConfigs(configs);
-      saveSapConfigs(configs as any);
+      saveSapConfigs(configs as unknown as SapApiConfig[]);
     }
   };
 
@@ -632,6 +660,9 @@ export default function SapIntegration() {
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
+        } else if (isCreateTaskListConfig(editingConfig)) {
+          proxyPayload.body = normalizeCreateTaskListPayload(proxyPayload.body);
+          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isOrderConfirmationConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
           setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
@@ -639,26 +670,29 @@ export default function SapIntegration() {
       }
 
       const elapsed = Math.round(performance.now() - start);
+      const sapConfig = editingConfig as unknown as SapApiConfig;
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeNotification(editingConfig as any, proxyPayload.body)
+        ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateNotification(editingConfig as any, proxyPayload.body)
+        ? await callCreateNotification(sapConfig, proxyPayload.body)
         : isChangeEquipmentConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeEquipment(editingConfig as any, proxyPayload.body)
+        ? await callChangeEquipment(sapConfig, proxyPayload.body)
         : isCreateWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateWorkOrder(editingConfig as any, proxyPayload.body)
+        ? await callCreateWorkOrder(sapConfig, proxyPayload.body)
         : isChangeWorkOrderConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeWorkOrder(editingConfig as any, proxyPayload.body)
+        ? await callChangeWorkOrder(sapConfig, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callOrderConfirmationDetails(editingConfig as any, proxyPayload.body)
+        ? await callOrderConfirmationDetails(sapConfig, proxyPayload.body)
         : isWorkOrderLookupConfig(editingConfig)
-        ? await callWorkOrderLookup(editingConfig as any, proxyPayload.body)
+        ? await callWorkOrderLookup(sapConfig, proxyPayload.body)
         : isChangeFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callChangeFunctionalLocation(editingConfig as any, proxyPayload.body)
+        ? await callChangeFunctionalLocation(sapConfig, proxyPayload.body)
         : isCreateFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callCreateFunctionalLocation(editingConfig as any, proxyPayload.body)
+        ? await callCreateFunctionalLocation(sapConfig, proxyPayload.body)
+        : isCreateTaskListConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callCreateTaskList(sapConfig, proxyPayload.body)
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
-        ? await callOrderConfirmation(editingConfig as any, proxyPayload.body)
+        ? await callOrderConfirmation(sapConfig, proxyPayload.body)
         : await (async () => {
             const res = await fetch(proxyUrl, {
               method: 'POST',
@@ -680,7 +714,7 @@ export default function SapIntegration() {
         ? formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
         : '';
       const createWorkOrderDisplayMessage = isCreateWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
-        ? String((result as any).displayMessage || '')
+        ? String(('displayMessage' in result ? result.displayMessage : '') || '')
         : '';
       setTestStatus(statusCode);
       setTestTime(elapsed);
@@ -705,6 +739,8 @@ export default function SapIntegration() {
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : isCreateFunctionalLocationConfig(editingConfig)
         ? getCreateFunctionalLocationBusinessResult(result.body)
+        : isCreateTaskListConfig(editingConfig)
+        ? getSapCreateTaskListBusinessResult(result.body)
         : getSapBusinessResult(result.body);
       if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
@@ -727,6 +763,9 @@ export default function SapIntegration() {
       if (isChangeFunctionalLocationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
+      if (isCreateTaskListConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+        saveCreateTaskListTemplate(proxyPayload.body);
+      }
       if (isStockLookupConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         saveLatestStockLookupPayload(proxyPayload.body);
       }
@@ -734,10 +773,11 @@ export default function SapIntegration() {
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
       else if (statusCode >= 200 && statusCode < 300) toast.success(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Network error';
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);
-      setTestResponse(JSON.stringify({ error: err.message || 'Network error' }, null, 2));
+      setTestResponse(JSON.stringify({ error: message }, null, 2));
       toast.error('Request failed');
     } finally {
       setIsTesting(false);

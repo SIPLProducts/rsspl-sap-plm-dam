@@ -14,6 +14,9 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callCreateTaskList, extractCreatedTaskListNumber, loadCreateTaskListTemplate, normalizeCreateTaskListPayload } from '@/lib/sapTaskListCreate';
+import type { TaskList } from '@/types/sap';
 
 // ============ CHARACTERISTICS ============
 export const Characteristics = () => {
@@ -209,8 +212,53 @@ export const CreateMaintenancePlan = () => {
 };
 
 // ============ TASK LISTS ============
+const SAVED_TASK_LISTS_KEY = 'saved_task_lists';
+
+type TaskListForm = ReturnType<typeof loadCreateTaskListTemplate>;
+
+const loadSavedTaskLists = (): TaskList[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_TASK_LISTS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCreatedTaskList = (taskList: TaskList) => {
+  const next = [taskList, ...loadSavedTaskLists().filter(item => item.TaskListId !== taskList.TaskListId)];
+  localStorage.setItem(SAVED_TASK_LISTS_KEY, JSON.stringify(next));
+};
+
+const findCreateTaskListConfig = (): SapApiConfig | undefined => {
+  const configs = loadSapConfigs();
+  return configs.find(cfg => cfg.status === 'Active' && cfg.method === 'POST' && /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name))
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method === 'POST' && /task\s*list/i.test(`${cfg.name} ${cfg.endpointPath}`) && !/change|update|modify|edit/i.test(cfg.name));
+};
+
+const extractSapCookieHeader = (headers: Record<string, unknown>): string => {
+  const rawSetCookie = headers?.['set-cookie'] || headers?.['Set-Cookie'];
+  if (!rawSetCookie) return '';
+  const cookies = Array.isArray(rawSetCookie) ? rawSetCookie : [String(rawSetCookie)];
+  return cookies.map(cookie => String(cookie).split(';')[0].trim()).filter(Boolean).join('; ');
+};
+
+const callCreateTaskListWithRetry = async (config: SapApiConfig, payload: unknown) => {
+  let lastResult: Awaited<ReturnType<typeof callCreateTaskList>> | null = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const result = await callCreateTaskList(config, payload);
+    lastResult = result;
+    const retryable = result.status === 0 || result.status === 408 || result.status === 429 || result.status >= 500;
+    if ((result.status >= 200 && result.status < 300) || result.business.failed || !retryable || attempt === 3) return result;
+    await new Promise(resolve => window.setTimeout(resolve, attempt * 700));
+  }
+  return lastResult!;
+};
+
 export const TaskLists = () => {
   const navigate = useNavigate();
+  const savedTaskLists = loadSavedTaskLists();
+  const taskLists = [...savedTaskLists, ...mockTaskLists.filter(item => !savedTaskLists.some(saved => saved.TaskListId === item.TaskListId))];
   return (
     <div className="space-y-6">
       <PageHeader title="General Task Lists" description="Standardized maintenance procedures">
@@ -218,7 +266,7 @@ export const TaskLists = () => {
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
         <Table><TableHeader><TableRow><TableHead>Task List Type</TableHead><TableHead>Group Counter</TableHead><TableHead>Task List Usage</TableHead><TableHead>Plant</TableHead><TableHead>Status</TableHead><TableHead>Routing Description</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Inspection Point Field Combination</TableHead><TableHead>Work Center</TableHead></TableRow></TableHeader>
-          <TableBody>{mockTaskLists.map(tl => (
+          <TableBody>{taskLists.map(tl => (
             <TableRow key={tl.TaskListId} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{tl.PLNTY}</TableCell><TableCell className="font-mono text-xs">{tl.PLNAL}</TableCell><TableCell className="font-mono text-xs">{tl.VERWE}</TableCell><TableCell className="font-mono text-xs">{tl.WERKS}</TableCell><TableCell><Badge variant="outline" className="text-[11px]">{tl.STATU}</Badge></TableCell><TableCell className="min-w-[220px] text-sm">{tl.KTEXT}</TableCell><TableCell className="font-mono text-xs">{tl.STRAT}</TableCell><TableCell className="font-mono text-xs">{tl.SLWBEZ}</TableCell><TableCell className="font-mono text-xs">{tl.ARBPL}</TableCell></TableRow>
           ))}</TableBody></Table>
       </CardContent></Card>
@@ -228,23 +276,88 @@ export const TaskLists = () => {
 
 export const CreateTaskList = () => {
   const navigate = useNavigate();
+  const [form, setForm] = useState<TaskListForm>(() => loadCreateTaskListTemplate());
+  const [saving, setSaving] = useState(false);
+
+  const updateForm = (field: keyof TaskListForm, value: string) => setForm(current => ({ ...current, [field]: value }));
+
+  const handleSaveTaskList = async () => {
+    const payload = normalizeCreateTaskListPayload(form);
+    if (!payload.PLNTY || !payload.KTEXT) {
+      toast.error('Task List Type and Routing Description are required.');
+      return;
+    }
+    const config = findCreateTaskListConfig();
+    if (!config) {
+      toast.error('No active POST "Create Task List" API config found. Please configure it in SAP Integration.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const requestConfig = { ...config } as SapApiConfig & { _csrfToken?: string; _csrfCookie?: string };
+      try {
+        const csrfResult = await callSapViaProxy({ ...requestConfig, method: 'GET' });
+        const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
+        const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
+        if (csrfToken) requestConfig._csrfToken = csrfToken;
+        if (csrfCookie) requestConfig._csrfCookie = csrfCookie;
+      } catch (e) {
+        console.warn('Could not fetch CSRF token for Create Task List:', e);
+      }
+
+      const result = await callCreateTaskListWithRetry(requestConfig, payload);
+      if (result.status < 200 || result.status >= 300 || result.business.failed) {
+        toast.error(result.business.message || `Create Task List failed — ${result.status}`);
+        return;
+      }
+
+      const createdNumber = extractCreatedTaskListNumber(result.body) || payload.PLNAL;
+      saveCreatedTaskList({
+        TaskListId: createdNumber,
+        PLNTY: payload.PLNTY,
+        PLNAL: createdNumber || payload.PLNAL,
+        VERWE: payload.VERWE,
+        WERKS: payload.WERKS,
+        STATU: payload.STATU,
+        KTEXT: payload.KTEXT,
+        STRAT: payload.STRAT,
+        SLWBEZ: payload.SLWBEZ,
+        ARBPL: payload.ARBPL,
+        PlanningPlant: payload.WERKS,
+        WorkCenter: payload.ARBPL,
+        Usage: payload.VERWE,
+        Status: payload.STATU,
+        MaintenanceStrategy: payload.STRAT,
+        InspectionPoint: payload.SLWBEZ,
+        Description: payload.KTEXT,
+        CreatedDate: new Date().toISOString().slice(0, 10),
+        Operations: [],
+        Components: [],
+      });
+      toast.success(result.business.message || `General task list ${createdNumber} created successfully`);
+      navigate('/task-lists');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Create Task List">
-        <Button onClick={() => { toast.success('Task List created (mock)'); navigate('/task-lists'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button onClick={handleSaveTaskList} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/task-lists')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input defaultValue="A" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input defaultValue="01" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input defaultValue="4" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input defaultValue="1710" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select defaultValue="4"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input defaultValue="TIME" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input defaultValue="PM_INSPECTION" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input defaultValue="10000191" /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} defaultValue="Standard pump inspection" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input value={form.PLNTY} onChange={e => updateForm('PLNTY', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input value={form.PLNAL} onChange={e => updateForm('PLNAL', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input value={form.VERWE} onChange={e => updateForm('VERWE', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input value={form.WERKS} onChange={e => updateForm('WERKS', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select value={form.STATU} onValueChange={value => updateForm('STATU', value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input value={form.STRAT} onChange={e => updateForm('STRAT', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input value={form.SLWBEZ} onChange={e => updateForm('SLWBEZ', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input value={form.ARBPL} onChange={e => updateForm('ARBPL', e.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} value={form.KTEXT} onChange={e => updateForm('KTEXT', e.target.value)} /></div>
         </div>
       </CardContent></Card>
     </div>
