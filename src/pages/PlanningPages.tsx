@@ -217,7 +217,7 @@ export const TaskLists = () => {
         <Button onClick={() => navigate('/task-lists/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
-        <Table><TableHeader><TableRow><TableHead>PLNTY<br /><span className="text-[10px] font-normal text-muted-foreground">Task List Type</span></TableHead><TableHead>PLNAL<br /><span className="text-[10px] font-normal text-muted-foreground">Group Counter</span></TableHead><TableHead>VERWE<br /><span className="text-[10px] font-normal text-muted-foreground">Usage</span></TableHead><TableHead>WERKS<br /><span className="text-[10px] font-normal text-muted-foreground">Plant</span></TableHead><TableHead>STATU<br /><span className="text-[10px] font-normal text-muted-foreground">Status</span></TableHead><TableHead>KTEXT<br /><span className="text-[10px] font-normal text-muted-foreground">Routing Description</span></TableHead><TableHead>STRAT<br /><span className="text-[10px] font-normal text-muted-foreground">Strategy</span></TableHead><TableHead>SLWBEZ<br /><span className="text-[10px] font-normal text-muted-foreground">Inspection Point</span></TableHead><TableHead>ARBPL<br /><span className="text-[10px] font-normal text-muted-foreground">Work Center</span></TableHead></TableRow></TableHeader>
+        <Table><TableHeader><TableRow><TableHead>Task List Type</TableHead><TableHead>Group Counter</TableHead><TableHead>Task List Usage</TableHead><TableHead>Plant</TableHead><TableHead>Status</TableHead><TableHead>Routing Description</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Inspection Point Field Combination</TableHead><TableHead>Work Center</TableHead></TableRow></TableHeader>
           <TableBody>{mockTaskLists.map(tl => (
             <TableRow key={tl.TaskListId} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{tl.PLNTY}</TableCell><TableCell className="font-mono text-xs">{tl.PLNAL}</TableCell><TableCell className="font-mono text-xs">{tl.VERWE}</TableCell><TableCell className="font-mono text-xs">{tl.WERKS}</TableCell><TableCell><Badge variant="outline" className="text-[11px]">{tl.STATU}</Badge></TableCell><TableCell className="min-w-[220px] text-sm">{tl.KTEXT}</TableCell><TableCell className="font-mono text-xs">{tl.STRAT}</TableCell><TableCell className="font-mono text-xs">{tl.SLWBEZ}</TableCell><TableCell className="font-mono text-xs">{tl.ARBPL}</TableCell></TableRow>
           ))}</TableBody></Table>
@@ -236,15 +236,15 @@ export const CreateTaskList = () => {
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">PLNTY - Task List Type</Label><Input defaultValue="A" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">PLNAL - Group Counter</Label><Input defaultValue="01" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">VERWE - Task List Usage</Label><Input defaultValue="4" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">WERKS - Plant</Label><Input defaultValue="1710" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">STATU - Status</Label><Select defaultValue="4"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">STRAT - Maintenance Strategy</Label><Input defaultValue="TIME" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">SLWBEZ - Inspection Point Field Combination</Label><Input defaultValue="PM_INSPECTION" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">ARBPL - Work Center</Label><Input defaultValue="10000191" /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">KTEXT - Routing Description</Label><Textarea rows={2} defaultValue="Standard pump inspection" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input defaultValue="A" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input defaultValue="01" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input defaultValue="4" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input defaultValue="1710" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select defaultValue="4"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input defaultValue="TIME" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input defaultValue="PM_INSPECTION" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input defaultValue="10000191" /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} defaultValue="Standard pump inspection" /></div>
         </div>
       </CardContent></Card>
     </div>
