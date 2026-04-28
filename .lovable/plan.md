@@ -1,67 +1,40 @@
-Plan to bind Create Task List with your working SAP API
+Plan to restore the old Task List create fields and keep the API working
 
-1. Add a Create Task List SAP helper
-- Add a new helper for Task List creation using your exact working default payload:
-  - `PLNTY: "A"`
-  - `PLNAL: "1"`
-  - `VERWE: "4"`
-  - `WERKS: "1710"`
-  - `STATU: "4"`
-  - `KTEXT: "TESTREE"`
-  - `STRAT: "EAM_02"`
-  - `SLWBEZ: "300"`
-  - `ARBPL: "RES-0100"`
-- Normalize/trim values before sending.
-- Parse response messages like `General task list 199 created successfully`.
-- Extract created task list number `199` for success display and table update.
+1. Revert the visible Create Task List form fields
+- Remove the newly added SAP-key-style visible fields from the form layout where they are not wanted.
+- Bring back the old user-facing fields, including date-related fields such as Created Date/Date, plus the previous business labels like Planning Plant, Work Center, Usage, Status, Maintenance Strategy, Inspection Point/Field Combination, and Description.
+- Keep Work Center and Field Combination aligned in the same row with the existing responsive grid.
 
-2. Bind API Settings
-- Detect API configs named like `Create Task List` / `Create Tasklist` / `Task List Create`.
-- When editing/testing that config, load your working payload as the request body.
-- On successful API test response with `STATUS: TRUE` or `NUMBER: 200`, save that payload as the working Create Task List template.
-- Use the same business-response parsing so API Settings treats this response as success:
-```json
-[
-  {
-    "MSGTXT": "General task list 199 created successfully",
-    "NUMBER": "200",
-    "STATUS": "TRUE"
-  }
-]
-```
-
-3. Bind Create Task List screen
-- Convert the Task List create form inputs into controlled state.
-- Prefill the form from the saved API Settings template, falling back to your working payload.
-- On Save, capture the latest UI values at click-time and build the SAP request using internal keys:
+2. Keep SAP API mapping internally
+- Do not show SAP keys like `PLNTY`, `PLNAL`, `VERWE`, `WERKS`, `STATU`, `KTEXT`, `STRAT`, `SLWBEZ`, `ARBPL` on top of fields.
+- Map the restored old fields to the required SAP payload internally:
 ```json
 {
   "PLNTY": "A",
   "PLNAL": "1",
-  "VERWE": "4",
-  "WERKS": "1710",
-  "STATU": "4",
-  "KTEXT": "TESTREE",
-  "STRAT": "EAM_02",
-  "SLWBEZ": "300",
-  "ARBPL": "RES-0100"
+  "VERWE": "Usage field",
+  "WERKS": "Planning Plant field",
+  "STATU": "Status field",
+  "KTEXT": "Description field",
+  "STRAT": "Maintenance Strategy field",
+  "SLWBEZ": "Field Combination field",
+  "ARBPL": "Work Center field"
 }
 ```
-- Find the active POST Create Task List API config from API Settings.
-- Pre-fetch CSRF token using GET, then send POST through the existing SAP proxy.
-- Add retry for temporary network/server failures.
+- Keep defaults from your working payload where the old form does not have a direct input, for example `PLNTY: A` and `PLNAL: 1`.
 
-4. Update success behavior
-- Show the SAP success message directly, for example: `General task list 199 created successfully`.
-- Add the newly created task list to local storage and show it at the top of the Task Lists table immediately.
-- Navigate back to `/task-lists` after success.
+3. Preserve Create Task List API integration
+- Keep the current API Settings binding and Create Task List POST behavior.
+- Continue using the active Create Task List API config.
+- Continue sending the verified SAP payload structure.
+- Continue parsing success responses like `General task list 199 created successfully` and adding the new task list to the table.
 
-5. Keep UI labels clean
-- Keep visible labels as user-friendly names only, without SAP key prefixes.
-- Keep internal payload keys as SAP field names for API compatibility.
+4. Update table/display only if needed
+- Keep the Task Lists table user-friendly.
+- If the table currently shows too many SAP-key columns, adjust headers back to old-style labels while still displaying the created SAP values correctly.
 
 Files to update
-- New: `src/lib/sapTaskListCreate.ts`
-- Update: `src/pages/SapIntegration.tsx`
-- Update: `src/pages/PlanningPages.tsx`
-- Update mock/table handling only as needed for immediate display.
+- `src/pages/PlanningPages.tsx`
+
+Technical note
+- No backend/database change is needed. This is a UI/form mapping adjustment only.
