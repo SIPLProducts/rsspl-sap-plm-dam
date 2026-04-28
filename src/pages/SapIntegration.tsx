@@ -28,6 +28,7 @@ import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_S
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
+import { CREATE_TASK_LIST_SAMPLE_PAYLOAD, callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -98,6 +99,8 @@ const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
+const isCreateTaskListConfig = (cfg: Pick<ApiConfig, 'name'>) =>
+  /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name.toLowerCase().trim());
 const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
   !/(create|change|update|add|edit|modify)/i.test(cfg.name.toLowerCase().trim()) && (
     /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
