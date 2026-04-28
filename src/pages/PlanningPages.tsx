@@ -276,7 +276,7 @@ export const TaskLists = () => {
 
 export const CreateTaskList = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState<TaskListForm>(() => loadCreateTaskListTemplate());
+  const [form, setForm] = useState<TaskListForm>(() => ({ ...loadCreateTaskListTemplate(), CreatedDate: new Date().toISOString().slice(0, 10) }));
   const [saving, setSaving] = useState(false);
 
   const updateForm = (field: keyof TaskListForm, value: string) => setForm(current => ({ ...current, [field]: value }));
@@ -330,7 +330,7 @@ export const CreateTaskList = () => {
         MaintenanceStrategy: payload.STRAT,
         InspectionPoint: payload.SLWBEZ,
         Description: payload.KTEXT,
-        CreatedDate: new Date().toISOString().slice(0, 10),
+        CreatedDate: form.CreatedDate || new Date().toISOString().slice(0, 10),
         Operations: [],
         Components: [],
       });
@@ -349,15 +349,14 @@ export const CreateTaskList = () => {
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Task List Type</Label><Input value={form.PLNTY} onChange={e => updateForm('PLNTY', e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Group Counter</Label><Input value={form.PLNAL} onChange={e => updateForm('PLNAL', e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Task List Usage</Label><Input value={form.VERWE} onChange={e => updateForm('VERWE', e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input value={form.WERKS} onChange={e => updateForm('WERKS', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Date</Label><Input type="date" value={form.CreatedDate} onChange={e => updateForm('CreatedDate', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input value={form.WERKS} onChange={e => updateForm('WERKS', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Usage</Label><Input value={form.VERWE} onChange={e => updateForm('VERWE', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select value={form.STATU} onValueChange={value => updateForm('STATU', value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Strategy</Label><Input value={form.STRAT} onChange={e => updateForm('STRAT', e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Inspection Point Field Combination</Label><Input value={form.SLWBEZ} onChange={e => updateForm('SLWBEZ', e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center</Label><Input value={form.ARBPL} onChange={e => updateForm('ARBPL', e.target.value)} /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Routing Description</Label><Textarea rows={2} value={form.KTEXT} onChange={e => updateForm('KTEXT', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Field Combination</Label><Input value={form.SLWBEZ} onChange={e => updateForm('SLWBEZ', e.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea rows={2} value={form.KTEXT} onChange={e => updateForm('KTEXT', e.target.value)} /></div>
         </div>
       </CardContent></Card>
     </div>
