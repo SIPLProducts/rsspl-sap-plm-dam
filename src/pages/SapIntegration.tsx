@@ -459,6 +459,8 @@ export default function SapIntegration() {
       ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isCreateTaskListConfig(cfg) && cfg.fields.length === 0
+      ? { ...cfg, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
       : isWorkOrderLookupConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
       : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
@@ -506,6 +508,8 @@ export default function SapIntegration() {
       setTestRequestBody(JSON.stringify(WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, null, 2));
     } else if (isCreateFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
+    } else if (isCreateTaskListConfig(cfg)) {
+      setTestRequestBody(JSON.stringify(loadCreateTaskListTemplate(), null, 2));
     } else if (isChangeFunctionalLocationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
