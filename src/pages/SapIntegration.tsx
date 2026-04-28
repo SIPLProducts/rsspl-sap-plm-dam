@@ -147,6 +147,18 @@ const CREATE_WORK_ORDER_FIELDS: FieldMapping[] = [
 const hasCreateWorkOrderFields = (cfg: Pick<ApiConfig, 'fields'>) =>
   cfg.fields.some(f => f.sapParameter === 'AUFNR') && cfg.fields.some(f => f.sapParameter === 'OPERATIONS[].LTXA1');
 
+const CREATE_TASK_LIST_FIELDS: FieldMapping[] = [
+  { id: 'tlc-1', uiFieldName: 'Task List Type', sapParameter: 'PLNTY', dataType: 'String', required: true },
+  { id: 'tlc-2', uiFieldName: 'Group Counter', sapParameter: 'PLNAL', dataType: 'String', required: true },
+  { id: 'tlc-3', uiFieldName: 'Task List Usage', sapParameter: 'VERWE', dataType: 'String', required: true },
+  { id: 'tlc-4', uiFieldName: 'Plant', sapParameter: 'WERKS', dataType: 'String', required: true },
+  { id: 'tlc-5', uiFieldName: 'Status', sapParameter: 'STATU', dataType: 'String', required: true },
+  { id: 'tlc-6', uiFieldName: 'Routing Description', sapParameter: 'KTEXT', dataType: 'String', required: true },
+  { id: 'tlc-7', uiFieldName: 'Maintenance Strategy', sapParameter: 'STRAT', dataType: 'String', required: true },
+  { id: 'tlc-8', uiFieldName: 'Inspection Point Field Combination', sapParameter: 'SLWBEZ', dataType: 'String', required: true },
+  { id: 'tlc-9', uiFieldName: 'Work Center', sapParameter: 'ARBPL', dataType: 'String', required: true },
+];
+
 const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
   { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
   { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: true },
