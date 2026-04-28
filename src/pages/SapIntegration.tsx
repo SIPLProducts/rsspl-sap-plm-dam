@@ -714,7 +714,7 @@ export default function SapIntegration() {
         ? formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
         : '';
       const createWorkOrderDisplayMessage = isCreateWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
-        ? String((result as any).displayMessage || '')
+        ? String(('displayMessage' in result ? result.displayMessage : '') || '')
         : '';
       setTestStatus(statusCode);
       setTestTime(elapsed);
@@ -773,10 +773,11 @@ export default function SapIntegration() {
       else if (isChangeNotificationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !responseBody) toast.error(`Change Notification reached the proxy with ${method}, but SAP returned an empty body. Check that the configured method/endpoint is the real IW22 change API.`);
       else if (statusCode >= 200 && statusCode < 300) toast.success(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Network error';
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);
-      setTestResponse(JSON.stringify({ error: err.message || 'Network error' }, null, 2));
+      setTestResponse(JSON.stringify({ error: message }, null, 2));
       toast.error('Request failed');
     } finally {
       setIsTesting(false);
