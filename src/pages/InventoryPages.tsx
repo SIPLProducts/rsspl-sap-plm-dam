@@ -13,9 +13,11 @@ import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockDat
 import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
+import { findActiveConfig } from '@/lib/sapConfig';
+import { buildPRListPayload, callPRList, type PRGrouped, type PRListFilters } from '@/lib/sapPurchaseRequisitionList';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
