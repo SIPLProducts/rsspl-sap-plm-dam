@@ -531,17 +531,17 @@ const CreateWorkOrder = () => {
                 <Button size="sm" variant="outline" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
             </CardHeader>
-            <CardContent className="p-0">
-              <Table>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table className="min-w-[1100px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-16">Item</TableHead>
-                    <TableHead>Component</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="w-16">Qty</TableHead>
-                    <TableHead className="w-16">Unit</TableHead>
-                    <TableHead className="w-24">Type</TableHead>
-                    <TableHead className="w-24">Stor. Loc.</TableHead>
+                    <TableHead className="w-20">Item</TableHead>
+                    <TableHead className="min-w-[180px]">Component</TableHead>
+                    <TableHead className="min-w-[240px]">Description</TableHead>
+                    <TableHead className="w-24">Qty</TableHead>
+                    <TableHead className="w-24">Unit</TableHead>
+                    <TableHead className="min-w-[140px]">Type</TableHead>
+                    <TableHead className="min-w-[140px]">Stor. Loc.</TableHead>
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -551,12 +551,12 @@ const CreateWorkOrder = () => {
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-mono text-xs">{comp.ItemNumber}</TableCell>
-                      <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={comp.Description} onChange={e => updateComponent(idx, 'Description', e.target.value)} placeholder="Component text" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={comp.Unit} onChange={e => updateComponent(idx, 'Unit', e.target.value)} placeholder="EA" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-8 text-sm" /></TableCell>
+                      <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-9 text-sm min-w-[170px]" /></TableCell>
+                      <TableCell><Input value={comp.Description} onChange={e => updateComponent(idx, 'Description', e.target.value)} placeholder="Component text" className="h-9 text-sm min-w-[230px]" /></TableCell>
+                      <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-9 text-sm min-w-[80px]" /></TableCell>
+                      <TableCell><Input value={comp.Unit} onChange={e => updateComponent(idx, 'Unit', e.target.value)} placeholder="EA" className="h-9 text-sm min-w-[80px]" /></TableCell>
+                      <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-9 text-sm min-w-[130px]" /></TableCell>
+                      <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-9 text-sm min-w-[130px]" /></TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
                           const next = componentsRef.current.filter((_, i) => i !== idx);
