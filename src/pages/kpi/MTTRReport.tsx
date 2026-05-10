@@ -18,12 +18,12 @@ const chartData = [
 ];
 
 const tableData = [
-  { equip: 'EQ-1001', desc: 'Centrifugal Pump P-101', plant: '1000', funcLoc: 'FL-PP-001', repairs: 2, totalRepairHrs: 5, mttr: 2.5 },
-  { equip: 'EQ-1002', desc: 'Compressor C-201', plant: '1000', funcLoc: 'FL-PP-002', repairs: 4, totalRepairHrs: 24.8, mttr: 6.2 },
-  { equip: 'EQ-1003', desc: 'Motor M-301', plant: '2000', funcLoc: 'FL-UT-001', repairs: 3, totalRepairHrs: 11.4, mttr: 3.8 },
-  { equip: 'EQ-1004', desc: 'Turbine T-401', plant: '1000', funcLoc: 'FL-PP-003', repairs: 2, totalRepairHrs: 17, mttr: 8.5 },
-  { equip: 'EQ-1005', desc: 'Conveyor CV-501', plant: '3000', funcLoc: 'FL-WH-001', repairs: 6, totalRepairHrs: 24.6, mttr: 4.1 },
-  { equip: 'EQ-1006', desc: 'Heat Exchanger HE-601', plant: '1000', funcLoc: 'FL-PP-004', repairs: 1, totalRepairHrs: 1.5, mttr: 1.5 },
+  { equip: 'EQ-1001', desc: 'Centrifugal Pump P-101', plant: '1710', funcLoc: 'FL-PP-001', repairs: 2, totalRepairHrs: 5, mttr: 2.5 },
+  { equip: 'EQ-1002', desc: 'Compressor C-201', plant: '1710', funcLoc: 'FL-PP-002', repairs: 4, totalRepairHrs: 24.8, mttr: 6.2 },
+  { equip: 'EQ-1003', desc: 'Motor M-301', plant: '1710', funcLoc: 'FL-UT-001', repairs: 3, totalRepairHrs: 11.4, mttr: 3.8 },
+  { equip: 'EQ-1004', desc: 'Turbine T-401', plant: '1710', funcLoc: 'FL-PP-003', repairs: 2, totalRepairHrs: 17, mttr: 8.5 },
+  { equip: 'EQ-1005', desc: 'Conveyor CV-501', plant: '1710', funcLoc: 'FL-WH-001', repairs: 6, totalRepairHrs: 24.6, mttr: 4.1 },
+  { equip: 'EQ-1006', desc: 'Heat Exchanger HE-601', plant: '1710', funcLoc: 'FL-PP-004', repairs: 1, totalRepairHrs: 1.5, mttr: 1.5 },
 ];
 
 const getColor = (val: number) => val <= 3 ? 'hsl(142,71%,45%)' : val <= 6 ? 'hsl(38,92%,50%)' : 'hsl(0,72%,51%)';

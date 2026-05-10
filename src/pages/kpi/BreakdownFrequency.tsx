@@ -25,12 +25,12 @@ const trendData = [
 ];
 
 const tableData = [
-  { equip: 'EQ-1005', desc: 'Conveyor CV-501', plant: '3000', funcLoc: 'FL-WH-001', breakdowns: 8, totalDowntime: 42, lastBreakdown: '2026-02-28' },
-  { equip: 'EQ-1002', desc: 'Compressor C-201', plant: '1000', funcLoc: 'FL-PP-002', breakdowns: 5, totalDowntime: 31, lastBreakdown: '2026-03-02' },
-  { equip: 'EQ-1007', desc: 'Generator G-701', plant: '2000', funcLoc: 'FL-UT-002', breakdowns: 4, totalDowntime: 20, lastBreakdown: '2026-02-15' },
-  { equip: 'EQ-1004', desc: 'Turbine T-401', plant: '1000', funcLoc: 'FL-PP-003', breakdowns: 3, totalDowntime: 25.5, lastBreakdown: '2026-01-20' },
-  { equip: 'EQ-1001', desc: 'Centrifugal Pump P-101', plant: '1000', funcLoc: 'FL-PP-001', breakdowns: 2, totalDowntime: 5, lastBreakdown: '2026-02-10' },
-  { equip: 'EQ-1003', desc: 'Motor M-301', plant: '2000', funcLoc: 'FL-UT-001', breakdowns: 1, totalDowntime: 3.8, lastBreakdown: '2026-01-05' },
+  { equip: 'EQ-1005', desc: 'Conveyor CV-501', plant: '1710', funcLoc: 'FL-WH-001', breakdowns: 8, totalDowntime: 42, lastBreakdown: '2026-02-28' },
+  { equip: 'EQ-1002', desc: 'Compressor C-201', plant: '1710', funcLoc: 'FL-PP-002', breakdowns: 5, totalDowntime: 31, lastBreakdown: '2026-03-02' },
+  { equip: 'EQ-1007', desc: 'Generator G-701', plant: '1710', funcLoc: 'FL-UT-002', breakdowns: 4, totalDowntime: 20, lastBreakdown: '2026-02-15' },
+  { equip: 'EQ-1004', desc: 'Turbine T-401', plant: '1710', funcLoc: 'FL-PP-003', breakdowns: 3, totalDowntime: 25.5, lastBreakdown: '2026-01-20' },
+  { equip: 'EQ-1001', desc: 'Centrifugal Pump P-101', plant: '1710', funcLoc: 'FL-PP-001', breakdowns: 2, totalDowntime: 5, lastBreakdown: '2026-02-10' },
+  { equip: 'EQ-1003', desc: 'Motor M-301', plant: '1710', funcLoc: 'FL-UT-001', breakdowns: 1, totalDowntime: 3.8, lastBreakdown: '2026-01-05' },
 ];
 
 const getColor = (val: number) => val <= 2 ? 'hsl(142,71%,45%)' : val <= 4 ? 'hsl(38,92%,50%)' : 'hsl(0,72%,51%)';
