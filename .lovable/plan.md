@@ -1,33 +1,47 @@
 ## Goal
-Across every screen in the app, the **Plant** dropdown should display only one option: **`1710`** (no 1000 / 2000 / 3000 entries, no "All Plants" option, default selected to 1710).
+On Save in Create PR (ME51N), call the SAP **"Create PR"** API (configured in API Settings) using the exact payload format you shared, parse the response, and show the created PR number.
 
-## Scope (Plant dropdown locations)
+## Payload mapping (form → SAP)
 
-UI dropdowns to update:
-1. `src/pages/kpi/KpiFilterPanel.tsx` — replace 1000/2000/3000 SelectItems with single `1710`.
-2. `src/pages/CreateWorkCentre.tsx` — Plant select.
-3. `src/pages/CreateNotification.tsx` — Plant select(s).
-4. `src/pages/CreateWorkOrder.tsx` — Plant / Planning Plant selects.
-5. `src/pages/CalibrationDue.tsx` — Plant filter.
-6. `src/pages/Dashboard.tsx` — Plant global filter.
-7. `src/pages/InventoryPages.tsx` — Plant select(s).
-8. `src/pages/PlanningPages.tsx` — Plant select(s).
-9. `src/pages/UserRoleManagement.tsx` — Plant select.
-10. `src/pages/kpi/BreakdownFrequency.tsx`, `EquipmentAvailability.tsx`, `MTBFReport.tsx`, `MTTRReport.tsx`, `MaintenanceCostReport.tsx`, `SpareLifeReport.tsx` — Plant filters (most use `KpiFilterPanel`, but any local Plant SelectItem is also updated).
-11. `src/pages/WorkCentres.tsx` — Plant filter Select (derived from data; will display `Plant 1710` only after data update).
-12. `src/pages/EquipmentPage.tsx`, `FunctionalLocations.tsx`, `Notifications.tsx`, `WorkOrders.tsx`, `MeasuringPoints.tsx`, `MeasuringDocuments.tsx` — any Plant filter dropdowns reduced to `1710`.
-13. `src/components/layout/HeaderBanner.tsx` — change the "Plant 1000 - Main" label to `Plant 1710`.
+Header (sent once):
+- `BSART` ← Document Type dropdown (e.g. `VNB`)
 
-Default value for any Plant Select will be set to `"1710"` so it appears pre-selected.
+Items (one per Item Overview row):
+- `BNFPO` ← Item number (numeric string, e.g. `"10"`, `"20"`)
+- `MATNR` ← Material No.
+- `MENGE` ← Quantity
+- `WERKS` ← Plant header (`"1710"`)
+- `EKGRP` ← Purch. Group dropdown (e.g. `"001"`)
+- `PREIS` ← Price
+- `WAERS` ← Currency (e.g. `"USD"`)
 
-## Mock data (so list/filter screens reflect 1710)
-In `src/data/mockData.ts`, replace every `Plant`, `MaintenancePlant`, `PlanningPlant` value (`'1000'`, `'2000'`, `'3000'`) with `'1710'`. This keeps tables/charts consistent with the dropdown change without altering any logic.
+Final body:
+```
+{ "BSART": "VNB", "ITEM": [ { BNFPO, MATNR, MENGE, WERKS, EKGRP, PREIS, WAERS }, ... ] }
+```
+All values stringified to match the sample exactly.
 
-## Out of scope
-- No changes to business logic, SAP API call shape, table columns, charts, routes, or styling.
-- No changes to non-Plant dropdowns (Category, Control Key, Work Center, etc.).
-- Backend / edge functions untouched.
+## Response handling
+Expected (array):
+```
+[ { "MSGTXT": "Purchase requisition number 6000000173 created", "NUMBER": "200" } ]
+```
+- `NUMBER === "200"` → success toast `"PR 6000000173 created"` (number extracted from `MSGTXT` via regex `/(\d{6,})/`), then navigate to `/purchase-requisition`.
+- Otherwise → error toast with `MSGTXT`.
 
-## Technical notes
-- Pure presentation/data edits. Replace `SelectItem` lists with a single `<SelectItem value="1710">1710</SelectItem>`. Remove "All Plants" entries and set the Select's default `value` / `defaultValue` to `"1710"`.
-- For filters derived dynamically from `mockWorkCentres`/`mockData` (e.g. WorkCentres page), the mock-data update naturally collapses options to just `1710`.
+## Technical changes
+
+1. **New** `src/lib/sapPurchaseRequisitionCreate.ts` (mirrors `sapNotificationCreate.ts`):
+   - `buildCreatePRPayload(header, items)`
+   - `extractCreatedPRNumber(body)` and `getSapCreatePRBusinessResult(body)`
+   - `callCreatePR(config, payload)` → uses `callSapViaProxy` with method forced to `POST` (CSRF + proxy already handled centrally).
+
+2. **Edit** `src/pages/InventoryPages.tsx` → `CreatePurchaseRequisition`:
+   - Convert form to controlled state: `bsart`, `items[]` with `{ BNFPO, MATNR, MENGE, WERKS:'1710', EKGRP:'001', PREIS, WAERS:'USD' }`.
+   - Save handler:
+     - `findActiveConfig('Create PR', 'POST')` (matches the API name you saved).
+     - If no config found → error toast prompting to activate the API in Settings.
+     - Else `callCreatePR(config, payload)` and route the result through the toast/navigate logic above.
+   - Keep Plant locked to `1710` and Purch. Group default `001`.
+
+No DB / migration changes.
