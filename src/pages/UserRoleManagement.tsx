@@ -32,7 +32,7 @@ interface AppUser {
   createdAt: string;
 }
 
-const plants = ['1000 - Main Plant', '2000 - Assembly', '3000 - Warehouse'];
+const plants = ['1710 - Main Plant', '1710 - Main Plant', '1710 - Main Plant'];
 
 const defaultPermissions = [
   'View Dashboard', 'Create Work Order', 'Approve Work Order',
@@ -41,17 +41,17 @@ const defaultPermissions = [
 ];
 
 const initialRoles: AppRole[] = [
-  { id: 'R1', name: 'Admin', description: 'Full access to all features', plant: '1000 - Main Plant', permissions: [...defaultPermissions] },
-  { id: 'R2', name: 'Manager', description: 'Approve and manage operations', plant: '1000 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Approve Work Order', 'Create Notification', 'View Reports'] },
-  { id: 'R3', name: 'Technician', description: 'Execute and update work orders', plant: '1000 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Create Notification', 'Manage Equipment'] },
-  { id: 'R4', name: 'Viewer', description: 'Read-only access', plant: '2000 - Assembly', permissions: ['View Dashboard', 'View Reports'] },
+  { id: 'R1', name: 'Admin', description: 'Full access to all features', plant: '1710 - Main Plant', permissions: [...defaultPermissions] },
+  { id: 'R2', name: 'Manager', description: 'Approve and manage operations', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Approve Work Order', 'Create Notification', 'View Reports'] },
+  { id: 'R3', name: 'Technician', description: 'Execute and update work orders', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Create Notification', 'Manage Equipment'] },
+  { id: 'R4', name: 'Viewer', description: 'Read-only access', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'View Reports'] },
 ];
 
 const initialUsers: AppUser[] = [
-  { id: 'U1', userId: 'ADMIN01', name: 'Rajesh Kumar', email: 'rajesh@plant.com', plant: '1000 - Main Plant', roles: ['R1'], status: 'Active', createdAt: '2025-01-15' },
-  { id: 'U2', userId: 'MGR001', name: 'Priya Sharma', email: 'priya@plant.com', plant: '1000 - Main Plant', roles: ['R2'], status: 'Active', createdAt: '2025-02-10' },
-  { id: 'U3', userId: 'TECH01', name: 'Suresh Patel', email: 'suresh@plant.com', plant: '1000 - Main Plant', roles: ['R3'], status: 'Active', createdAt: '2025-03-01' },
-  { id: 'U4', userId: 'VIEW01', name: 'Anita Desai', email: 'anita@plant.com', plant: '2000 - Assembly', roles: ['R4'], status: 'Inactive', createdAt: '2025-04-20' },
+  { id: 'U1', userId: 'ADMIN01', name: 'Rajesh Kumar', email: 'rajesh@plant.com', plant: '1710 - Main Plant', roles: ['R1'], status: 'Active', createdAt: '2025-01-15' },
+  { id: 'U2', userId: 'MGR001', name: 'Priya Sharma', email: 'priya@plant.com', plant: '1710 - Main Plant', roles: ['R2'], status: 'Active', createdAt: '2025-02-10' },
+  { id: 'U3', userId: 'TECH01', name: 'Suresh Patel', email: 'suresh@plant.com', plant: '1710 - Main Plant', roles: ['R3'], status: 'Active', createdAt: '2025-03-01' },
+  { id: 'U4', userId: 'VIEW01', name: 'Anita Desai', email: 'anita@plant.com', plant: '1710 - Main Plant', roles: ['R4'], status: 'Inactive', createdAt: '2025-04-20' },
 ];
 
 /* ── component ── */
