@@ -290,6 +290,11 @@ export const PurchaseRequisitionPage = () => {
         <Badge variant="outline" className={cn('text-[10px] mr-2', usingLive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-muted text-muted-foreground')}>
           {usingLive ? (loading ? 'Loading…' : 'Live SAP') : 'Mock Data'}
         </Badge>
+        {usingLive && (
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="text-xs mr-2">
+            <RotateCcw className={cn("h-3.5 w-3.5 mr-1", loading && "animate-spin")} /> Refresh
+          </Button>
+        )}
         <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
       </PageHeader>
 
