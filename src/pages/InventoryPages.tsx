@@ -351,6 +351,17 @@ export const CreatePurchaseRequisition = () => {
                 <TableCell><Input className="h-8 text-xs w-14" defaultValue="EA" /></TableCell>
                 <TableCell><Input type="date" className="h-8 text-xs" /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-16" placeholder="SLoc" /></TableCell>
+                <TableCell>
+                  <Select defaultValue="001">
+                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue placeholder="Group" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="001">001</SelectItem>
+                      <SelectItem value="PG-MRO">PG-MRO</SelectItem>
+                      <SelectItem value="PG-ELEC">PG-ELEC</SelectItem>
+                      <SelectItem value="PG-INST">PG-INST</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
                 <TableCell><Input type="number" className="h-8 text-xs w-20" placeholder="0.00" /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-14" defaultValue="USD" /></TableCell>
                 <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
