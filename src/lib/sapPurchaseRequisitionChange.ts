@@ -111,6 +111,11 @@ export const buildSavePayload = (detail: PRChangeDetail) => ([{
 
 export const getPRChangeBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
+  // SAP can return: array of objects, single object, or a bare string.
+  if (typeof parsed === 'string') {
+    const msg = parsed.trim();
+    return { success: false, message: msg, messages: [msg] };
+  }
   const rows = Array.isArray(parsed) ? parsed : [parsed];
   const objs = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
   const messages = objs.map((r) => String(r.MSGTXT || '').trim()).filter(Boolean);
@@ -122,14 +127,16 @@ export const getPRChangeBusinessResult = (body: unknown) => {
   return { success, message: messages[0] || errorMsg || '', messages };
 };
 
+const isNotAvailable = (msg: string) => /data is not available|no data found|not available/i.test(msg);
+
 export const savePRChanges = async (
   detail: PRChangeDetail,
-): Promise<{ ok: boolean; message: string; messages: string[]; status: number; raw: string }> => {
+): Promise<{ ok: boolean; message: string; messages: string[]; status: number; raw: string; attemptLabel?: string }> => {
   const config = findPRChangeConfig();
   if (!config) return { ok: false, message: 'PR Changes API is not configured.', messages: [], status: 0, raw: '' };
   const writeConfig = { ...config, method: 'POST' } as SapApiConfig;
 
-  // CSRF prefetch
+  // CSRF prefetch (best-effort; endpoint may not support GET)
   try {
     const csrfRes = await callSapViaProxy({ ...writeConfig, method: 'GET' });
     const token = csrfRes.headers?.['x-csrf-token'] || csrfRes.headers?.['X-CSRF-Token'] || '';
@@ -140,15 +147,46 @@ export const savePRChanges = async (
     console.warn('CSRF prefetch failed for PR Changes:', e);
   }
 
-  const payload = buildSavePayload(detail);
-  const res = await callSapViaProxy(writeConfig, payload);
-  const business = getPRChangeBusinessResult(res.body);
-  const ok = res.status >= 200 && res.status < 300 && business.success;
+  const arrayPayload = buildSavePayload(detail);
+  const singlePayload = arrayPayload[0];
+
+  const attempts: Array<{ label: string; body: unknown }> = [
+    { label: 'array', body: arrayPayload },
+    { label: 'single object', body: singlePayload },
+  ];
+
+  let last: { res: SapProxyResult; business: ReturnType<typeof getPRChangeBusinessResult>; label: string } | null = null;
+
+  for (const attempt of attempts) {
+    console.log(`💾 PR Save attempt (${attempt.label}):`, JSON.stringify(attempt.body));
+    const res = await callSapViaProxy(writeConfig, attempt.body);
+    const business = getPRChangeBusinessResult(res.body);
+    last = { res, business, label: attempt.label };
+    const httpOk = res.status >= 200 && res.status < 300;
+    if (httpOk && business.success) {
+      return {
+        ok: true,
+        message: business.message || 'PR saved.',
+        messages: business.messages,
+        status: res.status,
+        raw: typeof res.body === 'string' ? res.body : JSON.stringify(res.body),
+        attemptLabel: attempt.label,
+      };
+    }
+    // If SAP didn't say "data is not available", stop trying — it's a real error.
+    if (!isNotAvailable(business.message)) break;
+  }
+
+  const { res, business, label } = last!;
   return {
-    ok,
-    message: business.message || (ok ? 'PR saved.' : `HTTP ${res.status}`),
+    ok: false,
+    message: business.message
+      ? `SAP: ${business.message}`
+      : `Save failed (HTTP ${res.status})`,
     messages: business.messages,
     status: res.status,
     raw: typeof res.body === 'string' ? res.body : JSON.stringify(res.body),
+    attemptLabel: label,
   };
 };
+
