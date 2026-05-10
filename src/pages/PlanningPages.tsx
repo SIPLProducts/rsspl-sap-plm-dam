@@ -108,7 +108,7 @@ export const CreateBOM = () => {
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Equipment</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select defaultValue="1710"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Usage</Label><Input /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea rows={2} /></div>
         </div>

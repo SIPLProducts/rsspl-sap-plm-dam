@@ -594,11 +594,11 @@ const CreateNotification = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant (IWERK)</Label>
-              <Input placeholder="e.g. 1710" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder="e.g. 1710" value={planningPlant || '1710'} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Maintenance Plant (SWERK)</Label>
-              <Input placeholder="e.g. 1710" value={maintPlant} onChange={e => setMaintPlant(e.target.value)} />
+              <Input placeholder="e.g. 1710" value={maintPlant || '1710'} onChange={e => setMaintPlant(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Work Centre (GEWRK)</Label>
