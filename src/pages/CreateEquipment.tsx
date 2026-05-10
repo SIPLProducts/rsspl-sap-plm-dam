@@ -349,10 +349,10 @@ const CreateEquipment = () => {
                   <Input placeholder="Object Type" value={form.objectType} onChange={e => update('objectType', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK) *</Label>
-                  <Input placeholder="e.g. 1710" value={form.maintenancePlant} onChange={e => update('maintenancePlant', e.target.value)} />
+                  <Input placeholder="e.g. 1710" value={form.maintenancePlant || '1710'} onChange={e => update('maintenancePlant', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Planning Plant (IWERK)</Label>
-                  <Input placeholder="e.g. 1710" value={form.planningPlant} onChange={e => update('planningPlant', e.target.value)} />
+                  <Input placeholder="e.g. 1710" value={form.planningPlant || '1710'} onChange={e => update('planningPlant', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Storage Location (STORT)</Label>
                   <Input placeholder="Storage Location" value={form.storageLocation} onChange={e => update('storageLocation', e.target.value)} />

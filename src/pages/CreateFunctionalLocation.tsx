@@ -238,8 +238,8 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator</Label><Input placeholder="YBPM" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="17101101" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Input placeholder="1710" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input placeholder="1710" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Input placeholder="1710" value={maintenancePlant || '1710'} onChange={e => setMaintenancePlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input placeholder="1710" value={planningPlant || '1710'} onChange={e => setPlanningPlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Storage Location</Label><Input placeholder="YB_1707" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Plant Section</Label><Input placeholder="YAG" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Location/Address ID</Label><Input placeholder="00000000" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
