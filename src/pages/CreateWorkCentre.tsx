@@ -21,7 +21,7 @@ const CreateWorkCentre = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Work Centre ID</Label><Input placeholder="Work Centre" /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start Date</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select><SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select defaultValue="1710"><SelectTrigger><SelectValue placeholder="Plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Category</Label><Select><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="A">A</SelectItem><SelectItem value="B">B</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Personal Responsibility</Label><Input placeholder="Name" /></div>
           <div className="space-y-1.5"><Label className="text-xs">Control Key</Label><Input placeholder="Control Key" /></div>
