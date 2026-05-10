@@ -57,11 +57,11 @@ const Dashboard = () => {
   const activeFilterCount = Object.values(filters).filter(Boolean).length + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
 
   const calibrationDue = [
-    { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1000', status: 'Due Soon', daysLeft: 7 },
-    { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1000', status: 'Overdue', daysLeft: -4 },
-    { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '2000', status: 'Due Soon', daysLeft: 12 },
-    { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1000', status: 'Overdue', daysLeft: -2 },
-    { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '3000', status: 'Upcoming', daysLeft: 17 },
+    { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1710', status: 'Due Soon', daysLeft: 7 },
+    { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1710', status: 'Overdue', daysLeft: -4 },
+    { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '1710', status: 'Due Soon', daysLeft: 12 },
+    { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1710', status: 'Overdue', daysLeft: -2 },
+    { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '1710', status: 'Upcoming', daysLeft: 17 },
   ];
 
   const scheduledMaintenance = [
@@ -165,9 +165,7 @@ const Dashboard = () => {
                     <SelectValue placeholder="All Plants" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1000">1000 - Main Plant</SelectItem>
-                    <SelectItem value="2000">2000 - North Plant</SelectItem>
-                    <SelectItem value="3000">3000 - South Plant</SelectItem>
+                    <SelectItem value="1710">1710 - Main Plant</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

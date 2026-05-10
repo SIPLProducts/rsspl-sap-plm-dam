@@ -15,16 +15,16 @@ import { format } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const calibrationData = [
-  { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1000', location: 'FL-PUMP-001', lastCalibrated: '2025-12-15', status: 'Due Soon', daysLeft: 7 },
-  { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1000', location: 'FL-BOIL-002', lastCalibrated: '2025-09-12', status: 'Overdue', daysLeft: -4 },
-  { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '2000', location: 'FL-PIPE-003', lastCalibrated: '2025-12-20', status: 'Due Soon', daysLeft: 12 },
-  { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1000', location: 'FL-TANK-001', lastCalibrated: '2025-09-10', status: 'Overdue', daysLeft: -2 },
-  { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '3000', location: 'FL-TURB-002', lastCalibrated: '2025-12-25', status: 'Upcoming', daysLeft: 17 },
-  { equipment: 'EQ-10035', description: 'Pressure Relief Valve PRV-102', dueDate: '2026-03-28', plant: '1000', location: 'FL-BOIL-001', lastCalibrated: '2025-12-28', status: 'Upcoming', daysLeft: 20 },
-  { equipment: 'EQ-10042', description: 'Thermocouple TC-303', dueDate: '2026-03-08', plant: '2000', location: 'FL-FURN-001', lastCalibrated: '2025-09-08', status: 'Overdue', daysLeft: -8 },
-  { equipment: 'EQ-10050', description: 'pH Meter PH-201', dueDate: '2026-03-18', plant: '1000', location: 'FL-CHEM-002', lastCalibrated: '2025-12-18', status: 'Due Soon', daysLeft: 10 },
-  { equipment: 'EQ-10055', description: 'Ultrasonic Flow Sensor UFS-101', dueDate: '2026-04-02', plant: '3000', location: 'FL-PIPE-005', lastCalibrated: '2026-01-02', status: 'Upcoming', daysLeft: 25 },
-  { equipment: 'EQ-10061', description: 'Gas Detector GD-401', dueDate: '2026-03-05', plant: '1000', location: 'FL-SAFE-001', lastCalibrated: '2025-09-05', status: 'Overdue', daysLeft: -3 },
+  { equipment: 'EQ-10001', description: 'Pressure Transmitter PT-101', dueDate: '2026-03-15', plant: '1710', location: 'FL-PUMP-001', lastCalibrated: '2025-12-15', status: 'Due Soon', daysLeft: 7 },
+  { equipment: 'EQ-10008', description: 'Temperature Sensor TS-205', dueDate: '2026-03-12', plant: '1710', location: 'FL-BOIL-002', lastCalibrated: '2025-09-12', status: 'Overdue', daysLeft: -4 },
+  { equipment: 'EQ-10015', description: 'Flow Meter FM-310', dueDate: '2026-03-20', plant: '1710', location: 'FL-PIPE-003', lastCalibrated: '2025-12-20', status: 'Due Soon', daysLeft: 12 },
+  { equipment: 'EQ-10022', description: 'Level Gauge LG-402', dueDate: '2026-03-10', plant: '1710', location: 'FL-TANK-001', lastCalibrated: '2025-09-10', status: 'Overdue', daysLeft: -2 },
+  { equipment: 'EQ-10030', description: 'Vibration Analyzer VA-501', dueDate: '2026-03-25', plant: '1710', location: 'FL-TURB-002', lastCalibrated: '2025-12-25', status: 'Upcoming', daysLeft: 17 },
+  { equipment: 'EQ-10035', description: 'Pressure Relief Valve PRV-102', dueDate: '2026-03-28', plant: '1710', location: 'FL-BOIL-001', lastCalibrated: '2025-12-28', status: 'Upcoming', daysLeft: 20 },
+  { equipment: 'EQ-10042', description: 'Thermocouple TC-303', dueDate: '2026-03-08', plant: '1710', location: 'FL-FURN-001', lastCalibrated: '2025-09-08', status: 'Overdue', daysLeft: -8 },
+  { equipment: 'EQ-10050', description: 'pH Meter PH-201', dueDate: '2026-03-18', plant: '1710', location: 'FL-CHEM-002', lastCalibrated: '2025-12-18', status: 'Due Soon', daysLeft: 10 },
+  { equipment: 'EQ-10055', description: 'Ultrasonic Flow Sensor UFS-101', dueDate: '2026-04-02', plant: '1710', location: 'FL-PIPE-005', lastCalibrated: '2026-01-02', status: 'Upcoming', daysLeft: 25 },
+  { equipment: 'EQ-10061', description: 'Gas Detector GD-401', dueDate: '2026-03-05', plant: '1710', location: 'FL-SAFE-001', lastCalibrated: '2025-09-05', status: 'Overdue', daysLeft: -3 },
 ];
 
 const plants = [...new Set(calibrationData.map(c => c.plant))];

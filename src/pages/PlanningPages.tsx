@@ -199,7 +199,7 @@ export const CreateMaintenancePlan = () => {
           <div className="space-y-1.5"><Label className="text-xs">Category</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Preventive">Preventive</SelectItem><SelectItem value="Predictive">Predictive</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Strategy</Label><Input placeholder="Strategy" /></div>
           <div className="space-y-1.5"><Label className="text-xs">Functional Location</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1000">1000</SelectItem><SelectItem value="2000">2000</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Select defaultValue="1710"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Order Type</Label><Input /></div>
           <div className="space-y-1.5"><Label className="text-xs">Priority</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">Very High</SelectItem><SelectItem value="2">High</SelectItem><SelectItem value="3">Medium</SelectItem><SelectItem value="4">Low</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Scheduling Period</Label><Input placeholder="e.g. 3 Months" /></div>

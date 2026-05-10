@@ -397,9 +397,7 @@ const CreateWorkOrder = () => {
               <Select value={form.PlanningPlant} onValueChange={value => updateForm('PlanningPlant', value)}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
                   <SelectContent>
                   <SelectItem value="1710">1710 - Maintenance Plant</SelectItem>
-                  <SelectItem value="1000">1000 - Main Plant</SelectItem>
-                  <SelectItem value="2000">2000 - Sub Plant</SelectItem>
-                  <SelectItem value="3000">3000 - Remote Plant</SelectItem>
+                  <SelectItem value="1710">1710 - Main Plant</SelectItem>
                 </SelectContent>
               </Select>
             </div>

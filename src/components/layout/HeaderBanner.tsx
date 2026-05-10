@@ -29,8 +29,8 @@ export function HeaderBanner() {
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-white/90">
           <div className="flex items-center gap-1.5 text-xs">
             <MapPin className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Plant 1000 - Main</span>
-            <span className="sm:hidden">P-1000</span>
+            <span className="hidden sm:inline">Plant 1710 - Main</span>
+            <span className="sm:hidden">P-1710</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs hidden sm:flex">
             <Cloud className="h-3.5 w-3.5" />
