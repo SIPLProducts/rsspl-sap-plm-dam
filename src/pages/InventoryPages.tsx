@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { findActiveConfig } from '@/lib/sapConfig';
 import { buildPRListPayload, callPRList, cacheLivePRs, getCachedLivePR, type PRGrouped, type PRListFilters } from '@/lib/sapPurchaseRequisitionList';
+import { fetchPRDetail, savePRChanges, findPRChangeConfig, type PRChangeDetail, type PRChangeItem } from '@/lib/sapPurchaseRequisitionChange';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
@@ -604,77 +605,105 @@ export const CreatePurchaseRequisition = () => {
 };
 
 
-const LiveChangePR = ({ livePR, onClose }: { livePR: PRGrouped; onClose: () => void }) => {
-  const statusClass = livePR.ReleaseStatus === 'Released' ? 'bg-green-100 text-green-700'
-    : livePR.ReleaseStatus === 'Converted to PO' ? 'bg-purple-100 text-purple-700'
-    : livePR.ReleaseStatus === 'Deleted' ? 'bg-red-100 text-red-700'
-    : 'bg-blue-100 text-blue-700';
+const emptyDetailFromCache = (livePR: PRGrouped): PRChangeDetail => ({
+  HEADER: { BANFN: livePR.BANFN, BSART: livePR.BSART || 'NB' },
+  ITEM: livePR.Items.map((it, idx) => ({
+    EBELP: Number(it.BNFPO) || (idx + 1) * 10,
+    MATNR: it.MATNR || '',
+    TXZ01: it.TXZ01 || '',
+    MENGE: Number(it.MENGE) || 0,
+    MEINS: it.MEINS || 'EA',
+    LFDAT: it.EEIND || '',
+    WERKS: it.WERKS || livePR.WERKS || '',
+    EKGRP: it.EKGRP || livePR.EKGRP || '',
+    PREIS: 0,
+    WAERS: 'USD',
+  })),
+});
 
-  const [header, setHeader] = useState({
-    BSART: livePR.BSART,
-    WERKS: livePR.WERKS,
-    EKGRP: livePR.EKGRP,
-    AFNAM: livePR.AFNAM || '',
-    Description: livePR.Description,
-    FRGDT: livePR.FRGDT,
-  });
-  const [items, setItems] = useState(livePR.Items.map(i => ({ ...i })));
-  const updateItem = (idx: number, patch: Partial<typeof items[number]>) =>
+const LiveChangePR = ({ initialDetail, onClose, onSaved }: {
+  initialDetail: PRChangeDetail;
+  onClose: () => void;
+  onSaved?: (banfn: string) => void;
+}) => {
+  const [header, setHeader] = useState({ ...initialDetail.HEADER });
+  const [items, setItems] = useState<PRChangeItem[]>(initialDetail.ITEM.map(i => ({ ...i })));
+  const [saving, setSaving] = useState(false);
+
+  const updateItem = (idx: number, patch: Partial<PRChangeItem>) =>
     setItems(prev => prev.map((it, i) => i === idx ? { ...it, ...patch } : it));
 
-  const handleSave = () => {
-    // TODO: wire to Change PR SAP API once available
-    toast.success(`PR ${livePR.BANFN} changes captured (save API pending)`);
+  const removeItem = (idx: number) =>
+    setItems(prev => prev.filter((_, i) => i !== idx));
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await savePRChanges({ HEADER: header, ITEM: items });
+      if (res.ok) {
+        toast.success(res.message || `PR ${header.BANFN} saved`);
+        onSaved?.(header.BANFN);
+      } else {
+        toast.error(res.message || `Save failed (HTTP ${res.status})`);
+      }
+    } catch (e: any) {
+      toast.error(`Save failed: ${e?.message || e}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Change PR: ${livePR.BANFN} (ME52N)`} description={livePR.Description}>
-        <Badge variant="outline" className={cn("text-xs", statusClass)}>{livePR.ReleaseStatus}</Badge>
-        <Button onClick={handleSave} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+      <PageHeader title={`Change PR: ${header.BANFN} (ME52N)`} description="Live SAP — edit header & items, then Save">
+        <Badge variant="outline" className="text-xs bg-blue-100 text-blue-700">Live SAP</Badge>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+          <Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}
+        </Button>
         <Button variant="outline" onClick={onClose}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data (Live SAP)</CardTitle></CardHeader><CardContent>
+      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">PR Number</Label><Input value={livePR.BANFN} disabled className="font-mono" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Input value={header.BSART} onChange={e => setHeader({ ...header, BSART: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input value={header.WERKS} onChange={e => setHeader({ ...header, WERKS: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Created Date</Label><Input value={livePR.BADAT} disabled /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Release Date</Label><Input type="date" value={header.FRGDT} onChange={e => setHeader({ ...header, FRGDT: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Requester</Label><Input value={header.AFNAM} onChange={e => setHeader({ ...header, AFNAM: e.target.value })} /></div>
-          {livePR.EBELN_PO && <div className="space-y-1.5"><Label className="text-xs">PO Number</Label><Input value={livePR.EBELN_PO} disabled /></div>}
+          <div className="space-y-1.5"><Label className="text-xs">PR Number</Label><Input value={header.BANFN} disabled className="font-mono" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Document Type (BSART)</Label><Input value={header.BSART} onChange={e => setHeader({ ...header, BSART: e.target.value })} /></div>
         </div>
       </CardContent></Card>
 
-      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Item Overview</CardTitle></CardHeader><CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-3 pb-3 border-b">
-          <div className="space-y-1.5"><Label className="text-xs">Purchasing Group</Label><Input value={header.EKGRP} onChange={e => setHeader({ ...header, EKGRP: e.target.value })} /></div>
-        </div>
+      <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Item Overview ({items.length})</CardTitle></CardHeader><CardContent>
         <div className="overflow-x-auto">
           <Table><TableHeader><TableRow>
-            <TableHead className="text-[10px] uppercase">Item</TableHead>
+            <TableHead className="text-[10px] uppercase">Item (EBELP)</TableHead>
             <TableHead className="text-[10px] uppercase">Material</TableHead>
             <TableHead className="text-[10px] uppercase">Description</TableHead>
             <TableHead className="text-[10px] uppercase">Qty</TableHead>
             <TableHead className="text-[10px] uppercase">Unit</TableHead>
-            <TableHead className="text-[10px] uppercase">Mat. Group</TableHead>
             <TableHead className="text-[10px] uppercase">Delivery Date</TableHead>
-            <TableHead className="text-[10px] uppercase">Released</TableHead>
+            <TableHead className="text-[10px] uppercase">Plant</TableHead>
+            <TableHead className="text-[10px] uppercase">Pur. Grp</TableHead>
+            <TableHead className="text-[10px] uppercase">Price</TableHead>
+            <TableHead className="text-[10px] uppercase">Curr.</TableHead>
+            <TableHead className="text-[10px] uppercase"></TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {items.map((item, idx) => (
-              <TableRow key={item.BNFPO} className="hover:bg-muted/50">
-                <TableCell className="font-mono text-xs">{item.BNFPO}</TableCell>
+              <TableRow key={`${item.EBELP}-${idx}`} className="hover:bg-muted/50">
+                <TableCell><Input className="h-8 text-xs w-16 font-mono" value={String(item.EBELP)} onChange={e => updateItem(idx, { EBELP: Number(e.target.value) || item.EBELP })} /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-24 font-mono" value={item.MATNR} onChange={e => updateItem(idx, { MATNR: e.target.value })} /></TableCell>
-                <TableCell><Input className="h-8 text-xs" value={item.TXZ01} onChange={e => updateItem(idx, { TXZ01: e.target.value })} /></TableCell>
-                <TableCell><Input type="number" className="h-8 text-xs w-20 text-center" value={item.MENGE} onChange={e => updateItem(idx, { MENGE: Number(e.target.value) })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs min-w-[180px]" value={item.TXZ01} onChange={e => updateItem(idx, { TXZ01: e.target.value })} /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-20 text-center" value={String(item.MENGE)} onChange={e => updateItem(idx, { MENGE: Number(e.target.value) })} /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-14" value={item.MEINS} onChange={e => updateItem(idx, { MEINS: e.target.value })} /></TableCell>
-                <TableCell><Input className="h-8 text-xs w-20" value={item.MATKL} onChange={e => updateItem(idx, { MATKL: e.target.value })} /></TableCell>
-                <TableCell><Input type="date" className="h-8 text-xs" value={item.EEIND} onChange={e => updateItem(idx, { EEIND: e.target.value })} /></TableCell>
-                <TableCell className="text-center">{item.FRGKZ === '2' ? <Badge variant="outline" className="text-[10px] bg-green-100 text-green-700">✓</Badge> : <span className="text-muted-foreground text-xs">—</span>}</TableCell>
+                <TableCell><Input type="date" className="h-8 text-xs" value={item.LFDAT} onChange={e => updateItem(idx, { LFDAT: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-16" value={item.WERKS} onChange={e => updateItem(idx, { WERKS: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-16" value={item.EKGRP} onChange={e => updateItem(idx, { EKGRP: e.target.value })} /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-24 text-right" value={String(item.PREIS)} onChange={e => updateItem(idx, { PREIS: Number(e.target.value) })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-14" value={item.WAERS} onChange={e => updateItem(idx, { WAERS: e.target.value })} /></TableCell>
+                <TableCell><Button size="icon" variant="ghost" onClick={() => removeItem(idx)} className="h-7 w-7 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
               </TableRow>
             ))}
+            {items.length === 0 && (
+              <TableRow><TableCell colSpan={11} className="text-center text-xs text-muted-foreground py-6">No items.</TableCell></TableRow>
+            )}
           </TableBody></Table>
         </div>
       </CardContent></Card>
@@ -686,23 +715,67 @@ export const ChangePurchaseRequisition = () => {
   const navigate = useNavigate();
   const { prNumber } = useParams();
   const pr = mockPurchaseRequisitions.find(p => p.PRNumber === prNumber);
-  const livePR = !pr && prNumber ? getCachedLivePR(prNumber) : undefined;
   const [status, setStatus] = useState(pr?.Status || 'N');
 
-  if (!pr && !livePR) return (
+  // Live PR loading state
+  const [liveDetail, setLiveDetail] = useState<PRChangeDetail | null>(null);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string>('');
+
+  const reloadLive = async () => {
+    if (!prNumber) return;
+    setLiveLoading(true);
+    setLiveError('');
+    const res = await fetchPRDetail(prNumber);
+    if (res.ok && res.detail) {
+      setLiveDetail(res.detail);
+    } else if (res.configMissing) {
+      // Fallback to cache from PR List
+      const cached = getCachedLivePR(prNumber);
+      if (cached) setLiveDetail(emptyDetailFromCache(cached));
+      else setLiveError(res.error || 'API not configured');
+    } else {
+      setLiveError(res.error || 'Failed to load PR');
+      const cached = getCachedLivePR(prNumber);
+      if (cached) setLiveDetail(emptyDetailFromCache(cached));
+    }
+    setLiveLoading(false);
+  };
+
+  useEffect(() => {
+    if (!pr && prNumber) {
+      reloadLive();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pr, prNumber]);
+
+  if (!pr && liveLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={`Loading PR ${prNumber}…`} description="Fetching from SAP">
+          <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back</Button>
+        </PageHeader>
+      </div>
+    );
+  }
+
+  if (!pr && liveDetail) {
+    return (
+      <LiveChangePR
+        initialDetail={liveDetail}
+        onClose={() => navigate('/purchase-requisition')}
+        onSaved={() => reloadLive()}
+      />
+    );
+  }
+
+  if (!pr) return (
     <div className="space-y-6">
-      <PageHeader title="PR Not Found" description={`Purchase requisition ${prNumber} not found`}>
+      <PageHeader title="PR Not Found" description={liveError || `Purchase requisition ${prNumber} not found`}>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back to List</Button>
       </PageHeader>
     </div>
   );
-
-  // ===== Live PR view (editable, hydrated from PR List API cache) =====
-  if (!pr && livePR) {
-    return <LiveChangePR livePR={livePR} onClose={() => navigate('/purchase-requisition')} />;
-  }
-
-  if (!pr) return null;
 
 
   const handleApprove = () => {
