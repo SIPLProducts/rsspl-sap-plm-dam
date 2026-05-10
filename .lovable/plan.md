@@ -1,79 +1,33 @@
-I will update the existing Word document `Sharvi_HBL_SAP_PM_SOW_Project_Scope.docx` and create a new downloadable version that clearly includes the sidebar functionalities as part of the project scope, grouped by category.
+## Goal
+Across every screen in the app, the **Plant** dropdown should display only one option: **`1710`** (no 1000 / 2000 / 3000 entries, no "All Plants" option, default selected to 1710).
 
-Planned document update:
+## Scope (Plant dropdown locations)
 
-1. Add a new section in the SOW document
-   - Section title: `Sidebar Functionalities and Project Scope Categories`
-   - Place it after the current `4. Project Scope` section or as a sub-section under Project Scope.
-   - Purpose: make the application sidebar/menu functions part of the formal project scope.
+UI dropdowns to update:
+1. `src/pages/kpi/KpiFilterPanel.tsx` — replace 1000/2000/3000 SelectItems with single `1710`.
+2. `src/pages/CreateWorkCentre.tsx` — Plant select.
+3. `src/pages/CreateNotification.tsx` — Plant select(s).
+4. `src/pages/CreateWorkOrder.tsx` — Plant / Planning Plant selects.
+5. `src/pages/CalibrationDue.tsx` — Plant filter.
+6. `src/pages/Dashboard.tsx` — Plant global filter.
+7. `src/pages/InventoryPages.tsx` — Plant select(s).
+8. `src/pages/PlanningPages.tsx` — Plant select(s).
+9. `src/pages/UserRoleManagement.tsx` — Plant select.
+10. `src/pages/kpi/BreakdownFrequency.tsx`, `EquipmentAvailability.tsx`, `MTBFReport.tsx`, `MTTRReport.tsx`, `MaintenanceCostReport.tsx`, `SpareLifeReport.tsx` — Plant filters (most use `KpiFilterPanel`, but any local Plant SelectItem is also updated).
+11. `src/pages/WorkCentres.tsx` — Plant filter Select (derived from data; will display `Plant 1710` only after data update).
+12. `src/pages/EquipmentPage.tsx`, `FunctionalLocations.tsx`, `Notifications.tsx`, `WorkOrders.tsx`, `MeasuringPoints.tsx`, `MeasuringDocuments.tsx` — any Plant filter dropdowns reduced to `1710`.
+13. `src/components/layout/HeaderBanner.tsx` — change the "Plant 1000 - Main" label to `Plant 1710`.
 
-2. Include all sidebar categories from the current application
-   The document will list the project scope using the same categories shown in the app sidebar:
+Default value for any Plant Select will be set to `"1710"` so it appears pre-selected.
 
-   - Overview
-     - Dashboard
+## Mock data (so list/filter screens reflect 1710)
+In `src/data/mockData.ts`, replace every `Plant`, `MaintenancePlant`, `PlanningPlant` value (`'1000'`, `'2000'`, `'3000'`) with `'1710'`. This keeps tables/charts consistent with the dropdown change without altering any logic.
 
-   - AI Assistant
-     - Sharvi AI
+## Out of scope
+- No changes to business logic, SAP API call shape, table columns, charts, routes, or styling.
+- No changes to non-Plant dropdowns (Category, Control Key, Work Center, etc.).
+- Backend / edge functions untouched.
 
-   - Operations
-     - Work Orders
-     - Notifications
-     - Order Confirmation
-
-   - Asset Management
-     - Equipment
-     - Functional Locations
-     - Measuring Points
-     - Measuring Documents
-     - Work Centre
-     - Calibration Due
-     - Maintenance Due
-
-   - Planning
-     - Maintenance Plans
-     - Task Lists
-     - BOM
-     - Characteristics
-     - Class Management
-     - Catalog
-
-   - Inventory
-     - Stock Lookup
-     - Purchase Requisition
-     - Permits
-
-   - Plant Maintenance KPIs
-     - Equipment Availability
-     - MTBF
-     - MTTR
-     - Maintenance Cost
-     - Breakdown Frequency
-     - PM Compliance
-     - Spare Life
-
-   - SAP Integration
-     - API Settings
-     - SAP configuration/API responsibility note
-
-   - Administration
-     - User & Roles
-     - Help & Support
-     - Salient Features
-
-3. Add scope descriptions for each category
-   - Each category will have a short business description explaining what is included in scope.
-   - SAP Integration will mention that SAP API configuration, endpoint setup, proxy connectivity, CSRF handling, and plant-wise configuration support are part of the agreed implementation approach.
-
-4. Add rollout approach wording
-   - Include your agreed approach: first complete one pilot site/plant with full functionality and go-live checklist, stabilize the system, then extend the same model to additional plants.
-   - This will align the SOW with your phased rollout plan.
-
-5. Save as a new downloadable Word file
-   - I will preserve the existing document and create a revised version, for example:
-     `Sharvi_HBL_SAP_PM_SOW_Project_Scope_v2.docx`
-
-6. Quality check
-   - Validate that the Word document opens correctly.
-   - Convert/preview pages where possible to check that the inserted table/section is readable and not broken.
-   - Provide the download link here once ready.
+## Technical notes
+- Pure presentation/data edits. Replace `SelectItem` lists with a single `<SelectItem value="1710">1710</SelectItem>`. Remove "All Plants" entries and set the Select's default `value` / `defaultValue` to `"1710"`.
+- For filters derived dynamically from `mockWorkCentres`/`mockData` (e.g. WorkCentres page), the mock-data update naturally collapses options to just `1710`.
