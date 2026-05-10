@@ -1,67 +1,58 @@
 ## Goal
-Wire the **PR List** page (ME53N) to the live SAP **"PR List"** API for browsing all PRs, and use the **"Pending PR"** API to drive the *Pending Approval* summary card. Both APIs are POST + already configured in API Settings.
+Make the **Change PR (ME52N)** screen fully live by wiring it to the new **"PR Changes"** API created in API Settings. Same API name handles both:
+- **GET details** — POST `{ "BANFN": "<pr#>" }` → returns header + items (uses fields like `EBELP`, `MATNR`, `TXZ01`, `MENGE`, `MEINS`, `LFDAT`, `WERKS`, `EKGRP`, `PREIS`, `WAERS`).
+- **SAVE changes** — POST the same array shape back (`[{ HEADER:{BANFN,BSART}, ITEM:[…] }]`) → returns `[{ MSGTXT, NUMBER }]` where success message contains `"saved successfully"` / NUMBER `"200"`.
 
-## Request payload (sent to both APIs)
-Base body — PR List sends release flags empty, Pending PR sends `PR_NREL: "X"`:
-```
-{ "WERKS":"1710", "EKGRP":"", "BANFN":"", "AFNAM":"", "MATNR":"", "MATKL":"",
-  "BLART":"VNB", "EEIND":"", "FRGDT":"",
-  "PR_REL":"", "PR_NREL":"", "PR_CPO":"", "PR_NCPO":"", "PR_CREATED":"", "EF":"" }
-```
-Filters from the UI populate the matching keys (Plant→`WERKS`, Purch.Group→`EKGRP`, PR#→`BANFN`, Material→`MATNR`, Material Group→`MATKL`, Doc Type→`BLART`).
+## Behaviour
 
-- **PR List call** → `PR_REL:"X"` + `PR_NREL:"X"` + `PR_CREATED:"X"` empty (server default returns all). Default we'll send `PR_CREATED:"X"` so the *List of PR Created* feed populates the table.
-- **Pending PR call** → `PR_NREL:"X"` (List of PRs not released).
+### Loading the PR
+1. When `ChangePurchaseRequisition` opens with a PR number not in the mock list:
+   - Show skeleton while fetching.
+   - Look up `findActiveConfig('PR Changes', 'POST')`.
+   - POST `{ "BANFN": prNumber }` via `callSapViaProxy`.
+   - Parse first array element → hydrate header + items state.
+   - If API not configured → fall back to existing cache from PR List (`getCachedLivePR`) so the screen still works.
+   - If both fail → "PR Not Found" page.
 
-## Response → table mapping
-Each response row becomes a list entry:
-| UI column | SAP field |
-|---|---|
-| PR Number | `BANFN` |
-| Item | `BNFPO` |
-| Description | `TXZ01` |
-| Material | `MATNR` |
-| Material Group | `MATKL` |
-| Qty | `MENGE` `MEINS` |
-| Plant | `WERKS` |
-| Purch. Group | `EKGRP` |
-| Doc Type | `BSART` |
-| Delivery Date | `EEIND` (YYYYMMDD → `YYYY-MM-DD`) |
-| Created Date | `BADAT` |
-| Release Date | `FRGDT` |
-| Release Status | derived from `FRGKZ` (`2`=Released, blank=Not Released) + `EBELN_PO` (PO converted) |
-| Requester | `AFNAM` |
-| PO Number | `EBELN_PO` |
-| Status badge | Released / Not Released / Converted to PO |
+### Editing
+- Header editable: `BSART` (Doc Type).
+- Items editable per row: `MATNR`, `TXZ01`, `MENGE`, `MEINS`, `LFDAT` (delivery date), `WERKS`, `EKGRP`, `PREIS`, `WAERS`.
+- Add per-row delete (optional — only sends remaining items on save).
 
-PRs are grouped by `BANFN` so multiple `BNFPO` items collapse into a single row with item count + summed value (`MENGE × ?` — no price field returned, so Value column is hidden when running live).
+### Saving
+- Build payload exactly:
+  ```json
+  [{ "HEADER": { "BANFN": "...", "BSART": "..." },
+     "ITEM": [ { "EBELP": 10, "MATNR": "...", ... } ] }]
+  ```
+- Pre-fetch CSRF token (existing `callSapViaProxy` GET → POST flow used by other write APIs).
+- POST via same "PR Changes" config.
+- Parse response array — success when any row has `NUMBER === "200"` or `MSGTXT` contains `"saved successfully"`.
+- Toast success with the message; toast error otherwise. Refresh the detail (re-call GET) so the user sees persisted state.
 
 ## Technical changes
 
-1. **New** `src/lib/sapPurchaseRequisitionList.ts`
-   - `buildPRListPayload(filters, mode)` where `mode ∈ 'all' | 'pending'`.
-   - `parsePRListResponse(body)` → array of normalised PR row objects (grouped by `BANFN`, with nested items).
-   - `callPRList(config, payload)` and `callPendingPR(config, payload)` — both wrap `callSapViaProxy` forcing `POST`.
-   - Date formatter for `YYYYMMDD` and ISO date strings.
+### 1. New file: `src/lib/sapPurchaseRequisitionChange.ts`
+Exports:
+- `PRChangeItem` / `PRChangeDetail` types (matching the JSON shape).
+- `fetchPRDetail(banfn)` → calls `findActiveConfig('PR Changes','POST')`, POSTs `{ BANFN }`, returns parsed `PRChangeDetail`.
+- `savePRChanges(detail)` → CSRF-prefetch + POST the `[{ HEADER, ITEM }]` array; returns `{ ok, messages, errorText }`.
+- Date helpers (`YYYY-MM-DD` ↔ SAP format if needed).
 
-2. **Edit** `src/pages/InventoryPages.tsx` → `PurchaseRequisitionPage`
-   - Add state: `liveRows`, `loading`, `error`, `pendingCount`, `usingLive` flag.
-   - On mount + when filter values change (debounced 400 ms): 
-     - `findActiveConfig('PR List','POST')` — if found, call live API; else fall back to `mockPurchaseRequisitions`.
-     - Fire `Pending PR` call once (independent of filters) to populate the *Pending Approval* card count.
-   - Replace `mockPurchaseRequisitions` source for table + charts with `liveRows` (or mock fallback).
-   - Show toast on API errors but keep table usable with cached/mock data.
-   - Loading skeleton in table while fetching.
-   - Add a small "Live SAP" / "Mock" indicator chip beside the page title.
+### 2. Edit `src/pages/InventoryPages.tsx` → `LiveChangePR`
+- Accept optional `initialDetail?: PRChangeDetail` and an `onSaved` callback.
+- Replace local-only `handleSave` toast with real `savePRChanges` call (loading state, toasts, refresh).
+- Replace `items` state with `PRChangeItem[]` so columns show the new fields (`PREIS`, `WAERS`, `LFDAT`).
+- Header `BSART` editable; `BANFN` read-only.
 
-3. **No changes** to Create PR flow, API Settings page, sidebar, or DB.
+### 3. Edit `ChangePurchaseRequisition`
+- Add `useEffect` to call `fetchPRDetail(prNumber)` when there's no mock PR.
+- Show skeleton while loading.
+- If API succeeds → render `<LiveChangePR initialDetail={detail} … />`.
+- If API not configured but cache exists → fall back to cache (existing behaviour).
+- Otherwise → "PR Not Found".
 
-## API name lookup
-`findActiveConfig` keyword strategy:
-- PR List → tries `'PR List'` then `'PR'`.
-- Pending PR → tries `'Pending PR'` then `'Pending'`.
-Both require `method = 'POST'` and `Status = 'Active'`.
-
-## Out of scope
-- Pagination / server-side paging (response volume small per WERKS).
-- Editing live PRs from the list — Change PR still uses mock until that API is provided.
+### Out of scope
+- Item add/insert (only edit existing items).
+- Changing PR Number / creating new PRs (handled by Create PR flow).
+- Mock-PR flow (untouched — still uses existing approve/reject buttons).
