@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { findActiveConfig } from '@/lib/sapConfig';
 import { buildPRListPayload, callPRList, cacheLivePRs, getCachedLivePR, type PRGrouped, type PRListFilters } from '@/lib/sapPurchaseRequisitionList';
+import { fetchPRDetail, savePRChanges, findPRChangeConfig, type PRChangeDetail, type PRChangeItem } from '@/lib/sapPurchaseRequisitionChange';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
