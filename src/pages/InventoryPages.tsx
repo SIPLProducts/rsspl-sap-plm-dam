@@ -102,6 +102,7 @@ export const PurchaseRequisitionPage = () => {
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [usingLive, setUsingLive] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Build filters payload
   const filtersPayload = useMemo<PRListFilters>(() => ({
@@ -112,7 +113,7 @@ export const PurchaseRequisitionPage = () => {
     BLART: docTypeFilter !== 'all' ? docTypeFilter : 'VNB',
   }), [plantFilter, groupFilter, materialFilter, docTypeFilter]);
 
-  // Fetch live PR list (debounced) when filters change
+  // Fetch live PR list (debounced) when filters change or refresh triggered
   useEffect(() => {
     const config = findActiveConfig('PR List', 'POST') || findActiveConfig('PR', 'POST');
     if (!config) {
@@ -141,24 +142,33 @@ export const PurchaseRequisitionPage = () => {
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [filtersPayload]);
+  }, [filtersPayload, refreshKey]);
 
-  // Fetch pending count once
-  useEffect(() => {
+  // Fetch pending count (also re-fetched on manual refresh)
+  const fetchPending = async () => {
     const config = findActiveConfig('Pending PR', 'POST') || findActiveConfig('Pending', 'POST');
     if (!config) return;
-    (async () => {
-      try {
-        const payload = buildPRListPayload({ WERKS: '1710' }, 'pending');
-        const res = await callPRList(config, payload);
-        if (res.status >= 200 && res.status < 300) {
-          setPendingCount(res.rows.length);
-        }
-      } catch (e) {
-        console.warn('Pending PR fetch failed:', e);
+    try {
+      const payload = buildPRListPayload({ WERKS: '1710' }, 'pending');
+      const res = await callPRList(config, payload);
+      if (res.status >= 200 && res.status < 300) {
+        setPendingCount(res.rows.length);
       }
-    })();
+    } catch (e) {
+      console.warn('Pending PR fetch failed:', e);
+    }
+  };
+
+  useEffect(() => {
+    fetchPending();
   }, []);
+
+  const handleRefresh = () => {
+    if (!usingLive) return;
+    setRefreshKey(k => k + 1);
+    fetchPending();
+    toast.info('Refreshing PR data from SAP…');
+  };
 
   // ===== Choose data source =====
   type Row = {
