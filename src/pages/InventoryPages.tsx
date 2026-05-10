@@ -323,9 +323,6 @@ export const CreatePurchaseRequisition = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="NB">NB - Standard</SelectItem><SelectItem value="ZNB">ZNB - MRO</SelectItem><SelectItem value="VNB">VNB</SelectItem></SelectContent></Select></div>
           <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select defaultValue="1710"><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Purchasing Group</Label><Select><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="001">001</SelectItem><SelectItem value="PG-MRO">PG-MRO</SelectItem><SelectItem value="PG-ELEC">PG-ELEC</SelectItem><SelectItem value="PG-INST">PG-INST</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Priority</Label><Select><SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Emergency</SelectItem><SelectItem value="2">2 - Urgent</SelectItem><SelectItem value="3">3 - Normal</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label className="text-xs">Description</Label><Input placeholder="PR description" /></div>
         </div>
       </CardContent></Card>
       <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-sm">Item Overview</CardTitle>
@@ -340,6 +337,7 @@ export const CreatePurchaseRequisition = () => {
             <TableHead className="text-[10px] uppercase">Unit</TableHead>
             <TableHead className="text-[10px] uppercase">Delivery Date</TableHead>
             <TableHead className="text-[10px] uppercase">Stor. Loc.</TableHead>
+            <TableHead className="text-[10px] uppercase">Purch. Group</TableHead>
             <TableHead className="text-[10px] uppercase">Price</TableHead>
             <TableHead className="text-[10px] uppercase">Currency</TableHead>
             <TableHead className="w-10"></TableHead>
@@ -353,6 +351,17 @@ export const CreatePurchaseRequisition = () => {
                 <TableCell><Input className="h-8 text-xs w-14" defaultValue="EA" /></TableCell>
                 <TableCell><Input type="date" className="h-8 text-xs" /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-16" placeholder="SLoc" /></TableCell>
+                <TableCell>
+                  <Select defaultValue="001">
+                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue placeholder="Group" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="001">001</SelectItem>
+                      <SelectItem value="PG-MRO">PG-MRO</SelectItem>
+                      <SelectItem value="PG-ELEC">PG-ELEC</SelectItem>
+                      <SelectItem value="PG-INST">PG-INST</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
                 <TableCell><Input type="number" className="h-8 text-xs w-20" placeholder="0.00" /></TableCell>
                 <TableCell><Input className="h-8 text-xs w-14" defaultValue="USD" /></TableCell>
                 <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
