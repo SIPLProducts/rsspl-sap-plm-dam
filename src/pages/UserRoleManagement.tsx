@@ -32,7 +32,7 @@ interface AppUser {
   createdAt: string;
 }
 
-const plants = ['1710 - Main Plant', '1710 - Main Plant', '1710 - Main Plant'];
+const plants = ['1710 - Main Plant'];
 
 const defaultPermissions = [
   'View Dashboard', 'Create Work Order', 'Approve Work Order',
