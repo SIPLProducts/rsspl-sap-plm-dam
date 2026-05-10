@@ -607,15 +607,79 @@ export const ChangePurchaseRequisition = () => {
   const navigate = useNavigate();
   const { prNumber } = useParams();
   const pr = mockPurchaseRequisitions.find(p => p.PRNumber === prNumber);
+  const livePR = !pr && prNumber ? getCachedLivePR(prNumber) : undefined;
   const [status, setStatus] = useState(pr?.Status || 'N');
 
-  if (!pr) return (
+  if (!pr && !livePR) return (
     <div className="space-y-6">
       <PageHeader title="PR Not Found" description={`Purchase requisition ${prNumber} not found`}>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back to List</Button>
       </PageHeader>
     </div>
   );
+
+  // ===== Live PR view (read-only, hydrated from PR List API cache) =====
+  if (!pr && livePR) {
+    const statusClass = livePR.ReleaseStatus === 'Released' ? 'bg-green-100 text-green-700'
+      : livePR.ReleaseStatus === 'Converted to PO' ? 'bg-purple-100 text-purple-700'
+      : livePR.ReleaseStatus === 'Deleted' ? 'bg-red-100 text-red-700'
+      : 'bg-blue-100 text-blue-700';
+    return (
+      <div className="space-y-6">
+        <PageHeader title={`Change PR: ${livePR.BANFN} (ME52N)`} description={livePR.Description}>
+          <Badge variant="outline" className={cn("text-xs", statusClass)}>{livePR.ReleaseStatus}</Badge>
+          <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Close</Button>
+        </PageHeader>
+
+        <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data (Live SAP)</CardTitle></CardHeader><CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1.5"><Label className="text-xs">PR Number</Label><Input defaultValue={livePR.BANFN} disabled className="font-mono" /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Input defaultValue={livePR.BSART} disabled /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Input defaultValue={livePR.WERKS} disabled /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Created Date</Label><Input defaultValue={livePR.BADAT} disabled /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Release Date</Label><Input defaultValue={livePR.FRGDT} disabled /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Requester</Label><Input defaultValue={livePR.AFNAM || '—'} disabled /></div>
+            {livePR.EBELN_PO && <div className="space-y-1.5"><Label className="text-xs">PO Number</Label><Input defaultValue={livePR.EBELN_PO} disabled /></div>}
+          </div>
+        </CardContent></Card>
+
+        <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Item Overview</CardTitle></CardHeader><CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-3 pb-3 border-b">
+            <div className="space-y-1.5"><Label className="text-xs">Purchasing Group</Label><Input defaultValue={livePR.EKGRP} disabled /></div>
+          </div>
+          <div className="overflow-x-auto">
+            <Table><TableHeader><TableRow>
+              <TableHead className="text-[10px] uppercase">Item</TableHead>
+              <TableHead className="text-[10px] uppercase">Material</TableHead>
+              <TableHead className="text-[10px] uppercase">Description</TableHead>
+              <TableHead className="text-[10px] uppercase">Qty</TableHead>
+              <TableHead className="text-[10px] uppercase">Unit</TableHead>
+              <TableHead className="text-[10px] uppercase">Mat. Group</TableHead>
+              <TableHead className="text-[10px] uppercase">Delivery Date</TableHead>
+              <TableHead className="text-[10px] uppercase">Released</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>
+              {livePR.Items.map(item => (
+                <TableRow key={item.BNFPO} className="hover:bg-muted/50">
+                  <TableCell className="font-mono text-xs">{item.BNFPO}</TableCell>
+                  <TableCell className="font-mono text-xs text-primary font-medium">{item.MATNR}</TableCell>
+                  <TableCell className="text-xs">{item.TXZ01}</TableCell>
+                  <TableCell className="text-xs text-center">{item.MENGE}</TableCell>
+                  <TableCell className="text-xs">{item.MEINS}</TableCell>
+                  <TableCell className="text-xs">{item.MATKL}</TableCell>
+                  <TableCell className="text-xs">{item.EEIND}</TableCell>
+                  <TableCell className="text-center">{item.FRGKZ === '2' ? <Badge variant="outline" className="text-[10px] bg-green-100 text-green-700">✓</Badge> : <span className="text-muted-foreground text-xs">—</span>}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody></Table>
+          </div>
+        </CardContent></Card>
+      </div>
+    );
+  }
+
+  if (!pr) return null;
+
 
   const handleApprove = () => {
     setStatus('A');
