@@ -178,3 +178,11 @@ export const callPRList = async (
 };
 
 export const callPendingPR = callPRList;
+
+// Module-level cache so the Change page can hydrate live PRs that the
+// list page just fetched without re-calling the SAP proxy.
+const liveCache = new Map<string, PRGrouped>();
+export const cacheLivePRs = (rows: PRGrouped[]) => {
+  rows.forEach(r => liveCache.set(r.BANFN, r));
+};
+export const getCachedLivePR = (banfn: string): PRGrouped | undefined => liveCache.get(banfn);
