@@ -127,6 +127,7 @@ export const PurchaseRequisitionPage = () => {
         const res = await callPRList(config, payload);
         if (res.status >= 200 && res.status < 300) {
           setLiveRows(res.rows);
+          cacheLivePRs(res.rows);
         } else {
           toast.error(`PR List failed: ${res.status}`);
           setLiveRows([]);
