@@ -310,23 +310,100 @@ export const PurchaseRequisitionPage = () => {
   );
 };
 
+interface PRRowState {
+  num: string;
+  MATNR: string;
+  Description: string;
+  MENGE: string;
+  Unit: string;
+  DeliveryDate: string;
+  SLoc: string;
+  EKGRP: string;
+  PREIS: string;
+  WAERS: string;
+}
+
+const blankPRRow = (idx: number): PRRowState => ({
+  num: String((idx + 1) * 10).padStart(4, '0'),
+  MATNR: '', Description: '', MENGE: '', Unit: 'EA', DeliveryDate: '', SLoc: '',
+  EKGRP: '001', PREIS: '', WAERS: 'USD',
+});
+
 export const CreatePurchaseRequisition = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState([{ num: '0010' }]);
+  const [bsart, setBsart] = useState('VNB');
+  const [items, setItems] = useState<PRRowState[]>([blankPRRow(0)]);
+  const [saving, setSaving] = useState(false);
+
+  const updateItem = (idx: number, patch: Partial<PRRowState>) => {
+    setItems(prev => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  };
+
+  const handleSave = async () => {
+    if (!bsart) { toast.error('Select Document Type'); return; }
+    const validItems = items.filter(it => it.MATNR && it.MENGE);
+    if (validItems.length === 0) { toast.error('Add at least one item with Material and Quantity'); return; }
+
+    const { findActiveConfig } = await import('@/lib/sapConfig');
+    const { buildCreatePRPayload, callCreatePR, extractCreatedPRNumber } = await import('@/lib/sapPurchaseRequisitionCreate');
+
+    const config = findActiveConfig('Create PR', 'POST') || findActiveConfig('PR', 'POST') || findActiveConfig('purchase requisition', 'POST');
+    if (!config) {
+      toast.error('No active "Create PR" API found. Configure it in API Settings.');
+      return;
+    }
+
+    const payload = buildCreatePRPayload(
+      { BSART: bsart },
+      validItems.map(it => ({
+        BNFPO: String(parseInt(it.num, 10) || 0),
+        MATNR: it.MATNR, MENGE: it.MENGE, WERKS: '1710',
+        EKGRP: it.EKGRP, PREIS: it.PREIS, WAERS: it.WAERS,
+      })),
+    );
+
+    setSaving(true);
+    try {
+      const result = await callCreatePR(config, payload);
+      const prNum = extractCreatedPRNumber(result.body);
+      if (result.business.success) {
+        toast.success(prNum ? `PR ${prNum} created` : (result.business.message || 'PR created'));
+        navigate('/purchase-requisition');
+      } else {
+        toast.error(result.business.message || `Failed (HTTP ${result.status})`);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'PR creation failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Create Purchase Requisition (ME51N)" description="Create a new purchase requisition">
-        <Button onClick={() => { toast.success('PR created successfully (mock)'); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="NB">NB - Standard</SelectItem><SelectItem value="ZNB">ZNB - MRO</SelectItem><SelectItem value="VNB">VNB</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant</Label><Select defaultValue="1710"><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label>
+            <Select value={bsart} onValueChange={setBsart}>
+              <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NB">NB - Standard</SelectItem>
+                <SelectItem value="ZNB">ZNB - MRO</SelectItem>
+                <SelectItem value="VNB">VNB</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant</Label>
+            <Select defaultValue="1710"><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710</SelectItem></SelectContent></Select>
+          </div>
         </div>
       </CardContent></Card>
       <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-sm">Item Overview</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setItems([...items, { num: String((items.length + 1) * 10).padStart(4, '0') }])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
+        <Button size="sm" variant="outline" onClick={() => setItems([...items, blankPRRow(items.length)])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
       </div></CardHeader><CardContent className="p-0">
         <div className="overflow-x-auto">
           <Table><TableHeader><TableRow>
@@ -345,14 +422,14 @@ export const CreatePurchaseRequisition = () => {
             <TableBody>{items.map((item, idx) => (
               <TableRow key={idx}>
                 <TableCell className="font-mono text-xs">{item.num}</TableCell>
-                <TableCell><Input className="h-8 text-xs w-28" placeholder="MAT-..." /></TableCell>
-                <TableCell><Input className="h-8 text-xs" placeholder="Description" /></TableCell>
-                <TableCell><Input type="number" className="h-8 text-xs w-16" placeholder="Qty" /></TableCell>
-                <TableCell><Input className="h-8 text-xs w-14" defaultValue="EA" /></TableCell>
-                <TableCell><Input type="date" className="h-8 text-xs" /></TableCell>
-                <TableCell><Input className="h-8 text-xs w-16" placeholder="SLoc" /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-28" placeholder="MAT-..." value={item.MATNR} onChange={e => updateItem(idx, { MATNR: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs" placeholder="Description" value={item.Description} onChange={e => updateItem(idx, { Description: e.target.value })} /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-16" placeholder="Qty" value={item.MENGE} onChange={e => updateItem(idx, { MENGE: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-14" value={item.Unit} onChange={e => updateItem(idx, { Unit: e.target.value })} /></TableCell>
+                <TableCell><Input type="date" className="h-8 text-xs" value={item.DeliveryDate} onChange={e => updateItem(idx, { DeliveryDate: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-16" placeholder="SLoc" value={item.SLoc} onChange={e => updateItem(idx, { SLoc: e.target.value })} /></TableCell>
                 <TableCell>
-                  <Select defaultValue="001">
+                  <Select value={item.EKGRP} onValueChange={(v) => updateItem(idx, { EKGRP: v })}>
                     <SelectTrigger className="h-8 text-xs w-24"><SelectValue placeholder="Group" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="001">001</SelectItem>
@@ -362,8 +439,8 @@ export const CreatePurchaseRequisition = () => {
                     </SelectContent>
                   </Select>
                 </TableCell>
-                <TableCell><Input type="number" className="h-8 text-xs w-20" placeholder="0.00" /></TableCell>
-                <TableCell><Input className="h-8 text-xs w-14" defaultValue="USD" /></TableCell>
+                <TableCell><Input type="number" className="h-8 text-xs w-20" placeholder="0.00" value={item.PREIS} onChange={e => updateItem(idx, { PREIS: e.target.value })} /></TableCell>
+                <TableCell><Input className="h-8 text-xs w-14" value={item.WAERS} onChange={e => updateItem(idx, { WAERS: e.target.value })} /></TableCell>
                 <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(items.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
               </TableRow>
             ))}</TableBody></Table>
