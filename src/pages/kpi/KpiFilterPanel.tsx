@@ -57,9 +57,7 @@ export default function KpiFilterPanel({
                   <SelectValue placeholder="All Plants" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1000">1000 — Main Plant</SelectItem>
-                  <SelectItem value="2000">2000 — Secondary</SelectItem>
-                  <SelectItem value="3000">3000 — Refinery</SelectItem>
+                  <SelectItem value="1710">1710 — Main Plant</SelectItem>
                 </SelectContent>
               </Select>
             </div>
