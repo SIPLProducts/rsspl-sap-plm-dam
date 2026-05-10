@@ -13,9 +13,11 @@ import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockDat
 import { useNavigate } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { fetchStockLookupFromSap, loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
+import { findActiveConfig } from '@/lib/sapConfig';
+import { buildPRListPayload, callPRList, type PRGrouped, type PRListFilters } from '@/lib/sapPurchaseRequisitionList';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 // ============ PERMITS ============
@@ -92,42 +94,190 @@ export const PurchaseRequisitionPage = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
-  const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [docTypeFilter, setDocTypeFilter] = useState<string>('all');
   const [materialFilter, setMaterialFilter] = useState<string>('all');
 
-  const filtered = mockPurchaseRequisitions.filter(pr => {
-    const matchSearch = pr.Description.toLowerCase().includes(search.toLowerCase()) || pr.PRNumber.toLowerCase().includes(search.toLowerCase()) || pr.CreatedBy.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'all' || pr.Status === statusFilter;
-    const matchPlant = plantFilter === 'all' || pr.Plant === plantFilter;
-    const matchGroup = groupFilter === 'all' || pr.PurchasingGroup === groupFilter;
-    const matchPriority = priorityFilter === 'all' || pr.Priority === priorityFilter;
-    const matchDocType = docTypeFilter === 'all' || pr.DocumentType === docTypeFilter;
-    const matchMaterial = materialFilter === 'all' || pr.Items.some(i => i.MaterialNumber === materialFilter);
-    return matchSearch && matchStatus && matchPlant && matchGroup && matchPriority && matchDocType && matchMaterial;
+  const [liveRows, setLiveRows] = useState<PRGrouped[] | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [usingLive, setUsingLive] = useState(false);
+
+  // Build filters payload
+  const filtersPayload = useMemo<PRListFilters>(() => ({
+    WERKS: plantFilter !== 'all' ? plantFilter : '1710',
+    EKGRP: groupFilter !== 'all' ? groupFilter : '',
+    BANFN: '',
+    MATNR: materialFilter !== 'all' ? materialFilter : '',
+    BLART: docTypeFilter !== 'all' ? docTypeFilter : 'VNB',
+  }), [plantFilter, groupFilter, materialFilter, docTypeFilter]);
+
+  // Fetch live PR list (debounced) when filters change
+  useEffect(() => {
+    const config = findActiveConfig('PR List', 'POST') || findActiveConfig('PR', 'POST');
+    if (!config) {
+      setUsingLive(false);
+      setLiveRows(null);
+      return;
+    }
+    setUsingLive(true);
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const payload = buildPRListPayload(filtersPayload, 'all');
+        const res = await callPRList(config, payload);
+        if (res.status >= 200 && res.status < 300) {
+          setLiveRows(res.rows);
+        } else {
+          toast.error(`PR List failed: ${res.status}`);
+          setLiveRows([]);
+        }
+      } catch (e) {
+        toast.error(`PR List error: ${e instanceof Error ? e.message : 'Unknown'}`);
+        setLiveRows([]);
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [filtersPayload]);
+
+  // Fetch pending count once
+  useEffect(() => {
+    const config = findActiveConfig('Pending PR', 'POST') || findActiveConfig('Pending', 'POST');
+    if (!config) return;
+    (async () => {
+      try {
+        const payload = buildPRListPayload({ WERKS: '1710' }, 'pending');
+        const res = await callPRList(config, payload);
+        if (res.status >= 200 && res.status < 300) {
+          setPendingCount(res.rows.length);
+        }
+      } catch (e) {
+        console.warn('Pending PR fetch failed:', e);
+      }
+    })();
+  }, []);
+
+  // ===== Choose data source =====
+  type Row = {
+    key: string;
+    PRNumber: string;
+    Description: string;
+    Status: string;          // raw code
+    StatusLabel: string;
+    StatusClass: string;
+    Plant: string;
+    EKGRP: string;
+    BSART: string;
+    Requester: string;
+    CreatedDate: string;
+    DeliveryDate?: string;
+    ItemCount: number;
+    TotalValue?: number;
+    Currency?: string;
+    EBELN_PO?: string;
+    isLive: boolean;
+  };
+
+  const liveStatusClass = (s: PRGrouped['ReleaseStatus']): string => {
+    if (s === 'Released') return 'bg-green-100 text-green-700';
+    if (s === 'Converted to PO') return 'bg-purple-100 text-purple-700';
+    if (s === 'Deleted') return 'bg-red-100 text-red-700';
+    return 'bg-blue-100 text-blue-700';
+  };
+
+  const rows: Row[] = useMemo(() => {
+    if (usingLive && liveRows) {
+      return liveRows.map(r => ({
+        key: r.BANFN,
+        PRNumber: r.BANFN,
+        Description: r.Description,
+        Status: r.ReleaseStatus,
+        StatusLabel: r.ReleaseStatus,
+        StatusClass: liveStatusClass(r.ReleaseStatus),
+        Plant: r.WERKS,
+        EKGRP: r.EKGRP,
+        BSART: r.BSART,
+        Requester: r.AFNAM,
+        CreatedDate: r.BADAT,
+        DeliveryDate: r.Items[0]?.EEIND,
+        ItemCount: r.ItemCount,
+        EBELN_PO: r.EBELN_PO,
+        isLive: true,
+      }));
+    }
+    return mockPurchaseRequisitions.map(pr => ({
+      key: pr.PRNumber,
+      PRNumber: pr.PRNumber,
+      Description: pr.Description,
+      Status: pr.Status,
+      StatusLabel: PR_STATUS_LABELS[pr.Status],
+      StatusClass: prStatusColors[pr.Status],
+      Plant: pr.Plant,
+      EKGRP: pr.PurchasingGroup,
+      BSART: pr.DocumentType,
+      Requester: pr.CreatedBy,
+      CreatedDate: pr.CreatedDate,
+      ItemCount: pr.Items.length,
+      TotalValue: pr.TotalValue,
+      Currency: pr.Currency,
+      isLive: false,
+    }));
+  }, [usingLive, liveRows]);
+
+  const filtered = rows.filter(r => {
+    const matchSearch = !search ||
+      r.Description.toLowerCase().includes(search.toLowerCase()) ||
+      r.PRNumber.toLowerCase().includes(search.toLowerCase()) ||
+      (r.Requester || '').toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'all' || r.Status === statusFilter;
+    const matchPlant = plantFilter === 'all' || r.Plant === plantFilter;
+    const matchGroup = groupFilter === 'all' || r.EKGRP === groupFilter;
+    const matchDocType = docTypeFilter === 'all' || r.BSART === docTypeFilter;
+    return matchSearch && matchStatus && matchPlant && matchGroup && matchDocType;
   });
 
-  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setGroupFilter('all'); setPriorityFilter('all'); setDocTypeFilter('all'); setMaterialFilter('all'); };
-  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || groupFilter !== 'all' || priorityFilter !== 'all' || docTypeFilter !== 'all' || materialFilter !== 'all';
+  const resetFilters = () => { setSearch(''); setStatusFilter('all'); setPlantFilter('all'); setGroupFilter('all'); setDocTypeFilter('all'); setMaterialFilter('all'); };
+  const hasActiveFilters = search || statusFilter !== 'all' || plantFilter !== 'all' || groupFilter !== 'all' || docTypeFilter !== 'all' || materialFilter !== 'all';
 
-  const totalValue = filtered.reduce((a, pr) => a + pr.TotalValue, 0);
-  const totalItems = filtered.reduce((a, pr) => a + pr.Items.length, 0);
+  const totalValue = filtered.reduce((a, r) => a + (r.TotalValue || 0), 0);
+  const totalItems = filtered.reduce((a, r) => a + r.ItemCount, 0);
+  const pendingDisplay = pendingCount !== null
+    ? pendingCount
+    : (usingLive
+        ? filtered.filter(r => r.Status === 'Not Released').length
+        : filtered.filter(r => r.Status === 'N').length);
 
   const statusData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(pr => { counts[pr.Status] = (counts[pr.Status] || 0) + 1; });
-    return Object.entries(counts).map(([status, count]) => ({ name: PR_STATUS_LABELS[status as PRStatus], count, fill: prStatusChartColors[status] || prChartColors[0] }));
+    filtered.forEach(r => { counts[r.StatusLabel] = (counts[r.StatusLabel] || 0) + 1; });
+    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: prChartColors[i % prChartColors.length] }));
   }, [filtered]);
 
   const plantData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(pr => { counts[`Plant ${pr.Plant}`] = (counts[`Plant ${pr.Plant}`] || 0) + 1; });
+    filtered.forEach(r => { const k = `Plant ${r.Plant}`; counts[k] = (counts[k] || 0) + 1; });
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: prChartColors[i % prChartColors.length] }));
   }, [filtered]);
 
+  // Filter option lists – derive from current rows when live, else from mock
+  const optionPlants = useMemo(() => [...new Set(rows.map(r => r.Plant).filter(Boolean))], [rows]);
+  const optionGroups = useMemo(() => [...new Set(rows.map(r => r.EKGRP).filter(Boolean))], [rows]);
+  const optionDocTypes = useMemo(() => [...new Set(rows.map(r => r.BSART).filter(Boolean))], [rows]);
+  const optionMaterials = usingLive
+    ? [...new Set((liveRows || []).flatMap(r => r.Items.map(i => i.MATNR)).filter(Boolean))]
+    : prMaterials;
+  const statusOptions = useMemo(() => [...new Set(rows.map(r => ({ value: r.Status, label: r.StatusLabel })).map(s => JSON.stringify(s)))].map(s => JSON.parse(s) as { value: string; label: string }), [rows]);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Purchase Requisitions (ME53N)" description="Display and manage purchase requisitions">
+      <PageHeader
+        title="Purchase Requisitions (ME53N)"
+        description={usingLive ? 'Display and manage purchase requisitions (Live SAP)' : 'Display and manage purchase requisitions'}
+      >
+        <Badge variant="outline" className={cn('text-[10px] mr-2', usingLive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-muted text-muted-foreground')}>
+          {usingLive ? (loading ? 'Loading…' : 'Live SAP') : 'Mock Data'}
+        </Badge>
         <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
       </PageHeader>
 
@@ -145,50 +295,40 @@ export const PurchaseRequisitionPage = () => {
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
-                {prStatuses.map(s => <SelectItem key={s} value={s}>{PR_STATUS_LABELS[s as PRStatus]}</SelectItem>)}
+                {statusOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Doc Type" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Doc Types</SelectItem>
-                {prDocTypes.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                {optionDocTypes.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={plantFilter} onValueChange={setPlantFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Plant" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Plants</SelectItem>
-                {prPlants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
+                {optionPlants.map(p => <SelectItem key={p} value={p}>Plant {p}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={groupFilter} onValueChange={setGroupFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Purch. Group" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Groups</SelectItem>
-                {prPurchGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                {optionGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={materialFilter} onValueChange={setMaterialFilter}>
               <SelectTrigger className="text-xs"><SelectValue placeholder="Material" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Materials</SelectItem>
-                {prMaterials.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-              <SelectTrigger className="text-xs"><SelectValue placeholder="Priority" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Priorities</SelectItem>
-                <SelectItem value="1">Emergency</SelectItem>
-                <SelectItem value="2">Urgent</SelectItem>
-                <SelectItem value="3">Normal</SelectItem>
-                <SelectItem value="4">Low</SelectItem>
+                {optionMaterials.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -212,13 +352,17 @@ export const PurchaseRequisitionPage = () => {
         <Card className="glass-card border-l-4 border-l-warning">
           <CardContent className="p-3">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Pending Approval</p>
-            <p className="text-2xl font-bold text-warning">{filtered.filter(pr => pr.Status === 'N').length}</p>
+            <p className="text-2xl font-bold text-warning">{pendingDisplay}</p>
           </CardContent>
         </Card>
         <Card className="glass-card border-l-4 border-l-primary">
           <CardContent className="p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Value</p>
-            <p className="text-lg font-bold text-primary">${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{usingLive ? 'Total Qty' : 'Total Value'}</p>
+            <p className="text-lg font-bold text-primary">
+              {usingLive
+                ? filtered.reduce((s, r) => s + (rows.find(x => x.key === r.key)?.ItemCount ? 0 : 0), 0) || liveRows?.reduce((s, r) => s + r.TotalQty, 0).toLocaleString()
+                : `$${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -268,34 +412,41 @@ export const PurchaseRequisitionPage = () => {
                 <TableHead className="text-[10px] uppercase">PR Number</TableHead>
                 <TableHead className="text-[10px] uppercase">Description</TableHead>
                 <TableHead className="text-[10px] uppercase">Status</TableHead>
-                <TableHead className="text-[10px] uppercase">Priority</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Doc Type</TableHead>
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Purch. Grp</TableHead>
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Requester</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Date</TableHead>
+                <TableHead className="text-[10px] uppercase hidden md:table-cell">Created</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Items</TableHead>
-                <TableHead className="text-[10px] uppercase text-right">Value</TableHead>
+                {!usingLive && <TableHead className="text-[10px] uppercase text-right">Value</TableHead>}
                 <TableHead className="text-[10px] uppercase w-20">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {loading && (
+                <TableRow><TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">Loading PRs from SAP…</TableCell></TableRow>
+              )}
+              {!loading && filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-sm text-muted-foreground py-8">No purchase requisitions match the selected filters.</TableCell>
+                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">No purchase requisitions match the selected filters.</TableCell>
                 </TableRow>
-              ) : (
-                filtered.map(pr => (
-                  <TableRow key={pr.PRNumber} className="hover:bg-muted/50 cursor-pointer" onClick={() => navigate(`/purchase-requisition/${pr.PRNumber}`)}>
-                    <TableCell className="font-mono text-xs font-medium text-primary">{pr.PRNumber}</TableCell>
-                    <TableCell className="text-xs max-w-[200px] truncate">{pr.Description}</TableCell>
-                    <TableCell><Badge variant="outline" className={cn("text-[10px]", prStatusColors[pr.Status])}>{PR_STATUS_LABELS[pr.Status]}</Badge></TableCell>
-                    <TableCell><PriorityBadge priority={pr.Priority} /></TableCell>
-                    <TableCell className="hidden md:table-cell text-xs">{pr.Plant}</TableCell>
-                    <TableCell className="hidden md:table-cell text-xs">{pr.CreatedBy}</TableCell>
-                    <TableCell className="hidden md:table-cell text-xs">{pr.CreatedDate}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs text-center">{pr.Items.length}</TableCell>
-                    <TableCell className="text-right text-xs font-mono font-medium">{pr.Currency} {pr.TotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+              ) : !loading && (
+                filtered.map(r => (
+                  <TableRow key={r.key} className="hover:bg-muted/50 cursor-pointer" onClick={() => navigate(`/purchase-requisition/${r.PRNumber}`)}>
+                    <TableCell className="font-mono text-xs font-medium text-primary">{r.PRNumber}</TableCell>
+                    <TableCell className="text-xs max-w-[200px] truncate">{r.Description}</TableCell>
+                    <TableCell><Badge variant="outline" className={cn("text-[10px]", r.StatusClass)}>{r.StatusLabel}</Badge></TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{r.BSART}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{r.Plant}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{r.EKGRP}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{r.Requester}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs">{r.CreatedDate}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs text-center">{r.ItemCount}</TableCell>
+                    {!usingLive && (
+                      <TableCell className="text-right text-xs font-mono font-medium">{r.Currency} {(r.TotalValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                    )}
                     <TableCell>
-                      <Button size="sm" variant="outline" className="text-[10px] h-7" onClick={e => { e.stopPropagation(); navigate(`/purchase-requisition/${pr.PRNumber}`); }}>
+                      <Button size="sm" variant="outline" className="text-[10px] h-7" onClick={e => { e.stopPropagation(); navigate(`/purchase-requisition/${r.PRNumber}`); }}>
                         Change
                       </Button>
                     </TableCell>
@@ -309,6 +460,7 @@ export const PurchaseRequisitionPage = () => {
     </div>
   );
 };
+
 
 interface PRRowState {
   num: string;
