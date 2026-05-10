@@ -1,47 +1,67 @@
 ## Goal
-On Save in Create PR (ME51N), call the SAP **"Create PR"** API (configured in API Settings) using the exact payload format you shared, parse the response, and show the created PR number.
+Wire the **PR List** page (ME53N) to the live SAP **"PR List"** API for browsing all PRs, and use the **"Pending PR"** API to drive the *Pending Approval* summary card. Both APIs are POST + already configured in API Settings.
 
-## Payload mapping (form → SAP)
-
-Header (sent once):
-- `BSART` ← Document Type dropdown (e.g. `VNB`)
-
-Items (one per Item Overview row):
-- `BNFPO` ← Item number (numeric string, e.g. `"10"`, `"20"`)
-- `MATNR` ← Material No.
-- `MENGE` ← Quantity
-- `WERKS` ← Plant header (`"1710"`)
-- `EKGRP` ← Purch. Group dropdown (e.g. `"001"`)
-- `PREIS` ← Price
-- `WAERS` ← Currency (e.g. `"USD"`)
-
-Final body:
+## Request payload (sent to both APIs)
+Base body — PR List sends release flags empty, Pending PR sends `PR_NREL: "X"`:
 ```
-{ "BSART": "VNB", "ITEM": [ { BNFPO, MATNR, MENGE, WERKS, EKGRP, PREIS, WAERS }, ... ] }
+{ "WERKS":"1710", "EKGRP":"", "BANFN":"", "AFNAM":"", "MATNR":"", "MATKL":"",
+  "BLART":"VNB", "EEIND":"", "FRGDT":"",
+  "PR_REL":"", "PR_NREL":"", "PR_CPO":"", "PR_NCPO":"", "PR_CREATED":"", "EF":"" }
 ```
-All values stringified to match the sample exactly.
+Filters from the UI populate the matching keys (Plant→`WERKS`, Purch.Group→`EKGRP`, PR#→`BANFN`, Material→`MATNR`, Material Group→`MATKL`, Doc Type→`BLART`).
 
-## Response handling
-Expected (array):
-```
-[ { "MSGTXT": "Purchase requisition number 6000000173 created", "NUMBER": "200" } ]
-```
-- `NUMBER === "200"` → success toast `"PR 6000000173 created"` (number extracted from `MSGTXT` via regex `/(\d{6,})/`), then navigate to `/purchase-requisition`.
-- Otherwise → error toast with `MSGTXT`.
+- **PR List call** → `PR_REL:"X"` + `PR_NREL:"X"` + `PR_CREATED:"X"` empty (server default returns all). Default we'll send `PR_CREATED:"X"` so the *List of PR Created* feed populates the table.
+- **Pending PR call** → `PR_NREL:"X"` (List of PRs not released).
+
+## Response → table mapping
+Each response row becomes a list entry:
+| UI column | SAP field |
+|---|---|
+| PR Number | `BANFN` |
+| Item | `BNFPO` |
+| Description | `TXZ01` |
+| Material | `MATNR` |
+| Material Group | `MATKL` |
+| Qty | `MENGE` `MEINS` |
+| Plant | `WERKS` |
+| Purch. Group | `EKGRP` |
+| Doc Type | `BSART` |
+| Delivery Date | `EEIND` (YYYYMMDD → `YYYY-MM-DD`) |
+| Created Date | `BADAT` |
+| Release Date | `FRGDT` |
+| Release Status | derived from `FRGKZ` (`2`=Released, blank=Not Released) + `EBELN_PO` (PO converted) |
+| Requester | `AFNAM` |
+| PO Number | `EBELN_PO` |
+| Status badge | Released / Not Released / Converted to PO |
+
+PRs are grouped by `BANFN` so multiple `BNFPO` items collapse into a single row with item count + summed value (`MENGE × ?` — no price field returned, so Value column is hidden when running live).
 
 ## Technical changes
 
-1. **New** `src/lib/sapPurchaseRequisitionCreate.ts` (mirrors `sapNotificationCreate.ts`):
-   - `buildCreatePRPayload(header, items)`
-   - `extractCreatedPRNumber(body)` and `getSapCreatePRBusinessResult(body)`
-   - `callCreatePR(config, payload)` → uses `callSapViaProxy` with method forced to `POST` (CSRF + proxy already handled centrally).
+1. **New** `src/lib/sapPurchaseRequisitionList.ts`
+   - `buildPRListPayload(filters, mode)` where `mode ∈ 'all' | 'pending'`.
+   - `parsePRListResponse(body)` → array of normalised PR row objects (grouped by `BANFN`, with nested items).
+   - `callPRList(config, payload)` and `callPendingPR(config, payload)` — both wrap `callSapViaProxy` forcing `POST`.
+   - Date formatter for `YYYYMMDD` and ISO date strings.
 
-2. **Edit** `src/pages/InventoryPages.tsx` → `CreatePurchaseRequisition`:
-   - Convert form to controlled state: `bsart`, `items[]` with `{ BNFPO, MATNR, MENGE, WERKS:'1710', EKGRP:'001', PREIS, WAERS:'USD' }`.
-   - Save handler:
-     - `findActiveConfig('Create PR', 'POST')` (matches the API name you saved).
-     - If no config found → error toast prompting to activate the API in Settings.
-     - Else `callCreatePR(config, payload)` and route the result through the toast/navigate logic above.
-   - Keep Plant locked to `1710` and Purch. Group default `001`.
+2. **Edit** `src/pages/InventoryPages.tsx` → `PurchaseRequisitionPage`
+   - Add state: `liveRows`, `loading`, `error`, `pendingCount`, `usingLive` flag.
+   - On mount + when filter values change (debounced 400 ms): 
+     - `findActiveConfig('PR List','POST')` — if found, call live API; else fall back to `mockPurchaseRequisitions`.
+     - Fire `Pending PR` call once (independent of filters) to populate the *Pending Approval* card count.
+   - Replace `mockPurchaseRequisitions` source for table + charts with `liveRows` (or mock fallback).
+   - Show toast on API errors but keep table usable with cached/mock data.
+   - Loading skeleton in table while fetching.
+   - Add a small "Live SAP" / "Mock" indicator chip beside the page title.
 
-No DB / migration changes.
+3. **No changes** to Create PR flow, API Settings page, sidebar, or DB.
+
+## API name lookup
+`findActiveConfig` keyword strategy:
+- PR List → tries `'PR List'` then `'PR'`.
+- Pending PR → tries `'Pending PR'` then `'Pending'`.
+Both require `method = 'POST'` and `Status = 'Active'`.
+
+## Out of scope
+- Pagination / server-side paging (response volume small per WERKS).
+- Editing live PRs from the list — Change PR still uses mock until that API is provided.
