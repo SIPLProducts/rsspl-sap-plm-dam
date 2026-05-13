@@ -11,7 +11,11 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockPermits, mockPurchaseRequisitions, mockStock } from '@/data/mockData';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban } from 'lucide-react';
+import { Plus, Save, X, Search, Trash2, Printer, RotateCcw, Package, AlertTriangle, Ban, Eye, CheckCircle2, XCircle } from 'lucide-react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
