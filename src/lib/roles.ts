@@ -52,6 +52,9 @@ export const ROLE_NAV_ACCESS: Record<RoleId, string[]> = {
     '/permits', '/purchase-requisition', '/stock',
     '/kpi', '/help', '/salient-features',
   ],
+  PROCUREMENT_USER: [
+    '/', '/dashboard', '/purchase-requisition', '/stock', '/help', '/salient-features',
+  ],
 };
 
 export const getCurrentRole = (): RoleId => {
