@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Shield, ClipboardList, Bell, Wrench, Eye } from 'lucide-react';
+import { Shield, ClipboardList, Bell, Wrench, Eye, ShoppingCart } from 'lucide-react';
 
-export type RoleId = 'ADMIN' | 'PLANNER' | 'PRODUCTION_USER' | 'TECHNICIAN' | 'VIEWER';
+export type RoleId = 'ADMIN' | 'PLANNER' | 'PRODUCTION_USER' | 'TECHNICIAN' | 'VIEWER' | 'PROCUREMENT_USER';
 
 export interface DemoRole {
   id: RoleId;
@@ -18,6 +18,7 @@ export const DEMO_ROLES: DemoRole[] = [
   { id: 'PRODUCTION_USER', name: 'Production User', description: 'Create & manage Notifications only', demoUserId: 'PROD01', icon: Bell, color: 'hsl(38, 92%, 50%)' },
   { id: 'TECHNICIAN', name: 'Maintenance Technician', description: 'Work Orders, Equipment & Notifications', demoUserId: 'TECH01', icon: Wrench, color: 'hsl(142, 71%, 45%)' },
   { id: 'VIEWER', name: 'Viewer / Auditor', description: 'Read-only access across all modules', demoUserId: 'VIEW01', icon: Eye, color: 'hsl(220, 10%, 50%)' },
+  { id: 'PROCUREMENT_USER', name: 'Procurement User', description: 'Purchase Requisitions, PR Approvals & Stock Lookup', demoUserId: 'PROC01', icon: ShoppingCart, color: 'hsl(190, 75%, 45%)' },
 ];
 
 const STORAGE_KEY = 'demo_user_role';
@@ -50,6 +51,9 @@ export const ROLE_NAV_ACCESS: Record<RoleId, string[]> = {
     '/maintenance-plans', '/task-lists', '/bom', '/characteristics', '/classes', '/catalog',
     '/permits', '/purchase-requisition', '/stock',
     '/kpi', '/help', '/salient-features',
+  ],
+  PROCUREMENT_USER: [
+    '/', '/dashboard', '/purchase-requisition', '/stock', '/help', '/salient-features',
   ],
 };
 
