@@ -154,6 +154,7 @@ const App = () => {
             <Route path="/permits" element={<Permits />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
+            <Route path="/purchase-requisition/approvals" element={<PRApprovals />} />
             <Route path="/purchase-requisition/create" element={<CreatePurchaseRequisition />} />
             <Route path="/purchase-requisition/:prNumber" element={<ChangePurchaseRequisition />} />
             <Route path="/stock" element={<StockLookup />} />
