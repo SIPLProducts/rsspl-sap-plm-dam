@@ -71,6 +71,7 @@ const navSections: NavSection[] = [
     items: [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
+      { title: 'PR Approvals', url: '/purchase-requisition/approvals', icon: CheckCircle2 },
       { title: 'Permits', url: '/permits', icon: Shield },
     ],
   },
