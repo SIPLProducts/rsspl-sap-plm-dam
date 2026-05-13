@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -71,6 +71,7 @@ const navSections: NavSection[] = [
     items: [
       { title: 'Stock Lookup', url: '/stock', icon: Archive },
       { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
+      { title: 'PR Approvals', url: '/purchase-requisition/approvals', icon: CheckCircle2 },
       { title: 'Permits', url: '/permits', icon: Shield },
     ],
   },

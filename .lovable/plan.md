@@ -1,58 +1,59 @@
 ## Goal
-Make the **Change PR (ME52N)** screen fully live by wiring it to the new **"PR Changes"** API created in API Settings. Same API name handles both:
-- **GET details** — POST `{ "BANFN": "<pr#>" }` → returns header + items (uses fields like `EBELP`, `MATNR`, `TXZ01`, `MENGE`, `MEINS`, `LFDAT`, `WERKS`, `EKGRP`, `PREIS`, `WAERS`).
-- **SAVE changes** — POST the same array shape back (`[{ HEADER:{BANFN,BSART}, ITEM:[…] }]`) → returns `[{ MSGTXT, NUMBER }]` where success message contains `"saved successfully"` / NUMBER `"200"`.
 
-## Behaviour
+Add a new **PR Approvals** screen under Purchase Requisitions, matching the reference screenshot (Pending Approvals queue with Reject / Release actions per PR).
 
-### Loading the PR
-1. When `ChangePurchaseRequisition` opens with a PR number not in the mock list:
-   - Show skeleton while fetching.
-   - Look up `findActiveConfig('PR Changes', 'POST')`.
-   - POST `{ "BANFN": prNumber }` via `callSapViaProxy`.
-   - Parse first array element → hydrate header + items state.
-   - If API not configured → fall back to existing cache from PR List (`getCachedLivePR`) so the screen still works.
-   - If both fail → "PR Not Found" page.
+## Reference layout
 
-### Editing
-- Header editable: `BSART` (Doc Type).
-- Items editable per row: `MATNR`, `TXZ01`, `MENGE`, `MEINS`, `LFDAT` (delivery date), `WERKS`, `EKGRP`, `PREIS`, `WAERS`.
-- Add per-row delete (optional — only sends remaining items on save).
+- Breadcrumb: `Procurement / Purchase Requisitions`
+- Top-right: "View as" role selector (Approver) — reuse existing role dropdown if present, otherwise omit (already in header).
+- Title: **Pending Approvals**, subtitle: `N requisitions awaiting decision`
+- Card "Queue" with table columns:
+  `PR | Requested By | Plant | Items | Created | Total | Actions(View / Reject / Release)`
 
-### Saving
-- Build payload exactly:
-  ```json
-  [{ "HEADER": { "BANFN": "...", "BSART": "..." },
-     "ITEM": [ { "EBELP": 10, "MATNR": "...", ... } ] }]
-  ```
-- Pre-fetch CSRF token (existing `callSapViaProxy` GET → POST flow used by other write APIs).
-- POST via same "PR Changes" config.
-- Parse response array — success when any row has `NUMBER === "200"` or `MSGTXT` contains `"saved successfully"`.
-- Toast success with the message; toast error otherwise. Refresh the detail (re-call GET) so the user sees persisted state.
+## Where it lives
 
-## Technical changes
+- New route: `/purchase-requisition/approvals`
+- New exported component `PRApprovals` in `src/pages/InventoryPages.tsx` (consistent with other PR pages there).
+- Sidebar: add a sub-link "PR Approvals" under Purchase Requisition (or add a button on the PR list page to navigate to it). Recommend a header button on the existing PR list page **and** a sidebar entry.
 
-### 1. New file: `src/lib/sapPurchaseRequisitionChange.ts`
-Exports:
-- `PRChangeItem` / `PRChangeDetail` types (matching the JSON shape).
-- `fetchPRDetail(banfn)` → calls `findActiveConfig('PR Changes','POST')`, POSTs `{ BANFN }`, returns parsed `PRChangeDetail`.
-- `savePRChanges(detail)` → CSRF-prefetch + POST the `[{ HEADER, ITEM }]` array; returns `{ ok, messages, errorText }`.
-- Date helpers (`YYYY-MM-DD` ↔ SAP format if needed).
+## Data source
 
-### 2. Edit `src/pages/InventoryPages.tsx` → `LiveChangePR`
-- Accept optional `initialDetail?: PRChangeDetail` and an `onSaved` callback.
-- Replace local-only `handleSave` toast with real `savePRChanges` call (loading state, toasts, refresh).
-- Replace `items` state with `PRChangeItem[]` so columns show the new fields (`PREIS`, `WAERS`, `LFDAT`).
-- Header `BSART` editable; `BANFN` read-only.
+Use the same live SAP PR list flow already in place:
+- `buildPRListPayload({ WERKS: '1710' }, 'pending')` + `callPRList(config, payload)` from `src/lib/sapPurchaseRequisitionList.ts` to fetch Not-Released PRs.
+- Fall back to `mockPurchaseRequisitions` filtered to pending status when SAP config is missing (same pattern the PR list page uses).
+- Map fields:
+  - PR → `BANFN`
+  - Requested By → `AFNAM`
+  - Plant → `WERKS`
+  - Items → `ItemCount`
+  - Created → `BADAT`
+  - Total → sum of `MENGE * PREIS` across `Items` (when PREIS available) else `TotalQty`
+- Header counter shows `rows.length`.
 
-### 3. Edit `ChangePurchaseRequisition`
-- Add `useEffect` to call `fetchPRDetail(prNumber)` when there's no mock PR.
-- Show skeleton while loading.
-- If API succeeds → render `<LiveChangePR initialDetail={detail} … />`.
-- If API not configured but cache exists → fall back to cache (existing behaviour).
-- Otherwise → "PR Not Found".
+## Actions
 
-### Out of scope
-- Item add/insert (only edit existing items).
-- Changing PR Number / creating new PRs (handled by Create PR flow).
-- Mock-PR flow (untouched — still uses existing approve/reject buttons).
+- **View** (eye icon): navigate to existing `/purchase-requisition/:prNumber` change screen (read-only entry point already works).
+- **Reject**: optimistic UI — remove row, toast "PR {BANFN} rejected". (No SAP reject endpoint configured today; leave a TODO to wire to a future API config keyword `PR Reject`.)
+- **Release**: optimistic UI — remove row, toast "PR {BANFN} released". TODO to wire to future `PR Release` API config (BAPI_REQUISITION_RELEASE pattern).
+
+Both buttons disabled while a request is in-flight; confirm via `AlertDialog` before action.
+
+## UI details (matching screenshot)
+
+- Reuse `PageHeader` + `Card`/`Table` from shadcn.
+- Action buttons: outline "Reject" with X icon, primary "Release" with check icon (use existing button variants; primary uses `gradient-primary` to stay on-brand).
+- Refresh button (RotateCcw) next to title — same pattern just added on PR list page.
+- Empty state: "No requisitions awaiting decision."
+- Loading skeletons while fetching.
+
+## Files to change
+
+- `src/pages/InventoryPages.tsx` — add `PRApprovals` component.
+- `src/App.tsx` — import + register `/purchase-requisition/approvals` route.
+- `src/components/layout/AppSidebar.tsx` — add "PR Approvals" sidebar item under Procurement (icon: `CheckCircle2`).
+- (Optional) Add a "Approvals" button on the existing PR list `PageHeader` for quick access.
+
+## Out of scope
+
+- Real SAP release/reject API wiring (no endpoint configured yet — placeholders + toasts only).
+- Role-based gating beyond existing demo RBAC; the page will be visible to all roles unless you want me to restrict to APPROVER/ADMIN — say the word and I'll add a guard.
