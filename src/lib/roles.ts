@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Shield, ClipboardList, Bell, Wrench, Eye } from 'lucide-react';
+import { Shield, ClipboardList, Bell, Wrench, Eye, ShoppingCart } from 'lucide-react';
 
 export type RoleId = 'ADMIN' | 'PLANNER' | 'PRODUCTION_USER' | 'TECHNICIAN' | 'VIEWER';
 
