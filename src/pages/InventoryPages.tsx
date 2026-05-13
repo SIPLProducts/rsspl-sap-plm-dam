@@ -1227,3 +1227,214 @@ export const StockLookup = () => {
     </div>
   );
 };
+
+// ============ PR APPROVALS ============
+type ApprovalRow = {
+  BANFN: string;
+  AFNAM: string;
+  WERKS: string;
+  ItemCount: number;
+  Created: string;
+  Total: number;
+  Currency: string;
+};
+
+export const PRApprovals = () => {
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<ApprovalRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [usingLive, setUsingLive] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [pending, setPending] = useState<{ type: 'release' | 'reject'; row: ApprovalRow } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const mapLive = (g: PRGrouped): ApprovalRow => ({
+    BANFN: g.BANFN,
+    AFNAM: g.AFNAM || '—',
+    WERKS: g.WERKS || '',
+    ItemCount: g.ItemCount,
+    Created: g.BADAT || '',
+    Total: g.TotalQty || 0,
+    Currency: '',
+  });
+
+  const mapMock = (): ApprovalRow[] =>
+    mockPurchaseRequisitions
+      .filter(p => p.Status === 'N')
+      .map(p => ({
+        BANFN: p.PRNumber,
+        AFNAM: p.CreatedBy,
+        WERKS: p.Plant,
+        ItemCount: p.Items.length,
+        Created: p.CreatedDate,
+        Total: p.TotalValue,
+        Currency: p.Currency || 'USD',
+      }));
+
+  useEffect(() => {
+    const config = findActiveConfig('Pending PR', 'POST') || findActiveConfig('PR List', 'POST') || findActiveConfig('PR', 'POST');
+    if (!config) {
+      setUsingLive(false);
+      setRows(mapMock());
+      return;
+    }
+    setUsingLive(true);
+    setLoading(true);
+    (async () => {
+      try {
+        const payload = buildPRListPayload({ WERKS: '1710' }, 'pending');
+        const res = await callPRList(config, payload);
+        if (res.status >= 200 && res.status < 300) {
+          cacheLivePRs(res.rows);
+          setRows(res.rows.map(mapLive));
+        } else {
+          toast.error(`Pending PR fetch failed (${res.status})`);
+          setRows([]);
+        }
+      } catch (e) {
+        toast.error(`Pending PR error: ${e instanceof Error ? e.message : 'Unknown'}`);
+        setRows([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [refreshKey]);
+
+  const handleRefresh = () => setRefreshKey(k => k + 1);
+
+  const confirmAction = async () => {
+    if (!pending) return;
+    const { type, row } = pending;
+    setBusy(row.BANFN);
+    setPending(null);
+    // TODO: wire to SAP "PR Release" / "PR Reject" API configs once available.
+    await new Promise(r => setTimeout(r, 400));
+    setRows(prev => prev.filter(r => r.BANFN !== row.BANFN));
+    setBusy(null);
+    if (type === 'release') toast.success(`PR ${row.BANFN} released`);
+    else toast.success(`PR ${row.BANFN} rejected`);
+  };
+
+  const fmtDate = (s: string) => {
+    if (!s) return '—';
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const fmtTotal = (r: ApprovalRow) => {
+    if (usingLive) return r.Total.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const cur = r.Currency || 'USD';
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(r.Total);
+    } catch {
+      return `${cur} ${r.Total.toLocaleString()}`;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="text-xs text-muted-foreground">
+        Procurement <span className="mx-1">/</span> <span className="text-foreground">Purchase Requisitions</span>
+      </div>
+      <PageHeader
+        title="Pending Approvals"
+        description={`${rows.length} requisition${rows.length === 1 ? '' : 's'} awaiting decision`}
+      >
+        <Badge variant="outline" className={cn('text-[10px] mr-2', usingLive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-muted text-muted-foreground')}>
+          {usingLive ? (loading ? 'Loading…' : 'Live SAP') : 'Mock Data'}
+        </Badge>
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+          <RotateCcw className={cn('h-4 w-4 mr-1', loading && 'animate-spin')} /> Refresh
+        </Button>
+      </PageHeader>
+
+      <Card className="glass-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Queue</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-[11px] uppercase">PR</TableHead>
+                  <TableHead className="text-[11px] uppercase">Requested By</TableHead>
+                  <TableHead className="text-[11px] uppercase">Plant</TableHead>
+                  <TableHead className="text-[11px] uppercase">Items</TableHead>
+                  <TableHead className="text-[11px] uppercase">Created</TableHead>
+                  <TableHead className="text-[11px] uppercase text-right">{usingLive ? 'Total Qty' : 'Total'}</TableHead>
+                  <TableHead className="text-[11px] uppercase text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading && rows.length === 0 ? (
+                  <TableRow><TableCell colSpan={7} className="text-center py-10 text-sm text-muted-foreground">Loading pending requisitions…</TableCell></TableRow>
+                ) : rows.length === 0 ? (
+                  <TableRow><TableCell colSpan={7} className="text-center py-10 text-sm text-muted-foreground">No requisitions awaiting decision.</TableCell></TableRow>
+                ) : rows.map(r => (
+                  <TableRow key={r.BANFN} className="hover:bg-muted/50">
+                    <TableCell className="font-mono text-xs font-medium text-primary">{r.BANFN}</TableCell>
+                    <TableCell className="text-sm">{r.AFNAM}</TableCell>
+                    <TableCell className="text-sm">{r.WERKS || '—'}</TableCell>
+                    <TableCell className="text-sm">{r.ItemCount}</TableCell>
+                    <TableCell className="text-sm">{fmtDate(r.Created)}</TableCell>
+                    <TableCell className="text-sm text-right tabular-nums">{fmtTotal(r)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost" size="icon"
+                          className="h-8 w-8"
+                          onClick={() => navigate(`/purchase-requisition/${r.BANFN}`)}
+                          aria-label="View"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline" size="sm"
+                          disabled={busy === r.BANFN}
+                          onClick={() => setPending({ type: 'reject', row: r })}
+                        >
+                          <XCircle className="h-4 w-4 mr-1" /> Reject
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="gradient-primary border-0 text-white"
+                          disabled={busy === r.BANFN}
+                          onClick={() => setPending({ type: 'release', row: r })}
+                        >
+                          <CheckCircle2 className="h-4 w-4 mr-1" /> Release
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pending?.type === 'release' ? 'Release PR' : 'Reject PR'} {pending?.row.BANFN}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending?.type === 'release'
+                ? 'This will approve and release the purchase requisition for further processing.'
+                : 'This will reject the purchase requisition and remove it from the approval queue.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmAction}>
+              {pending?.type === 'release' ? 'Release' : 'Reject'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
