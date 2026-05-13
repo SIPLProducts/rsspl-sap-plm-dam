@@ -33,7 +33,7 @@ import {
 } from "./pages/PlanningPages";
 import {
   Permits, CreatePermit,
-  PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition,
+  PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition, PRApprovals,
   StockLookup,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
