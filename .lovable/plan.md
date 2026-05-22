@@ -1,59 +1,37 @@
-## Goal
+# SAP PM — Scope, Rollout & Commercial PPT
 
-Add a new **PR Approvals** screen under Purchase Requisitions, matching the reference screenshot (Pending Approvals queue with Reject / Release actions per PR).
+A downloadable `.pptx` (no code changes to the app). Indicative numbers are used since you asked me to decide — easily editable in PowerPoint.
 
-## Reference layout
+## Deck structure (14 slides)
 
-- Breadcrumb: `Procurement / Purchase Requisitions`
-- Top-right: "View as" role selector (Approver) — reuse existing role dropdown if present, otherwise omit (already in header).
-- Title: **Pending Approvals**, subtitle: `N requisitions awaiting decision`
-- Card "Queue" with table columns:
-  `PR | Requested By | Plant | Items | Created | Total | Actions(View / Reject / Release)`
+1. **Cover** — Title, subtitle, Sharvi Solutions branding
+2. **Executive Summary** — Phase 1, Phase 2, Value, Investment
+3. **Project Scope — Modules** — Equipment, Notifications, Work Orders, PM, Calibration, Procurement, Mobile/PWA, KPI
+4. **In-Scope vs Out-of-Scope** — Two-column comparison
+5. **Single Plant Implementation — Hyderabad** — 12-week ASAP phases (Prepare → Hypercare) + deliverables
+6. **Multi-Plant Rollout Plan** — Pilot + 4 plants (Pune, Chennai, Baddi, Vizag) in 2 waves over 9 months
+7. **Project Team & Governance** — Roles and responsibilities
+8. **Commercials — Hyderabad (Pilot)** — Implementation ₹18L + Mobile ₹3.5L + Migration ₹1.8L + Training ₹1.2L + Local Transport ₹50k + Hypercare ₹1L = **₹26L one-time**; AMC **₹3.6L/yr**
+9. **Commercials — Plants Outside Hyderabad** — Per-plant impl Wave 1 ₹12L / Wave 2 ₹9.5L; Travel ₹12k/trip; Per-diem ₹4,500/day; Local transport ₹800/day; Pre-computed travel ~₹3.3L/plant
+10. **Total Rollout Commercial Summary** — Grand total **₹83.9L one-time + ₹13.2L/yr AMC** across 5 plants
+11. **Payment Terms & Schedule** — Milestone-linked (20/15/25/20/15/5%)
+12. **Delay Charges & SLA** — Grace 1 wk → 0.5% → 1.0% → 1.5% per week; cap 5%. Client-side exclusions listed
+13. **Assumptions, Dependencies & Risks** — Plus mitigation table
+14. **Next Steps / Thank You** — Closing slide
 
-## Where it lives
+## Design
 
-- New route: `/purchase-requisition/approvals`
-- New exported component `PRApprovals` in `src/pages/InventoryPages.tsx` (consistent with other PR pages there).
-- Sidebar: add a sub-link "PR Approvals" under Purchase Requisition (or add a button on the PR list page to navigate to it). Recommend a header button on the existing PR list page **and** a sidebar entry.
+- Navy `#0F1B3D` + Gold `#C9A84C` enterprise palette
+- 16:9 widescreen, consistent header strip + page numbers
+- Tables for commercials, two-column comparison cards, phased timeline blocks
 
-## Data source
+## Output
 
-Use the same live SAP PR list flow already in place:
-- `buildPRListPayload({ WERKS: '1710' }, 'pending')` + `callPRList(config, payload)` from `src/lib/sapPurchaseRequisitionList.ts` to fetch Not-Released PRs.
-- Fall back to `mockPurchaseRequisitions` filtered to pending status when SAP config is missing (same pattern the PR list page uses).
-- Map fields:
-  - PR → `BANFN`
-  - Requested By → `AFNAM`
-  - Plant → `WERKS`
-  - Items → `ItemCount`
-  - Created → `BADAT`
-  - Total → sum of `MENGE * PREIS` across `Items` (when PREIS available) else `TotalQty`
-- Header counter shows `rows.length`.
+- File: `/mnt/documents/SAP_PM_Scope_Rollout_Commercials.pptx`
+- Built with `pptxgenjs`, QA'd by converting to images and visually inspecting all 14 slides before delivery
 
-## Actions
+## Notes
 
-- **View** (eye icon): navigate to existing `/purchase-requisition/:prNumber` change screen (read-only entry point already works).
-- **Reject**: optimistic UI — remove row, toast "PR {BANFN} rejected". (No SAP reject endpoint configured today; leave a TODO to wire to a future API config keyword `PR Reject`.)
-- **Release**: optimistic UI — remove row, toast "PR {BANFN} released". TODO to wire to future `PR Release` API config (BAPI_REQUISITION_RELEASE pattern).
-
-Both buttons disabled while a request is in-flight; confirm via `AlertDialog` before action.
-
-## UI details (matching screenshot)
-
-- Reuse `PageHeader` + `Card`/`Table` from shadcn.
-- Action buttons: outline "Reject" with X icon, primary "Release" with check icon (use existing button variants; primary uses `gradient-primary` to stay on-brand).
-- Refresh button (RotateCcw) next to title — same pattern just added on PR list page.
-- Empty state: "No requisitions awaiting decision."
-- Loading skeletons while fetching.
-
-## Files to change
-
-- `src/pages/InventoryPages.tsx` — add `PRApprovals` component.
-- `src/App.tsx` — import + register `/purchase-requisition/approvals` route.
-- `src/components/layout/AppSidebar.tsx` — add "PR Approvals" sidebar item under Procurement (icon: `CheckCircle2`).
-- (Optional) Add a "Approvals" button on the existing PR list `PageHeader` for quick access.
-
-## Out of scope
-
-- Real SAP release/reject API wiring (no endpoint configured yet — placeholders + toasts only).
-- Role-based gating beyond existing demo RBAC; the page will be visible to all roles unless you want me to restrict to APPROVER/ADMIN — say the word and I'll add a guard.
+- All ₹ figures are **indicative** — replace with actuals during SOW
+- GST 18% extra on all amounts
+- If you want me to use **your specific numbers**, share them after approval and I'll regenerate
