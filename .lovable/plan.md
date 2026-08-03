@@ -1,30 +1,24 @@
-# Deployment Knowledge Transfer Report
+# DEPLOYMENT_GUIDE.md — Deployment Knowledge Transfer
 
-Produce a full technical handover document for deploying this app on a client Ubuntu server, covering all 19 requested sections, based strictly on what is in the repository.
+Create one new file at the project root: `DEPLOYMENT_GUIDE.md`, containing all 19 requested sections. No application code changes.
 
-## What gets delivered
+I'm in plan mode, so file creation needs your approval — approve this and the document gets written immediately.
 
-1. `DEPLOYMENT_GUIDE.md` at the project root — the complete 19-section report, version-controlled with the code.
-2. `SAP_PM_DAM_Deployment_KT.docx` — the same report as a formatted Word document for sharing with the client/IT team.
-3. A Mermaid architecture diagram (Section 18) rendered inline in chat and embedded in both files.
+## Content basis (verified from the repository)
 
-No application code is changed. This is documentation only.
+- Frontend-only SPA: React 18 + Vite 5 + TypeScript, Tailwind + shadcn/ui, React Router v6, TanStack Query, `vite-plugin-pwa` (autoUpdate SW, manifest in `vite.config.ts`).
+- No Dockerfile, docker-compose, nginx.conf, PM2/systemd unit, or CI workflow in the repo — each is marked "Not found in project," with recommended templates supplied in the deployment sections.
+- Backend = Lovable Cloud (Supabase): table `sap_api_configs`, edge function `supabase/functions/sharvi-ai` (Deno, streams from Lovable AI Gateway via `LOVABLE_API_KEY`).
+- SAP integration is browser-side through an external Render proxy (`x-proxy-secret` + Basic Auth), configured per endpoint and cached in `localStorage`; all `src/lib/sap*.ts` modules documented as the API layer.
+- Auth: `src/pages/Login.tsx` navigates to `/` with no real authentication; access control is client-side demo RBAC in `src/lib/roles.ts` (6 roles). Flagged as a security risk.
+- Env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` in `.env`, baked in at build time; `LOVABLE_API_KEY` is a server-side edge function secret.
 
-## Key findings the report will be built on (verified from the code)
+## Document structure
 
-- **Frontend-only SPA**: React 18 + Vite 5 + TypeScript, Tailwind + shadcn/ui (Radix), React Router v6, TanStack Query, framer-motion, recharts, `vite-plugin-pwa` (installable PWA, autoUpdate service worker).
-- **No Node/Express backend, no Dockerfile, no docker-compose, no nginx.conf, no PM2/systemd config, no CI workflows in the repo** — the report will state this explicitly and supply the missing artifacts as recommended templates in Sections 10/11/16.
-- **Backend = Lovable Cloud (Supabase)**: one table `sap_api_configs` (public read/write policies, no auth-scoped RLS), one edge function `sharvi-ai` (Deno, streams from Lovable AI Gateway using `LOVABLE_API_KEY`).
-- **SAP integration is browser-side**, routed through an external Render proxy (`https://mb21sapapis.onrender.com/proxy`, `x-proxy-secret` header + Basic Auth), configured per-endpoint from the API Settings page and cached in `localStorage`. All `src/lib/sap*.ts` modules are documented as the "API layer".
-- **Authentication**: `src/pages/Login.tsx` navigates to `/` without Supabase auth; access control is a client-side demo RBAC in `src/lib/roles.ts` (6 roles in `localStorage`, sidebar filtering + `RoleGuard` route guard). The report will flag this as a security risk, not real auth.
-- **Env vars**: only three, all `VITE_`-prefixed and baked into the bundle at build time (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`); plus `LOVABLE_API_KEY` as a server-side edge function secret.
+1-9: overview, business problem, tech stack, folder structure, request/data flow, authentication, complete API/integration inventory, database schema, environment variables, build process — every claim tied to a file path.
 
-## Report structure
+10-17: Ubuntu deployment architecture (nginx + static build), Docker/compose templates, runtime dependencies, step-by-step deployment checklist, config file templates, risk register, exact Ubuntu commands (Node install, build, nginx, Certbot SSL, SPA fallback, service-worker cache headers), troubleshooting table.
 
-Sections 1-9 (overview, stack, folders, workflow, auth, API inventory, database, env vars, build) describe the project as it exists, each claim tied to a file path.
+18-19: architecture diagram (Mermaid, in-file) covering frontend, Lovable Cloud, Render proxy, SAP and AI Gateway; plus a deployment readiness score with what is ready, what is missing, and what must be verified before production.
 
-Sections 10-17 (deployment architecture, Docker, runtime dependencies, checklist, config files, risks, Ubuntu commands, troubleshooting) give a concrete `nginx` + static-build deployment path for Ubuntu, with ready-to-paste `nginx.conf`, optional `Dockerfile`/`docker-compose.yml`, Certbot SSL steps, SPA fallback and service-worker cache-header notes, and a diagnosis/fix table per error class.
-
-Sections 18-19 give the architecture diagram and a deployment readiness score with an explicit list of what is ready, what is missing, and what must be verified (real authentication, RLS hardening, the hardcoded Render proxy URL, credentials stored in a public-readable table).
-
-Anything not determinable from the repository is marked "Not found in the project" rather than assumed.
+Anything not determinable from the repository is written as "Not found in project."
