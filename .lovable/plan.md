@@ -1,60 +1,30 @@
-# One-Page Business Case — DAM Web/PWA + SAP PM
+# Deployment Knowledge Transfer Report
 
-Standalone deliverable. No app code changes.
+Produce a full technical handover document for deploying this app on a client Ubuntu server, covering all 19 requested sections, based strictly on what is in the repository.
 
-## Output (in `/mnt/documents/`)
+## What gets delivered
 
-`DAM_SAP_PM_Business_Case_OnePager.docx` — single page, RSSPL/HBL-agnostic (client name left as `<Client>` placeholder so it can be reused; ask below if you want it hard-coded).
+1. `DEPLOYMENT_GUIDE.md` at the project root — the complete 19-section report, version-controlled with the code.
+2. `SAP_PM_DAM_Deployment_KT.docx` — the same report as a formatted Word document for sharing with the client/IT team.
+3. A Mermaid architecture diagram (Section 18) rendered inline in chat and embedded in both files.
 
-## Page Layout (fits on one A4)
+No application code is changed. This is documentation only.
 
-**Header band** (navy `1F2A6B` / orange `E97A2A`, matching kickoff deck)
-- Sharvi Infotech + client logo placeholders
-- Title: "Digital Asset Maintenance (DAM) with SAP PM — Business Value at a Glance"
+## Key findings the report will be built on (verified from the code)
 
-**Section 1 — Why this Solution (2–3 lines)**
-One-paragraph problem statement: SAP PM is powerful but desktop-bound, GUI-heavy, and slow to adopt on the shop floor; DAM PWA puts SAP PM in the technician's hand with QR, offline, dashboards and AI.
+- **Frontend-only SPA**: React 18 + Vite 5 + TypeScript, Tailwind + shadcn/ui (Radix), React Router v6, TanStack Query, framer-motion, recharts, `vite-plugin-pwa` (installable PWA, autoUpdate service worker).
+- **No Node/Express backend, no Dockerfile, no docker-compose, no nginx.conf, no PM2/systemd config, no CI workflows in the repo** — the report will state this explicitly and supply the missing artifacts as recommended templates in Sections 10/11/16.
+- **Backend = Lovable Cloud (Supabase)**: one table `sap_api_configs` (public read/write policies, no auth-scoped RLS), one edge function `sharvi-ai` (Deno, streams from Lovable AI Gateway using `LOVABLE_API_KEY`).
+- **SAP integration is browser-side**, routed through an external Render proxy (`https://mb21sapapis.onrender.com/proxy`, `x-proxy-secret` header + Basic Auth), configured per-endpoint from the API Settings page and cached in `localStorage`. All `src/lib/sap*.ts` modules are documented as the "API layer".
+- **Authentication**: `src/pages/Login.tsx` navigates to `/` without Supabase auth; access control is a client-side demo RBAC in `src/lib/roles.ts` (6 roles in `localStorage`, sidebar filtering + `RoleGuard` route guard). The report will flag this as a security risk, not real auth.
+- **Env vars**: only three, all `VITE_`-prefixed and baked into the bundle at build time (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`); plus `LOVABLE_API_KEY` as a server-side edge function secret.
 
-**Section 2 — Top Business Benefits (compact 2-column bullets, ~10 items)**
-- Faster breakdown response (QR scan → notification in <30 sec)
-- Higher PM compliance & uptime (mobile due-list, push alerts)
-- Reduced MTTR / improved MTBF with real-time confirmations
-- Paperless shop floor — no job cards, no re-keying
-- Offline-first: works in plant black-spots, syncs when online
-- Real-time KPI dashboards (MTBF, MTTR, PM %, Availability, Cost, Spare Life)
-- Sharvi AI assistant — natural-language KPI & how-to queries
-- Role-based access; unlimited users at fixed cost
-- Faster spares visibility (Stock Lookup, PR create from mobile)
-- Better audit trail, warranty tracking, permit sign-off
+## Report structure
 
-**Section 3 — SAP PM Alone vs SAP PM + DAM (comparison table, 6 rows)**
-| Capability | SAP PM Only | SAP PM + DAM |
-|---|---|---|
-| Field usability | SAP GUI / Fiori licences | PWA on any phone/tablet, install once |
-| Data capture at source | Manual, delayed | QR scan, voice, photo, offline |
-| Licences | Named-user, per-seat cost | Unlimited users, one-time + AMS |
-| KPI dashboards | Custom BW/Analytics effort | Ready dashboards, day-1 |
-| AI assistance | None | Sharvi AI built-in |
-| Adoption time | Weeks of training | Minutes — consumer-grade UX |
+Sections 1-9 (overview, stack, folders, workflow, auth, API inventory, database, env vars, build) describe the project as it exists, each claim tied to a file path.
 
-**Section 4 — Expected Outcomes (single line each, quantified)**
-- 30–50% faster notification-to-order cycle
-- 15–25% improvement in PM compliance
-- 10–20% reduction in unplanned downtime
-- 100% traceability of assets, spares, warranty & permits
-- ROI typically within 9–12 months of Go-Live
+Sections 10-17 (deployment architecture, Docker, runtime dependencies, checklist, config files, risks, Ubuntu commands, troubleshooting) give a concrete `nginx` + static-build deployment path for Ubuntu, with ready-to-paste `nginx.conf`, optional `Dockerfile`/`docker-compose.yml`, Certbot SSL steps, SPA fallback and service-worker cache-header notes, and a diagnosis/fix table per error class.
 
-**Footer band**
-- "Powered by Sharvi Infotech — SAP PM + DAM PWA + Sharvi AI"
-- Contact line placeholder
+Sections 18-19 give the architecture diagram and a deployment readiness score with an explicit list of what is ready, what is missing, and what must be verified (real authentication, RLS hardening, the hardcoded Render proxy URL, credentials stored in a public-readable table).
 
-## Formatting
-
-- A4, 0.6" margins, Arial 10 body / Arial 14 title, tight paragraph spacing so it fits on one page
-- Navy headings, orange accent rule, thin border table
-- Bullet lists use `LevelFormat.BULLET` (no unicode)
-- After generation: convert to PDF → PNG → visually verify it renders as exactly one page; if it overflows, tighten spacing and regenerate
-
-## Question before I build
-
-Should the client name be hard-coded (e.g. "ReSustainability Ltd — Jawahar Nagar WTE" or "HBL Power Systems") or left as a `<Client Name>` placeholder for reuse? I'll default to a `<Client Name>` placeholder if not specified.
+Anything not determinable from the repository is marked "Not found in the project" rather than assumed.
