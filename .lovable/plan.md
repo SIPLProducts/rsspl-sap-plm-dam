@@ -1,35 +1,35 @@
-# Ubuntu Deployment with Self-Hosted Supabase
+# Corrected Ubuntu Deployment Guide (DEPLOYMENT_UBUNTU.md)
 
-Deliverable: one new file at the project root, `DEPLOYMENT_UBUNTU_SELFHOSTED.md`, containing the full copy-paste deployment runbook for the client's Ubuntu server, starting from the zip already at `/root/dam`. No application code changes.
+Create one new file at the project root: `DEPLOYMENT_UBUNTU.md`. No application code changes.
 
-## What the repository actually requires
+Since you asked for self-hosted Supabase, the guide documents that as the primary path and keeps the Lovable Cloud path as a shorter appendix, with an explicit note on which steps drop away if you choose it.
 
-- Frontend: React 18 + Vite 5 + TypeScript SPA. Build with `npm run build` (from `package.json`), output `dist/`, served by nginx as static files. SPA fallback needed for React Router deep links.
-- PWA: `vite-plugin-pwa` in `vite.config.ts` emits `sw.js` and manifest, so nginx needs no-cache headers on `index.html` and `sw.js`, long cache on hashed assets.
-- Build-time env vars (baked into the bundle, read in `src/integrations/supabase/client.ts`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`. These must point at the self-hosted Supabase before running the build.
-- Backend: self-hosted Supabase (Docker) providing Postgres + PostgREST + Kong gateway + Edge Runtime.
-  - Schema: 2 migrations in `supabase/migrations/` (creates `sap_api_configs`, its RLS policies and the `update_updated_at_column` trigger).
-  - Edge function: `supabase/functions/sharvi-ai` (Deno, streams from an AI gateway using the `LOVABLE_API_KEY` env var). On self-host this runs in Supabase's edge-runtime container and needs that key, or the Sharvi AI page stays non-functional.
-- SAP: browser-side calls go to the external Render proxy `https://mb21sapapis.onrender.com/proxy` (`src/lib/sapConfig.ts`), per-endpoint config rows come from `sap_api_configs`. The server must allow outbound HTTPS to that proxy, or the proxy must be re-hosted on-prem and the config rows updated.
+## What the repository verifiably requires
 
-## Guide contents (all commands Ubuntu 22.04/24.04, run as root)
+- Static SPA: `package.json` has only `vite build` → `dist/`. No server process. No `Dockerfile`, `docker-compose.yml`, nginx config, PM2 file, systemd unit, or CI workflow exists — "Not found in project"; the guide supplies templates.
+- SPA fallback: `src/App.tsx` uses `BrowserRouter`, so nginx needs `try_files ... /index.html`.
+- PWA: `vite-plugin-pwa` in `vite.config.ts` → HTTPS required, no-cache headers for `index.html` and `sw.js`, long cache for hashed assets.
+- Build-time env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (`src/integrations/supabase/client.ts`), `VITE_SUPABASE_PROJECT_ID`. Baked into the bundle — must be correct before `npm run build`.
+- Backend surface is only two things: table `sap_api_configs` (`src/lib/sapConfig.ts`, created by `supabase/migrations/20260424…sql`; second migration is a data update) and the edge function `supabase/functions/sharvi-ai/index.ts` called at `${VITE_SUPABASE_URL}/functions/v1/sharvi-ai` from `src/pages/SharviAI.tsx`, which needs an AI gateway key.
+- SAP traffic never touches Supabase: browser → `https://mb21sapapis.onrender.com/proxy` (`src/lib/sapConfig.ts`). Outbound HTTPS from client browsers to that host must be allowed.
 
-1. Server prep: apt update, unzip, curl, git, ufw rules (22/80/443), timezone.
-2. Unpack `/root/dam/<source>.zip` into `/root/dam/app`, verify tree.
-3. Install Docker Engine + Compose plugin.
-4. Self-host Supabase: clone `supabase/supabase`, copy `docker/.env.example`, generate `POSTGRES_PASSWORD`, `JWT_SECRET`, and matching `ANON_KEY` / `SERVICE_ROLE_KEY`, set `SITE_URL`/`API_EXTERNAL_URL`, `docker compose up -d`, health check on Kong port 8000, Studio port 3000 bound to localhost only.
-5. Apply the two migrations: `docker exec -i supabase-db psql -U postgres -d postgres < file.sql` for each, in filename order; verify the table and policies exist.
-6. Deploy the edge function: copy `supabase/functions/sharvi-ai` into the edge-runtime volume, add `LOVABLE_API_KEY` (or the client's AI provider key) to the Supabase `.env`, restart the functions container, curl-test it.
-7. Install Node 20 via NodeSource; `npm ci`.
-8. Create the production `.env` with the three `VITE_*` values pointing at `https://<domain>` API gateway and the self-host anon key; run `npm run build`.
-9. Publish `dist/` to `/var/www/dam` and install the nginx site: SPA `try_files ... /index.html`, `/functions/v1/` and `/rest/v1/` reverse-proxied to Kong `127.0.0.1:8000`, gzip, cache headers, `client_max_body_size`.
-10. TLS with Certbot; force HTTPS redirect; confirm PWA installability requires HTTPS.
-11. Post-deploy verification checklist: homepage, deep-link refresh, service worker registration, a `sap_api_configs` read, an edge-function call, SAP proxy reachability from the browser.
-12. Operations: rebuild/redeploy procedure, `docker compose` restart policy, Postgres `pg_dump` backup cron, log locations, rollback to previous `dist` snapshot.
-13. Troubleshooting table: blank page (missing `VITE_*` at build time), 404 on refresh, stale PWA cache, 401 from PostgREST (wrong anon key/JWT secret), CORS on the edge function, SAP proxy blocked by firewall.
-14. Known gaps flagged explicitly: no Dockerfile, docker-compose, nginx.conf or CI workflow exists in this repository ("Not found in project") — the guide supplies templates; login in `src/pages/Login.tsx` performs no real authentication and RBAC in `src/lib/roles.ts` is client-side only, which must be addressed before production exposure.
+## Guide structure
 
-## Notes
+1. **Requirement verdict table** — per component: required / not required / conditional, with the file that proves it. Explicitly marks PostgreSQL host package, Redis, PM2 and systemd units as not required.
+2. **Path A — self-hosted Supabase** (chosen default)
+   - Docker apt keyring + repo setup (the four commands you listed, each annotated with why it is needed) and `docker-ce`, `docker-compose-plugin`.
+   - Clone `supabase/supabase`, configure `docker/.env`: `POSTGRES_PASSWORD`, `JWT_SECRET`, matching `ANON_KEY`/`SERVICE_ROLE_KEY`, `SITE_URL`, `API_EXTERNAL_URL`; `docker compose up -d`; Studio bound to localhost.
+   - Apply `supabase/migrations/*.sql` in filename order via `docker exec -i supabase-db psql`; verify table + policies.
+   - Deploy `sharvi-ai` into the edge-runtime volume and set its AI key in the Compose `.env` (the Lovable-managed key is not available on self-host); curl test.
+3. **Frontend build and serve** (both paths)
+   - `unzip` the archive in `/root/dam`, Node 20 via NodeSource, `npm ci`, write `.env` with the self-host URL and anon key, `npm run build`.
+   - Publish `dist/` to `/var/www/dam`; nginx site template with SPA fallback, cache headers, gzip; certbot TLS and HTTPS redirect.
+4. **Path B — keep Lovable Cloud** — the same section 3 only, using the existing `.env` values; Docker, Supabase clone, migrations and function deployment all omitted.
+5. **Verification checklist** — homepage, deep-link refresh, service worker registered over HTTPS, a `sap_api_configs` read, a `sharvi-ai` call, SAP proxy reachable from a client browser.
+6. **Operations** — rebuild/redeploy, `pg_dump` backup cron (Path A), log locations, rollback to the previous `dist` snapshot.
+7. **Troubleshooting** — blank page from missing `VITE_*` at build time, 404 on refresh, stale PWA cache, 401 from PostgREST on key/JWT mismatch, edge-function CORS, blocked SAP proxy.
+8. **Security callout** — `src/pages/Login.tsx` performs no real authentication and `src/lib/roles.ts` RBAC is client-side only; `sap_api_configs` RLS policies are `USING (true)` and the table stores SAP usernames/passwords in plain columns. Must be addressed before exposing the server beyond the VPN.
 
-- The self-hosted anon key differs from the current cloud one in `.env`; the guide makes regenerating and substituting it an explicit step.
-- Self-hosted Supabase has no dashboard-managed secrets — function secrets are plain entries in the Docker `.env`.
+## Corrections to the earlier draft
+
+Called out in the file: Docker and the Supabase stack are conditional on Path A, not universal; host PostgreSQL, Redis, PM2 and a systemd service were never needed since there is no Node runtime in production; git is optional when deploying from the zip.
