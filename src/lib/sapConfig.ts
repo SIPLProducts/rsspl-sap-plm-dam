@@ -202,38 +202,50 @@ export const deleteSapConfig = async (id: string): Promise<void> => {
 };
 
 /** Find the active config matching a keyword in name, endpoint, or description.
- *  Prefers configs that have credentials configured over those without. */
+ *  Prefers configs belonging to the currently selected SAP system, then
+ *  configs that have credentials configured. */
 export const findActiveConfig = (keyword: string, method?: string): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
   const searchTerm = keyword.toLowerCase();
-  
-  const matches = configs.filter(c => {
+  const activeSystem = getActiveSapSystem();
+
+  const allMatches = configs.filter(c => {
     if (c.status !== 'Active') return false;
     if (method && c.method !== method) return false;
-    
+
     const matchesName = c.name.toLowerCase().includes(searchTerm);
     const matchesEndpoint = c.endpointPath.toLowerCase().includes(searchTerm);
-    
+
     return matchesName || matchesEndpoint;
   });
+
+  // Prefer the selected SAP system; fall back to all matches when none tagged.
+  const systemMatches = activeSystem
+    ? allMatches.filter(c => (c.system || '') === activeSystem)
+    : [];
+  const matches = systemMatches.length > 0 ? systemMatches : allMatches;
 
   // Prefer configs that have credentials filled in
   const withCreds = matches.find(c => 
     (c.username && c.password) || c.connectionModePassword
   );
 
-  console.log(`🔍 findActiveConfig('${keyword}', '${method}'): ${matches.length} matches, withCreds=${!!withCreds}`,
-    matches.map(c => ({ id: c.id, name: c.name, hasAuth: !!(c.username && c.password), hasSecret: !!c.connectionModePassword }))
+  console.log(`🔍 findActiveConfig('${keyword}', '${method}') [system=${activeSystem || 'any'}]: ${matches.length} matches, withCreds=${!!withCreds}`,
+    matches.map(c => ({ id: c.id, name: c.name, system: c.system, hasAuth: !!(c.username && c.password), hasSecret: !!c.connectionModePassword }))
   );
 
   return withCreds || matches[0];
 };
 
-/** Find all active configs, optionally filtered by method */
+/** Find all active configs, optionally filtered by method and the selected SAP system */
 export const getActiveConfigs = (method?: string): SapApiConfig[] => {
   const configs = loadSapConfigs();
-  return configs.filter(c => c.status === 'Active' && (!method || c.method === method));
+  const activeSystem = getActiveSapSystem();
+  const active = configs.filter(c => c.status === 'Active' && (!method || c.method === method));
+  const inSystem = activeSystem ? active.filter(c => (c.system || '') === activeSystem) : [];
+  return inSystem.length > 0 ? inSystem : active;
 };
+
 
 /** Build full SAP URL from a config */
 export const buildSapUrl = (config: SapApiConfig): string => {
