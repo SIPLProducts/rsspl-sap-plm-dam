@@ -10,6 +10,7 @@ export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
 export interface SapApiConfig {
   id: string;
   name: string;
+  system?: string;       // SAP environment label (e.g. DEV / QAS / PRD)
   baseUrl: string;       // SAP server base URL (e.g. https://sap-server:8000)
   endpointPath: string;  // SAP OData path (e.g. /sap/opu/odata/...)
   method: string;
@@ -25,6 +26,29 @@ export interface SapApiConfig {
 }
 
 const STORAGE_KEY = 'sap_api_configs';
+const ACTIVE_SYSTEM_KEY = 'sap_active_system';
+
+/** Currently selected SAP system (environment). Empty string = no filter. */
+export const getActiveSapSystem = (): string => {
+  try {
+    return localStorage.getItem(ACTIVE_SYSTEM_KEY) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const setActiveSapSystem = (system: string) => {
+  try {
+    localStorage.setItem(ACTIVE_SYSTEM_KEY, system || '');
+  } catch {
+    /* ignore */
+  }
+};
+
+/** Distinct system labels found across saved configs. */
+export const listSapSystems = (): string[] =>
+  Array.from(new Set(loadSapConfigs().map(c => (c.system || '').trim()).filter(Boolean))).sort();
+
 
 export const saveSapConfigs = (configs: SapApiConfig[]) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(configs));
