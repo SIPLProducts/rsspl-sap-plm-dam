@@ -396,6 +396,18 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
+  const [activeSystem, setActiveSystem] = useState<string>(() => getActiveSapSystem());
+
+  const systemOptions = Array.from(
+    new Set(configs.map(c => (c.system || '').trim()).filter(Boolean))
+  ).sort();
+
+  const changeActiveSystem = (value: string) => {
+    const next = value === '__all__' ? '' : value;
+    setActiveSystem(next);
+    setActiveSapSystem(next);
+    toast.success(next ? `Active SAP system: ${next}` : 'Using all SAP systems');
+  };
 
   /* ---- Load from cloud on mount; seed defaults if empty ---- */
   useEffect(() => {
@@ -444,7 +456,7 @@ export default function SapIntegration() {
   /* ---- List actions ---- */
   const openNew = () => {
     const newConfig: ApiConfig = {
-      id: createId(), name: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
+      id: createId(), name: '', system: activeSystem, description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
       status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
     };
