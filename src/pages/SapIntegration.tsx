@@ -44,6 +44,7 @@ interface FieldMapping {
 interface ApiConfig {
   id: string;
   name: string;
+  system?: string;
   description: string;
   baseUrl: string;
   endpointPath: string;
@@ -376,6 +377,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
+  getActiveSapSystem, setActiveSapSystem,
 } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
@@ -394,6 +396,18 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
+  const [activeSystem, setActiveSystem] = useState<string>(() => getActiveSapSystem());
+
+  const systemOptions = Array.from(
+    new Set(configs.map(c => (c.system || '').trim()).filter(Boolean))
+  ).sort();
+
+  const changeActiveSystem = (value: string) => {
+    const next = value === '__all__' ? '' : value;
+    setActiveSystem(next);
+    setActiveSapSystem(next);
+    toast.success(next ? `Active SAP system: ${next}` : 'Using all SAP systems');
+  };
 
   /* ---- Load from cloud on mount; seed defaults if empty ---- */
   useEffect(() => {
@@ -442,7 +456,7 @@ export default function SapIntegration() {
   /* ---- List actions ---- */
   const openNew = () => {
     const newConfig: ApiConfig = {
-      id: createId(), name: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
+      id: createId(), name: '', system: activeSystem, description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
       status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
     };
@@ -795,7 +809,21 @@ export default function SapIntegration() {
             <h1 className="text-2xl font-bold text-foreground tracking-tight">SAP API Settings</h1>
             <p className="text-sm text-muted-foreground">Manage SAP API endpoint configurations, field mappings, and connectivity.</p>
           </div>
-          <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+          <div className="flex items-center gap-3">
+            {systemOptions.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground whitespace-nowrap">Active SAP System</Label>
+                <Select value={activeSystem || '__all__'} onValueChange={changeActiveSystem}>
+                  <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All systems</SelectItem>
+                    {systemOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+          </div>
         </div>
 
         <Card>
@@ -805,7 +833,9 @@ export default function SapIntegration() {
               <CardTitle className="text-base">API Configurations</CardTitle>
             </div>
             <CardDescription>
-              {loading ? 'Loading from cloud…' : `${configs.length} configuration(s) found`}
+              {loading
+                ? 'Loading from cloud…'
+                : `${configs.length} configuration(s) found${activeSystem ? ` · endpoints resolve against system ${activeSystem}` : ''}`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -819,6 +849,7 @@ export default function SapIntegration() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead className="w-24">System</TableHead>
                   <TableHead>Endpoint</TableHead>
                   <TableHead className="w-24">Method</TableHead>
                   <TableHead className="w-20">Auth</TableHead>
@@ -830,6 +861,11 @@ export default function SapIntegration() {
                 {configs.map(cfg => (
                   <TableRow key={cfg.id}>
                     <TableCell className="font-medium text-sm">{cfg.name}</TableCell>
+                    <TableCell>
+                      {cfg.system
+                        ? <Badge variant="outline" className="font-mono text-[10px]">{cfg.system}</Badge>
+                        : <span className="text-xs text-muted-foreground">—</span>}
+                    </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground max-w-[360px] truncate">{cfg.baseUrl}{cfg.endpointPath}</TableCell>
                     <TableCell><Badge className={`font-mono text-[10px] border ${METHOD_COLORS[cfg.method] || ''}`}>{cfg.method}</Badge></TableCell>
                     <TableCell className="text-xs">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</TableCell>
@@ -914,6 +950,15 @@ export default function SapIntegration() {
             <div className="space-y-1.5">
               <Label>API Name</Label>
               <Input value={editingConfig.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. Get Work Orders" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP System</Label>
+              <Input
+                value={editingConfig.system ?? ''}
+                onChange={e => update({ system: e.target.value.toUpperCase() })}
+                placeholder="DEV / QAS / PRD"
+              />
+              <p className="text-[11px] text-muted-foreground">Environment label used by the Active SAP System selector.</p>
             </div>
             <div className="space-y-1.5">
               <Label>SAP Client</Label>

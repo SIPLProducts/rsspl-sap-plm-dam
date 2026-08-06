@@ -1,0 +1,175 @@
+# Local SAP Middleware
+
+A tiny Node.js proxy you run **inside your network** so the web app can reach SAP.
+The app never talks to SAP directly — it posts to this middleware, which forwards
+the call to whatever SAP host is configured in **API Settings**.
+
+```text
+Browser (app)  ──HTTPS──▶  ngrok  ──▶  middleware (localhost:3001)  ──▶  SAP (10.x.x.x:8000)
+                 x-proxy-secret               Basic Auth + CSRF handled here
+```
+
+Nothing about SAP is hardcoded here. Host, IP, port, client, username and password
+all come from the app's API Settings, which is why one middleware can serve
+several SAP systems (DEV / QAS / PRD) and why switching systems needs no code change.
+
+---
+
+## 1. Install
+
+Requires Node.js 18+.
+
+```bash
+cd middleware
+npm install
+cp .env.example .env
+```
+
+Edit `.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `PORT` | Local port (default `3001`) |
+| `PROXY_SECRET` | Long random string. Must match **Connection Mode Password** in API Settings |
+| `ALLOWED_ORIGINS` | Comma-separated app origins allowed to call the proxy (`*` for testing only) |
+| `SAP_INSECURE_TLS` | `true` if SAP uses a self-signed / internal-CA certificate |
+| `VERBOSE` | `true` to log bodies (credentials always redacted) |
+
+Generate a secret:
+
+```bash
+# macOS / Linux
+openssl rand -hex 32
+# Windows PowerShell
+[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+```
+
+## 2. Run
+
+```bash
+npm start
+# SAP middleware listening on http://localhost:3001
+```
+
+Verify locally:
+
+```bash
+curl http://localhost:3001/health
+```
+
+## 3. Expose with ngrok
+
+```bash
+ngrok http 3001
+```
+
+Copy the HTTPS forwarding URL, e.g. `https://abc123.ngrok-free.app`, and check it:
+
+```bash
+curl https://abc123.ngrok-free.app/health
+```
+
+> Free ngrok URLs change on every restart. Reserve a static domain
+> (`ngrok http --domain=yourname.ngrok-free.app 3001`) so you don't have to
+> re-enter the URL in API Settings each time.
+
+## 4. Point the app at it (API Settings)
+
+In the app: **SAP Integration → API Settings → edit each configuration**.
+
+| Field | Value |
+| --- | --- |
+| SAP System | `DEV` / `QAS` / `PRD` — the environment this config targets |
+| Base URL | SAP host/IP + port, e.g. `http://10.20.30.40:8000` |
+| Endpoint Path | `/sap/opu/odata/sap/ZPM_SRV/NotificationSet` |
+| Method | `GET` / `POST` / `PUT` / `PATCH` |
+| Auth Type | `Basic Auth` |
+| Username / Password | SAP user for that system |
+| SAP Client | e.g. `100` |
+| Timeout | `30000` |
+| Connection Mode | `Proxy Tunnel` |
+| Connection Mode URL | your ngrok URL (the app appends `/proxy` automatically) |
+| Connection Mode Password | the `PROXY_SECRET` from `.env` |
+| Status | `Active` |
+
+Use **Test Connection** on the config to confirm the round trip.
+
+### Switching SAP systems
+
+Keep one set of configurations per environment, tagged with **SAP System**, then
+use the **Active SAP System** selector at the top of API Settings. All app screens
+immediately resolve their endpoints against the selected system. No rebuild, no
+code change. Changing an SAP IP is simply editing **Base URL** on that system's
+configs.
+
+## 5. Keeping it running
+
+**PM2 (Linux/Windows):**
+
+```bash
+npm i -g pm2
+pm2 start server.js --name sap-middleware
+pm2 save
+pm2 startup
+```
+
+**Windows service:** use [nssm](https://nssm.cc/) — `nssm install SapMiddleware "C:\Program Files\nodejs\node.exe" "C:\path\to\middleware\server.js"`.
+
+**systemd (Ubuntu):** `/etc/systemd/system/sap-middleware.service`
+
+```ini
+[Unit]
+Description=SAP Local Middleware
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/sap-middleware
+ExecStart=/usr/bin/node server.js
+Restart=always
+EnvironmentFile=/opt/sap-middleware/.env
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## 6. API contract
+
+```http
+POST /proxy
+x-proxy-secret: <PROXY_SECRET>
+content-type: application/json
+
+{ "url": "http://10.20.30.40:8000/sap/opu/odata/...", "method": "GET",
+  "headers": { "Authorization": "Basic ...", "Accept": "application/json" },
+  "timeout": 30000, "body": { } }
+```
+
+Response is always HTTP 200 with the SAP outcome inside:
+
+```json
+{ "status": 200, "headers": { }, "body": "<raw SAP response as string>" }
+```
+
+`GET /health` returns service status.
+
+For `POST` / `PUT` / `PATCH` the middleware first performs an
+`X-CSRF-Token: Fetch` GET against the same URL and replays the returned token
+plus session cookie on the write call — SAP requires both to come from one session.
+
+## 7. Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `401 Invalid or missing x-proxy-secret` | Connection Mode Password in API Settings ≠ `PROXY_SECRET` in `.env` |
+| CORS error in browser console | Add the app origin to `ALLOWED_ORIGINS`, restart middleware |
+| `status: 504` / "SAP request timed out" | SAP unreachable from this machine, or raise Timeout in API Settings |
+| `status: 502` / "Could not reach SAP" | Wrong Base URL / port, or firewall blocking the host |
+| SAP responds `403 CSRF token validation failed` | The GET used for the token must hit the same service path; check the endpoint path and that the SAP user can read it |
+| `UNABLE_TO_VERIFY_LEAF_SIGNATURE` / self-signed cert | Set `SAP_INSECURE_TLS=true` (or install the internal CA on the machine) |
+| ngrok URL stopped working | Free URLs rotate on restart — use a reserved domain, or update Connection Mode URL |
+
+## 8. Security notes
+
+- Always expose the middleware over **HTTPS** (ngrok does this) and keep `PROXY_SECRET` long and private.
+- Restrict `ALLOWED_ORIGINS` to your real app origins in production.
+- SAP credentials currently travel from the browser with each request; consider moving credential storage server-side if this middleware becomes permanent.
