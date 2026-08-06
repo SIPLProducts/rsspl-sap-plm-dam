@@ -952,6 +952,15 @@ export default function SapIntegration() {
               <Input value={editingConfig.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. Get Work Orders" />
             </div>
             <div className="space-y-1.5">
+              <Label>SAP System</Label>
+              <Input
+                value={editingConfig.system ?? ''}
+                onChange={e => update({ system: e.target.value.toUpperCase() })}
+                placeholder="DEV / QAS / PRD"
+              />
+              <p className="text-[11px] text-muted-foreground">Environment label used by the Active SAP System selector.</p>
+            </div>
+            <div className="space-y-1.5">
               <Label>SAP Client</Label>
               <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
             </div>
