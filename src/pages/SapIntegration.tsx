@@ -861,6 +861,11 @@ export default function SapIntegration() {
                 {configs.map(cfg => (
                   <TableRow key={cfg.id}>
                     <TableCell className="font-medium text-sm">{cfg.name}</TableCell>
+                    <TableCell>
+                      {cfg.system
+                        ? <Badge variant="outline" className="font-mono text-[10px]">{cfg.system}</Badge>
+                        : <span className="text-xs text-muted-foreground">—</span>}
+                    </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground max-w-[360px] truncate">{cfg.baseUrl}{cfg.endpointPath}</TableCell>
                     <TableCell><Badge className={`font-mono text-[10px] border ${METHOD_COLORS[cfg.method] || ''}`}>{cfg.method}</Badge></TableCell>
                     <TableCell className="text-xs">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</TableCell>
