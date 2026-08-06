@@ -70,6 +70,7 @@ export const loadSapConfigs = (): SapApiConfig[] => {
 type DbRow = {
   id: string;
   name: string;
+  system?: string | null;
   description?: string | null;
   base_url: string;
   endpoint_path: string;
@@ -90,6 +91,7 @@ type DbRow = {
 const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: unknown; responsePreview?: string } => ({
   id: r.id,
   name: r.name,
+  system: r.system ?? '',
   baseUrl: r.base_url,
   endpointPath: r.endpoint_path,
   method: r.method,
@@ -111,6 +113,7 @@ const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: 
 const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   id: c.id,
   name: c.name ?? '',
+  system: c.system ?? '',
   description: c.description ?? '',
   base_url: c.baseUrl ?? '',
   endpoint_path: c.endpointPath ?? '',
