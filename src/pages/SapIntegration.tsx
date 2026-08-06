@@ -44,6 +44,7 @@ interface FieldMapping {
 interface ApiConfig {
   id: string;
   name: string;
+  system?: string;
   description: string;
   baseUrl: string;
   endpointPath: string;
