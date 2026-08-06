@@ -809,7 +809,21 @@ export default function SapIntegration() {
             <h1 className="text-2xl font-bold text-foreground tracking-tight">SAP API Settings</h1>
             <p className="text-sm text-muted-foreground">Manage SAP API endpoint configurations, field mappings, and connectivity.</p>
           </div>
-          <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+          <div className="flex items-center gap-3">
+            {systemOptions.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground whitespace-nowrap">Active SAP System</Label>
+                <Select value={activeSystem || '__all__'} onValueChange={changeActiveSystem}>
+                  <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All systems</SelectItem>
+                    {systemOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+          </div>
         </div>
 
         <Card>
@@ -819,7 +833,9 @@ export default function SapIntegration() {
               <CardTitle className="text-base">API Configurations</CardTitle>
             </div>
             <CardDescription>
-              {loading ? 'Loading from cloud…' : `${configs.length} configuration(s) found`}
+              {loading
+                ? 'Loading from cloud…'
+                : `${configs.length} configuration(s) found${activeSystem ? ` · endpoints resolve against system ${activeSystem}` : ''}`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -833,6 +849,7 @@ export default function SapIntegration() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead className="w-24">System</TableHead>
                   <TableHead>Endpoint</TableHead>
                   <TableHead className="w-24">Method</TableHead>
                   <TableHead className="w-20">Auth</TableHead>
