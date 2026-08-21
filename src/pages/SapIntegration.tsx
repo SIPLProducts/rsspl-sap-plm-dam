@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
   Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
-  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle,
+  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle, Server, Network, Search,
 } from 'lucide-react';
+import { SapSystemsTab } from '@/components/sap/SapSystemsTab';
+import { MiddlewareTab } from '@/components/sap/MiddlewareTab';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
