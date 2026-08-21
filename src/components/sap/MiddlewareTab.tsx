@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { Network, Save, Eye, EyeOff, Loader2, Copy } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import {
+  SapMiddlewareSettings, fetchMiddlewareSettings, saveMiddlewareSettings, loadMiddlewareSettings,
+} from '@/lib/sapConfig';
+
+export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
+  const [settings, setSettings] = useState<SapMiddlewareSettings>(() => loadMiddlewareSettings());
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const s = await fetchMiddlewareSettings();
+      if (!cancelled) { setSettings(s); setLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const update = (patch: Partial<SapMiddlewareSettings>) => setSettings(prev => ({ ...prev, ...patch }));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const saved = await saveMiddlewareSettings(settings);
+      setSettings(saved);
+      onChanged?.();
+      toast.success('Middleware configuration saved');
+    } catch (e) {
+      toast.error('Failed to save: ' + (e instanceof Error ? e.message : 'Unknown error'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const proxyEndpoint = settings.middlewareUrl
+    ? `${settings.middlewareUrl.replace(/\/$/, '')}/proxy`
+    : '—';
+
+  return (
+    <Card className="max-w-3xl">
+      <CardHeader className="pb-3">
+        <div className="flex items-center gap-2">
+          <Network className="h-4 w-4 text-primary" />
+          <CardTitle className="text-base">Middleware Configuration</CardTitle>
+        </div>
+        <CardDescription>
+          How the app reaches SAP. Every endpoint inherits these values unless it overrides them.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {loading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label>Connection Mode</Label>
+            <Select value={settings.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Via Proxy Server">Via Proxy Server</SelectItem>
+                <SelectItem value="Direct">Direct</SelectItem>
+                <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
+                <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Deployment Mode</Label>
+            <Select value={settings.deploymentMode} onValueChange={v => update({ deploymentMode: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Local">Local (on-premise / ngrok)</SelectItem>
+                <SelectItem value="Cloud">Cloud (hosted proxy)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Middleware Port</Label>
+            <Input value={settings.middlewarePort} onChange={e => update({ middlewarePort: e.target.value })} placeholder="3008" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Request Timeout (ms)</Label>
+            <Input value={settings.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Node.js Middleware URL</Label>
+            <Input value={settings.middlewareUrl} onChange={e => update({ middlewareUrl: e.target.value })} placeholder="https://your-tunnel.ngrok-free.app" />
+            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <span className="font-mono truncate">POST {proxyEndpoint}</span>
+              {settings.middlewareUrl && (
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => { navigator.clipboard.writeText(proxyEndpoint); toast.success('Copied'); }}>
+                  <Copy className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Proxy Secret</Label>
+            <div className="relative">
+              <Input
+                type={showSecret ? 'text' : 'password'}
+                value={settings.proxySecret}
+                onChange={e => update({ proxySecret: e.target.value })}
+                placeholder="Must match PROXY_SECRET in the middleware .env"
+                autoComplete="new-password"
+              />
+              <Button type="button" size="icon" variant="ghost" className="absolute right-1 top-1 h-7 w-7" onClick={() => setShowSecret(v => !v)}>
+                {showSecret ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <Button onClick={save} disabled={saving} className="gap-2">
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Configuration
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
