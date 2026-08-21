@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AppLayout } from "./components/layout/AppLayout";
 import { useRole } from "./lib/roles";
-import { fetchSapConfigs } from "./lib/sapConfig";
+import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from "./lib/sapConfig";
 
 // Pages
 import Dashboard from "./pages/Dashboard";
@@ -84,6 +84,8 @@ const App = () => {
     // Hydrate the localStorage cache from cloud so pages that read configs
     // synchronously (Notifications, Equipment, etc.) get fresh data.
     fetchSapConfigs().catch((e) => console.error('SAP config hydration failed:', e));
+    fetchSapSystems().catch((e) => console.error('SAP systems hydration failed:', e));
+    fetchMiddlewareSettings().catch((e) => console.error('SAP middleware hydration failed:', e));
   }, []);
 
   return (

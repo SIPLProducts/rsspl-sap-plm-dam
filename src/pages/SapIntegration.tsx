@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
   Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
-  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle,
+  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle, Server, Network, Search,
 } from 'lucide-react';
+import { SapSystemsTab } from '@/components/sap/SapSystemsTab';
+import { MiddlewareTab } from '@/components/sap/MiddlewareTab';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -377,7 +379,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
-  getActiveSapSystem, setActiveSapSystem,
+  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig,
+  fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
@@ -397,10 +400,22 @@ export default function SapIntegration() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
   const [activeSystem, setActiveSystem] = useState<string>(() => getActiveSapSystem());
+  const [globalTab, setGlobalTab] = useState('apis');
+  const [apiSearch, setApiSearch] = useState('');
 
   const systemOptions = Array.from(
-    new Set(configs.map(c => (c.system || '').trim()).filter(Boolean))
+    new Set([
+      ...listSapSystems(),
+      ...configs.map(c => (c.system || '').trim()).filter(Boolean),
+    ])
   ).sort();
+
+  const filteredConfigs = configs.filter(c => {
+    const q = apiSearch.trim().toLowerCase();
+    if (!q) return true;
+    return `${c.name} ${c.endpointPath} ${(c as unknown as { description?: string }).description ?? ''}`.toLowerCase().includes(q);
+  });
+
 
   const changeActiveSystem = (value: string) => {
     const next = value === '__all__' ? '' : value;
@@ -408,6 +423,12 @@ export default function SapIntegration() {
     setActiveSapSystem(next);
     toast.success(next ? `Active SAP system: ${next}` : 'Using all SAP systems');
   };
+
+  /* ---- Keep global systems + middleware cache warm ---- */
+  useEffect(() => {
+    fetchSapSystems().catch(() => undefined);
+    fetchMiddlewareSettings().catch(() => undefined);
+  }, []);
 
   /* ---- Load from cloud on mount; seed defaults if empty ---- */
   useEffect(() => {
@@ -612,32 +633,34 @@ export default function SapIntegration() {
   /* ---- Test API ---- */
   const runTest = async () => {
     if (!editingConfig) return;
-    if (!editingConfig.baseUrl) { toast.error('Base URL is required'); return; }
+    const resolved = resolveConfig(editingConfig as unknown as SapApiConfig) as unknown as ApiConfig;
+    if (!resolved.baseUrl) { toast.error('Base URL is required — set it here or on the active SAP System'); return; }
     setIsTesting(true);
     setTestResponse('');
     setTestStatus(null);
     setTestTime(null);
     const start = performance.now();
     try {
-      const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const sapUrl = `${resolved.baseUrl.replace(/\/$/, '')}${resolved.endpointPath}`;
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (resolved.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       };
-      if (editingConfig.authType === 'Basic Auth' && editingConfig.username && editingConfig.password) {
-        sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
+      if (resolved.authType === 'Basic Auth' && resolved.username && resolved.password) {
+        sapHeaders['Authorization'] = `Basic ${btoa(`${resolved.username}:${resolved.password}`)}`;
       }
 
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
-      const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
-      const proxySecret = editingConfig.connectionModePassword || '';
+      const proxyUrl = resolved.connectionModeUrl ? `${resolved.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
+      const proxySecret = resolved.connectionModePassword || '';
+
 
       const proxyPayload: Record<string, unknown> = {
         url: sapUrl,
         method,
         headers: sapHeaders,
-        timeout: parseInt(editingConfig.timeout) || 30000,
+        timeout: parseInt(resolved.timeout) || 30000,
       };
       if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
         const parsedRequest = parseRequestJson(testRequestBody);
@@ -684,7 +707,7 @@ export default function SapIntegration() {
       }
 
       const elapsed = Math.round(performance.now() - start);
-      const sapConfig = editingConfig as unknown as SapApiConfig;
+      const sapConfig = resolved as unknown as SapApiConfig;
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
@@ -804,93 +827,115 @@ export default function SapIntegration() {
   if (!editingConfig) {
     return (
       <div className="space-y-6 p-6 max-w-[1400px] mx-auto">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">SAP API Settings</h1>
-            <p className="text-sm text-muted-foreground">Manage SAP API endpoint configurations, field mappings, and connectivity.</p>
+            <p className="text-sm text-muted-foreground">Global SAP connectivity — endpoints, systems and middleware used across every screen.</p>
           </div>
-          <div className="flex items-center gap-3">
-            {systemOptions.length > 0 && (
-              <div className="flex items-center gap-2">
-                <Label className="text-xs text-muted-foreground whitespace-nowrap">Active SAP System</Label>
-                <Select value={activeSystem || '__all__'} onValueChange={changeActiveSystem}>
-                  <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">All systems</SelectItem>
-                    {systemOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+          <div className="flex items-center gap-2">
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Active SAP System</Label>
+            <Select value={activeSystem || '__all__'} onValueChange={changeActiveSystem}>
+              <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All systems</SelectItem>
+                {systemOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2">
-              <Globe className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">API Configurations</CardTitle>
+        <Tabs value={globalTab} onValueChange={setGlobalTab}>
+          <TabsList>
+            <TabsTrigger value="apis" className="gap-1.5"><Globe className="h-3.5 w-3.5" /> APIs</TabsTrigger>
+            <TabsTrigger value="systems" className="gap-1.5"><Server className="h-3.5 w-3.5" /> SAP Systems</TabsTrigger>
+            <TabsTrigger value="middleware" className="gap-1.5"><Network className="h-3.5 w-3.5" /> Middleware Configuration</TabsTrigger>
+          </TabsList>
+
+          {/* ---------------- APIs ---------------- */}
+          <TabsContent value="apis" className="mt-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={apiSearch}
+                  onChange={e => setApiSearch(e.target.value)}
+                  placeholder="Search endpoints…"
+                  className="pl-9"
+                />
+              </div>
+              <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
             </div>
-            <CardDescription>
-              {loading
-                ? 'Loading from cloud…'
-                : `${configs.length} configuration(s) found${activeSystem ? ` · endpoints resolve against system ${activeSystem}` : ''}`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+
             {loading && (
-              <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
+              <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading SAP configurations…
               </div>
             )}
+
             {!loading && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-24">System</TableHead>
-                  <TableHead>Endpoint</TableHead>
-                  <TableHead className="w-24">Method</TableHead>
-                  <TableHead className="w-20">Auth</TableHead>
-                  <TableHead className="w-24">Status</TableHead>
-                  <TableHead className="w-32 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {configs.map(cfg => (
-                  <TableRow key={cfg.id}>
-                    <TableCell className="font-medium text-sm">{cfg.name}</TableCell>
-                    <TableCell>
-                      {cfg.system
-                        ? <Badge variant="outline" className="font-mono text-[10px]">{cfg.system}</Badge>
-                        : <span className="text-xs text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground max-w-[360px] truncate">{cfg.baseUrl}{cfg.endpointPath}</TableCell>
-                    <TableCell><Badge className={`font-mono text-[10px] border ${METHOD_COLORS[cfg.method] || ''}`}>{cfg.method}</Badge></TableCell>
-                    <TableCell className="text-xs">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</TableCell>
-                    <TableCell>
-                      <Badge variant={cfg.status === 'Active' ? 'default' : 'secondary'} className={cfg.status === 'Active' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}>
-                        {cfg.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(cfg)} title="Edit"><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { openEdit(cfg); setActiveTab('test-api'); }} title="Test"><Play className="h-4 w-4 text-primary" /></Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDeleteId(cfg.id)} title="Delete"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {filteredConfigs.map(cfg => (
+                  <Card key={cfg.id} className="flex flex-col hover:shadow-md transition-shadow">
+                    <CardHeader className="pb-3 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-sm font-semibold leading-snug">{cfg.name || 'Untitled endpoint'}</CardTitle>
+                        <Badge className={`font-mono text-[10px] border shrink-0 ${METHOD_COLORS[cfg.method] || ''}`}>{cfg.method}</Badge>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                      <CardDescription className="text-xs line-clamp-2 min-h-[2rem]">
+                        {(cfg as unknown as { description?: string }).description || 'No description provided.'}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1 space-y-3">
+                      <p className="font-mono text-[11px] text-muted-foreground break-all line-clamp-2">
+                        {cfg.endpointPath || cfg.baseUrl || 'Inherits base URL from active system'}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {cfg.system && <Badge variant="outline" className="font-mono text-[10px]">{cfg.system}</Badge>}
+                        <Badge variant="outline" className="text-[10px]">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</Badge>
+                        <Badge
+                          variant={cfg.status === 'Active' ? 'default' : 'secondary'}
+                          className={`text-[10px] ${cfg.status === 'Active' ? 'bg-emerald-600 hover:bg-emerald-700 text-primary-foreground' : ''}`}
+                        >
+                          {cfg.status}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t">
+                        <div className="flex items-center gap-2 pt-2">
+                          <span className="text-[11px] text-muted-foreground">Enabled</span>
+                          <Switch checked={cfg.status === 'Active'} onCheckedChange={() => toggleStatus(cfg.id)} />
+                        </div>
+                        <div className="flex items-center gap-1 pt-2">
+                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(cfg)} title="Edit"><Pencil className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { openEdit(cfg); setActiveTab('test-api'); }} title="Test"><Play className="h-4 w-4 text-primary" /></Button>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDeleteId(cfg.id)} title="Delete"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
-                {configs.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No API configurations yet. Click "Add API Configuration" to get started.</TableCell></TableRow>
+                {filteredConfigs.length === 0 && (
+                  <Card className="sm:col-span-2 xl:col-span-3">
+                    <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                      {configs.length === 0
+                        ? 'No API configurations yet. Click "Add API Configuration" to get started.'
+                        : 'No endpoints match your search.'}
+                    </CardContent>
+                  </Card>
                 )}
-              </TableBody>
-            </Table>
+              </div>
             )}
-          </CardContent>
-        </Card>
+          </TabsContent>
+
+          {/* ---------------- SAP Systems ---------------- */}
+          <TabsContent value="systems" className="mt-6">
+            <SapSystemsTab onChanged={() => setActiveSystem(getActiveSapSystem())} />
+          </TabsContent>
+
+          {/* ---------------- Middleware ---------------- */}
+          <TabsContent value="middleware" className="mt-6">
+            <MiddlewareTab />
+          </TabsContent>
+        </Tabs>
 
         {/* Delete confirmation */}
         <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
@@ -908,6 +953,7 @@ export default function SapIntegration() {
       </div>
     );
   }
+
 
   /* ================================================================ */
   /* DETAIL / EDIT VIEW                                                */
@@ -972,8 +1018,9 @@ export default function SapIntegration() {
           <Separator />
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Base URL</Label>
-              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="http://10.200.1.2:8000" />
+              <Label>Base URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
+              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="Inherits from active SAP System" />
+              <p className="text-[11px] text-muted-foreground">Leave blank to inherit the host from the SAP Systems tab.</p>
             </div>
             <div className="space-y-1.5">
               <Label>Endpoint Path</Label>
