@@ -1018,8 +1018,9 @@ export default function SapIntegration() {
           <Separator />
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Base URL</Label>
-              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="http://10.200.1.2:8000" />
+              <Label>Base URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
+              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="Inherits from active SAP System" />
+              <p className="text-[11px] text-muted-foreground">Leave blank to inherit the host from the SAP Systems tab.</p>
             </div>
             <div className="space-y-1.5">
               <Label>Endpoint Path</Label>
