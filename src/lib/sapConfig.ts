@@ -454,7 +454,7 @@ export const getActiveConfigs = (method?: string): SapApiConfig[] => {
   const activeSystem = getActiveSapSystem();
   const active = configs.filter(c => c.status === 'Active' && (!method || c.method === method));
   const inSystem = activeSystem ? active.filter(c => (c.system || '') === activeSystem) : [];
-  return inSystem.length > 0 ? inSystem : active;
+  return (inSystem.length > 0 ? inSystem : active).map(resolveConfig);
 };
 
 
