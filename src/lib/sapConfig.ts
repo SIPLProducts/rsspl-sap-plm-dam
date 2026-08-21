@@ -493,9 +493,10 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
  * Uses config.connectionModePassword as x-proxy-secret
  */
 export const callSapViaProxy = async (
-  config: SapApiConfig,
+  rawConfig: SapApiConfig,
   body?: unknown
 ): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
+  const config = resolveConfig(rawConfig);
   const sapUrl = buildSapUrl(config);
   const sapHeaders = buildSapHeaders(config);
 
