@@ -399,10 +399,22 @@ export default function SapIntegration() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
   const [activeSystem, setActiveSystem] = useState<string>(() => getActiveSapSystem());
+  const [globalTab, setGlobalTab] = useState('apis');
+  const [apiSearch, setApiSearch] = useState('');
 
   const systemOptions = Array.from(
-    new Set(configs.map(c => (c.system || '').trim()).filter(Boolean))
+    new Set([
+      ...listSapSystems(),
+      ...configs.map(c => (c.system || '').trim()).filter(Boolean),
+    ])
   ).sort();
+
+  const filteredConfigs = configs.filter(c => {
+    const q = apiSearch.trim().toLowerCase();
+    if (!q) return true;
+    return `${c.name} ${c.endpointPath} ${(c as unknown as { description?: string }).description ?? ''}`.toLowerCase().includes(q);
+  });
+
 
   const changeActiveSystem = (value: string) => {
     const next = value === '__all__' ? '' : value;
