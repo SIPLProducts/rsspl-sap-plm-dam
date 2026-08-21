@@ -627,26 +627,28 @@ export default function SapIntegration() {
   /* ---- Test API ---- */
   const runTest = async () => {
     if (!editingConfig) return;
-    if (!editingConfig.baseUrl) { toast.error('Base URL is required'); return; }
+    const resolved = resolveConfig(editingConfig as unknown as SapApiConfig) as unknown as ApiConfig;
+    if (!resolved.baseUrl) { toast.error('Base URL is required — set it here or on the active SAP System'); return; }
     setIsTesting(true);
     setTestResponse('');
     setTestStatus(null);
     setTestTime(null);
     const start = performance.now();
     try {
-      const sapUrl = `${editingConfig.baseUrl}${editingConfig.endpointPath}`;
-      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (editingConfig.method || 'GET').toUpperCase();
+      const sapUrl = `${resolved.baseUrl.replace(/\/$/, '')}${resolved.endpointPath}`;
+      const method = isOrderConfirmationDisplayConfig(editingConfig) || isCreateFunctionalLocationConfig(editingConfig) ? 'POST' : (resolved.method || 'GET').toUpperCase();
       const sapHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       };
-      if (editingConfig.authType === 'Basic Auth' && editingConfig.username && editingConfig.password) {
-        sapHeaders['Authorization'] = `Basic ${btoa(`${editingConfig.username}:${editingConfig.password}`)}`;
+      if (resolved.authType === 'Basic Auth' && resolved.username && resolved.password) {
+        sapHeaders['Authorization'] = `Basic ${btoa(`${resolved.username}:${resolved.password}`)}`;
       }
 
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
-      const proxyUrl = editingConfig.connectionModeUrl ? `${editingConfig.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
-      const proxySecret = editingConfig.connectionModePassword || '';
+      const proxyUrl = resolved.connectionModeUrl ? `${resolved.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
+      const proxySecret = resolved.connectionModePassword || '';
+
 
       const proxyPayload: Record<string, unknown> = {
         url: sapUrl,
