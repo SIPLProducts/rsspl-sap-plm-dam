@@ -1,22 +1,38 @@
-# Isolate This Application’s SAP Middleware
+# Global SAP / API Settings
 
-## Confirmed diagnosis
+Rework the API Settings screen into a three-tab global configuration console matching the reference screens, and make every SAP call inherit connection details from that global configuration instead of per-endpoint copies.
 
-- This project’s current API configurations do not contain `10.150.150.156:8001`, `/svis/grn_miro/report`, or an SViS endpoint.
-- The local middleware does not choose an SAP URL itself. Its `POST /proxy` route forwards the `url` supplied in the incoming request body.
-- Therefore, the repeated SViS calls are reaching this middleware from another application, browser session, scheduled process, or stale deployment that has the same middleware/ngrok URL and `PROXY_SECRET`. The 10-minute spacing strongly indicates a recurring caller rather than URL construction by this project.
+## Screen structure
 
-## Changes
+Single page at `/sap-integration`, with the page header ("SAP API Settings" + subtitle) and three tabs:
 
-1. Add an app-specific target allowlist to the middleware, configured through environment variables, so only the intended SAP host/IP and port can be reached.
-2. Reject requests for unapproved targets before the CSRF fetch or SAP connection attempt, with a clear `403` response and safe log entry.
-3. Include the request origin and approved/rejected target host in middleware logs to identify which application is calling it without logging credentials.
-4. Update `.env.example` and the middleware guide with the new allowlist setting and isolation steps.
-5. Document the operational reset: use a new, unique `PROXY_SECRET` for this application’s middleware, update only this project’s Connection Mode Password, restrict `ALLOWED_ORIGINS` to this project’s preview/published/custom origins, and do not reuse the SViS middleware/ngrok endpoint.
-6. Verify that an approved SAP target is forwarded and that the SViS target is rejected immediately without waiting for a timeout.
+1. **APIs** — card grid of registered endpoints (name, module/system badge, auth badge, Active/Inactive status, last-synced text) with a "New endpoint" button, plus Edit / Test / Delete on each card.
+2. **SAP Systems** — the global SAP connection: Environment (DEV/QAS/PRD…), SAP Base URL, SAP Username, SAP Password (masked, "leave blank to keep", SET indicator), "Add another system", "Save SAP connection", and "Test connection".
+3. **Middleware Configuration** — Connection Mode, Deployment Mode, Middleware Port, Node.js Middleware URL, Proxy Secret / Password (masked with SET indicator), "Save middleware settings" and "Test middleware".
 
-## Technical details
+## Endpoint editor
 
-- Match targets using parsed URL hostname plus port, not substring matching.
-- Keep HTTPS tunnel access and the shared secret mandatory; CORS alone is not treated as authorization because non-browser clients can bypass it.
-- No application business workflow or SAP endpoint configuration will be changed.
+Opened from an API card (detail view with Back + "Test connection"), tabs: Details, Request, Response, Credentials, Scheduler-free (kept: Test API), Connectivity.
+
+- **Details**: Name, Module, Description, Endpoint Path or URL (relative path inherits the selected system's Base URL; absolute `http(s)://` still accepted), SAP system dropdown (populated from the systems saved in tab 2), HTTP method, Auth type.
+- **Request**: request headers key/value rows, query parameters, JSON body template.
+- **Credentials / Connectivity**: by default "Inherit from active SAP system / middleware"; explicit per-endpoint override only if switched off.
+
+## Global behaviour
+
+- Endpoints no longer need their own host, credentials or proxy secret. At call time the resolver merges: endpoint definition + active SAP system (base URL, client, user/password) + middleware settings (proxy URL, secret, timeout).
+- Switching the active environment in **SAP Systems** changes every screen's target SAP instantly, no per-endpoint edits.
+- All existing consumers (Notifications, Work Orders, Equipment, Functional Locations, Stock, PR, Order Confirmation, Planning) keep calling `findActiveConfig` / `getActiveConfigs` — those helpers return fully resolved configs, so no page-level changes beyond compile fixes.
+
+## Technical notes
+
+- New `sap_systems` and `sap_middleware_settings` tables in the backend (with RLS + grants matching the existing public policies on `sap_api_configs`), each mirrored to localStorage exactly like `sapConfig.ts` does today, so synchronous readers keep working.
+- `src/lib/sapConfig.ts` gains `loadSapSystems/upsertSapSystem/deleteSapSystem`, `loadMiddlewareSettings/saveMiddlewareSettings`, and a `resolveConfig(cfg)` used inside `findActiveConfig`, `getActiveConfigs`, `buildSapUrl` and `callSapViaProxy`.
+- Existing per-config `baseUrl` / `username` / `password` / `connectionMode*` values are used as fallback when no global system/middleware record exists, so nothing breaks before the new records are filled in.
+- `src/pages/SapIntegration.tsx` is split into `components/sap/ApisTab.tsx`, `SapSystemsTab.tsx`, `MiddlewareTab.tsx`, and `EndpointEditor.tsx` to keep files manageable.
+- Styling stays on existing semantic tokens and shadcn components; no hardcoded colors.
+
+## Out of scope
+
+- Scheduler/sync automation shown in the reference (only the "last synced" label is displayed).
+- Changing the middleware code in `middleware/`.
