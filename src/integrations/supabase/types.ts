@@ -83,6 +83,84 @@ export type Database = {
         }
         Relationships: []
       }
+      sap_middleware_settings: {
+        Row: {
+          connection_mode: string
+          created_at: string
+          deployment_mode: string
+          id: string
+          middleware_port: string
+          middleware_url: string
+          proxy_secret: string
+          timeout: string
+          updated_at: string
+        }
+        Insert: {
+          connection_mode?: string
+          created_at?: string
+          deployment_mode?: string
+          id?: string
+          middleware_port?: string
+          middleware_url?: string
+          proxy_secret?: string
+          timeout?: string
+          updated_at?: string
+        }
+        Update: {
+          connection_mode?: string
+          created_at?: string
+          deployment_mode?: string
+          id?: string
+          middleware_port?: string
+          middleware_url?: string
+          proxy_secret?: string
+          timeout?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sap_systems: {
+        Row: {
+          base_url: string
+          created_at: string
+          description: string
+          environment: string
+          id: string
+          is_active: boolean
+          name: string
+          password: string
+          sap_client: string
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          base_url?: string
+          created_at?: string
+          description?: string
+          environment?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          password?: string
+          sap_client?: string
+          updated_at?: string
+          username?: string
+        }
+        Update: {
+          base_url?: string
+          created_at?: string
+          description?: string
+          environment?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          password?: string
+          sap_client?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
