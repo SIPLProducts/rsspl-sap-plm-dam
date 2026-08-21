@@ -27,6 +27,178 @@ export interface SapApiConfig {
 
 const STORAGE_KEY = 'sap_api_configs';
 const ACTIVE_SYSTEM_KEY = 'sap_active_system';
+const SYSTEMS_KEY = 'sap_systems';
+const MIDDLEWARE_KEY = 'sap_middleware_settings';
+
+/* ---------------------------------------------------------------- */
+/* Global SAP systems + middleware settings                          */
+/* ---------------------------------------------------------------- */
+
+export interface SapSystem {
+  id: string;
+  name: string;
+  environment: string;   // DEV / QAS / PRD
+  baseUrl: string;
+  sapClient: string;
+  username: string;
+  password: string;
+  description: string;
+  isActive: boolean;
+}
+
+export interface SapMiddlewareSettings {
+  id: string;
+  connectionMode: string;    // Via Proxy Server / Direct
+  deploymentMode: string;    // Local / Cloud
+  middlewarePort: string;
+  middlewareUrl: string;
+  proxySecret: string;
+  timeout: string;
+}
+
+export const DEFAULT_MIDDLEWARE: SapMiddlewareSettings = {
+  id: '',
+  connectionMode: 'Via Proxy Server',
+  deploymentMode: 'Local',
+  middlewarePort: '3008',
+  middlewareUrl: '',
+  proxySecret: '',
+  timeout: '30000',
+};
+
+export const loadSapSystems = (): SapSystem[] => {
+  try {
+    const raw = localStorage.getItem(SYSTEMS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const saveSapSystemsCache = (systems: SapSystem[]) => {
+  try { localStorage.setItem(SYSTEMS_KEY, JSON.stringify(systems)); } catch { /* ignore */ }
+};
+
+export const loadMiddlewareSettings = (): SapMiddlewareSettings => {
+  try {
+    const raw = localStorage.getItem(MIDDLEWARE_KEY);
+    return raw ? { ...DEFAULT_MIDDLEWARE, ...JSON.parse(raw) } : { ...DEFAULT_MIDDLEWARE };
+  } catch {
+    return { ...DEFAULT_MIDDLEWARE };
+  }
+};
+
+export const saveMiddlewareCache = (settings: SapMiddlewareSettings) => {
+  try { localStorage.setItem(MIDDLEWARE_KEY, JSON.stringify(settings)); } catch { /* ignore */ }
+};
+
+type SystemRow = {
+  id: string; name: string; environment: string; base_url: string; sap_client: string;
+  username: string; password: string; description: string; is_active: boolean;
+};
+
+const systemRowToSystem = (r: SystemRow): SapSystem => ({
+  id: r.id,
+  name: r.name ?? '',
+  environment: r.environment ?? '',
+  baseUrl: r.base_url ?? '',
+  sapClient: r.sap_client ?? '',
+  username: r.username ?? '',
+  password: r.password ?? '',
+  description: r.description ?? '',
+  isActive: !!r.is_active,
+});
+
+export const fetchSapSystems = async (): Promise<SapSystem[]> => {
+  try {
+    const { data, error } = await supabase
+      .from('sap_systems')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    const systems = (data ?? []).map(r => systemRowToSystem(r as SystemRow));
+    saveSapSystemsCache(systems);
+    return systems;
+  } catch (e) {
+    console.error('fetchSapSystems failed, using cache:', e);
+    return loadSapSystems();
+  }
+};
+
+export const upsertSapSystem = async (system: SapSystem): Promise<SapSystem> => {
+  const row = {
+    id: ensureUuid(system.id),
+    name: system.name ?? '',
+    environment: system.environment ?? '',
+    base_url: system.baseUrl ?? '',
+    sap_client: system.sapClient ?? '',
+    username: system.username ?? '',
+    password: system.password ?? '',
+    description: system.description ?? '',
+    is_active: !!system.isActive,
+  };
+  const { data, error } = await supabase
+    .from('sap_systems')
+    .upsert(row as any, { onConflict: 'id' })
+    .select()
+    .single();
+  if (error) throw error;
+  return systemRowToSystem(data as SystemRow);
+};
+
+export const deleteSapSystem = async (id: string): Promise<void> => {
+  const { error } = await supabase.from('sap_systems').delete().eq('id', id);
+  if (error) throw error;
+  saveSapSystemsCache(loadSapSystems().filter(s => s.id !== id));
+};
+
+export const fetchMiddlewareSettings = async (): Promise<SapMiddlewareSettings> => {
+  try {
+    const { data, error } = await supabase
+      .from('sap_middleware_settings')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .limit(1);
+    if (error) throw error;
+    const row = (data ?? [])[0] as any;
+    if (!row) return loadMiddlewareSettings();
+    const settings: SapMiddlewareSettings = {
+      id: row.id,
+      connectionMode: row.connection_mode ?? DEFAULT_MIDDLEWARE.connectionMode,
+      deploymentMode: row.deployment_mode ?? DEFAULT_MIDDLEWARE.deploymentMode,
+      middlewarePort: row.middleware_port ?? DEFAULT_MIDDLEWARE.middlewarePort,
+      middlewareUrl: row.middleware_url ?? '',
+      proxySecret: row.proxy_secret ?? '',
+      timeout: row.timeout ?? DEFAULT_MIDDLEWARE.timeout,
+    };
+    saveMiddlewareCache(settings);
+    return settings;
+  } catch (e) {
+    console.error('fetchMiddlewareSettings failed, using cache:', e);
+    return loadMiddlewareSettings();
+  }
+};
+
+export const saveMiddlewareSettings = async (settings: SapMiddlewareSettings): Promise<SapMiddlewareSettings> => {
+  const row = {
+    id: ensureUuid(settings.id),
+    connection_mode: settings.connectionMode,
+    deployment_mode: settings.deploymentMode,
+    middleware_port: settings.middlewarePort,
+    middleware_url: settings.middlewareUrl,
+    proxy_secret: settings.proxySecret,
+    timeout: settings.timeout,
+  };
+  const { data, error } = await supabase
+    .from('sap_middleware_settings')
+    .upsert(row as any, { onConflict: 'id' })
+    .select()
+    .single();
+  if (error) throw error;
+  const saved: SapMiddlewareSettings = { ...settings, id: (data as any).id };
+  saveMiddlewareCache(saved);
+  return saved;
+};
 
 /** Currently selected SAP system (environment). Empty string = no filter. */
 export const getActiveSapSystem = (): string => {
@@ -45,9 +217,47 @@ export const setActiveSapSystem = (system: string) => {
   }
 };
 
-/** Distinct system labels found across saved configs. */
-export const listSapSystems = (): string[] =>
-  Array.from(new Set(loadSapConfigs().map(c => (c.system || '').trim()).filter(Boolean))).sort();
+/** The SapSystem record matching the active environment label (or the flagged active one). */
+export const getActiveSapSystemRecord = (): SapSystem | undefined => {
+  const systems = loadSapSystems();
+  const label = getActiveSapSystem();
+  return (
+    (label ? systems.find(s => (s.environment || '').toUpperCase() === label.toUpperCase()) : undefined) ||
+    systems.find(s => s.isActive) ||
+    (systems.length === 1 ? systems[0] : undefined)
+  );
+};
+
+/**
+ * Merge the globally-managed SAP system + middleware settings into an endpoint
+ * config. Endpoint-level values always win; blanks inherit from globals.
+ */
+export const resolveConfig = <T extends SapApiConfig>(cfg: T): T => {
+  const sys = getActiveSapSystemRecord();
+  const mw = loadMiddlewareSettings();
+  const pick = (own: string | undefined, global: string | undefined) =>
+    (own && own.trim()) ? own : (global || '');
+
+  return {
+    ...cfg,
+    baseUrl: pick(cfg.baseUrl, sys?.baseUrl),
+    sapClient: pick(cfg.sapClient, sys?.sapClient),
+    username: pick(cfg.username, sys?.username),
+    password: pick(cfg.password, sys?.password),
+    connectionMode: pick(cfg.connectionMode, mw.connectionMode),
+    connectionModeUrl: pick(cfg.connectionModeUrl, mw.middlewareUrl),
+    connectionModePassword: pick(cfg.connectionModePassword, mw.proxySecret),
+    timeout: pick(cfg.timeout, mw.timeout),
+  };
+};
+
+/** Distinct system labels available (global systems first, then per-config labels). */
+export const listSapSystems = (): string[] => {
+  const fromSystems = loadSapSystems().map(s => (s.environment || '').trim()).filter(Boolean);
+  const fromConfigs = loadSapConfigs().map(c => (c.system || '').trim()).filter(Boolean);
+  return Array.from(new Set([...fromSystems, ...fromConfigs])).sort();
+};
+
 
 
 export const saveSapConfigs = (configs: SapApiConfig[]) => {
