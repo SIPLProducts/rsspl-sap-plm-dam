@@ -654,7 +654,7 @@ export default function SapIntegration() {
         url: sapUrl,
         method,
         headers: sapHeaders,
-        timeout: parseInt(editingConfig.timeout) || 30000,
+        timeout: parseInt(resolved.timeout) || 30000,
       };
       if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
         const parsedRequest = parseRequestJson(testRequestBody);
