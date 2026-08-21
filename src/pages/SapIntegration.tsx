@@ -379,7 +379,8 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
-  getActiveSapSystem, setActiveSapSystem,
+  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig,
+  fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
 
 export default function SapIntegration() {
