@@ -444,7 +444,8 @@ export const findActiveConfig = (keyword: string, method?: string): SapApiConfig
     matches.map(c => ({ id: c.id, name: c.name, system: c.system, hasAuth: !!(c.username && c.password), hasSecret: !!c.connectionModePassword }))
   );
 
-  return withCreds || matches[0];
+  const chosen = withCreds || matches[0];
+  return chosen ? resolveConfig(chosen) : undefined;
 };
 
 /** Find all active configs, optionally filtered by method and the selected SAP system */
