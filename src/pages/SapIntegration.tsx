@@ -424,6 +424,12 @@ export default function SapIntegration() {
     toast.success(next ? `Active SAP system: ${next}` : 'Using all SAP systems');
   };
 
+  /* ---- Keep global systems + middleware cache warm ---- */
+  useEffect(() => {
+    fetchSapSystems().catch(() => undefined);
+    fetchMiddlewareSettings().catch(() => undefined);
+  }, []);
+
   /* ---- Load from cloud on mount; seed defaults if empty ---- */
   useEffect(() => {
     let cancelled = false;
