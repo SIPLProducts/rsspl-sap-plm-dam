@@ -701,7 +701,7 @@ export default function SapIntegration() {
       }
 
       const elapsed = Math.round(performance.now() - start);
-      const sapConfig = editingConfig as unknown as SapApiConfig;
+      const sapConfig = resolved as unknown as SapApiConfig;
       const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
