@@ -309,6 +309,8 @@ type DbRow = {
   status: string;
   fields: unknown;
   response_preview?: string | null;
+  body_template?: string | null;
+  body_root_key?: string | null;
 };
 
 const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: unknown; responsePreview?: string } => ({
