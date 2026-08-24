@@ -23,6 +23,19 @@ export interface SapApiConfig {
   sapClient: string;
   timeout: string;
   status: 'Active' | 'Inactive';
+  /** Combined JSON request payload template (single request per call). */
+  bodyTemplate?: string;
+  /** Optional wrapper key for the payload (e.g. "report", "CHANGE"). */
+  bodyRootKey?: string;
+}
+
+/** A UI ⇄ SAP parameter mapping row defined in the Request tab. */
+export interface SapFieldMapping {
+  id?: string;
+  uiFieldName?: string;
+  sapParameter?: string;
+  dataType?: string;
+  required?: boolean;
 }
 
 const STORAGE_KEY = 'sap_api_configs';
