@@ -577,6 +577,7 @@ export default function SapIntegration() {
   const saveConfig = async () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
+    if (bodyTemplateError) { toast.error(`Body template is not valid JSON: ${bodyTemplateError}`); return; }
     if (saving) return;
     setSaving(true);
     try {
