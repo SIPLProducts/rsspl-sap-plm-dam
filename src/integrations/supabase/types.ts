@@ -18,6 +18,8 @@ export type Database = {
         Row: {
           auth_type: string
           base_url: string
+          body_root_key: string
+          body_template: string
           connection_mode: string
           connection_mode_password: string
           connection_mode_url: string
@@ -40,6 +42,8 @@ export type Database = {
         Insert: {
           auth_type?: string
           base_url?: string
+          body_root_key?: string
+          body_template?: string
           connection_mode?: string
           connection_mode_password?: string
           connection_mode_url?: string
@@ -62,6 +66,8 @@ export type Database = {
         Update: {
           auth_type?: string
           base_url?: string
+          body_root_key?: string
+          body_template?: string
           connection_mode?: string
           connection_mode_password?: string
           connection_mode_url?: string

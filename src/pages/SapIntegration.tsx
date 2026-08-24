@@ -62,6 +62,10 @@ interface ApiConfig {
   password: string;
   fields: FieldMapping[];
   responsePreview: string;
+  /** Combined JSON payload template sent as one request. */
+  bodyTemplate?: string;
+  /** Optional wrapper key for the payload (e.g. "report"). */
+  bodyRootKey?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -379,7 +383,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
-  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig,
+  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, buildBodyTemplateJson,
   fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
 
@@ -409,6 +413,14 @@ export default function SapIntegration() {
       ...configs.map(c => (c.system || '').trim()).filter(Boolean),
     ])
   ).sort();
+
+  // Validation for the Request tab's combined payload template.
+  const bodyTemplateError = (() => {
+    const raw = (editingConfig?.bodyTemplate ?? '').trim();
+    if (!raw) return '';
+    const parsed = parseRequestJson(raw);
+    return parsed.ok === false ? parsed.message : '';
+  })();
 
   const filteredConfigs = configs.filter(c => {
     const q = apiSearch.trim().toLowerCase();
@@ -480,6 +492,7 @@ export default function SapIntegration() {
       id: createId(), name: '', system: activeSystem, description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
       status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
+      bodyTemplate: '', bodyRootKey: '',
     };
     setEditingConfig(newConfig);
     setActiveTab('api-details');
@@ -505,8 +518,11 @@ export default function SapIntegration() {
       : cfg;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
-    // Pre-fill test body from field mappings
-    if (isChangeNotificationConfig(cfg)) {
+    // Pre-fill test body: the endpoint's own combined payload template wins,
+    // otherwise fall back to the built-in sample payloads.
+    if ((cfg.bodyTemplate || '').trim()) {
+      setTestRequestBody(cfg.bodyTemplate as string);
+    } else if (isChangeNotificationConfig(cfg)) {
       setTestRequestBody(JSON.stringify({
         CHANGE: {
           QMNUM: '000010000447',
@@ -561,6 +577,7 @@ export default function SapIntegration() {
   const saveConfig = async () => {
     if (!editingConfig) return;
     if (!editingConfig.name.trim()) { toast.error('API Name is required'); return; }
+    if (bodyTemplateError) { toast.error(`Body template is not valid JSON: ${bodyTemplateError}`); return; }
     if (saving) return;
     setSaving(true);
     try {
@@ -1118,6 +1135,79 @@ export default function SapIntegration() {
               )}
             </TableBody>
           </Table>
+
+          <Separator className="my-6" />
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Payload root key <span className="text-[11px] font-normal text-muted-foreground">(optional)</span></Label>
+              <Input
+                value={editingConfig.bodyRootKey ?? ''}
+                onChange={e => update({ bodyRootKey: e.target.value })}
+                placeholder="report / CHANGE / IS_INPUT"
+              />
+              <p className="text-[11px] text-muted-foreground">All mapped parameters are wrapped in this single object. Leave blank for a flat payload.</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label>Body template (JSON)</Label>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => {
+                    const next = buildBodyTemplateJson(editingConfig.fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
+                    update({ bodyTemplate: next });
+                    toast.success('Body template generated from mapped fields');
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Generate from fields
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const parsed = parseRequestJson(editingConfig.bodyTemplate ?? '');
+                    if (parsed.ok === false) { toast.error(`Invalid JSON: ${parsed.message}`); return; }
+                    update({ bodyTemplate: JSON.stringify(parsed.value, null, 2) });
+                  }}
+                >
+                  Format
+                </Button>
+              </div>
+            </div>
+            <Textarea
+              value={editingConfig.bodyTemplate ?? ''}
+              onChange={e => update({ bodyTemplate: e.target.value })}
+              className="font-mono text-xs min-h-[260px] bg-muted/30"
+              placeholder={'{\n  "report": {\n    "plant_from": ""\n  }\n}'}
+            />
+            {bodyTemplateError && (
+              <p className="text-[11px] text-destructive">Invalid JSON: {bodyTemplateError}</p>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              Every required SAP field lives in this one object — the app sends it as a single request.
+            </p>
+          </div>
+
+          <Separator />
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              className="gap-2"
+              disabled={saving || !!bodyTemplateError}
+              onClick={saveConfig}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {saving ? 'Saving…' : 'Save request'}
+            </Button>
+          </div>
         </TabsContent>
 
         {/* ---- Response ---- */}

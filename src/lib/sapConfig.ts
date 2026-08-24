@@ -23,6 +23,19 @@ export interface SapApiConfig {
   sapClient: string;
   timeout: string;
   status: 'Active' | 'Inactive';
+  /** Combined JSON request payload template (single request per call). */
+  bodyTemplate?: string;
+  /** Optional wrapper key for the payload (e.g. "report", "CHANGE"). */
+  bodyRootKey?: string;
+}
+
+/** A UI ⇄ SAP parameter mapping row defined in the Request tab. */
+export interface SapFieldMapping {
+  id?: string;
+  uiFieldName?: string;
+  sapParameter?: string;
+  dataType?: string;
+  required?: boolean;
 }
 
 const STORAGE_KEY = 'sap_api_configs';
@@ -251,6 +264,93 @@ export const resolveConfig = <T extends SapApiConfig>(cfg: T): T => {
   };
 };
 
+/* ---------------------------------------------------------------- */
+/* Request payload template (single combined request per call)        */
+/* ---------------------------------------------------------------- */
+
+/** Empty default value for a mapped field, derived from its data type. */
+const emptyValueForType = (dataType?: string): unknown => {
+  switch ((dataType || 'String').toLowerCase()) {
+    case 'integer':
+    case 'decimal':
+      return 0;
+    case 'boolean':
+      return false;
+    default:
+      return '';
+  }
+};
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Build the combined payload template object from the Request-tab field
+ * mappings. Every mapped SAP parameter becomes one key inside the (optional)
+ * root key, so all required SAP fields travel in a single request.
+ * Values already present in `existing` are preserved.
+ */
+export const buildBodyTemplateObject = (
+  fields: SapFieldMapping[],
+  rootKey?: string,
+  existing?: unknown,
+): Record<string, unknown> => {
+  const key = (rootKey || '').trim();
+  const prevRoot = isPlainObject(existing)
+    ? (key && isPlainObject(existing[key]) ? existing[key] as Record<string, unknown> : existing)
+    : {};
+
+  const inner: Record<string, unknown> = {};
+  // Keep manually-added keys that are not (or no longer) mapped.
+  Object.entries(prevRoot).forEach(([k, v]) => { if (k !== key) inner[k] = v; });
+
+  (fields || []).forEach(f => {
+    const param = (f.sapParameter || '').trim();
+    if (!param) return;
+    if (!(param in inner)) inner[param] = emptyValueForType(f.dataType);
+  });
+
+  return key ? { [key]: inner } : inner;
+};
+
+/** Same as buildBodyTemplateObject but returns pretty-printed JSON. */
+export const buildBodyTemplateJson = (
+  fields: SapFieldMapping[],
+  rootKey?: string,
+  existingJson?: string,
+): string => {
+  let existing: unknown;
+  try { existing = existingJson ? JSON.parse(existingJson) : undefined; } catch { existing = undefined; }
+  return JSON.stringify(buildBodyTemplateObject(fields, rootKey, existing), null, 2);
+};
+
+/**
+ * Merge caller-supplied values into an endpoint's stored payload template,
+ * producing ONE request body containing every required SAP field.
+ * Values are matched by SAP parameter name (root-level or inside the root key).
+ * Returns `undefined` when the endpoint has no template configured, so
+ * existing callers that build their own bodies are unaffected.
+ */
+export const buildRequestBody = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  values: Record<string, unknown> = {},
+): Record<string, unknown> | undefined => {
+  const raw = (config.bodyTemplate || '').trim();
+  if (!raw) return undefined;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return undefined; }
+  if (!isPlainObject(parsed)) return undefined;
+
+  const key = (config.bodyRootKey || '').trim();
+  const target = key && isPlainObject(parsed[key]) ? { ...(parsed[key] as Record<string, unknown>) } : { ...parsed };
+
+  Object.entries(values).forEach(([k, v]) => {
+    if (v !== undefined) target[k] = v;
+  });
+
+  return key && isPlainObject(parsed[key]) ? { ...parsed, [key]: target } : target;
+};
+
 /** Distinct system labels available (global systems first, then per-config labels). */
 export const listSapSystems = (): string[] => {
   const fromSystems = loadSapSystems().map(s => (s.environment || '').trim()).filter(Boolean);
@@ -296,6 +396,8 @@ type DbRow = {
   status: string;
   fields: unknown;
   response_preview?: string | null;
+  body_template?: string | null;
+  body_root_key?: string | null;
 };
 
 const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: unknown; responsePreview?: string } => ({
@@ -318,6 +420,8 @@ const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: 
   description: r.description ?? '',
   fields: Array.isArray(r.fields) ? r.fields : [],
   responsePreview: r.response_preview ?? '',
+  bodyTemplate: r.body_template ?? '',
+  bodyRootKey: r.body_root_key ?? '',
 } as any);
 
 const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
@@ -339,6 +443,8 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   status: c.status === 'Active' ? 'Active' : 'Inactive',
   fields: Array.isArray(c.fields) ? c.fields : [],
   response_preview: c.responsePreview ?? '',
+  body_template: c.bodyTemplate ?? '',
+  body_root_key: c.bodyRootKey ?? '',
 });
 
 // UUID check — DB requires uuid for `id`. Legacy local ids (e.g. "1", "abc123")
