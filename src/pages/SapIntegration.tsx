@@ -484,6 +484,7 @@ export default function SapIntegration() {
       id: createId(), name: '', system: activeSystem, description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
       status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
+      bodyTemplate: '', bodyRootKey: '',
     };
     setEditingConfig(newConfig);
     setActiveTab('api-details');
