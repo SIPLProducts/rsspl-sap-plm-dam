@@ -510,8 +510,11 @@ export default function SapIntegration() {
       : cfg;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
-    // Pre-fill test body from field mappings
-    if (isChangeNotificationConfig(cfg)) {
+    // Pre-fill test body: the endpoint's own combined payload template wins,
+    // otherwise fall back to the built-in sample payloads.
+    if ((cfg.bodyTemplate || '').trim()) {
+      setTestRequestBody(cfg.bodyTemplate as string);
+    } else if (isChangeNotificationConfig(cfg)) {
       setTestRequestBody(JSON.stringify({
         CHANGE: {
           QMNUM: '000010000447',
