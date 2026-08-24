@@ -62,6 +62,10 @@ interface ApiConfig {
   password: string;
   fields: FieldMapping[];
   responsePreview: string;
+  /** Combined JSON payload template sent as one request. */
+  bodyTemplate?: string;
+  /** Optional wrapper key for the payload (e.g. "report"). */
+  bodyRootKey?: string;
 }
 
 /* ------------------------------------------------------------------ */
