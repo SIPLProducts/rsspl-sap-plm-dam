@@ -1126,6 +1126,79 @@ export default function SapIntegration() {
               )}
             </TableBody>
           </Table>
+
+          <Separator className="my-6" />
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Payload root key <span className="text-[11px] font-normal text-muted-foreground">(optional)</span></Label>
+              <Input
+                value={editingConfig.bodyRootKey ?? ''}
+                onChange={e => update({ bodyRootKey: e.target.value })}
+                placeholder="report / CHANGE / IS_INPUT"
+              />
+              <p className="text-[11px] text-muted-foreground">All mapped parameters are wrapped in this single object. Leave blank for a flat payload.</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label>Body template (JSON)</Label>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => {
+                    const next = buildBodyTemplateJson(editingConfig.fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
+                    update({ bodyTemplate: next });
+                    toast.success('Body template generated from mapped fields');
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Generate from fields
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const parsed = parseRequestJson(editingConfig.bodyTemplate ?? '');
+                    if (parsed.ok === false) { toast.error(`Invalid JSON: ${parsed.message}`); return; }
+                    update({ bodyTemplate: JSON.stringify(parsed.value, null, 2) });
+                  }}
+                >
+                  Format
+                </Button>
+              </div>
+            </div>
+            <Textarea
+              value={editingConfig.bodyTemplate ?? ''}
+              onChange={e => update({ bodyTemplate: e.target.value })}
+              className="font-mono text-xs min-h-[260px] bg-muted/30"
+              placeholder={'{\n  "report": {\n    "plant_from": ""\n  }\n}'}
+            />
+            {bodyTemplateError && (
+              <p className="text-[11px] text-destructive">Invalid JSON: {bodyTemplateError}</p>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              Every required SAP field lives in this one object — the app sends it as a single request.
+            </p>
+          </div>
+
+          <Separator />
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              className="gap-2"
+              disabled={saving || !!bodyTemplateError}
+              onClick={saveConfig}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {saving ? 'Saving…' : 'Save request'}
+            </Button>
+          </div>
         </TabsContent>
 
         {/* ---- Response ---- */}
