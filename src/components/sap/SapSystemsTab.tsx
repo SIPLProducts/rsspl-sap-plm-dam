@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
-import {
-  Database, Plus, Trash2, Save, Eye, EyeOff, Loader2, CheckCircle2,
-  Activity, ShieldCheck, ChevronDown,
-} from 'lucide-react';
+import { Server, Plus, Trash2, Save, Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  SapSystem, SapApiConfig, fetchSapSystems, upsertSapSystem, deleteSapSystem,
+  SapSystem, fetchSapSystems, upsertSapSystem, deleteSapSystem,
   loadSapSystems, saveSapSystemsCache, getActiveSapSystem, setActiveSapSystem,
-  loadMiddlewareSettings, callSapViaProxy,
 } from '@/lib/sapConfig';
 
 const ENVIRONMENTS = ['DEV', 'QAS', 'PRD', 'SANDBOX'];
@@ -31,9 +26,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
   const [draft, setDraft] = useState<SapSystem>(emptySystem);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,30 +41,23 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
     return () => { cancelled = true; };
   }, []);
 
-  const select = (s: SapSystem) => { setSelectedId(s.id); setDraft(s); setShowPass(false); };
+  const select = (s: SapSystem) => { setSelectedId(s.id); setDraft(s); };
 
-  const startNew = () => { setSelectedId(''); setDraft(emptySystem()); setShowPass(false); };
+  const startNew = () => { setSelectedId(''); setDraft(emptySystem()); };
 
   const update = (patch: Partial<SapSystem>) => setDraft(prev => ({ ...prev, ...patch }));
-
-  const stored = systems.find(s => s.id === selectedId);
-  const passwordIsSet = !!stored?.password;
 
   const save = async () => {
     if (!draft.environment.trim()) { toast.error('Environment is required'); return; }
     setSaving(true);
     try {
-      const payload: SapSystem = {
-        ...draft,
-        password: draft.password || stored?.password || '',
-      };
-      const saved = await upsertSapSystem(payload);
+      const saved = await upsertSapSystem(draft);
       const list = await fetchSapSystems();
       setSystems(list);
       setSelectedId(saved.id);
       setDraft(saved);
       onChanged?.();
-      toast.success('SAP connection saved');
+      toast.success('SAP system saved');
     } catch (e) {
       toast.error('Failed to save: ' + (e instanceof Error ? e.message : 'Unknown error'));
     } finally {
@@ -85,12 +71,10 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
       const list = systems.filter(x => x.id !== s.id);
       setSystems(list);
       saveSapSystemsCache(list);
-      if (selectedId === s.id) {
-        if (list[0]) select(list[0]); else startNew();
-      }
+      if (selectedId === s.id) startNew();
       onChanged?.();
       toast.success('SAP system removed');
-    } catch {
+    } catch (e) {
       toast.error('Failed to delete');
     }
   };
@@ -106,162 +90,107 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
     toast.success(`Active SAP system: ${s.environment}`);
   };
 
-  const testConnection = async () => {
-    if (!draft.baseUrl.trim()) { toast.error('Enter a SAP Base URL first'); return; }
-    setTesting(true);
-    try {
-      const mw = loadMiddlewareSettings();
-      const probe: SapApiConfig = {
-        id: 'connection-test',
-        name: 'Connection test',
-        system: draft.environment,
-        baseUrl: draft.baseUrl,
-        endpointPath: '/',
-        method: 'GET',
-        authType: 'Basic Auth',
-        username: draft.username,
-        password: draft.password || stored?.password || '',
-        connectionMode: mw.connectionMode,
-        connectionModeUrl: mw.middlewareUrl,
-        connectionModePassword: mw.proxySecret,
-        sapClient: draft.sapClient,
-        timeout: mw.timeout,
-        status: 'Active',
-      };
-      const res = await callSapViaProxy(probe);
-      if (res.status > 0 && res.status < 500) {
-        toast.success(`Reachable — SAP responded with HTTP ${res.status}`);
-      } else {
-        toast.error(`Connection failed (HTTP ${res.status}): ${String(res.body).slice(0, 160)}`);
-      }
-    } catch (e) {
-      toast.error('Connection failed: ' + (e instanceof Error ? e.message : 'Unknown error'));
-    } finally {
-      setTesting(false);
-    }
-  };
-
   const activeLabel = getActiveSapSystem();
 
   return (
-    <Card className="max-w-5xl">
-      <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
+    <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <Card className="h-fit">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Database className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">SAP Connection</CardTitle>
+              <Server className="h-4 w-4 text-primary" />
+              <CardTitle className="text-sm">SAP Systems</CardTitle>
             </div>
-            <CardDescription className="max-w-2xl">
-              Base URL and technical-user credentials for the active SAP system. Endpoints that store a
-              relative path (e.g. /sap/opu/odata/...) inherit this Base URL automatically — switching
-              DEV → QAS is a one-field change.
-            </CardDescription>
-          </div>
-          <Button variant="outline" className="gap-2" onClick={testConnection} disabled={testing}>
-            {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
-            Test connection
-          </Button>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-6">
-        {loading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-          </div>
-        )}
-
-        {systems.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            {systems.map(s => (
-              <button
-                key={s.id}
-                onClick={() => select(s)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  selectedId === s.id ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                {s.environment}
-                {activeLabel === s.environment && <CheckCircle2 className="h-3 w-3" />}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Environment</Label>
-            <Select value={draft.environment} onValueChange={v => update({ environment: v })}>
-              <SelectTrigger><SelectValue placeholder="DEV" /></SelectTrigger>
-              <SelectContent>{ENVIRONMENTS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>SAP Base URL</Label>
-            <Input value={draft.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="http://10.200.1.2:8000" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>SAP Username</Label>
-            <Input value={draft.username} onChange={e => update({ username: e.target.value })} placeholder="sipl_qm" autoComplete="off" />
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <Label>SAP Password</Label>
-              {passwordIsSet && (
-                <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px]">
-                  <ShieldCheck className="h-3 w-3" /> SET
-                </Badge>
-              )}
-            </div>
-            <div className="relative">
-              <Input
-                type={showPass ? 'text' : 'password'}
-                value={draft.password}
-                onChange={e => update({ password: e.target.value })}
-                placeholder={passwordIsSet ? '•••••••• (leave blank to keep)' : 'Technical user password'}
-                autoComplete="new-password"
-              />
-              <Button type="button" size="icon" variant="ghost" className="absolute right-1 top-1 h-7 w-7" onClick={() => setShowPass(v => !v)}>
-                {showPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-1.5 px-2 text-xs text-muted-foreground">
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} />
-              Advanced
+            <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={startNew}>
+              <Plus className="h-3.5 w-3.5" /> New
             </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="pt-4">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Display Name</Label>
-                <Input value={draft.name} onChange={e => update({ name: e.target.value })} placeholder="SAP ECC Development" />
+          </div>
+          <CardDescription className="text-xs">Global connections shared by every endpoint.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-1.5">
+          {loading && <div className="flex items-center gap-2 text-xs text-muted-foreground py-4"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>}
+          {!loading && systems.length === 0 && (
+            <p className="text-xs text-muted-foreground py-4">No SAP systems yet. Create one to store the host and credentials once.</p>
+          )}
+          {systems.map(s => (
+            <button
+              key={s.id}
+              onClick={() => select(s)}
+              className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${selectedId === s.id ? 'border-primary bg-primary/5' : 'hover:bg-muted/60'}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium truncate">{s.name || s.environment}</span>
+                <Badge variant="outline" className="font-mono text-[10px]">{s.environment}</Badge>
               </div>
-              <div className="space-y-1.5">
-                <Label>SAP Client</Label>
-                <Input value={draft.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label>Description</Label>
-                <Textarea rows={2} value={draft.description} onChange={e => update({ description: e.target.value })} placeholder="Notes about this environment…" />
+              <p className="text-[11px] text-muted-foreground truncate">{s.baseUrl || 'No base URL'}</p>
+              {activeLabel === s.environment && (
+                <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+                  <CheckCircle2 className="h-3 w-3" /> Active
+                </span>
+              )}
+            </button>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">SAP Connection</CardTitle>
+          <CardDescription>Host, client and credentials used by all API endpoints of this environment.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Environment</Label>
+              <Select value={draft.environment} onValueChange={v => update({ environment: v })}>
+                <SelectTrigger><SelectValue placeholder="DEV" /></SelectTrigger>
+                <SelectContent>{ENVIRONMENTS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Display Name</Label>
+              <Input value={draft.name} onChange={e => update({ name: e.target.value })} placeholder="SAP ECC Development" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>SAP Base URL</Label>
+              <Input value={draft.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="http://10.200.1.2:8000" />
+              <p className="text-[11px] text-muted-foreground">Change this to point the whole app at another SAP system — no code changes needed.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP Client</Label>
+              <Input value={draft.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP Username</Label>
+              <Input value={draft.username} onChange={e => update({ username: e.target.value })} placeholder="SAP_USER" autoComplete="off" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>SAP Password</Label>
+              <div className="relative">
+                <Input
+                  type={showPass ? 'text' : 'password'}
+                  value={draft.password}
+                  onChange={e => update({ password: e.target.value })}
+                  autoComplete="new-password"
+                />
+                <Button type="button" size="icon" variant="ghost" className="absolute right-1 top-1 h-7 w-7" onClick={() => setShowPass(v => !v)}>
+                  {showPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </Button>
               </div>
             </div>
-          </CollapsibleContent>
-        </Collapsible>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Description</Label>
+              <Textarea rows={2} value={draft.description} onChange={e => update({ description: e.target.value })} placeholder="Notes about this environment…" />
+            </div>
+          </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <div className="flex flex-wrap items-center gap-1">
-            <Button variant="ghost" className="gap-2 text-muted-foreground" onClick={startNew}>
-              <Plus className="h-4 w-4" /> Add another system
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button onClick={save} disabled={saving} className="gap-2">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save System
             </Button>
             {selectedId && activeLabel !== draft.environment && (
-              <Button variant="ghost" className="gap-2" onClick={() => makeActive(draft)}>
-                <CheckCircle2 className="h-4 w-4" /> Set as active
+              <Button variant="outline" className="gap-2" onClick={() => makeActive(draft)}>
+                <CheckCircle2 className="h-4 w-4" /> Set as Active
               </Button>
             )}
             {selectedId && (
@@ -270,11 +199,8 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
               </Button>
             )}
           </div>
-          <Button onClick={save} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save SAP connection
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
