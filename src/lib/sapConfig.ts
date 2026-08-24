@@ -356,6 +356,8 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   status: c.status === 'Active' ? 'Active' : 'Inactive',
   fields: Array.isArray(c.fields) ? c.fields : [],
   response_preview: c.responsePreview ?? '',
+  body_template: c.bodyTemplate ?? '',
+  body_root_key: c.bodyRootKey ?? '',
 });
 
 // UUID check — DB requires uuid for `id`. Legacy local ids (e.g. "1", "abc123")
