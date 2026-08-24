@@ -414,6 +414,14 @@ export default function SapIntegration() {
     ])
   ).sort();
 
+  // Validation for the Request tab's combined payload template.
+  const bodyTemplateError = (() => {
+    const raw = (editingConfig?.bodyTemplate ?? '').trim();
+    if (!raw) return '';
+    const parsed = parseRequestJson(raw);
+    return parsed.ok === false ? parsed.message : '';
+  })();
+
   const filteredConfigs = configs.filter(c => {
     const q = apiSearch.trim().toLowerCase();
     if (!q) return true;
