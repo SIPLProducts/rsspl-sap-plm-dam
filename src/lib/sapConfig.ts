@@ -333,6 +333,8 @@ const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: 
   description: r.description ?? '',
   fields: Array.isArray(r.fields) ? r.fields : [],
   responsePreview: r.response_preview ?? '',
+  bodyTemplate: r.body_template ?? '',
+  bodyRootKey: r.body_root_key ?? '',
 } as any);
 
 const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
