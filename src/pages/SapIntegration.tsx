@@ -1233,24 +1233,46 @@ export default function SapIntegration() {
         {/* ---- Settings ---- */}
         <TabsContent value="settings" className="mt-6 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Base URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
+              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="Inherits from active SAP System" />
+              <p className="text-[11px] text-muted-foreground">Leave blank to inherit the host from the SAP Systems tab.</p>
+            </div>
             <div className="space-y-1.5">
               <Label>Timeout (ms)</Label>
               <Input value={editingConfig.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
             </div>
             <div className="space-y-1.5">
               <Label>Connection Mode</Label>
-              <Select value={editingConfig.connectionMode} onValueChange={v => update({ connectionMode: v })}>
+              <Select value={editingConfig.connectionMode} onValueChange={v => {
+                const defaults = CONNECTION_MODE_DEFAULTS[v];
+                if (defaults) {
+                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password, connectionModeUrl: defaults.connectionModeUrl, connectionModePassword: defaults.connectionModePassword });
+                  toast.info(`Auto-filled URL & credentials for ${v} mode`);
+                } else {
+                  update({ connectionMode: v });
+                }
+              }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
                   <SelectItem value="Direct">Direct</SelectItem>
                   <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
+                  <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
+              <Label>Connection Mode URL</Label>
+              <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="https://connection-mode.company.com" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Connection Mode Password</Label>
+              <Input type="password" value={editingConfig.connectionModePassword} onChange={e => update({ connectionModePassword: e.target.value })} placeholder="••••••••" />
+            </div>
+            <div className="space-y-1.5">
               <Label>SAP Client</Label>
-              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} />
+              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
             </div>
             <div className="space-y-1.5">
               <Label>Status</Label>
