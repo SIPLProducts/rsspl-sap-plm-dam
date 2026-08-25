@@ -10,7 +10,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
-import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
 import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
