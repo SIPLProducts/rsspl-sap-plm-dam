@@ -15,7 +15,7 @@ import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
-const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
+
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
   for (const key of keys) {
@@ -32,14 +32,6 @@ const toDateInput = (value: string) => {
   return clean;
 };
 
-const loadWorkingChangeFunctionalLocationTemplate = () => {
-  try {
-    const raw = localStorage.getItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY);
-    return raw ? normalizeChangeFunctionalLocationPayload(JSON.parse(raw)) : normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
-  } catch {
-    return normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
-  }
-};
 
 const isChangeFunctionalLocationConfig = (cfg: SapApiConfig & { description?: string }) => {
   const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''} ${cfg.description || ''}`.toLowerCase().trim();
