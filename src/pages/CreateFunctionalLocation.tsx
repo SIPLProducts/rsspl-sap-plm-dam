@@ -197,15 +197,35 @@ const CreateFunctionalLocation = () => {
       const business = isEditMode
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : getCreateFunctionalLocationBusinessResult(result.body);
-      if (result.status >= 200 && result.status < 300 && !business.failed) {
+
+      let parsedItem: Record<string, unknown> = {};
+      try {
+        const parsed = JSON.parse(result.body);
+        parsedItem = (Array.isArray(parsed) ? parsed[0] : parsed) || {};
+      } catch {
+        parsedItem = {};
+      }
+      const ok = result.status >= 200 && result.status < 300 && !business.failed;
+      setSapResult({
+        ok,
+        httpStatus: result.status,
+        message: String(parsedItem.MSGTXT ?? business.message ?? '').trim(),
+        number: String(parsedItem.NUMBER ?? '').trim(),
+        status: String(parsedItem.STATUS ?? '').trim(),
+        raw: result.body,
+        request: JSON.stringify(payload, null, 2),
+      });
+
+      if (ok) {
         if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
         toast.success(business.message || `Function Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
-        navigate('/functional-locations');
       } else {
         toast.error(business.message || `${isEditMode ? 'Update' : 'Create'} failed — ${result.status}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`);
+      const message = error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`;
+      setSapResult({ ok: false, httpStatus: 0, message, number: '', status: '', raw: '', request: '' });
+      toast.error(message);
     } finally {
       setSaving(false);
     }
