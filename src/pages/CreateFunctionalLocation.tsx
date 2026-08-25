@@ -97,20 +97,20 @@ const CreateFunctionalLocation = () => {
 
   const applyLocationToForm = (item: Partial<FunctionalLocation> | Record<string, unknown>) => {
     const source = item as Record<string, unknown>;
-    setLocationId(pick(source, ['LocationId', 'FunctionalLocation', 'FUNCLOC', 'TPLNR']) || decodedLocationId || 'PLAN-014');
-    setObjectType(pick(source, ['ObjectType', 'TechnicalObjectType', 'EQART']) || '9300');
-    setCategory(pick(source, ['StructureIndicator', 'TPLKZ']) || 'A');
-    setStartFrom(toDateInput(pick(source, ['StartFrom', 'ValidFromDate', 'START_FROM', 'DATAB']) || '2025-02-18'));
-    setCostCenter(pick(source, ['CostCenter', 'KOSTL']) || '17101101');
-    setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']) || '1710');
-    setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']) || '1710');
-    setStorageLocation(pick(source, ['StorageLocation', 'STORT']) || 'YB_1707');
-    setPlantSection(pick(source, ['PlantSection', 'BEBER']) || 'YAG');
+    setLocationId(pick(source, ['LocationId', 'FunctionalLocation', 'FUNCLOC', 'TPLNR']) || decodedLocationId);
+    setObjectType(pick(source, ['ObjectType', 'TechnicalObjectType', 'EQART']));
+    setCategory(pick(source, ['StructureIndicator', 'TPLKZ']));
+    setStartFrom(toDateInput(pick(source, ['StartFrom', 'ValidFromDate', 'START_FROM', 'DATAB'])));
+    setCostCenter(pick(source, ['CostCenter', 'KOSTL']));
+    setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']));
+    setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']));
+    setStorageLocation(pick(source, ['StorageLocation', 'STORT']));
+    setPlantSection(pick(source, ['PlantSection', 'BEBER']));
     setLocationAddressId(pick(source, ['LocationAddressId', 'LGWID']));
-    setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']) || '1710');
-    setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']) || 'M');
-    setParentLocation(pick(source, ['ParentLocation', 'SuperiorFunctionalLocation', 'ParentFunctionalLocation', 'TPLMA']) || 'PLAN');
-    setDescription(pick(source, ['Description', 'FunctionalLocationName', 'KTX01', 'PLTXT', 'Txtmi']) || 'Sample TEST');
+    setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']));
+    setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']));
+    setParentLocation(pick(source, ['ParentLocation', 'SuperiorFunctionalLocation', 'ParentFunctionalLocation', 'TPLMA']));
+    setDescription(pick(source, ['Description', 'FunctionalLocationName', 'KTX01', 'PLTXT', 'Txtmi']));
     setLatitude(pick(source, ['Latitude']));
     setLongitude(pick(source, ['Longitude']));
     setAltitude(pick(source, ['Altitude']));
