@@ -47,6 +47,7 @@ interface ApiConfig {
   id: string;
   name: string;
   system?: string;
+  module: string;
   description: string;
   baseUrl: string;
   endpointPath: string;
