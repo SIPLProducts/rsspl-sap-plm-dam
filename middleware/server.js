@@ -32,6 +32,10 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '*')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
+const ALLOWED_TARGET_HOSTS = (process.env.ALLOWED_TARGET_HOSTS || '')
+  .split(',')
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
 
 const app = express();
 
@@ -43,7 +47,9 @@ app.use(
       if (!origin || ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin not allowed: ${origin}`));
+      const error = new Error(`Origin not allowed: ${origin}`);
+      error.code = 'CORS_ORIGIN_DENIED';
+      return callback(error);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['content-type', 'x-proxy-secret', 'authorization'],
@@ -73,6 +79,17 @@ function isValidTarget(url) {
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Restrict forwarding to configured SAP hosts when an allowlist is present. */
+function isAllowedTarget(url) {
+  if (ALLOWED_TARGET_HOSTS.length === 0) return true;
+  try {
+    const parsed = new URL(url);
+    return ALLOWED_TARGET_HOSTS.includes(parsed.host.toLowerCase());
   } catch {
     return false;
   }
@@ -155,6 +172,10 @@ app.post('/proxy', async (req, res) => {
   if (!url || !isValidTarget(url)) {
     return res.status(400).json({ error: 'A valid http(s) `url` is required' });
   }
+  if (!isAllowedTarget(url)) {
+    log(`Rejected request: target host is not allowed (${new URL(url).host})`);
+    return res.status(403).json({ error: 'SAP target host is not allowed by this middleware' });
+  }
 
   const upperMethod = String(method).toUpperCase();
   const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(upperMethod);
@@ -222,10 +243,18 @@ app.post('/proxy', async (req, res) => {
   }
 });
 
+app.use((error, _req, res, next) => {
+  if (error && error.code === 'CORS_ORIGIN_DENIED') {
+    return res.status(403).json({ error: error.message });
+  }
+  return next(error);
+});
+
 app.use((_req, res) => res.status(404).json({ error: 'Not found. Use POST /proxy or GET /health.' }));
 
 app.listen(PORT, () => {
   log(`SAP middleware listening on http://localhost:${PORT}`);
   log(`Allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
+  log(`Allowed SAP targets: ${ALLOWED_TARGET_HOSTS.length ? ALLOWED_TARGET_HOSTS.join(', ') : 'all (not restricted)'}`);
   if (!PROXY_SECRET) log('WARNING: PROXY_SECRET is empty — set it in .env before exposing via ngrok.');
 });
