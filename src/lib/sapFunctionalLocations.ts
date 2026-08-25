@@ -1,5 +1,12 @@
 import type { FunctionalLocation } from '@/types/sap';
-import { callSapViaProxy, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import {
+  callSapViaProxy,
+  fetchSapConfigs,
+  fetchSapSystems,
+  fetchMiddlewareSettings,
+  findActiveConfig,
+  type SapApiConfig,
+} from '@/lib/sapConfig';
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
