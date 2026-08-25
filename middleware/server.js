@@ -173,7 +173,15 @@ app.post('/proxy', async (req, res) => {
     return res.status(400).json({ error: 'A valid http(s) `url` is required' });
   }
   if (!isAllowedTarget(url)) {
-    log(`Rejected request: target host is not allowed (${new URL(url).host})`);
+    const caller = [
+      `host=${new URL(url).host}`,
+      `origin=${req.get('origin') || 'none'}`,
+      `referer=${req.get('referer') || 'none'}`,
+      `ua=${(req.get('user-agent') || 'none').slice(0, 80)}`,
+      `ip=${req.ip || req.socket?.remoteAddress || 'unknown'}`,
+    ].join(' ');
+    log(`Rejected request: target host is not allowed -> ${caller}`);
+    log('   NOTE: this app only calls its configured DAM host. A foreign client is using this tunnel/secret.');
     return res.status(403).json({ error: 'SAP target host is not allowed by this middleware' });
   }
 
