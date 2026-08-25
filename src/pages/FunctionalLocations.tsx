@@ -27,13 +27,18 @@ const FunctionalLocations = () => {
 
   const loadFunctionalLocations = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const sapLocations = await fetchFunctionalLocationsFromSap();
       setLocations(sapLocations);
-      toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
+      if (sapLocations.length) {
+        toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to load functional locations from SAP');
-      setLocations(current => current.length ? current : mockFunctionalLocations);
+      const message = error instanceof Error ? error.message : 'Failed to load functional locations from SAP';
+      setLocations([]);
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
