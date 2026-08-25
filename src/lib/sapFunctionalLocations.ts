@@ -52,7 +52,9 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
 
 export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | undefined> => {
   await fetchSapConfigs();
-  return findActiveConfig('Get Functional Locations', 'GET')
+  return findActiveConfig('Display Functional Locations', 'GET')
+    || findActiveConfig('Get Functional Locations', 'GET')
+    || findActiveConfig('func_location', 'GET')
     || findActiveConfig('functional location', 'GET')
     || findActiveConfig('FunctionalLocation', 'GET');
 };
@@ -66,7 +68,5 @@ export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocat
     throw new Error(result.body || `Get Functional Locations failed — ${result.status}`);
   }
 
-  const rows = normalizeFunctionalLocationRows(result.body);
-  if (!rows.length) throw new Error('SAP returned no functional locations');
-  return rows;
+  return normalizeFunctionalLocationRows(result.body);
 };
