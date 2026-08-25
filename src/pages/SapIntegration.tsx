@@ -1031,19 +1031,23 @@ export default function SapIntegration() {
             <Label>Description</Label>
             <Textarea value={editingConfig.description} onChange={e => update({ description: e.target.value })} placeholder="Describe this API endpoint…" rows={3} />
           </div>
-          <Separator />
+          <div className="space-y-1.5">
+            <Label>Endpoint Path or URL</Label>
+            <Input value={editingConfig.endpointPath} onChange={e => update({ endpointPath: e.target.value })} placeholder="/e-nfa/enfa_report/create" />
+            <p className="text-[11px] text-muted-foreground">Use a relative path (starting with /) to inherit the host from the selected SAP system — the SAP client is appended automatically. A full http(s):// URL is also accepted.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label>SAP system</Label>
+            <Select value={editingConfig.system ?? ''} onValueChange={v => update({ system: v.toUpperCase() })}>
+              <SelectTrigger><SelectValue placeholder="Select SAP system" /></SelectTrigger>
+              <SelectContent>
+                {systemOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Base URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
-              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="Inherits from active SAP System" />
-              <p className="text-[11px] text-muted-foreground">Leave blank to inherit the host from the SAP Systems tab.</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Endpoint Path</Label>
-              <Input value={editingConfig.endpointPath} onChange={e => update({ endpointPath: e.target.value })} placeholder="/sap/opu/odata/sap/…" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>HTTP Method</Label>
+              <Label>HTTP method</Label>
               <Select value={editingConfig.method} onValueChange={v => update({ method: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1052,46 +1056,14 @@ export default function SapIntegration() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Auth Type</Label>
+              <Label>Auth type</Label>
               <Select value={editingConfig.authType} onValueChange={v => update({ authType: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Basic Auth">Basic Auth</SelectItem>
+                  <SelectItem value="Basic Auth">Basic</SelectItem>
                   <SelectItem value="OAuth 2.0">OAuth 2.0</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Timeout (ms)</Label>
-              <Input value={editingConfig.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode</Label>
-              <Select value={editingConfig.connectionMode} onValueChange={v => {
-                const defaults = CONNECTION_MODE_DEFAULTS[v];
-                if (defaults) {
-                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password, connectionModeUrl: defaults.connectionModeUrl, connectionModePassword: defaults.connectionModePassword });
-                  toast.info(`Auto-filled URL & credentials for ${v} mode`);
-                } else {
-                  update({ connectionMode: v });
-                }
-              }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
-                  <SelectItem value="Direct">Direct</SelectItem>
-                  <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
-                  <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode URL</Label>
-              <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="https://connection-mode.company.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode Password</Label>
-              <Input type="password" value={editingConfig.connectionModePassword} onChange={e => update({ connectionModePassword: e.target.value })} placeholder="••••••••" />
             </div>
           </div>
         </TabsContent>
