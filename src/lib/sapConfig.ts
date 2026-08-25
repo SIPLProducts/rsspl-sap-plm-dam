@@ -11,6 +11,7 @@ export interface SapApiConfig {
   id: string;
   name: string;
   system?: string;       // SAP environment label (e.g. DEV / QAS / PRD)
+  module?: string;       // Module/category tag (e.g. Common, Plant Maintenance)
   baseUrl: string;       // SAP server base URL (e.g. https://sap-server:8000)
   endpointPath: string;  // SAP OData path (e.g. /sap/opu/odata/...)
   method: string;
@@ -381,6 +382,7 @@ type DbRow = {
   id: string;
   name: string;
   system?: string | null;
+  module?: string | null;
   description?: string | null;
   base_url: string;
   endpoint_path: string;
@@ -404,6 +406,7 @@ const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: 
   id: r.id,
   name: r.name,
   system: r.system ?? '',
+  module: r.module ?? '',
   baseUrl: r.base_url,
   endpointPath: r.endpoint_path,
   method: r.method,
@@ -428,6 +431,7 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   id: c.id,
   name: c.name ?? '',
   system: c.system ?? '',
+  module: c.module ?? '',
   description: c.description ?? '',
   base_url: c.baseUrl ?? '',
   endpoint_path: c.endpointPath ?? '',

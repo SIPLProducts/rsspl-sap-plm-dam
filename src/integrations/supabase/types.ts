@@ -29,6 +29,7 @@ export type Database = {
           fields: Json
           id: string
           method: string
+          module: string
           name: string
           password: string
           response_preview: string
@@ -53,6 +54,7 @@ export type Database = {
           fields?: Json
           id?: string
           method?: string
+          module?: string
           name?: string
           password?: string
           response_preview?: string
@@ -77,6 +79,7 @@ export type Database = {
           fields?: Json
           id?: string
           method?: string
+          module?: string
           name?: string
           password?: string
           response_preview?: string
