@@ -83,15 +83,6 @@ const CreateFunctionalLocation = () => {
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
-  const [sapResult, setSapResult] = useState<{
-    ok: boolean;
-    httpStatus: number;
-    message: string;
-    number: string;
-    status: string;
-    raw: string;
-    request: string;
-  } | null>(null);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -140,7 +131,6 @@ const CreateFunctionalLocation = () => {
       return;
     }
     setSaving(true);
-    setSapResult(null);
     try {
       const configs = await fetchSapConfigs();
       const config = isEditMode
@@ -206,15 +196,6 @@ const CreateFunctionalLocation = () => {
         parsedItem = {};
       }
       const ok = result.status >= 200 && result.status < 300 && !business.failed;
-      setSapResult({
-        ok,
-        httpStatus: result.status,
-        message: String(parsedItem.MSGTXT ?? business.message ?? '').trim(),
-        number: String(parsedItem.NUMBER ?? '').trim(),
-        status: String(parsedItem.STATUS ?? '').trim(),
-        raw: result.body,
-        request: JSON.stringify(payload, null, 2),
-      });
 
       if (ok) {
         if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
@@ -224,7 +205,6 @@ const CreateFunctionalLocation = () => {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`;
-      setSapResult({ ok: false, httpStatus: 0, message, number: '', status: '', raw: '', request: '' });
       toast.error(message);
     } finally {
       setSaving(false);
@@ -262,43 +242,6 @@ const CreateFunctionalLocation = () => {
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      {sapResult && (
-        <Card className={`glass-card border-l-4 ${sapResult.ok ? 'border-l-emerald-500' : 'border-l-destructive'}`}>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between gap-3">
-              <CardTitle className="text-base">SAP Response</CardTitle>
-              <div className="flex items-center gap-2">
-                {sapResult.ok && (
-                  <Button variant="outline" size="sm" className="text-xs" onClick={() => navigate('/functional-locations')}>Back to list</Button>
-                )}
-                <Button variant="ghost" size="sm" className="text-xs" onClick={() => setSapResult(null)}>Dismiss</Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className={`text-sm font-medium ${sapResult.ok ? 'text-emerald-600' : 'text-destructive'}`}>
-              {sapResult.message || (sapResult.ok ? 'Request completed' : 'Request failed')}
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">HTTP Status</p><p className="text-sm font-mono">{sapResult.httpStatus || '-'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">NUMBER</p><p className="text-sm font-mono">{sapResult.number || '-'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">STATUS</p><p className="text-sm font-mono">{sapResult.status || '-'}</p></div>
-            </div>
-            {sapResult.request && (
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Request payload</p>
-                <pre className="text-[11px] font-mono bg-muted/50 border border-border rounded-lg p-3 overflow-auto max-h-56 whitespace-pre-wrap break-all">{sapResult.request}</pre>
-              </div>
-            )}
-            {sapResult.raw && (
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Raw response</p>
-                <pre className="text-[11px] font-mono bg-muted/50 border border-border rounded-lg p-3 overflow-auto max-h-56 whitespace-pre-wrap break-all">{sapResult.raw}</pre>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
