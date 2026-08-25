@@ -85,7 +85,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
           </div>
           <div className="space-y-1.5">
             <Label>Middleware Port</Label>
-            <Input value={settings.middlewarePort} onChange={e => update({ middlewarePort: e.target.value })} placeholder="3008" />
+            <Input value={settings.middlewarePort} onChange={e => update({ middlewarePort: e.target.value })} placeholder="3009" />
           </div>
           <div className="space-y-1.5">
             <Label>Request Timeout (ms)</Label>

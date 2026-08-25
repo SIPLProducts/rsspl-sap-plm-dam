@@ -5,7 +5,7 @@ The app never talks to SAP directly — it posts to this middleware, which forwa
 the call to whatever SAP host is configured in **API Settings**.
 
 ```text
-Browser (app)  ──HTTPS──▶  ngrok  ──▶  middleware (localhost:3001)  ──▶  SAP (10.x.x.x:8000)
+Browser (app)  ──HTTPS──▶  ngrok  ──▶  middleware (localhost:3009)  ──▶  SAP (10.x.x.x:8000)
                  x-proxy-secret               Basic Auth + CSRF handled here
 ```
 
@@ -29,7 +29,7 @@ Edit `.env`:
 
 | Variable | Meaning |
 | --- | --- |
-| `PORT` | Local port (default `3001`) |
+| `PORT` | Local port (default `3009`) |
 | `PROXY_SECRET` | Long random string. Must match **Connection Mode Password** in API Settings |
 | `ALLOWED_ORIGINS` | Comma-separated app origins allowed to call the proxy (`*` for testing only) |
 | `SAP_INSECURE_TLS` | `true` if SAP uses a self-signed / internal-CA certificate |
@@ -48,19 +48,19 @@ openssl rand -hex 32
 
 ```bash
 npm start
-# SAP middleware listening on http://localhost:3001
+# SAP middleware listening on http://localhost:3009
 ```
 
 Verify locally:
 
 ```bash
-curl http://localhost:3001/health
+curl http://localhost:3009/health
 ```
 
 ## 3. Expose with ngrok
 
 ```bash
-ngrok http 3001
+ngrok http 3009
 ```
 
 Copy the HTTPS forwarding URL, e.g. `https://abc123.ngrok-free.app`, and check it:
@@ -70,7 +70,7 @@ curl https://abc123.ngrok-free.app/health
 ```
 
 > Free ngrok URLs change on every restart. Reserve a static domain
-> (`ngrok http --domain=yourname.ngrok-free.app 3001`) so you don't have to
+> (`ngrok http --domain=yourname.ngrok-free.app 3009`) so you don't have to
 > re-enter the URL in API Settings each time.
 
 ## 4. Point the app at it (API Settings)

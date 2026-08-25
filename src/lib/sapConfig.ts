@@ -73,7 +73,7 @@ export const DEFAULT_MIDDLEWARE: SapMiddlewareSettings = {
   id: '',
   connectionMode: 'Via Proxy Server',
   deploymentMode: 'Local',
-  middlewarePort: '3008',
+  middlewarePort: '3009',
   middlewareUrl: '',
   proxySecret: '',
   timeout: '30000',
