@@ -176,3 +176,22 @@ plus session cookie on the write call — SAP requires both to come from one ses
 - Restrict `ALLOWED_ORIGINS` to your real app origins in production.
 - Give each application its own ngrok URL and `PROXY_SECRET`. Set `ALLOWED_TARGET_HOSTS` so a DAM middleware cannot forward another application's SAP requests.
 - SAP credentials currently travel from the browser with each request; consider moving credential storage server-side if this middleware becomes permanent.
+
+## 9. "Rejected request: target host is not allowed"
+
+This line is a **security block, not an app error**. The DAM app only ever calls the SAP host
+configured in API Settings (currently `10.150.1.23:8001`). If a different host appears —
+for example `10.150.150.156:8001` (the SViS system) — another client is posting to your
+`/proxy` URL with your `PROXY_SECRET`.
+
+The middleware now logs the caller's `origin`, `referer`, user agent and IP with each such
+rejection, so you can identify the foreign client.
+
+To stop the noise for good:
+
+1. Set a new long random `PROXY_SECRET` in `.env` and restart (`npm start`).
+2. Paste the same value into **API Settings → Middleware Configuration → Proxy Secret** and save.
+3. Preferably use a DAM-dedicated (reserved) ngrok domain so the other client cannot follow the URL.
+
+After that the foreign traffic fails earlier with `401 Invalid or missing x-proxy-secret`,
+or stops entirely. Keep `ALLOWED_TARGET_HOSTS=10.150.1.23:8001` as the second line of defence.
