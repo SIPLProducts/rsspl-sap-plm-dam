@@ -16,8 +16,9 @@ const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 
 
 const FunctionalLocations = () => {
   const navigate = useNavigate();
-  const [locations, setLocations] = useState<FunctionalLocation[]>(mockFunctionalLocations);
-  const [loading, setLoading] = useState(false);
+  const [locations, setLocations] = useState<FunctionalLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
