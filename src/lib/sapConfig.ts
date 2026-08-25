@@ -11,6 +11,7 @@ export interface SapApiConfig {
   id: string;
   name: string;
   system?: string;       // SAP environment label (e.g. DEV / QAS / PRD)
+  module?: string;       // Module/category tag (e.g. Common, Plant Maintenance)
   baseUrl: string;       // SAP server base URL (e.g. https://sap-server:8000)
   endpointPath: string;  // SAP OData path (e.g. /sap/opu/odata/...)
   method: string;

@@ -47,7 +47,7 @@ interface ApiConfig {
   id: string;
   name: string;
   system?: string;
-  module: string;
+  module?: string;
   description: string;
   baseUrl: string;
   endpointPath: string;
@@ -490,7 +490,7 @@ export default function SapIntegration() {
   /* ---- List actions ---- */
   const openNew = () => {
     const newConfig: ApiConfig = {
-      id: createId(), name: '', system: activeSystem, description: '', baseUrl: '', endpointPath: '', method: 'GET',
+      id: createId(), name: '', system: activeSystem, module: '', description: '', baseUrl: '', endpointPath: '', method: 'GET',
       authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
       status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], responsePreview: '',
       bodyTemplate: '', bodyRootKey: '',
