@@ -89,6 +89,8 @@ const CONNECTION_MODE_DEFAULTS: Record<string, { baseUrl: string; username: stri
   'Proxy Tunnel': { baseUrl: 'https://sap-proxy.company.com:8443', username: 'SAP_PROXY_USER', password: 'proxy_secured_pass', connectionModeUrl: 'https://proxy-tunnel.company.com:3128', connectionModePassword: 'proxy_mode_pass' },
 };
 
+const MODULE_OPTIONS = ['Common', 'Plant Maintenance', 'Inventory', 'Reports', 'KPI', 'Other'];
+
 const isChangeNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   cfg.name.toLowerCase().trim() === 'change notification';
 const isCreateNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
