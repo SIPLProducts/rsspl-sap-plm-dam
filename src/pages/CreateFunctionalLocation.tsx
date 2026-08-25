@@ -75,6 +75,14 @@ const CreateFunctionalLocation = () => {
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
+  const [sapResult, setSapResult] = useState<{
+    ok: boolean;
+    httpStatus: number;
+    message: string;
+    number: string;
+    statusFlag: string;
+    raw: string;
+  } | null>(null);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -235,6 +243,27 @@ const CreateFunctionalLocation = () => {
         <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
+
+      {isEditMode && sapResult && (
+        <Card className={`glass-card border ${sapResult.ok ? 'border-emerald-500/40' : 'border-destructive/50'}`}>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">SAP Response</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className={`text-sm font-medium ${sapResult.ok ? 'text-emerald-600' : 'text-destructive'}`}>
+              {sapResult.message || (sapResult.ok ? 'Update completed' : 'Update failed')}
+            </p>
+            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span>HTTP status: {sapResult.httpStatus}</span>
+              {sapResult.number && <span>NUMBER: {sapResult.number}</span>}
+              {sapResult.statusFlag && <span>STATUS: {sapResult.statusFlag}</span>}
+            </div>
+            <pre className="max-h-56 overflow-auto rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed">{sapResult.raw}</pre>
+            <Button variant="outline" size="sm" onClick={() => navigate('/functional-locations')}>Back to list</Button>
+          </CardContent>
+        </Card>
+      )}
+
 
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
