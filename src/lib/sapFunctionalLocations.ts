@@ -1,5 +1,12 @@
 import type { FunctionalLocation } from '@/types/sap';
-import { callSapViaProxy, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import {
+  callSapViaProxy,
+  fetchSapConfigs,
+  fetchSapSystems,
+  fetchMiddlewareSettings,
+  findActiveConfig,
+  type SapApiConfig,
+} from '@/lib/sapConfig';
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -51,8 +58,12 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
 };
 
 export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | undefined> => {
-  await fetchSapConfigs();
-  return findActiveConfig('Get Functional Locations', 'GET')
+  // Refresh the global SAP system + middleware settings so the endpoint
+  // inherits the current host, credentials and proxy URL (no hardcoding).
+  await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+  return findActiveConfig('Display Functional Locations', 'GET')
+    || findActiveConfig('Get Functional Locations', 'GET')
+    || findActiveConfig('func_location', 'GET')
     || findActiveConfig('functional location', 'GET')
     || findActiveConfig('FunctionalLocation', 'GET');
 };
@@ -66,7 +77,5 @@ export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocat
     throw new Error(result.body || `Get Functional Locations failed — ${result.status}`);
   }
 
-  const rows = normalizeFunctionalLocationRows(result.body);
-  if (!rows.length) throw new Error('SAP returned no functional locations');
-  return rows;
+  return normalizeFunctionalLocationRows(result.body);
 };

@@ -5,8 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { mockFunctionalLocations } from '@/data/mockData';
-import { Plus, MapPin, Search, RotateCcw, RefreshCw } from 'lucide-react';
+import { Plus, MapPin, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
@@ -17,8 +16,9 @@ const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 
 
 const FunctionalLocations = () => {
   const navigate = useNavigate();
-  const [locations, setLocations] = useState<FunctionalLocation[]>(mockFunctionalLocations);
-  const [loading, setLoading] = useState(false);
+  const [locations, setLocations] = useState<FunctionalLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -27,13 +27,18 @@ const FunctionalLocations = () => {
 
   const loadFunctionalLocations = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const sapLocations = await fetchFunctionalLocationsFromSap();
       setLocations(sapLocations);
-      toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
+      if (sapLocations.length) {
+        toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to load functional locations from SAP');
-      setLocations(current => current.length ? current : mockFunctionalLocations);
+      const message = error instanceof Error ? error.message : 'Failed to load functional locations from SAP';
+      setLocations([]);
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -95,6 +100,18 @@ const FunctionalLocations = () => {
           <Plus className="h-4 w-4 mr-1" /> Create Location
         </Button>
       </PageHeader>
+
+      {loadError && !loading && (
+        <Card className="glass-card border-l-4 border-l-destructive">
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
+            <p className="text-sm text-muted-foreground flex-1 break-all">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={loadFunctionalLocations}>
+              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters */}
       <Card className="glass-card">
@@ -239,7 +256,11 @@ const FunctionalLocations = () => {
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
-                    No functional locations match the selected filters.
+                    {loadError
+                      ? 'Could not load functional locations from SAP.'
+                      : locations.length === 0
+                        ? 'SAP returned no functional locations.'
+                        : 'No functional locations match the selected filters.'}
                   </TableCell>
                 </TableRow>
               ) : (
