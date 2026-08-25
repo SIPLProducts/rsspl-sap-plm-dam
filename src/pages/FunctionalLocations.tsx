@@ -101,6 +101,18 @@ const FunctionalLocations = () => {
         </Button>
       </PageHeader>
 
+      {loadError && !loading && (
+        <Card className="glass-card border-l-4 border-l-destructive">
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
+            <p className="text-sm text-muted-foreground flex-1 break-all">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={loadFunctionalLocations}>
+              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
@@ -244,7 +256,11 @@ const FunctionalLocations = () => {
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
-                    No functional locations match the selected filters.
+                    {loadError
+                      ? 'Could not load functional locations from SAP.'
+                      : locations.length === 0
+                        ? 'SAP returned no functional locations.'
+                        : 'No functional locations match the selected filters.'}
                   </TableCell>
                 </TableRow>
               ) : (
