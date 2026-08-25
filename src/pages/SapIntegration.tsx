@@ -26,7 +26,7 @@ import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWor
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
-import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -350,7 +350,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS,
-    responsePreview: JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
+    responsePreview: '',
   },
   {
     id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
@@ -507,7 +507,7 @@ export default function SapIntegration() {
       : isCreateWorkOrderConfig(cfg) && !hasCreateWorkOrderFields(cfg)
       ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
       : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '' }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateTaskListConfig(cfg) && cfg.fields.length === 0
@@ -565,7 +565,7 @@ export default function SapIntegration() {
     } else if (isCreateTaskListConfig(cfg)) {
       setTestRequestBody(JSON.stringify(loadCreateTaskListTemplate(), null, 2));
     } else if (isChangeFunctionalLocationConfig(cfg)) {
-      setTestRequestBody(JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
+      setTestRequestBody(JSON.stringify(normalizeChangeFunctionalLocationPayload({}), null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isStockLookupConfig(cfg)) {
