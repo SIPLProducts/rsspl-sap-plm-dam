@@ -132,18 +132,16 @@ const CreateFunctionalLocation = () => {
         || findActiveConfig('FunctionalLocation', 'POST');
       if (!config) {
         toast.error(isEditMode
-          ? 'No active Change Functional Location POST API found. In API Settings, keep the working API Active and name it with Change/Update + Functional Location or FLOC.'
+          ? 'No active Change Functional Location API found. In API Settings, keep the PUT API Active and name it with Change/Update + Functional Location.'
           : 'No active Create Functional Location API configured in API Settings');
         return;
       }
-      const templateChange = ((loadWorkingChangeFunctionalLocationTemplate()?.CHANGE || {}) as Record<string, unknown>);
       const payload = isEditMode
-        ? normalizeChangeFunctionalLocationPayload({
+        ? {
             CHANGE: {
-              ...templateChange,
-              FUNCLOC: locationId,
+              TPLNR: locationId,
               EQART: objectType,
-              START_FROM: startFrom,
+              START_FROM: formatSapDate(startFrom),
               IWERK: maintenancePlant,
               KTX01: description,
               SWERK: planningPlant,
@@ -156,7 +154,7 @@ const CreateFunctionalLocation = () => {
               FLTYP: functionalLocationCategory,
               TPLMA: parentLocation,
             },
-          })
+          }
         : {
             TPLNR: locationId,
             EQART: objectType,
@@ -180,18 +178,22 @@ const CreateFunctionalLocation = () => {
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : getCreateFunctionalLocationBusinessResult(result.body);
 
-      let parsedItem: Record<string, unknown> = {};
-      try {
-        const parsed = JSON.parse(result.body);
-        parsedItem = (Array.isArray(parsed) ? parsed[0] : parsed) || {};
-      } catch {
-        parsedItem = {};
-      }
       const ok = result.status >= 200 && result.status < 300 && !business.failed;
 
+      if (isEditMode) {
+        const changeBusiness = business as ReturnType<typeof getSapFunctionalLocationChangeBusinessResult>;
+        setSapResult({
+          ok,
+          httpStatus: result.status,
+          message: changeBusiness.message,
+          number: changeBusiness.number || '',
+          statusFlag: changeBusiness.status || '',
+          raw: result.body,
+        });
+      }
+
       if (ok) {
-        if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
-        toast.success(business.message || `Function Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
+        toast.success(business.message || `Functional Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
       } else {
         toast.error(business.message || `${isEditMode ? 'Update' : 'Create'} failed — ${result.status}`);
       }
