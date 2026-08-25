@@ -83,15 +83,6 @@ const CreateFunctionalLocation = () => {
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
-  const [sapResult, setSapResult] = useState<{
-    ok: boolean;
-    httpStatus: number;
-    message: string;
-    number: string;
-    status: string;
-    raw: string;
-    request: string;
-  } | null>(null);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -140,7 +131,6 @@ const CreateFunctionalLocation = () => {
       return;
     }
     setSaving(true);
-    setSapResult(null);
     try {
       const configs = await fetchSapConfigs();
       const config = isEditMode
@@ -206,15 +196,6 @@ const CreateFunctionalLocation = () => {
         parsedItem = {};
       }
       const ok = result.status >= 200 && result.status < 300 && !business.failed;
-      setSapResult({
-        ok,
-        httpStatus: result.status,
-        message: String(parsedItem.MSGTXT ?? business.message ?? '').trim(),
-        number: String(parsedItem.NUMBER ?? '').trim(),
-        status: String(parsedItem.STATUS ?? '').trim(),
-        raw: result.body,
-        request: JSON.stringify(payload, null, 2),
-      });
 
       if (ok) {
         if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
@@ -224,7 +205,6 @@ const CreateFunctionalLocation = () => {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : `${isEditMode ? 'Change' : 'Create'} Functional Location failed`;
-      setSapResult({ ok: false, httpStatus: 0, message, number: '', status: '', raw: '', request: '' });
       toast.error(message);
     } finally {
       setSaving(false);
