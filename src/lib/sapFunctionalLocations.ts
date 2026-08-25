@@ -58,7 +58,9 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
 };
 
 export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | undefined> => {
-  await fetchSapConfigs();
+  // Refresh the global SAP system + middleware settings so the endpoint
+  // inherits the current host, credentials and proxy URL (no hardcoding).
+  await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   return findActiveConfig('Display Functional Locations', 'GET')
     || findActiveConfig('Get Functional Locations', 'GET')
     || findActiveConfig('func_location', 'GET')
