@@ -263,20 +263,20 @@ const CreateFunctionalLocation = () => {
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Location ID</Label><Input placeholder="PLAN-005" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Object Type</Label><Input placeholder="9300" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Structure Indicator</Label><Input placeholder="YBPM" value={category} onChange={e => setCategory(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Start From</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Cost Centre</Label><Input placeholder="17101101" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant</Label><Input placeholder="1710" value={maintenancePlant || '1710'} onChange={e => setMaintenancePlant(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Planning Plant</Label><Input placeholder="1710" value={planningPlant || '1710'} onChange={e => setPlanningPlant(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Storage Location</Label><Input placeholder="YB_1707" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant Section</Label><Input placeholder="YAG" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Location/Address ID</Label><Input placeholder="00000000" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Company Code</Label><Input placeholder="1710" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Category</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Parent Location</Label><Input placeholder="PLAN" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea placeholder="Sample Equipment Description1" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Type of Technical Object (EQART)</Label><Input placeholder="AC" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Planning Plant (IWERK)</Label><Input placeholder="3750" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK)</Label><Input placeholder="3750" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Asset Location (STORT)</Label><Input placeholder="Asset location" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Plant Section (BEBER)</Label><Input placeholder="Plant section" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01)</Label><Textarea placeholder="Description of technical object" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Notes</Label><Textarea placeholder="Notes" rows={2} /></div>
           <div className="space-y-1.5"><Label className="text-xs">File Attachment</Label>
             <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground"><Upload className="h-4 w-4" /><span className="text-xs">Upload files</span></div>
