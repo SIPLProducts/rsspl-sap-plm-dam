@@ -32,6 +32,7 @@ Edit `.env`:
 | `PORT` | Local port (default `3009`) |
 | `PROXY_SECRET` | Long random string. Must match **Connection Mode Password** in API Settings |
 | `ALLOWED_ORIGINS` | Comma-separated app origins allowed to call the proxy (`*` for testing only) |
+| `ALLOWED_TARGET_HOSTS` | Optional comma-separated SAP `host:port` allowlist, e.g. `10.150.1.23:8001` |
 | `SAP_INSECURE_TLS` | `true` if SAP uses a self-signed / internal-CA certificate |
 | `VERBOSE` | `true` to log bodies (credentials always redacted) |
 
@@ -162,6 +163,7 @@ plus session cookie on the write call — SAP requires both to come from one ses
 | --- | --- |
 | `401 Invalid or missing x-proxy-secret` | Connection Mode Password in API Settings ≠ `PROXY_SECRET` in `.env` |
 | CORS error in browser console | Add the app origin to `ALLOWED_ORIGINS`, restart middleware |
+| `403 SAP target host is not allowed` | Add the intended SAP `host:port` to `ALLOWED_TARGET_HOSTS`; keep unrelated systems excluded |
 | `status: 504` / "SAP request timed out" | SAP unreachable from this machine, or raise Timeout in API Settings |
 | `status: 502` / "Could not reach SAP" | Wrong Base URL / port, or firewall blocking the host |
 | SAP responds `403 CSRF token validation failed` | The GET used for the token must hit the same service path; check the endpoint path and that the SAP user can read it |
@@ -172,4 +174,5 @@ plus session cookie on the write call — SAP requires both to come from one ses
 
 - Always expose the middleware over **HTTPS** (ngrok does this) and keep `PROXY_SECRET` long and private.
 - Restrict `ALLOWED_ORIGINS` to your real app origins in production.
+- Give each application its own ngrok URL and `PROXY_SECRET`. Set `ALLOWED_TARGET_HOSTS` so a DAM middleware cannot forward another application's SAP requests.
 - SAP credentials currently travel from the browser with each request; consider moving credential storage server-side if this middleware becomes permanent.
