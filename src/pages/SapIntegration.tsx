@@ -1014,21 +1014,17 @@ export default function SapIntegration() {
         <TabsContent value="api-details" className="mt-6 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>API Name</Label>
-              <Input value={editingConfig.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. Get Work Orders" />
+              <Label>Name</Label>
+              <Input value={editingConfig.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. eNFA Report" />
             </div>
             <div className="space-y-1.5">
-              <Label>SAP System</Label>
-              <Input
-                value={editingConfig.system ?? ''}
-                onChange={e => update({ system: e.target.value.toUpperCase() })}
-                placeholder="DEV / QAS / PRD"
-              />
-              <p className="text-[11px] text-muted-foreground">Environment label used by the Active SAP System selector.</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>SAP Client</Label>
-              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
+              <Label>Module</Label>
+              <Select value={editingConfig.module ?? ''} onValueChange={v => update({ module: v })}>
+                <SelectTrigger><SelectValue placeholder="Select module" /></SelectTrigger>
+                <SelectContent>
+                  {MODULE_OPTIONS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="space-y-1.5">
