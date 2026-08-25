@@ -10,12 +10,12 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
-import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
 import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
-const CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY = 'sap_change_functional_location_working_payload';
+
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
   for (const key of keys) {
@@ -32,14 +32,6 @@ const toDateInput = (value: string) => {
   return clean;
 };
 
-const loadWorkingChangeFunctionalLocationTemplate = () => {
-  try {
-    const raw = localStorage.getItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY);
-    return raw ? normalizeChangeFunctionalLocationPayload(JSON.parse(raw)) : normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
-  } catch {
-    return normalizeChangeFunctionalLocationPayload(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
-  }
-};
 
 const isChangeFunctionalLocationConfig = (cfg: SapApiConfig & { description?: string }) => {
   const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''} ${cfg.description || ''}`.toLowerCase().trim();
@@ -83,6 +75,14 @@ const CreateFunctionalLocation = () => {
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
+  const [sapResult, setSapResult] = useState<{
+    ok: boolean;
+    httpStatus: number;
+    message: string;
+    number: string;
+    statusFlag: string;
+    raw: string;
+  } | null>(null);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -140,18 +140,16 @@ const CreateFunctionalLocation = () => {
         || findActiveConfig('FunctionalLocation', 'POST');
       if (!config) {
         toast.error(isEditMode
-          ? 'No active Change Functional Location POST API found. In API Settings, keep the working API Active and name it with Change/Update + Functional Location or FLOC.'
+          ? 'No active Change Functional Location API found. In API Settings, keep the PUT API Active and name it with Change/Update + Functional Location.'
           : 'No active Create Functional Location API configured in API Settings');
         return;
       }
-      const templateChange = ((loadWorkingChangeFunctionalLocationTemplate()?.CHANGE || {}) as Record<string, unknown>);
       const payload = isEditMode
-        ? normalizeChangeFunctionalLocationPayload({
+        ? {
             CHANGE: {
-              ...templateChange,
-              FUNCLOC: locationId,
+              TPLNR: locationId,
               EQART: objectType,
-              START_FROM: startFrom,
+              START_FROM: formatSapDate(startFrom),
               IWERK: maintenancePlant,
               KTX01: description,
               SWERK: planningPlant,
@@ -164,7 +162,7 @@ const CreateFunctionalLocation = () => {
               FLTYP: functionalLocationCategory,
               TPLMA: parentLocation,
             },
-          })
+          }
         : {
             TPLNR: locationId,
             EQART: objectType,
@@ -188,18 +186,22 @@ const CreateFunctionalLocation = () => {
         ? getSapFunctionalLocationChangeBusinessResult(result.body)
         : getCreateFunctionalLocationBusinessResult(result.body);
 
-      let parsedItem: Record<string, unknown> = {};
-      try {
-        const parsed = JSON.parse(result.body);
-        parsedItem = (Array.isArray(parsed) ? parsed[0] : parsed) || {};
-      } catch {
-        parsedItem = {};
-      }
       const ok = result.status >= 200 && result.status < 300 && !business.failed;
 
+      if (isEditMode) {
+        const changeBusiness = business as ReturnType<typeof getSapFunctionalLocationChangeBusinessResult>;
+        setSapResult({
+          ok,
+          httpStatus: result.status,
+          message: changeBusiness.message,
+          number: changeBusiness.number || '',
+          statusFlag: changeBusiness.status || '',
+          raw: result.body,
+        });
+      }
+
       if (ok) {
-        if (isEditMode) localStorage.setItem(CHANGE_FUNCTIONAL_LOCATION_TEMPLATE_KEY, JSON.stringify(payload));
-        toast.success(business.message || `Function Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
+        toast.success(business.message || `Functional Location ${locationId} ${isEditMode ? 'updated' : 'created'} successfully`);
       } else {
         toast.error(business.message || `${isEditMode ? 'Update' : 'Create'} failed — ${result.status}`);
       }
@@ -241,6 +243,27 @@ const CreateFunctionalLocation = () => {
         <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
+
+      {isEditMode && sapResult && (
+        <Card className={`glass-card border ${sapResult.ok ? 'border-emerald-500/40' : 'border-destructive/50'}`}>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">SAP Response</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className={`text-sm font-medium ${sapResult.ok ? 'text-emerald-600' : 'text-destructive'}`}>
+              {sapResult.message || (sapResult.ok ? 'Update completed' : 'Update failed')}
+            </p>
+            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span>HTTP status: {sapResult.httpStatus}</span>
+              {sapResult.number && <span>NUMBER: {sapResult.number}</span>}
+              {sapResult.statusFlag && <span>STATUS: {sapResult.statusFlag}</span>}
+            </div>
+            <pre className="max-h-56 overflow-auto rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed">{sapResult.raw}</pre>
+            <Button variant="outline" size="sm" onClick={() => navigate('/functional-locations')}>Back to list</Button>
+          </CardContent>
+        </Card>
+      )}
+
 
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
