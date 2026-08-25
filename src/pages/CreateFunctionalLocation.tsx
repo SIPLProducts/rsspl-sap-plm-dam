@@ -140,6 +140,7 @@ const CreateFunctionalLocation = () => {
       return;
     }
     setSaving(true);
+    setSapResult(null);
     try {
       const configs = await fetchSapConfigs();
       const config = isEditMode
