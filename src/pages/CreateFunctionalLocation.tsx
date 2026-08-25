@@ -64,25 +64,34 @@ const CreateFunctionalLocation = () => {
   const isEditMode = Boolean(routeLocationId);
   const passedLocation = (location.state as { location?: FunctionalLocation } | null)?.location;
   const decodedLocationId = useMemo(() => decodeURIComponent(routeLocationId || ''), [routeLocationId]);
-  const [locationId, setLocationId] = useState('PLAN-055');
-  const [objectType, setObjectType] = useState('9300');
-  const [category, setCategory] = useState('A');
-  const [startFrom, setStartFrom] = useState('2025-02-14');
-  const [costCenter, setCostCenter] = useState('17101101');
-  const [maintenancePlant, setMaintenancePlant] = useState('1710');
-  const [planningPlant, setPlanningPlant] = useState('1710');
-  const [storageLocation, setStorageLocation] = useState('YB_1707');
-  const [plantSection, setPlantSection] = useState('YAG');
-  const [locationAddressId, setLocationAddressId] = useState('00000000');
-  const [companyCode, setCompanyCode] = useState('1710');
-  const [functionalLocationCategory, setFunctionalLocationCategory] = useState('M');
-  const [parentLocation, setParentLocation] = useState('PLAN');
-  const [description, setDescription] = useState('Sample  Description1');
+  const [locationId, setLocationId] = useState('');
+  const [objectType, setObjectType] = useState('');
+  const [category, setCategory] = useState('');
+  const [startFrom, setStartFrom] = useState('');
+  const [costCenter, setCostCenter] = useState('');
+  const [maintenancePlant, setMaintenancePlant] = useState('');
+  const [planningPlant, setPlanningPlant] = useState('');
+  const [storageLocation, setStorageLocation] = useState('');
+  const [plantSection, setPlantSection] = useState('');
+  const [locationAddressId, setLocationAddressId] = useState('');
+  const [companyCode, setCompanyCode] = useState('');
+  const [functionalLocationCategory, setFunctionalLocationCategory] = useState('');
+  const [parentLocation, setParentLocation] = useState('');
+  const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
+  const [sapResult, setSapResult] = useState<{
+    ok: boolean;
+    httpStatus: number;
+    message: string;
+    number: string;
+    status: string;
+    raw: string;
+    request: string;
+  } | null>(null);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
