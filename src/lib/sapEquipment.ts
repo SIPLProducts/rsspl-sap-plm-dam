@@ -90,10 +90,7 @@ export const normalizeEquipmentRows = (body: string): Equipment[] => {
 export const getEquipmentConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   return findActiveConfig('Display Equipment', 'GET')
-    || findActiveConfig('Get Equipment', 'GET')
-    || findActiveConfig('ie01', 'GET')
-    || findActiveConfig('equipment', 'GET')
-    || findActiveConfig('equi', 'GET');
+    || findActiveConfig('Get Equipment', 'GET');
 };
 
 export const fetchEquipmentFromSap = async (): Promise<Equipment[]> => {
@@ -102,7 +99,16 @@ export const fetchEquipmentFromSap = async (): Promise<Equipment[]> => {
 
   const result = await callSapViaProxy({ ...config, method: 'GET' });
   if (result.status < 200 || result.status >= 300) {
-    throw new Error(result.body || `Get Equipment failed — ${result.status}`);
+    let message = result.body || `Get Equipment failed — ${result.status}`;
+    try {
+      const parsed = JSON.parse(message);
+      if (parsed && typeof parsed === 'object' && 'error' in parsed) {
+        message = String((parsed as { error?: unknown }).error || message);
+      }
+    } catch {
+      // keep original middleware/SAP response text
+    }
+    throw new Error(message);
   }
 
   return normalizeEquipmentRows(result.body);
