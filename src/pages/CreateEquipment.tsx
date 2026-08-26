@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { callCreateEquipment, normalizeCreateEquipmentPayload } from '@/lib/sapEquipmentCreate';
 import type { Equipment } from '@/types/sap';
 
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
