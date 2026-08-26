@@ -8,40 +8,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { mockEquipment } from '@/data/mockData';
-import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2 } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
+import { fetchEquipmentFromSap } from '@/lib/sapEquipment';
 import { useRole } from '@/lib/roles';
 import type { Equipment } from '@/types/sap';
 
-const pick = (obj: Record<string, unknown>, keys: string[]): string => {
-  for (const k of keys) {
-    const v = obj?.[k];
-    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v);
-  }
-  return '';
-};
-
-const mapSapToEquipment = (item: Record<string, unknown>): Equipment => ({
-  EquipmentNumber: pick(item, ['EquipmentNumber', 'EQUNR', 'Equipment']),
-  Description: pick(item, ['Description', 'KTX01', 'EQKTX', 'SHORTTEXT', 'ShortText']),
-  ObjectType: pick(item, ['ObjectType', 'EQART']) || 'GENERAL',
-  Category: pick(item, ['Category', 'EQTYP']) || 'M',
-  Manufacturer: pick(item, ['Manufacturer', 'HERST']),
-  MaintenancePlant: pick(item, ['MaintenancePlant', 'SWERK', 'PLANT']),
-  PlanningPlant: pick(item, ['PlanningPlant', 'IWERK']),
-  FunctionalLocation: pick(item, ['FunctionalLocation', 'TPLNR']),
-  WorkCenter: pick(item, ['WorkCenter', 'WorkCentre', 'LGWID', 'ARBPL']),
-  CostCenter: pick(item, ['CostCenter', 'CostCentre', 'KOSTL']),
-  StorageLocation: pick(item, ['StorageLocation', 'STORT']),
-  WarrantyEndDate: pick(item, ['WarrantyEndDate', 'WARRANTY', 'GWLEN']) || '2099-12-31',
-  ManufacturingDate: pick(item, ['ManufacturingDate', 'HERLD', 'INBDT']) || '',
-  Status: ((pick(item, ['Status', 'STATUS']) || 'ACTIVE').toUpperCase() as Equipment['Status']),
-});
 
 const typeColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
@@ -49,9 +24,10 @@ const EquipmentPage = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
   const qrRef = useRef<HTMLDivElement>(null);
-  const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
+  const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [usingSap, setUsingSap] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -67,52 +43,24 @@ const EquipmentPage = () => {
   const manufacturers = useMemo(() => [...new Set(equipment.map(e => e.Manufacturer).filter(Boolean))], [equipment]);
 
   const fetchEquipment = useCallback(async (showToast = true) => {
-    const config =
-      findActiveConfig('Get Equipment', 'GET') ||
-      findActiveConfig('equipment', 'GET') ||
-      findActiveConfig('equi', 'GET') ||
-      findActiveConfig('equnr', 'GET');
-    if (!config) {
-      if (showToast) toast.info('No GET Equipment API configured — showing mock data');
-      setUsingSap(false);
-      setEquipment(mockEquipment);
-      return;
-    }
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await callSapViaProxy(config);
-      let parsed: unknown;
-      try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
-      let list: Record<string, unknown>[] = [];
-      if (Array.isArray(parsed)) list = parsed as Record<string, unknown>[];
-      else if (parsed && typeof parsed === 'object') {
-        const p = parsed as Record<string, unknown>;
-        const d = p.d as Record<string, unknown> | undefined;
-        if (d?.results && Array.isArray(d.results)) list = d.results as Record<string, unknown>[];
-        else if (Array.isArray(p.results)) list = p.results as Record<string, unknown>[];
-        else if (Array.isArray(p.data)) list = p.data as Record<string, unknown>[];
-        else if (Array.isArray(p.ITEMS)) list = p.ITEMS as Record<string, unknown>[];
-        else list = [p];
-      }
-      const mapped = list.map(mapSapToEquipment).filter(e => e.EquipmentNumber);
-      if (mapped.length === 0) {
-        if (showToast) toast.warning('SAP returned no equipment — showing mock data');
-        setUsingSap(false);
-        setEquipment(mockEquipment);
-      } else {
-        setEquipment(mapped);
-        setUsingSap(true);
-        if (showToast) toast.success(`Loaded ${mapped.length} equipment from SAP`);
-      }
+      const rows = await fetchEquipmentFromSap();
+      setEquipment(rows);
+      setUsingSap(true);
+      if (showToast) toast.success(`Loaded ${rows.length} equipment from SAP`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment';
-      toast.error(msg);
+      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment from SAP';
+      setEquipment([]);
       setUsingSap(false);
-      setEquipment(mockEquipment);
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   }, []);
+
 
   useEffect(() => { fetchEquipment(false); }, [fetchEquipment]);
 
@@ -222,7 +170,7 @@ const EquipmentPage = () => {
     <div className="space-y-6">
       <PageHeader title="Equipment" description="Equipment master data management">
         <Badge variant="outline" className={usingSap ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
-          {usingSap ? 'Live SAP' : 'Mock Data'}
+          {loading ? 'Loading…' : usingSap ? 'Live SAP' : 'Not connected'}
         </Badge>
         <Button variant="outline" onClick={() => fetchEquipment(true)} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
@@ -384,11 +332,29 @@ const EquipmentPage = () => {
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
-                    No equipment matches the selected filters.
+                  <TableCell colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
+                    {loading ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading equipment from SAP…
+                      </span>
+                    ) : loadError ? (
+                      <span className="inline-flex flex-col items-center gap-2">
+                        <span className="inline-flex items-center gap-2 text-destructive">
+                          <AlertTriangle className="h-4 w-4" /> {loadError}
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => fetchEquipment(true)}>
+                          <RefreshCw className="h-3 w-3 mr-1" /> Retry
+                        </Button>
+                      </span>
+                    ) : equipment.length === 0 ? (
+                      'SAP returned no equipment records.'
+                    ) : (
+                      'No equipment matches the selected filters.'
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
+
                 filtered.map(e => {
                   const today = new Date();
                   const warrantyEnd = parseISO(e.WarrantyEndDate);
