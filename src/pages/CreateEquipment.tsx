@@ -75,7 +75,7 @@ const CreateEquipment = () => {
 
   const [form, setForm] = useState({
     equipmentNumber: '',
-    category: 'M',
+    category: '',
     objectType: '9500',
     startUpDate: '',
     acquisitionValue: '',
