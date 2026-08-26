@@ -170,7 +170,7 @@ const EquipmentPage = () => {
     <div className="space-y-6">
       <PageHeader title="Equipment" description="Equipment master data management">
         <Badge variant="outline" className={usingSap ? 'bg-success/10 text-success border-success/30' : 'bg-muted text-muted-foreground border-border'}>
-          {usingSap ? 'Live SAP' : 'Mock Data'}
+          {loading ? 'Loading…' : usingSap ? 'Live SAP' : 'Not connected'}
         </Badge>
         <Button variant="outline" onClick={() => fetchEquipment(true)} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
