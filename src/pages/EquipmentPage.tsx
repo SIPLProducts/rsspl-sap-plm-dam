@@ -332,11 +332,29 @@ const EquipmentPage = () => {
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
-                    No equipment matches the selected filters.
+                  <TableCell colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
+                    {loading ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading equipment from SAP…
+                      </span>
+                    ) : loadError ? (
+                      <span className="inline-flex flex-col items-center gap-2">
+                        <span className="inline-flex items-center gap-2 text-destructive">
+                          <AlertTriangle className="h-4 w-4" /> {loadError}
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => fetchEquipment(true)}>
+                          <RefreshCw className="h-3 w-3 mr-1" /> Retry
+                        </Button>
+                      </span>
+                    ) : equipment.length === 0 ? (
+                      'SAP returned no equipment records.'
+                    ) : (
+                      'No equipment matches the selected filters.'
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
+
                 filtered.map(e => {
                   const today = new Date();
                   const warrantyEnd = parseISO(e.WarrantyEndDate);
