@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
@@ -239,7 +239,7 @@ const CreateFunctionalLocation = () => {
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-2"><Label className="text-xs">Description (KTX01)</Label><Textarea placeholder="Description of technical object" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Description (KTX01)</Label><Input placeholder="Description of technical object" value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
