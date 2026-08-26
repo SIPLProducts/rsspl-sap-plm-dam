@@ -68,6 +68,12 @@ const CreateFunctionalLocation = () => {
   const [functionalLocationCategory, setFunctionalLocationCategory] = useState('');
   const [parentLocation, setParentLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [abcIndicator, setAbcIndicator] = useState('');
+  const [sortField, setSortField] = useState('');
+  const [positionInSuperior, setPositionInSuperior] = useState('');
+  const [installationAllowed, setInstallationAllowed] = useState(false);
+  const [equipmentInstalled, setEquipmentInstalled] = useState('');
+  const [catalogProfile, setCatalogProfile] = useState('');
   const [saving, setSaving] = useState(false);
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
