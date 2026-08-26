@@ -264,90 +264,46 @@ const CreateEquipment = () => {
       return;
     }
 
-    const templateChange = ((loadWorkingChangeEquipmentTemplate()?.CHANGE || {}) as Record<string, unknown>);
-    const payload = isEditMode
-      ? normalizeChangeEquipmentPayload({
-          CHANGE: {
-            ...templateChange,
-            STTXT: form.status,
-            EQUNR: sapEquipmentNumber,
-            EQTYP: form.category,
-            EQART: form.objectType,
-            IWERK: form.planningPlant,
-            KTX01: form.description,
-            HERST: form.manufacturer,
-            BAUJJ: form.manufacturingYear,
-            BAUMM: form.manufacturingMonth,
-            WARRANTY_START: form.warrantyStartDate,
-            WARRANTY_END: form.warrantyEndDate,
-            SWERK: form.maintenancePlant,
-            STORT: form.storageLocation,
-            LGWID: form.workCentre,
-            KOSTL: form.costCentre,
-            ZEQ_FILE: form.equipmentFile,
-            ZEQ_PATH: form.equipmentPath,
-          },
-        })
-      : {};
-
+    const payload = normalizeChangeEquipmentPayload({
+      CHANGE: {
+        EQUNR: sapEquipmentNumber || form.equipmentNumber,
+        EQTYP: form.category,
+        KTX01: form.description,
+        EQART: form.objectType,
+        START_FROM: form.startUpDate,
+        ACQDATE: form.acquisitionDate,
+        ACQUISVAL: form.acquisitionValue,
+        HERST: form.manufacturer,
+        MANMODEL: form.modelNumber,
+        MANSERNO: form.serialNumber,
+        BAUJJ: form.manufacturingYear,
+        BAUMM: form.manufacturingMonth,
+        WARRANTY_START: form.warrantyStartDate,
+        WARRANTY_END: form.warrantyEndDate,
+        SWERK: form.maintenancePlant,
+        STORT: form.storageLocation,
+        ABCINDIC: form.abcIndicator,
+        SORTFIELD: form.sortField,
+        COMP_CODE: form.companyCode,
+        ASSET_NO: form.asset,
+        LGWID: form.workCentre,
+        KOSTL: form.costCentre,
+        IWERK: form.planningPlant,
+        TPLNR: form.functionalLocation,
+        PLANGROUP: form.plannerGroup,
+        CATPROFILE: form.catalogProfile,
+        READ_SUPEQ: form.superiorEquipment,
+        TECHID: form.technicalIdentNumber,
+        INST_POS: form.position,
+      },
+    });
 
     setSaving(true);
     try {
-      // Pre-fetch CSRF token via GET
-      let csrfToken: string | undefined;
-      const getConfig = findActiveConfig(isEditMode ? 'Change Equipment' : 'Create Equipment', 'GET') || findActiveConfig('equipment', 'GET');
-      if (getConfig) {
-        try {
-          const csrfRes = await callSapViaProxy({ ...getConfig, method: 'GET' });
-          const tokenHeader = csrfRes.headers?.['x-csrf-token'] || csrfRes.headers?.['X-CSRF-Token'];
-          if (tokenHeader && tokenHeader.toLowerCase() !== 'required') {
-            csrfToken = tokenHeader;
-          }
-        } catch (e) {
-          console.warn('CSRF pre-fetch failed, continuing without token', e);
-        }
-      }
+      const res = await callChangeEquipment(postConfig as any, payload);
+      console.log('🛠 Change Equipment response:', res);
 
-      const cfgWithToken = csrfToken ? { ...postConfig, _csrfToken: csrfToken } : postConfig;
-      const res = isEditMode
-        ? await callChangeEquipment(postConfig as any, payload)
-        : await callSapViaProxy(cfgWithToken as any, payload);
-
-      console.log(`🛠 ${isEditMode ? 'Change' : 'Create'} Equipment response:`, res);
-
-      if (res.status >= 200 && res.status < 300) {
-        let createdEq = form.equipmentNumber;
-        let msgTxt = '';
-        let statusFlag = '';
-        try {
-          const parsed = JSON.parse(res.body);
-          // Response can be: [{MSGTXT,NUMBER,STATUS}], {MSGTXT,...}, {d:{...}}, {d:{results:[...]}}
-          const item = Array.isArray(parsed)
-            ? parsed[0]
-            : parsed?.d?.results?.[0] || parsed?.d || parsed;
-          msgTxt = item?.MSGTXT || '';
-          statusFlag = String(item?.STATUS || '').toUpperCase();
-          const numberField = item?.NUMBER || item?.EQUNR || '';
-          if (numberField) {
-            createdEq = numberField;
-          } else {
-            const match = msgTxt.match(/Equipment\s+(\d+)/i);
-            if (match) createdEq = match[1];
-          }
-        } catch {
-          // non-JSON body — fall through
-        }
-
-        const business = getSapEquipmentBusinessResult(res.body);
-        if (business.failed || (statusFlag && statusFlag !== 'TRUE' && statusFlag !== 'S')) {
-          toast.error(msgTxt || `SAP returned STATUS=${statusFlag}`);
-          return;
-        }
-
-        if (createdEq) update('equipmentNumber', createdEq);
-        toast.success(business.message || msgTxt || `Equipment ${createdEq || sapEquipmentNumber || ''} ${isEditMode ? 'updated' : 'created'} successfully`);
-        setTimeout(() => navigate('/equipment'), 1000);
-      } else {
+      if (res.status < 200 || res.status >= 300) {
         let errMsg = `SAP Error (${res.status})`;
         try {
           const parsed = JSON.parse(res.body);
@@ -356,10 +312,21 @@ const CreateEquipment = () => {
           errMsg = res.body || errMsg;
         }
         toast.error(errMsg);
+        return;
       }
+
+      const business = res.business;
+      if (business.failed || !business.success) {
+        toast.error(business.message || `SAP returned MSG_TYPE=${business.msgType || 'unknown'}`);
+        return;
+      }
+
+      if (business.equipmentNumber) update('equipmentNumber', business.equipmentNumber);
+      toast.success(business.message || `Equipment ${business.equipmentNumber || sapEquipmentNumber} updated successfully`);
+      setTimeout(() => navigate('/equipment'), 1000);
     } catch (err) {
-      console.error(`${isEditMode ? 'Change' : 'Create'} Equipment failed:`, err);
-      toast.error(err instanceof Error ? err.message : `Failed to ${isEditMode ? 'update' : 'create'} equipment`);
+      console.error('Change Equipment failed:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update equipment');
     } finally {
       setSaving(false);
     }
