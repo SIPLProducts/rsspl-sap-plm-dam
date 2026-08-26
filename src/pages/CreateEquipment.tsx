@@ -25,7 +25,7 @@ const pick = (obj: Record<string, unknown>, keys: string[]): string => {
 
 const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) => ({
   equipmentNumber: pick(item as Record<string, unknown>, ['EquipmentNumber', 'EQUNR', 'Equipment']),
-  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']) || 'M',
+  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']),
   objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9500',
   startUpDate: pick(item as Record<string, unknown>, ['StartUpDate', 'INBDT', 'START_FROM']),
   acquisitionValue: pick(item as Record<string, unknown>, ['AcquisitionValue', 'ANSWT', 'ACQUISVAL']),
@@ -75,7 +75,7 @@ const CreateEquipment = () => {
 
   const [form, setForm] = useState({
     equipmentNumber: '',
-    category: 'M',
+    category: '',
     objectType: '9500',
     startUpDate: '',
     acquisitionValue: '',
@@ -382,14 +382,8 @@ const CreateEquipment = () => {
                   <Input placeholder="Equipment description" value={form.description} onChange={e => update('description', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Equipment Category (EQTYP)</Label>
-                  <Select value={form.category} onValueChange={v => update('category', v)}>
-                    <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="M">M - Machine</SelectItem>
-                      <SelectItem value="E">E - Electrical</SelectItem>
-                      <SelectItem value="I">I - Instrument</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input placeholder="Equipment Category" value={form.category} onChange={e => update('category', e.target.value)} />
+
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Object Type (EQART)</Label>
                   <Input placeholder="Object Type" value={form.objectType} onChange={e => update('objectType', e.target.value)} />
