@@ -17,6 +17,16 @@ export const CHANGE_FUNCTIONAL_LOCATION_FIELDS = [
   'TPLKZ',
   'FLTYP',
   'TPLMA',
+  'ACQUISVAL',
+  'CONSTYEAR',
+  'ABCINDIC',
+  'SORTFIELD',
+  'PLANGROUP',
+  'CATPROFILE',
+  'READ_CRDAT',
+  'POSNR',
+  'EQINSTALL',
+  'EQUIPMENT',
 ] as const;
 
 const parseSapBody = (body: unknown): unknown => {
