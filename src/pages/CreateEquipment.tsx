@@ -25,7 +25,7 @@ const pick = (obj: Record<string, unknown>, keys: string[]): string => {
 
 const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) => ({
   equipmentNumber: pick(item as Record<string, unknown>, ['EquipmentNumber', 'EQUNR', 'Equipment']),
-  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']) || 'M',
+  category: pick(item as Record<string, unknown>, ['Category', 'EQTYP']),
   objectType: pick(item as Record<string, unknown>, ['ObjectType', 'EQART']) || '9500',
   startUpDate: pick(item as Record<string, unknown>, ['StartUpDate', 'INBDT', 'START_FROM']),
   acquisitionValue: pick(item as Record<string, unknown>, ['AcquisitionValue', 'ANSWT', 'ACQUISVAL']),
