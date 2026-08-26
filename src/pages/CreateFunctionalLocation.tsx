@@ -259,6 +259,8 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Acquisition Value (ACQUISVAL)</Label><Input placeholder="0.00" value={acquisitionValue} onChange={e => setAcquisitionValue(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Year of Construction (CONSTYEAR)</Label><Input placeholder="2026" value={constructionYear} onChange={e => setConstructionYear(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK)</Label><Input placeholder="3750" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label><Input placeholder="A" value={abcIndicator} onChange={e => setAbcIndicator(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
