@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
+import { callCreateEquipment, normalizeCreateEquipmentPayload } from '@/lib/sapEquipmentCreate';
 import type { Equipment } from '@/types/sap';
 
 const CHANGE_EQUIPMENT_TEMPLATE_KEY = 'sap_change_equipment_working_payload';
@@ -198,6 +199,71 @@ const CreateEquipment = () => {
       return;
     }
 
+    if (!isEditMode) {
+      const createPayload = normalizeCreateEquipmentPayload({
+        EQART: form.objectType,
+        KTX01: form.description,
+        EQTYP: form.category,
+        START_FROM: form.startUpDate,
+        WARRANTY_START: form.warrantyStartDate,
+        WARRANTY_END: form.warrantyEndDate,
+        ACQDATE: form.acquisitionDate,
+        ACQUISVAL: form.acquisitionValue,
+        HERST: form.manufacturer,
+        MANMODEL: form.modelNumber,
+        MANSERNO: form.serialNumber,
+        BAUJJ: form.manufacturingYear,
+        BAUMM: form.manufacturingMonth,
+        SWERK: form.maintenancePlant,
+        STORT: form.storageLocation,
+        ABCINDIC: form.abcIndicator,
+        SORTFIELD: form.sortField,
+        COMP_CODE: form.companyCode,
+        KOSTL: form.costCentre,
+        IWERK: form.planningPlant,
+        PLANGROUP: form.plannerGroup,
+        CATPROFILE: form.catalogProfile,
+        ASSET_NO: form.asset,
+        TPLNR: form.functionalLocation,
+        READ_SUPEQ: form.superiorEquipment,
+        INST_POS: form.position,
+      });
+
+      setSaving(true);
+      try {
+        const res = await callCreateEquipment(postConfig as any, createPayload);
+        console.log('🛠 Create Equipment response:', res);
+
+        if (res.status < 200 || res.status >= 300) {
+          let errMsg = `SAP Error (${res.status})`;
+          try {
+            const parsed = JSON.parse(res.body);
+            errMsg = parsed?.error?.message?.value || parsed?.error?.message || parsed?.MSGTXT || res.body || errMsg;
+          } catch {
+            errMsg = res.body || errMsg;
+          }
+          toast.error(errMsg);
+          return;
+        }
+
+        const business = res.business;
+        if (business.failed || !business.success) {
+          toast.error(business.message || `SAP returned MSG_TYPE=${business.msgType || 'unknown'}`);
+          return;
+        }
+
+        if (business.equipmentNumber) update('equipmentNumber', business.equipmentNumber);
+        toast.success(business.message || `Equipment ${business.equipmentNumber} created successfully`);
+        setTimeout(() => navigate('/equipment'), 1000);
+      } catch (err) {
+        console.error('Create Equipment failed:', err);
+        toast.error(err instanceof Error ? err.message : 'Failed to create equipment');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     const templateChange = ((loadWorkingChangeEquipmentTemplate()?.CHANGE || {}) as Record<string, unknown>);
     const payload = isEditMode
       ? normalizeChangeEquipmentPayload({
@@ -222,19 +288,8 @@ const CreateEquipment = () => {
             ZEQ_PATH: form.equipmentPath,
           },
         })
-      : {
-          EQTYP: form.category,
-          KTX01: form.description,
-          EQART: form.objectType,
-          HERST: form.manufacturer,
-          WARRANTY: form.warrantyEndDate,
-          SWERK: form.maintenancePlant,
-          STORT: form.storageLocation,
-          LGWID: form.workCentre,
-          KOSTL: form.costCentre,
-          IWERK: form.planningPlant,
-          TPLNR: form.functionalLocation,
-        };
+      : {};
+
 
     setSaving(true);
     try {
