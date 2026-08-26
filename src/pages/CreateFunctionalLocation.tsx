@@ -96,6 +96,12 @@ const CreateFunctionalLocation = () => {
     setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']));
     setParentLocation(pick(source, ['ParentLocation', 'SuperiorFunctionalLocation', 'ParentFunctionalLocation', 'TPLMA']));
     setDescription(pick(source, ['Description', 'FunctionalLocationName', 'KTX01', 'PLTXT', 'Txtmi']));
+    setAbcIndicator(pick(source, ['ABCIndicator', 'ABCKZ']));
+    setSortField(pick(source, ['SortField', 'EQFNR']));
+    setPositionInSuperior(pick(source, ['PositionInSuperior', 'POSNR']));
+    setInstallationAllowed(['X', 'TRUE', 'YES', '1'].includes(pick(source, ['InstallationAllowed', 'IEQUI']).toUpperCase()));
+    setEquipmentInstalled(pick(source, ['EquipmentInstalled', 'EQUNR']));
+    setCatalogProfile(pick(source, ['CatalogProfile', 'RBNR']));
     setLatitude(pick(source, ['Latitude']));
     setLongitude(pick(source, ['Longitude']));
     setAltitude(pick(source, ['Altitude']));
