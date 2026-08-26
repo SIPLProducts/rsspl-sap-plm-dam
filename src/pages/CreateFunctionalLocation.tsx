@@ -63,8 +63,6 @@ const CreateFunctionalLocation = () => {
   const [costCenter, setCostCenter] = useState('');
   const [maintenancePlant, setMaintenancePlant] = useState('');
   const [planningPlant, setPlanningPlant] = useState('');
-  const [storageLocation, setStorageLocation] = useState('');
-  const [plantSection, setPlantSection] = useState('');
   const [locationAddressId, setLocationAddressId] = useState('');
   const [companyCode, setCompanyCode] = useState('');
   const [functionalLocationCategory, setFunctionalLocationCategory] = useState('');
