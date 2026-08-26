@@ -63,8 +63,6 @@ const CreateFunctionalLocation = () => {
   const [costCenter, setCostCenter] = useState('');
   const [maintenancePlant, setMaintenancePlant] = useState('');
   const [planningPlant, setPlanningPlant] = useState('');
-  const [storageLocation, setStorageLocation] = useState('');
-  const [plantSection, setPlantSection] = useState('');
   const [locationAddressId, setLocationAddressId] = useState('');
   const [companyCode, setCompanyCode] = useState('');
   const [functionalLocationCategory, setFunctionalLocationCategory] = useState('');
@@ -87,8 +85,6 @@ const CreateFunctionalLocation = () => {
     setCostCenter(pick(source, ['CostCenter', 'KOSTL']));
     setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']));
     setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']));
-    setStorageLocation(pick(source, ['StorageLocation', 'STORT']));
-    setPlantSection(pick(source, ['PlantSection', 'BEBER']));
     setLocationAddressId(pick(source, ['LocationAddressId', 'LGWID']));
     setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']));
     setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']));
@@ -145,8 +141,8 @@ const CreateFunctionalLocation = () => {
               IWERK: maintenancePlant,
               KTX01: description,
               SWERK: planningPlant,
-              STORT: storageLocation,
-              BEBER: plantSection,
+              STORT: '',
+              BEBER: '',
               LGWID: locationAddressId,
               KOSTL: costCenter,
               BUKRS: companyCode,
@@ -162,8 +158,8 @@ const CreateFunctionalLocation = () => {
             IWERK: maintenancePlant,
             KTX01: description,
             SWERK: planningPlant,
-            STORT: storageLocation,
-            BEBER: plantSection,
+            STORT: '',
+            BEBER: '',
             LGWID: locationAddressId,
             KOSTL: costCenter,
             BUKRS: companyCode,
@@ -236,14 +232,11 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Planning Plant (IWERK)</Label><Input placeholder="3750" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK)</Label><Input placeholder="3750" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Asset Location (STORT)</Label><Input placeholder="Asset location" value={storageLocation} onChange={e => setStorageLocation(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Plant Section (BEBER)</Label><Input placeholder="Plant section" value={plantSection} onChange={e => setPlantSection(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description (KTX01)</Label><Textarea placeholder="Description of technical object" rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Notes</Label><Textarea placeholder="Notes" rows={2} /></div>
           <div className="space-y-1.5"><Label className="text-xs">File Attachment</Label>
             <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground"><Upload className="h-4 w-4" /><span className="text-xs">Upload files</span></div>
           </div>
