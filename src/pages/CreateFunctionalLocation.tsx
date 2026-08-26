@@ -105,7 +105,10 @@ const CreateFunctionalLocation = () => {
     setPositionInSuperior(pick(source, ['PositionInSuperior', 'POSNR']));
     setInstallationAllowed(['X', 'TRUE', 'YES', '1'].includes(pick(source, ['InstallationAllowed', 'IEQUI']).toUpperCase()));
     setEquipmentInstalled(pick(source, ['EquipmentInstalled', 'EQUNR']));
-    setCatalogProfile(pick(source, ['CatalogProfile', 'RBNR']));
+    setCatalogProfile(pick(source, ['CatalogProfile', 'CATPROFILE', 'RBNR']));
+    setAcquisitionValue(pick(source, ['AcquisitionValue', 'ACQUISVAL', 'ANSWT']));
+    setConstructionYear(pick(source, ['ConstructionYear', 'CONSTYEAR', 'BAUJJ']));
+    setPlannerGroup(pick(source, ['PlannerGroup', 'PLANGROUP', 'INGRP']));
     setLatitude(pick(source, ['Latitude']));
     setLongitude(pick(source, ['Longitude']));
     setAltitude(pick(source, ['Altitude']));
