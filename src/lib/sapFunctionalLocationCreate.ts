@@ -55,6 +55,16 @@ export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
     TPLKZ: text(source.TPLKZ),
     FLTYP: text(source.FLTYP ?? source.EQTYP),
     TPLMA: text(source.TPLMA),
+    ACQUISVAL: text(source.ACQUISVAL),
+    CONSTYEAR: text(source.CONSTYEAR),
+    ABCINDIC: text(source.ABCINDIC ?? source.ABCKZ),
+    SORTFIELD: text(source.SORTFIELD ?? source.EQFNR),
+    PLANGROUP: text(source.PLANGROUP ?? source.INGRP),
+    CATPROFILE: text(source.CATPROFILE ?? source.RBNR),
+    READ_CRDAT: text(source.READ_CRDAT ?? source.ERDAT).replace(/-/g, ''),
+    POSNR: text(source.POSNR),
+    EQINSTALL: text(source.EQINSTALL ?? source.IEQUI),
+    EQUIPMENT: text(source.EQUIPMENT ?? source.EQUNR),
   };
 };
 
