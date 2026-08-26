@@ -344,6 +344,18 @@ const INITIAL_CONFIGS: ApiConfig[] = [
       },
     ], null, 2),
   },
+  {
+    id: '14', name: 'Create Equipment', description: 'Create equipment master data in SAP (DAM)', baseUrl: '',
+    endpointPath: '/dam/ie01/create?sap-client=300', method: 'POST',
+    authType: 'Basic Auth', sapClient: '300', timeout: '30000', connectionMode: 'Via Proxy Server',
+    status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CREATE_EQUIPMENT_FIELDS,
+    responsePreview: JSON.stringify(CREATE_EQUIPMENT_SAMPLE_RESPONSE, null, 2),
+    bodyTemplate: JSON.stringify(CREATE_EQUIPMENT_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
+  },
+
+
 
   {
     id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: SAP_BASE,
