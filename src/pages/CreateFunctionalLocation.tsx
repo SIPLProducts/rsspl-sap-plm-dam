@@ -185,6 +185,16 @@ const CreateFunctionalLocation = () => {
             TPLKZ: category,
             FLTYP: functionalLocationCategory,
             TPLMA: parentLocation,
+            ACQUISVAL: acquisitionValue,
+            CONSTYEAR: constructionYear,
+            ABCINDIC: abcIndicator,
+            SORTFIELD: sortField,
+            PLANGROUP: plannerGroup,
+            CATPROFILE: catalogProfile,
+            READ_CRDAT: '',
+            POSNR: positionInSuperior,
+            EQINSTALL: installationAllowed ? 'X' : '',
+            EQUIPMENT: equipmentInstalled,
           };
       const result = isEditMode
         ? await callChangeFunctionalLocation(config, payload)
