@@ -85,8 +85,6 @@ const CreateFunctionalLocation = () => {
     setCostCenter(pick(source, ['CostCenter', 'KOSTL']));
     setMaintenancePlant(pick(source, ['MaintenancePlant', 'SWERK', 'IWERK']));
     setPlanningPlant(pick(source, ['PlanningPlant', 'MaintenancePlanningPlant', 'IWERK']));
-    setStorageLocation(pick(source, ['StorageLocation', 'STORT']));
-    setPlantSection(pick(source, ['PlantSection', 'BEBER']));
     setLocationAddressId(pick(source, ['LocationAddressId', 'LGWID']));
     setCompanyCode(pick(source, ['CompanyCode', 'BUKRS']));
     setFunctionalLocationCategory(pick(source, ['Category', 'FunctionalLocationCategory', 'FLTYP']));
