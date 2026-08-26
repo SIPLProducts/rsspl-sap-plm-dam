@@ -10,7 +10,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
-import { findActiveConfig } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { callChangeEquipment, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { callCreateEquipment, normalizeCreateEquipmentPayload } from '@/lib/sapEquipmentCreate';
 import type { Equipment } from '@/types/sap';
