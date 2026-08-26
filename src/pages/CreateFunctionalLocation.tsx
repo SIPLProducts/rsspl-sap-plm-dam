@@ -75,6 +75,9 @@ const CreateFunctionalLocation = () => {
   const [installationAllowed, setInstallationAllowed] = useState(false);
   const [equipmentInstalled, setEquipmentInstalled] = useState('');
   const [catalogProfile, setCatalogProfile] = useState('');
+  const [acquisitionValue, setAcquisitionValue] = useState('');
+  const [constructionYear, setConstructionYear] = useState('');
+  const [plannerGroup, setPlannerGroup] = useState('');
   const [saving, setSaving] = useState(false);
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
@@ -102,7 +105,10 @@ const CreateFunctionalLocation = () => {
     setPositionInSuperior(pick(source, ['PositionInSuperior', 'POSNR']));
     setInstallationAllowed(['X', 'TRUE', 'YES', '1'].includes(pick(source, ['InstallationAllowed', 'IEQUI']).toUpperCase()));
     setEquipmentInstalled(pick(source, ['EquipmentInstalled', 'EQUNR']));
-    setCatalogProfile(pick(source, ['CatalogProfile', 'RBNR']));
+    setCatalogProfile(pick(source, ['CatalogProfile', 'CATPROFILE', 'RBNR']));
+    setAcquisitionValue(pick(source, ['AcquisitionValue', 'ACQUISVAL', 'ANSWT']));
+    setConstructionYear(pick(source, ['ConstructionYear', 'CONSTYEAR', 'BAUJJ']));
+    setPlannerGroup(pick(source, ['PlannerGroup', 'PLANGROUP', 'INGRP']));
     setLatitude(pick(source, ['Latitude']));
     setLongitude(pick(source, ['Longitude']));
     setAltitude(pick(source, ['Altitude']));
@@ -179,6 +185,16 @@ const CreateFunctionalLocation = () => {
             TPLKZ: category,
             FLTYP: functionalLocationCategory,
             TPLMA: parentLocation,
+            ACQUISVAL: acquisitionValue,
+            CONSTYEAR: constructionYear,
+            ABCINDIC: abcIndicator,
+            SORTFIELD: sortField,
+            PLANGROUP: plannerGroup,
+            CATPROFILE: catalogProfile,
+            READ_CRDAT: '',
+            POSNR: positionInSuperior,
+            EQINSTALL: installationAllowed ? 'X' : '',
+            EQUIPMENT: equipmentInstalled,
           };
       const result = isEditMode
         ? await callChangeFunctionalLocation(config, payload)
@@ -243,12 +259,15 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Acquisition Value (ACQUISVAL)</Label><Input placeholder="0.00" value={acquisitionValue} onChange={e => setAcquisitionValue(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Year of Construction (CONSTYEAR)</Label><Input placeholder="2026" value={constructionYear} onChange={e => setConstructionYear(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK)</Label><Input placeholder="3750" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label><Input placeholder="A" value={abcIndicator} onChange={e => setAbcIndicator(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Planning Plant (IWERK)</Label><Input placeholder="3750" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Planner Group (PLANGROUP)</Label><Input placeholder="P01" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Type of Technical Object (EQART)</Label><Input placeholder="AC" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
