@@ -46,10 +46,25 @@ export const normalizeChangeFunctionalLocationPayload = (payload: unknown) => {
   const root = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
   const source = ((root.CHANGE && typeof root.CHANGE === 'object' ? root.CHANGE : root) || {}) as Record<string, unknown>;
 
+  const aliases: Record<string, string[]> = {
+    ABCINDIC: ['ABCKZ'],
+    SORTFIELD: ['EQFNR'],
+    PLANGROUP: ['INGRP'],
+    CATPROFILE: ['RBNR'],
+    READ_CRDAT: ['ERDAT'],
+    EQINSTALL: ['IEQUI'],
+    EQUIPMENT: ['EQUNR'],
+  };
+
   const change = CHANGE_FUNCTIONAL_LOCATION_FIELDS.reduce<Record<string, string>>((acc, key) => {
     if (key === 'TPLNR') acc[key] = text(source.TPLNR ?? source.FUNCLOC);
     else if (key === 'START_FROM') acc[key] = toSapDate(source.START_FROM);
-    else acc[key] = text(source[key]);
+    else if (key === 'READ_CRDAT') acc[key] = toSapDate(source.READ_CRDAT ?? source.ERDAT);
+    else {
+      const candidates = [key, ...(aliases[key] || [])];
+      const hit = candidates.map(k => text(source[k])).find(v => v !== '');
+      acc[key] = hit ?? '';
+    }
     return acc;
   }, {});
 
