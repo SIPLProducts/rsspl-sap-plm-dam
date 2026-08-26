@@ -24,9 +24,10 @@ const EquipmentPage = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
   const qrRef = useRef<HTMLDivElement>(null);
-  const [equipment, setEquipment] = useState<Equipment[]>(mockEquipment);
+  const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [usingSap, setUsingSap] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -42,52 +43,24 @@ const EquipmentPage = () => {
   const manufacturers = useMemo(() => [...new Set(equipment.map(e => e.Manufacturer).filter(Boolean))], [equipment]);
 
   const fetchEquipment = useCallback(async (showToast = true) => {
-    const config =
-      findActiveConfig('Get Equipment', 'GET') ||
-      findActiveConfig('equipment', 'GET') ||
-      findActiveConfig('equi', 'GET') ||
-      findActiveConfig('equnr', 'GET');
-    if (!config) {
-      if (showToast) toast.info('No GET Equipment API configured — showing mock data');
-      setUsingSap(false);
-      setEquipment(mockEquipment);
-      return;
-    }
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await callSapViaProxy(config);
-      let parsed: unknown;
-      try { parsed = JSON.parse(res.body); } catch { parsed = res.body; }
-      let list: Record<string, unknown>[] = [];
-      if (Array.isArray(parsed)) list = parsed as Record<string, unknown>[];
-      else if (parsed && typeof parsed === 'object') {
-        const p = parsed as Record<string, unknown>;
-        const d = p.d as Record<string, unknown> | undefined;
-        if (d?.results && Array.isArray(d.results)) list = d.results as Record<string, unknown>[];
-        else if (Array.isArray(p.results)) list = p.results as Record<string, unknown>[];
-        else if (Array.isArray(p.data)) list = p.data as Record<string, unknown>[];
-        else if (Array.isArray(p.ITEMS)) list = p.ITEMS as Record<string, unknown>[];
-        else list = [p];
-      }
-      const mapped = list.map(mapSapToEquipment).filter(e => e.EquipmentNumber);
-      if (mapped.length === 0) {
-        if (showToast) toast.warning('SAP returned no equipment — showing mock data');
-        setUsingSap(false);
-        setEquipment(mockEquipment);
-      } else {
-        setEquipment(mapped);
-        setUsingSap(true);
-        if (showToast) toast.success(`Loaded ${mapped.length} equipment from SAP`);
-      }
+      const rows = await fetchEquipmentFromSap();
+      setEquipment(rows);
+      setUsingSap(true);
+      if (showToast) toast.success(`Loaded ${rows.length} equipment from SAP`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment';
-      toast.error(msg);
+      const msg = err instanceof Error ? err.message : 'Failed to fetch equipment from SAP';
+      setEquipment([]);
       setUsingSap(false);
-      setEquipment(mockEquipment);
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   }, []);
+
 
   useEffect(() => { fetchEquipment(false); }, [fetchEquipment]);
 
