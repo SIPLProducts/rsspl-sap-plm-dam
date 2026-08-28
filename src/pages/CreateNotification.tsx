@@ -128,15 +128,18 @@ const CreateNotification = () => {
     setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
     setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
-    const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
-    setItems(hasItem ? [{
-      QLFDPOS: String(stripSapLeadingZeros(sap.QLFDPOS) || '1'),
-      FETXT: String(sap.FETXT || ''),
-      OTGRP: String(sap.OTGRP || ''),
-      OTEIL: String(sap.OTEIL || ''),
-      FEGRP: String(sap.FEGRP || ''),
-      FECOD: String(sap.FECOD || ''),
-    }] : []);
+    // SAP returns one row per notification item — keep every item row.
+    const itemRows = (allRows.length ? allRows : [sap])
+      .filter((r) => r.QLFDPOS || r.FETXT || r.OTGRP || r.OTEIL || r.FEGRP || r.FECOD)
+      .map((r, i) => ({
+        QLFDPOS: String(stripSapLeadingZeros(r.QLFDPOS) || String(i + 1)),
+        FETXT: String(r.FETXT || ''),
+        OTGRP: String(r.OTGRP || ''),
+        OTEIL: String(r.OTEIL || ''),
+        FEGRP: String(r.FEGRP || ''),
+        FECOD: String(r.FECOD || ''),
+      }));
+    setItems(itemRows);
   };
 
   // Pre-fill from route state, then replace it with the live SAP row when editing.
