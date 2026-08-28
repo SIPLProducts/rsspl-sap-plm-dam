@@ -396,13 +396,34 @@ const Notifications = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedData.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-10">
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Loading notifications from SAP…
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ) : error ? (
+                <TableRow>
+                  <TableCell colSpan={12} className="py-10">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <AlertTriangle className="h-6 w-6 text-destructive" />
+                      <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
+                      <Button variant="outline" size="sm" onClick={fetchNotifications}>
+                        <RefreshCw className="h-4 w-4 mr-1" /> Retry
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : paginatedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-8">
-                    No notifications match the selected filters.
+                    {notifications.length === 0 ? 'SAP returned no notifications.' : 'No notifications match the selected filters.'}
                   </TableCell>
                 </TableRow>
               ) : (
+
                 paginatedData.map((n) => {
                   const displayNum = (n.NotificationNumber || '').replace(/^0+/, '') || n.NotificationNumber;
                   const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
