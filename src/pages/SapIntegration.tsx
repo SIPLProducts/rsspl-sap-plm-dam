@@ -501,20 +501,16 @@ const INITIAL_CONFIGS: ApiConfig[] = [
   },
 
   {
-    id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification (DAM)', baseUrl: '',
+    endpointPath: '/dam/notification/notification?sap-client=300', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Notification Number', sapParameter: 'QMNUM', dataType: 'String', required: true },
-      { id: '2', uiFieldName: 'Description', sapParameter: 'QMTXT', dataType: 'String', required: true },
-      { id: '3', uiFieldName: 'Equipment', sapParameter: 'EQUNR', dataType: 'String', required: false },
-      { id: '4', uiFieldName: 'Functional Location', sapParameter: 'TPLNR', dataType: 'String', required: false },
-      { id: '5', uiFieldName: 'Priority', sapParameter: 'PRIOK', dataType: 'String', required: false },
-      { id: '6', uiFieldName: 'Reported By', sapParameter: 'QMNAM', dataType: 'String', required: false },
-    ],
-    responsePreview: '',
+    fields: NOTIFICATION_DISPLAY_FIELDS,
+    bodyTemplate: JSON.stringify(CHANGE_NOTIFICATION_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
+    responsePreview: JSON.stringify(CHANGE_NOTIFICATION_SAMPLE_RESPONSE, null, 2),
   },
+
 ];
 
 /* ================================================================== */
