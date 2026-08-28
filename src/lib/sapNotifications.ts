@@ -35,7 +35,7 @@ export const cleanDate = (value: string): string => {
 };
 
 /** SAP sends empty times as 00:00:00 / 000000. */
-const cleanTime = (value: string): string => {
+export const cleanTime = (value: string): string => {
   if (!value) return '';
   const compact = value.replace(/:/g, '');
   if (/^0+$/.test(compact)) return '';
