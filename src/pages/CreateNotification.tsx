@@ -572,51 +572,37 @@ const CreateNotification = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs">Notification Type (QMART) *</Label>
-              <Select value={notifType} onValueChange={setNotifType}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="M1">M1 - Malfunction</SelectItem>
-                  <SelectItem value="M2">M2 - Maintenance Request</SelectItem>
-                  <SelectItem value="M3">M3 - Activity Report</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs flex items-center gap-1">
                 Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder="e.g. 217100054" value={equipment} onChange={e => setEquipment(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder="Enter equipment number" value={equipment} onChange={e => setEquipment(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs flex items-center gap-1">
                 Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder="e.g. 1710-SPA-SAC-PLAR3-CLR2" value={funcLocation} onChange={e => setFuncLocation(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder="Enter functional location" value={funcLocation} onChange={e => setFuncLocation(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant (IWERK)</Label>
-              <Input placeholder="e.g. 1710" value={planningPlant || '1710'} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder="Enter planning plant" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Maintenance Plant (SWERK)</Label>
-              <Input placeholder="e.g. 1710" value={maintPlant || '1710'} onChange={e => setMaintPlant(e.target.value)} />
+              <Input placeholder="Enter maintenance plant" value={maintPlant} onChange={e => setMaintPlant(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Work Centre (GEWRK)</Label>
-              <Input placeholder="e.g. 10000191" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+              <Input placeholder="Enter work centre" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planner Group (INGRP)</Label>
-              <Select value={plannerGroup} onValueChange={setPlannerGroup}>
-                <SelectTrigger><SelectValue placeholder="Group" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="920">920</SelectItem>
-                  <SelectItem value="PG1">PG1</SelectItem>
-                  <SelectItem value="PG2">PG2</SelectItem>
-                  <SelectItem value="PG3">PG3</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input placeholder="Enter planner group" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
             </div>
+
             <div className="space-y-1.5">
               <Label className="text-xs">Priority (PRIOK)</Label>
               <Select value={priority} onValueChange={setPriority}>
