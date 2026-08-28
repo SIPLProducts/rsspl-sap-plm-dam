@@ -150,7 +150,7 @@ const CreateNotification = () => {
     (async () => {
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
-      if (live.row) applySapRowToForm(live.row);
+      if (live.row) applySapRowToForm(live.row, live.rows || []);
       else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
       setLoadingLiveNotification(false);
     })();
@@ -197,10 +197,10 @@ const CreateNotification = () => {
 
   const findSapNotificationRow = async (notificationNo: string) => {
     const getConfig = await getNotificationConfig();
-    if (!getConfig) return { row: null as Record<string, unknown> | null, reason: 'No active GET Notifications API is configured.' };
+    if (!getConfig) return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: 'No active GET Notifications API is configured.' };
     const result = await callSapViaProxy({ ...getConfig, method: 'GET' });
     if (result.status < 200 || result.status >= 300) {
-      return { row: null as Record<string, unknown> | null, reason: `GET Notifications returned ${result.status}.` };
+      return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: `GET Notifications returned ${result.status}.` };
     }
     let parsed: unknown;
     try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
