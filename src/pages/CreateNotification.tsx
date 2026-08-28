@@ -223,8 +223,16 @@ const CreateNotification = () => {
     const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     if (!row) return { verified: false, reason: `Notification ${notificationNo} was not found in SAP GET response.` };
 
-    const compareFields = ['QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM', 'PRIOK', 'QMDAT', 'STRMN', 'LTRMN'];
-    const mismatch = compareFields.find((field) => String(row[field] ?? '').trim() !== String(expectedChange[field] ?? '').trim());
+    const compareFields = ['QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'QMNAM', 'PRIOK', 'QMDAT', 'STRMN', 'LTRMN'];
+    const expectedValue = (field: string) => String(expectedChange[field.toLowerCase()] ?? expectedChange[field] ?? '').trim();
+    const mismatch = compareFields.find((field) => {
+      const expected = expectedValue(field);
+      if (!expected) return false;
+      const actual = String(row[field] ?? '').trim();
+      const compact = (value: string) => value.replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
+      return compact(actual) !== compact(expected);
+    });
+
     if (!mismatch) return { verified: true, reason: '' };
 
     return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
