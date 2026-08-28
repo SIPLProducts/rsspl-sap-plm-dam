@@ -5,15 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
-import { mockNotifications } from '@/data/mockData';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { toast } from 'sonner';
 import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
-import { getStoredNotifications } from '@/lib/notificationStore';
+import { fetchNotificationsFromSap, stripLeadingZeros, type SapNotification } from '@/lib/sapNotifications';
+
 
 const statusColors: Record<string, string> = {
   ORNO: 'hsl(var(--primary))',
