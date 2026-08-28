@@ -24,73 +24,8 @@ const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Ou
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
-/** Normalize SAP notification status codes */
-const normalizeNotificationStatus = (sap: Record<string, unknown>): 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO' => {
-  const raw = String(sap.TXT04 || sap.STATUS || sap.Status || '').toUpperCase();
-  if (raw === 'ORNO' || raw === 'NOPR' || raw === 'NOCO' || raw === 'OSNO') return raw;
-  return 'OSNO';
-};
+/* SAP response parsing + technical-key mapping lives in @/lib/sapNotifications */
 
-/** Extract notification rows from multiple SAP/OData response shapes */
-const extractNotificationItems = (parsed: unknown): Record<string, unknown>[] => {
-  if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
-  if (!parsed || typeof parsed !== 'object') return [];
-
-  const obj = parsed as Record<string, unknown>;
-  const dObj = obj.d as Record<string, unknown> | undefined;
-
-  if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
-  if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
-  if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
-  if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
-  if (dObj && typeof dObj === 'object') return [dObj];
-  return [];
-};
-
-/** Map SAP response fields to internal Notification type
- *  Strips leading zeros from QMNUM / AUFNR so the displayed number matches the
- *  user-friendly SAP business number rather than the zero-padded internal key. */
-const stripLeadingZeros = (v: unknown): string => {
-  const s = String(v ?? '').trim();
-  if (!s) return '';
-  const noZeros = s.replace(/^0+/, '');
-  return noZeros || s;
-};
-
-const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => {
-  const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
-
-  return {
-    NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
-    NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
-    Description: String(sap.QMTXT || sap.Description || ''),
-    Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
-    Status: normalizeNotificationStatus(sap),
-    FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
-    Equipment: String(sap.EQUNR || sap.Equipment || ''),
-    Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
-    WorkCenter: String(sap.GEWRK || sap.ARBPL || sap.WorkCenter || ''),
-    PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
-    ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
-    ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
-    RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
-    RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
-    BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
-    Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
-    Items: hasItem ? [{
-      ItemNumber: String(sap.QLFDPOS || '0001').padStart(4, '0'),
-      ItemText: String(sap.FETXT || ''),
-      DamageCode: String(sap.OTGRP || ''),
-      CauseCode: String(sap.FEGRP || ''),
-      PartNumber: String(sap.OTEIL || ''),
-      OTGRP: String(sap.OTGRP || ''),
-      OTEIL: String(sap.OTEIL || ''),
-      FEGRP: String(sap.FEGRP || ''),
-      FECOD: String(sap.FECOD || ''),
-    }] : [],
-    OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
-  };
-};
 
 const Notifications = () => {
   const navigate = useNavigate();
