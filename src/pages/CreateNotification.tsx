@@ -110,7 +110,7 @@ const CreateNotification = () => {
     breakdown, additionalNotes, items,
   };
 
-  const applySapRowToForm = (sap: Record<string, unknown>) => {
+  const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
     setNotifType(String(sap.QMART || ''));
     setDescription(String(sap.QMTXT || ''));
     setFuncLocation(String(sap.TPLNR || ''));
