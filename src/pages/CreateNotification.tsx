@@ -66,30 +66,31 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
 
-  const [items, setItems] = useState<SapNotificationItem[]>(() => isEditMode ? [] : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS.map(item => ({ ...item })));
-  const [breakdown, setBreakdown] = useState(!isEditMode && CREATE_NOTIFICATION_SAMPLE_PAYLOAD.MSAUS === 'X');
+  const [items, setItems] = useState<SapNotificationItem[]>(() => isEditMode ? [] : [{ QLFDPOS: '1', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }]);
+  const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
 
   // SAP fields
-  const [notifType, setNotifType] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMART);
-  const [description, setDescription] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMTXT);
-  const [funcLocation, setFuncLocation] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.TPLNR);
-  const [equipment, setEquipment] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.EQUNR);
-  const [plannerGroup, setPlannerGroup] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.INGRP);
-  const [planningPlant, setPlanningPlant] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.IWERK);
-  const [workCentre, setWorkCentre] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.GEWRK);
-  const [maintPlant, setMaintPlant] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.SWERK);
-  const [reportedBy, setReportedBy] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMNAM);
-  const [priority, setPriority] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.PRIOK);
-  const [notifDate, setNotifDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMDAT);
-  const [notifTime, setNotifTime] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.MZEIT);
-  const [reqStartDate, setReqStartDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.STRMN);
-  const [reqEndDate, setReqEndDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.LTRMN);
-  const [malfuncStartDate, setMalfuncStartDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.AUSVN);
-  const [malfuncStartTime, setMalfuncStartTime] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.AUZTV);
+  const [notifType, setNotifType] = useState('');
+  const [description, setDescription] = useState('');
+  const [funcLocation, setFuncLocation] = useState('');
+  const [equipment, setEquipment] = useState('');
+  const [plannerGroup, setPlannerGroup] = useState('');
+  const [planningPlant, setPlanningPlant] = useState('');
+  const [workCentre, setWorkCentre] = useState('');
+  const [maintPlant, setMaintPlant] = useState('');
+  const [reportedBy, setReportedBy] = useState('');
+  const [priority, setPriority] = useState('');
+  const [notifDate, setNotifDate] = useState(isEditMode ? '' : new Date().toISOString().slice(0, 10));
+  const [notifTime, setNotifTime] = useState(isEditMode ? '' : new Date().toTimeString().slice(0, 8));
+  const [reqStartDate, setReqStartDate] = useState('');
+  const [reqEndDate, setReqEndDate] = useState('');
+  const [malfuncStartDate, setMalfuncStartDate] = useState('');
+  const [malfuncStartTime, setMalfuncStartTime] = useState('');
+
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
