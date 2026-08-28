@@ -233,6 +233,35 @@ const CREATE_NOTIFICATION_SAMPLE_RESPONSE = [
   { MSGTXT: 'Notification 10004156 created successfully.', NUMBER: '200', STATUS: 'TRUE' },
 ];
 
+const CHANGE_NOTIFICATION_SAMPLE_RESPONSE = [
+  { MSGTXT: 'Notification 10004156 updated successfully.', NUMBER: '200', STATUS: 'TRUE' },
+];
+
+const CHANGE_NOTIFICATION_SAMPLE_PAYLOAD = {
+  CHANGE: {
+    QMNUM: '10004156',
+    qmart: 'M1',
+    qmtxt: 'test1',
+    tplnr: 'SIPL-1237',
+    equnr: '',
+    ingrp: '',
+    iwerk: '',
+    gewrk: 'MECH01',
+    swerk: '1083',
+    msaus: '1',
+    qmnam: 'USER01',
+    priok: '1',
+    qmdat: '20260827',
+    mzeit: '103000',
+    strmn: '20260828',
+    ltrmn: '20260830',
+    ausvn: '20260828',
+    auztv: '080000',
+    items: [{ qlfdpos: '1', fetxt: 'SIPL', otgrp: '', oteil: '', FEGRP: '', FECOD: '' }],
+  },
+};
+
+
 
 
 const NOTIFICATION_FETCH_SAMPLE_RESPONSE = [
