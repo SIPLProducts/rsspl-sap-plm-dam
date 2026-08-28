@@ -206,10 +206,10 @@ const CreateNotification = () => {
   };
 
   const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
-    const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
+    const getConfig = await getNotificationConfig();
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
-    const verifyResult = await callSapViaProxy(getConfig);
+    const verifyResult = await callSapViaProxy({ ...getConfig, method: 'GET' });
     if (verifyResult.status < 200 || verifyResult.status >= 300) {
       return { verified: false, reason: `GET Notifications returned ${verifyResult.status}.` };
     }
