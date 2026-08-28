@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
-import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 
 interface SapNotificationItem {
   QLFDPOS: string;
