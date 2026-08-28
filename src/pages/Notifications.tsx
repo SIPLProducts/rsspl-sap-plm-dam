@@ -37,7 +37,6 @@ const Notifications = () => {
 
   const [notifications, setNotifications] = useState<SapNotification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [usingSap, setUsingSap] = useState(false);
   const [error, setError] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
@@ -74,13 +73,11 @@ const Notifications = () => {
       }
 
       setNotifications(rows);
-      setUsingSap(true);
       if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
       setNotifications(pendingNewNotification ? [pendingNewNotification as SapNotification] : []);
-      setUsingSap(false);
       setError(message);
       toast.error(message);
     } finally {
