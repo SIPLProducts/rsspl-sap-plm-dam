@@ -233,6 +233,35 @@ const CREATE_NOTIFICATION_SAMPLE_RESPONSE = [
   { MSGTXT: 'Notification 10004156 created successfully.', NUMBER: '200', STATUS: 'TRUE' },
 ];
 
+const CHANGE_NOTIFICATION_SAMPLE_RESPONSE = [
+  { MSGTXT: 'Notification 10004156 updated successfully.', NUMBER: '200', STATUS: 'TRUE' },
+];
+
+const CHANGE_NOTIFICATION_SAMPLE_PAYLOAD = {
+  CHANGE: {
+    QMNUM: '10004156',
+    qmart: 'M1',
+    qmtxt: 'test1',
+    tplnr: 'SIPL-1237',
+    equnr: '',
+    ingrp: '',
+    iwerk: '',
+    gewrk: 'MECH01',
+    swerk: '1083',
+    msaus: '1',
+    qmnam: 'USER01',
+    priok: '1',
+    qmdat: '20260827',
+    mzeit: '103000',
+    strmn: '20260828',
+    ltrmn: '20260830',
+    ausvn: '20260828',
+    auztv: '080000',
+    items: [{ qlfdpos: '1', fetxt: 'SIPL', otgrp: '', oteil: '', FEGRP: '', FECOD: '' }],
+  },
+};
+
+
 
 
 const NOTIFICATION_FETCH_SAMPLE_RESPONSE = [
@@ -472,20 +501,16 @@ const INITIAL_CONFIGS: ApiConfig[] = [
   },
 
   {
-    id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification (DAM)', baseUrl: '',
+    endpointPath: '/dam/notification/notification?sap-client=300', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Notification Number', sapParameter: 'QMNUM', dataType: 'String', required: true },
-      { id: '2', uiFieldName: 'Description', sapParameter: 'QMTXT', dataType: 'String', required: true },
-      { id: '3', uiFieldName: 'Equipment', sapParameter: 'EQUNR', dataType: 'String', required: false },
-      { id: '4', uiFieldName: 'Functional Location', sapParameter: 'TPLNR', dataType: 'String', required: false },
-      { id: '5', uiFieldName: 'Priority', sapParameter: 'PRIOK', dataType: 'String', required: false },
-      { id: '6', uiFieldName: 'Reported By', sapParameter: 'QMNAM', dataType: 'String', required: false },
-    ],
-    responsePreview: '',
+    fields: NOTIFICATION_DISPLAY_FIELDS,
+    bodyTemplate: JSON.stringify(CHANGE_NOTIFICATION_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
+    responsePreview: JSON.stringify(CHANGE_NOTIFICATION_SAMPLE_RESPONSE, null, 2),
   },
+
 ];
 
 /* ================================================================== */

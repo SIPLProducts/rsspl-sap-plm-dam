@@ -49,15 +49,78 @@ const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string =
 
 const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
 
-export const normalizeChangeNotificationPayload = (payload: unknown) => {
-  const next = clonePayload(payload);
-  const change = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
-  const rawQmnum = stripSapLeadingZeros(change.QMNUM);
-  if (rawQmnum) change.QMNUM = rawQmnum.padStart(12, '0');
-  delete next.QMNUM;
-  next.CHANGE = change;
-  return next;
+/** Header (non-item) keys in the exact order the SAP change API documents them. */
+export const CHANGE_NOTIFICATION_HEADER_KEYS = [
+  'qmart', 'qmtxt', 'tplnr', 'equnr', 'ingrp', 'iwerk', 'gewrk', 'swerk', 'msaus',
+  'qmnam', 'priok', 'qmdat', 'mzeit', 'strmn', 'ltrmn', 'ausvn', 'auztv',
+] as const;
+
+const DATE_KEYS = new Set(['qmdat', 'strmn', 'ltrmn', 'ausvn']);
+const TIME_KEYS = new Set(['mzeit', 'auztv']);
+
+const clean = (value: unknown): string => String(value ?? '').trim();
+
+const toSapDate = (value: unknown): string => {
+  const compact = clean(value).replace(/[^0-9]/g, '');
+  if (!compact || /^0+$/.test(compact)) return '';
+  return compact.slice(0, 8);
 };
+
+const toSapTime = (value: unknown): string => {
+  const compact = clean(value).replace(/[^0-9]/g, '');
+  if (!compact) return '';
+  return compact.padEnd(6, '0').slice(0, 6);
+};
+
+const lowerKeyMap = (source: Record<string, unknown>): Record<string, unknown> => {
+  const map: Record<string, unknown> = {};
+  Object.entries(source).forEach(([key, value]) => { map[key.toLowerCase()] = value; });
+  return map;
+};
+
+const normalizeItem = (raw: unknown, index: number): Record<string, string> => {
+  const source = lowerKeyMap(raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
+  return {
+    qlfdpos: clean(source.qlfdpos).replace(/^0+/, '') || String(index + 1),
+    fetxt: clean(source.fetxt),
+    otgrp: clean(source.otgrp),
+    oteil: clean(source.oteil),
+    FEGRP: clean(source.fegrp),
+    FECOD: clean(source.fecod),
+  };
+};
+
+/**
+ * Accepts change data in any casing (QMART or qmart, ITEMS or items) and returns
+ * the exact PUT body contract the live SAP change API expects:
+ * { CHANGE: { QMNUM, qmart..., items: [...] } }
+ */
+export const normalizeChangeNotificationPayload = (payload: unknown) => {
+  const root = clonePayload(payload);
+  const rawChange = root.CHANGE && typeof root.CHANGE === 'object'
+    ? root.CHANGE as Record<string, unknown>
+    : root;
+  const source = lowerKeyMap(rawChange);
+
+  const change: Record<string, unknown> = {};
+  change.QMNUM = stripSapLeadingZeros(source.qmnum);
+
+  CHANGE_NOTIFICATION_HEADER_KEYS.forEach((key) => {
+    const value = source[key];
+    if (DATE_KEYS.has(key)) change[key] = toSapDate(value);
+    else if (TIME_KEYS.has(key)) change[key] = toSapTime(value);
+    else if (key === 'msaus') {
+      const raw = clean(value).toUpperCase();
+      change[key] = raw === 'X' || raw === '1' || raw === 'TRUE' ? '1' : '';
+    } else change[key] = clean(value);
+  });
+
+  const rawItems = Array.isArray(source.items) ? source.items : [];
+  change.items = rawItems.length > 0 ? rawItems.map(normalizeItem) : [normalizeItem({}, 0)];
+
+  return { CHANGE: change };
+};
+
 
 const buildChangeAttempts = (payload: unknown) => {
   const variants = [{ label: 'CHANGE payload', body: normalizeChangeNotificationPayload(payload) }];
