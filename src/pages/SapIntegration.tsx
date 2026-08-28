@@ -304,15 +304,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2),
   },
   {
-    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'GET',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '3', name: 'Get Notifications', description: 'Retrieve maintenance notifications (DAM)', baseUrl: '',
+    endpointPath: '/dam/notification/notification?sap-client=300', method: 'GET',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Notification Number', sapParameter: 'MaintenanceNotification', dataType: 'String', required: true },
-    ],
-    responsePreview: '',
+    fields: NOTIFICATION_DISPLAY_FIELDS,
+    responsePreview: JSON.stringify(NOTIFICATION_FETCH_SAMPLE_RESPONSE, null, 2),
   },
+
   {
     id: '4', name: 'Get Equipment', description: 'Retrieve equipment master data', baseUrl: SAP_BASE,
     endpointPath: '/dam/ie01/create?sap-client=300', method: 'GET',
