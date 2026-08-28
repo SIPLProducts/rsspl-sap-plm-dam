@@ -202,10 +202,11 @@ const Notifications = () => {
         description={
           loading
             ? 'Loading notifications from SAP…'
-            : usingSap
-              ? `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
-              : `Showing mock data (${notifications.length} record${notifications.length === 1 ? '' : 's'})`
+            : error
+              ? 'Unable to load notifications from SAP'
+              : `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
         }
+
       >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
