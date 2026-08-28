@@ -35,9 +35,10 @@ const Notifications = () => {
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
 
-  const [notifications, setNotifications] = useState<Notification[]>(getStoredNotifications);
-  const [loading, setLoading] = useState(false);
+  const [notifications, setNotifications] = useState<SapNotification[]>([]);
+  const [loading, setLoading] = useState(true);
   const [usingSap, setUsingSap] = useState(false);
+  const [error, setError] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
@@ -55,93 +56,38 @@ const Notifications = () => {
   const PAGE_SIZE = 20;
 
   const fetchNotifications = useCallback(async () => {
-    const config =
-      findActiveConfig('notification', 'GET') ||
-      findActiveConfig('Get Notification', 'GET') ||
-      findActiveConfig('notif', 'GET') ||
-      findActiveConfig('QMNUM', 'GET');
-
-    console.log('Found notification config:', config ? {
-      name: config.name, method: config.method, endpoint: config.endpointPath,
-      hasUsername: !!config.username, hasPassword: !!config.password,
-      connectionModeUrl: config.connectionModeUrl || '(empty)',
-      hasConnectionModePassword: !!config.connectionModePassword,
-    } : 'None');
-
-    if (!config) {
-      console.log('No active GET Notification API config found, using mock data');
-      toast.info('No GET Notification API configured. Go to SAP Integration to set it up.');
-      setNotifications(getStoredNotifications());
-      setUsingSap(false);
-      return;
-    }
-
     setLoading(true);
+    setError('');
     try {
-      console.log('Fetching notifications from SAP via proxy...');
-      const res = await callSapViaProxy(config);
-      console.log('SAP Notifications Response:', res);
+      let rows = await fetchNotificationsFromSap();
 
-      if (res.status >= 200 && res.status < 300) {
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(res.body);
-        } catch {
-          parsed = res.body;
+      // Keep a just-created notification pinned on top until SAP indexes it.
+      const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
+      if (pendingNumber) {
+        const idx = rows.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(pendingNumber));
+        if (idx >= 0) {
+          const [sapItem] = rows.splice(idx, 1);
+          rows = [sapItem, ...rows];
+        } else if (pendingNewNotification) {
+          rows = [pendingNewNotification as SapNotification, ...rows];
         }
-        console.log('Parsed SAP Notifications:', parsed);
-
-        const items = extractNotificationItems(parsed);
-
-        if (items.length > 0) {
-          let mapped = Array.from(
-            new Map(
-              items
-                .map(mapSapToNotification)
-                .filter(n => n.NotificationNumber || n.Description)
-                .map(n => [n.NotificationNumber || `${n.Description}-${n.Equipment}-${n.ReportedDate}`, n])
-            ).values()
-          ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
-
-          const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
-          if (pendingNumber) {
-            const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(pendingNumber));
-
-            if (idx >= 0) {
-              const [sapItem] = mapped.splice(idx, 1);
-              mapped = [sapItem, ...mapped];
-            } else if (pendingNewNotification) {
-              mapped = [pendingNewNotification, ...mapped.filter(n => stripLeadingZeros(n.NotificationNumber) !== stripLeadingZeros(pendingNumber))];
-            }
-          }
-
-          setNotifications(mapped);
-          setUsingSap(true);
-          toast.success(`Loaded ${mapped.length} notifications from SAP`);
-        } else {
-          if (pendingNewNotification) {
-            setNotifications([pendingNewNotification]);
-            setUsingSap(true);
-          } else {
-            toast.info('SAP returned no notifications, showing saved demo data');
-            setNotifications(getStoredNotifications());
-            setUsingSap(false);
-          }
-        }
-      } else {
-        toast.error(`SAP API error: ${res.status}`);
-        setNotifications(getStoredNotifications());
-        setUsingSap(false);
       }
+
+      setNotifications(rows);
+      setUsingSap(true);
+      if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
-      toast.error('Failed to fetch from SAP, using saved demo data');
-      setNotifications(getStoredNotifications());
+      setNotifications(pendingNewNotification ? [pendingNewNotification as SapNotification] : []);
       setUsingSap(false);
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   }, [newNotifNumber, pendingNewNotification]);
+
 
   useEffect(() => {
     fetchNotifications();
