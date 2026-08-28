@@ -229,6 +229,12 @@ const NOTIFICATION_DISPLAY_FIELDS: FieldMapping[] = [
   { id: 'nd-30', uiFieldName: 'Status', sapParameter: 'STATUS', dataType: 'String', required: false },
 ];
 
+const CREATE_NOTIFICATION_SAMPLE_RESPONSE = [
+  { MSGTXT: 'Notification 10004156 created successfully.', NUMBER: '200', STATUS: 'TRUE' },
+];
+
+
+
 const NOTIFICATION_FETCH_SAMPLE_RESPONSE = [
   {
     TXT04: 'NOTI',
