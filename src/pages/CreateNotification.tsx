@@ -203,9 +203,9 @@ const CreateNotification = () => {
       return { row: null as Record<string, unknown> | null, reason: `GET Notifications returned ${result.status}.` };
     }
     let parsed: unknown;
-    try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, reason: 'GET Notifications response could not be parsed.' }; }
-    const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
-    return { row: row || null, reason: row ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
+    try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
+    const rows = extractSapRows(parsed).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
+    return { row: rows[0] || null, rows, reason: rows.length ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
   const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
