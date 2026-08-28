@@ -5,15 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
-import { mockNotifications } from '@/data/mockData';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { toast } from 'sonner';
 import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
-import { getStoredNotifications } from '@/lib/notificationStore';
+import { fetchNotificationsFromSap, stripLeadingZeros, type SapNotification } from '@/lib/sapNotifications';
+
 
 const statusColors: Record<string, string> = {
   ORNO: 'hsl(var(--primary))',
@@ -25,73 +24,8 @@ const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Ou
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
-/** Normalize SAP notification status codes */
-const normalizeNotificationStatus = (sap: Record<string, unknown>): 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO' => {
-  const raw = String(sap.TXT04 || sap.STATUS || sap.Status || '').toUpperCase();
-  if (raw === 'ORNO' || raw === 'NOPR' || raw === 'NOCO' || raw === 'OSNO') return raw;
-  return 'OSNO';
-};
+/* SAP response parsing + technical-key mapping lives in @/lib/sapNotifications */
 
-/** Extract notification rows from multiple SAP/OData response shapes */
-const extractNotificationItems = (parsed: unknown): Record<string, unknown>[] => {
-  if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
-  if (!parsed || typeof parsed !== 'object') return [];
-
-  const obj = parsed as Record<string, unknown>;
-  const dObj = obj.d as Record<string, unknown> | undefined;
-
-  if (dObj && Array.isArray(dObj.results)) return dObj.results as Record<string, unknown>[];
-  if (Array.isArray(obj.results)) return obj.results as Record<string, unknown>[];
-  if (Array.isArray(obj.value)) return obj.value as Record<string, unknown>[];
-  if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
-  if (dObj && typeof dObj === 'object') return [dObj];
-  return [];
-};
-
-/** Map SAP response fields to internal Notification type
- *  Strips leading zeros from QMNUM / AUFNR so the displayed number matches the
- *  user-friendly SAP business number rather than the zero-padded internal key. */
-const stripLeadingZeros = (v: unknown): string => {
-  const s = String(v ?? '').trim();
-  if (!s) return '';
-  const noZeros = s.replace(/^0+/, '');
-  return noZeros || s;
-};
-
-const mapSapToNotification = (sap: Record<string, unknown>): Notification & { OrderNumber?: string } => {
-  const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
-
-  return {
-    NotificationNumber: stripLeadingZeros(sap.QMNUM ?? sap.NotificationNumber),
-    NotificationType: String(sap.QMART || sap.NotificationType || 'M1'),
-    Description: String(sap.QMTXT || sap.Description || ''),
-    Priority: String(sap.PRIOK || sap.Priority || '3') as '1' | '2' | '3' | '4',
-    Status: normalizeNotificationStatus(sap),
-    FunctionalLocation: String(sap.TPLNR || sap.FunctionalLocation || ''),
-    Equipment: String(sap.EQUNR || sap.Equipment || ''),
-    Plant: String(sap.IWERK || sap.SWERK || sap.Plant || ''),
-    WorkCenter: String(sap.GEWRK || sap.ARBPL || sap.WorkCenter || ''),
-    PlannerGroup: String(sap.INGRP || sap.PlannerGroup || ''),
-    ReportedBy: String(sap.QMNAM || sap.ReportedBy || ''),
-    ReportedDate: String(sap.QMDAT || sap.ReportedDate || ''),
-    RequiredStartDate: String(sap.STRMN || sap.RequiredStartDate || ''),
-    RequiredEndDate: String(sap.LTRMN || sap.RequiredEndDate || ''),
-    BreakdownIndicator: sap.MSAUS === 'X' || sap.BreakdownIndicator === true,
-    Notes: String(sap.TXT30 || sap.QMTXT || sap.Notes || ''),
-    Items: hasItem ? [{
-      ItemNumber: String(sap.QLFDPOS || '0001').padStart(4, '0'),
-      ItemText: String(sap.FETXT || ''),
-      DamageCode: String(sap.OTGRP || ''),
-      CauseCode: String(sap.FEGRP || ''),
-      PartNumber: String(sap.OTEIL || ''),
-      OTGRP: String(sap.OTGRP || ''),
-      OTEIL: String(sap.OTEIL || ''),
-      FEGRP: String(sap.FEGRP || ''),
-      FECOD: String(sap.FECOD || ''),
-    }] : [],
-    OrderNumber: stripLeadingZeros(sap.AUFNR ?? sap.OrderNumber),
-  };
-};
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -101,9 +35,9 @@ const Notifications = () => {
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
 
-  const [notifications, setNotifications] = useState<Notification[]>(getStoredNotifications);
-  const [loading, setLoading] = useState(false);
-  const [usingSap, setUsingSap] = useState(false);
+  const [notifications, setNotifications] = useState<SapNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
@@ -121,93 +55,36 @@ const Notifications = () => {
   const PAGE_SIZE = 20;
 
   const fetchNotifications = useCallback(async () => {
-    const config =
-      findActiveConfig('notification', 'GET') ||
-      findActiveConfig('Get Notification', 'GET') ||
-      findActiveConfig('notif', 'GET') ||
-      findActiveConfig('QMNUM', 'GET');
-
-    console.log('Found notification config:', config ? {
-      name: config.name, method: config.method, endpoint: config.endpointPath,
-      hasUsername: !!config.username, hasPassword: !!config.password,
-      connectionModeUrl: config.connectionModeUrl || '(empty)',
-      hasConnectionModePassword: !!config.connectionModePassword,
-    } : 'None');
-
-    if (!config) {
-      console.log('No active GET Notification API config found, using mock data');
-      toast.info('No GET Notification API configured. Go to SAP Integration to set it up.');
-      setNotifications(getStoredNotifications());
-      setUsingSap(false);
-      return;
-    }
-
     setLoading(true);
+    setError('');
     try {
-      console.log('Fetching notifications from SAP via proxy...');
-      const res = await callSapViaProxy(config);
-      console.log('SAP Notifications Response:', res);
+      let rows = await fetchNotificationsFromSap();
 
-      if (res.status >= 200 && res.status < 300) {
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(res.body);
-        } catch {
-          parsed = res.body;
+      // Keep a just-created notification pinned on top until SAP indexes it.
+      const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
+      if (pendingNumber) {
+        const idx = rows.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(pendingNumber));
+        if (idx >= 0) {
+          const [sapItem] = rows.splice(idx, 1);
+          rows = [sapItem, ...rows];
+        } else if (pendingNewNotification) {
+          rows = [pendingNewNotification as SapNotification, ...rows];
         }
-        console.log('Parsed SAP Notifications:', parsed);
-
-        const items = extractNotificationItems(parsed);
-
-        if (items.length > 0) {
-          let mapped = Array.from(
-            new Map(
-              items
-                .map(mapSapToNotification)
-                .filter(n => n.NotificationNumber || n.Description)
-                .map(n => [n.NotificationNumber || `${n.Description}-${n.Equipment}-${n.ReportedDate}`, n])
-            ).values()
-          ).sort((a, b) => Number(b.NotificationNumber || 0) - Number(a.NotificationNumber || 0));
-
-          const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
-          if (pendingNumber) {
-            const idx = mapped.findIndex(n => stripLeadingZeros(n.NotificationNumber) === stripLeadingZeros(pendingNumber));
-
-            if (idx >= 0) {
-              const [sapItem] = mapped.splice(idx, 1);
-              mapped = [sapItem, ...mapped];
-            } else if (pendingNewNotification) {
-              mapped = [pendingNewNotification, ...mapped.filter(n => stripLeadingZeros(n.NotificationNumber) !== stripLeadingZeros(pendingNumber))];
-            }
-          }
-
-          setNotifications(mapped);
-          setUsingSap(true);
-          toast.success(`Loaded ${mapped.length} notifications from SAP`);
-        } else {
-          if (pendingNewNotification) {
-            setNotifications([pendingNewNotification]);
-            setUsingSap(true);
-          } else {
-            toast.info('SAP returned no notifications, showing saved demo data');
-            setNotifications(getStoredNotifications());
-            setUsingSap(false);
-          }
-        }
-      } else {
-        toast.error(`SAP API error: ${res.status}`);
-        setNotifications(getStoredNotifications());
-        setUsingSap(false);
       }
+
+      setNotifications(rows);
+      if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
-      toast.error('Failed to fetch from SAP, using saved demo data');
-      setNotifications(getStoredNotifications());
-      setUsingSap(false);
+      setNotifications(pendingNewNotification ? [pendingNewNotification as SapNotification] : []);
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   }, [newNotifNumber, pendingNewNotification]);
+
 
   useEffect(() => {
     fetchNotifications();
@@ -322,10 +199,11 @@ const Notifications = () => {
         description={
           loading
             ? 'Loading notifications from SAP…'
-            : usingSap
-              ? `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
-              : `Showing mock data (${notifications.length} record${notifications.length === 1 ? '' : 's'})`
+            : error
+              ? 'Unable to load notifications from SAP'
+              : `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
         }
+
       >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
@@ -516,13 +394,34 @@ const Notifications = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedData.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-10">
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Loading notifications from SAP…
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ) : error ? (
+                <TableRow>
+                  <TableCell colSpan={12} className="py-10">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <AlertTriangle className="h-6 w-6 text-destructive" />
+                      <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
+                      <Button variant="outline" size="sm" onClick={fetchNotifications}>
+                        <RefreshCw className="h-4 w-4 mr-1" /> Retry
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : paginatedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-8">
-                    No notifications match the selected filters.
+                    {notifications.length === 0 ? 'SAP returned no notifications.' : 'No notifications match the selected filters.'}
                   </TableCell>
                 </TableRow>
               ) : (
+
                 paginatedData.map((n) => {
                   const displayNum = (n.NotificationNumber || '').replace(/^0+/, '') || n.NotificationNumber;
                   const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
