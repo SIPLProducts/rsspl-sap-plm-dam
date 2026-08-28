@@ -26,7 +26,7 @@ const text = (...values: unknown[]): string => {
 };
 
 /** SAP sends empty dates as 0000-00-00 / 00000000 — treat them as blank. */
-const cleanDate = (value: string): string => {
+export const cleanDate = (value: string): string => {
   if (!value) return '';
   const compact = value.replace(/[-/]/g, '');
   if (/^0+$/.test(compact)) return '';
@@ -35,7 +35,7 @@ const cleanDate = (value: string): string => {
 };
 
 /** SAP sends empty times as 00:00:00 / 000000. */
-const cleanTime = (value: string): string => {
+export const cleanTime = (value: string): string => {
   if (!value) return '';
   const compact = value.replace(/:/g, '');
   if (/^0+$/.test(compact)) return '';

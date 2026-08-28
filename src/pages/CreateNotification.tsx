@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -109,7 +110,7 @@ const CreateNotification = () => {
     breakdown, additionalNotes, items,
   };
 
-  const applySapRowToForm = (sap: Record<string, unknown>) => {
+  const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
     setNotifType(String(sap.QMART || ''));
     setDescription(String(sap.QMTXT || ''));
     setFuncLocation(String(sap.TPLNR || ''));
@@ -120,22 +121,25 @@ const CreateNotification = () => {
     setMaintPlant(String(sap.SWERK || sap.IWERK || ''));
     setReportedBy(String(sap.QMNAM || ''));
     setPriority(String(sap.PRIOK || ''));
-    setNotifDate(String(sap.QMDAT || new Date().toISOString().slice(0, 10)));
-    setNotifTime(String(sap.MZEIT || '00:00:00'));
-    setReqStartDate(String(sap.STRMN || ''));
-    setReqEndDate(String(sap.LTRMN || ''));
-    setMalfuncStartDate(String(sap.AUSVN || ''));
-    setMalfuncStartTime(String(sap.AUZTV || ''));
-    setBreakdown(String(sap.MSAUS || '').toUpperCase() === 'X');
-    const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
-    setItems(hasItem ? [{
-      QLFDPOS: String(sap.QLFDPOS || '0001').padStart(4, '0'),
-      FETXT: String(sap.FETXT || ''),
-      OTGRP: String(sap.OTGRP || ''),
-      OTEIL: String(sap.OTEIL || ''),
-      FEGRP: String(sap.FEGRP || ''),
-      FECOD: String(sap.FECOD || ''),
-    }] : []);
+    setNotifDate(sapCleanDate(String(sap.QMDAT || '')) || new Date().toISOString().slice(0, 10));
+    setNotifTime(sapCleanTime(String(sap.MZEIT || '')) || '00:00:00');
+    setReqStartDate(sapCleanDate(String(sap.STRMN || '')));
+    setReqEndDate(sapCleanDate(String(sap.LTRMN || '')));
+    setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
+    setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
+    setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
+    // SAP returns one row per notification item — keep every item row.
+    const itemRows = (allRows.length ? allRows : [sap])
+      .filter((r) => r.QLFDPOS || r.FETXT || r.OTGRP || r.OTEIL || r.FEGRP || r.FECOD)
+      .map((r, i) => ({
+        QLFDPOS: String(stripSapLeadingZeros(r.QLFDPOS) || String(i + 1)),
+        FETXT: String(r.FETXT || ''),
+        OTGRP: String(r.OTGRP || ''),
+        OTEIL: String(r.OTEIL || ''),
+        FEGRP: String(r.FEGRP || ''),
+        FECOD: String(r.FECOD || ''),
+      }));
+    setItems(itemRows);
   };
 
   // Pre-fill from route state, then replace it with the live SAP row when editing.
@@ -146,7 +150,7 @@ const CreateNotification = () => {
     (async () => {
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
-      if (live.row) applySapRowToForm(live.row);
+      if (live.row) applySapRowToForm(live.row, live.rows || []);
       else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
       setLoadingLiveNotification(false);
     })();
@@ -192,23 +196,23 @@ const CreateNotification = () => {
   };
 
   const findSapNotificationRow = async (notificationNo: string) => {
-    const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
-    if (!getConfig) return { row: null as Record<string, unknown> | null, reason: 'No active GET Notifications API is configured.' };
-    const result = await callSapViaProxy(getConfig);
+    const getConfig = await getNotificationConfig();
+    if (!getConfig) return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: 'No active GET Notifications API is configured.' };
+    const result = await callSapViaProxy({ ...getConfig, method: 'GET' });
     if (result.status < 200 || result.status >= 300) {
-      return { row: null as Record<string, unknown> | null, reason: `GET Notifications returned ${result.status}.` };
+      return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: `GET Notifications returned ${result.status}.` };
     }
     let parsed: unknown;
-    try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, reason: 'GET Notifications response could not be parsed.' }; }
-    const row = extractSapRows(parsed).find((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
-    return { row: row || null, reason: row ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
+    try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
+    const rows = extractSapRows(parsed).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
+    return { row: rows[0] || null, rows, reason: rows.length ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
   const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
-    const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
+    const getConfig = await getNotificationConfig();
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
-    const verifyResult = await callSapViaProxy(getConfig);
+    const verifyResult = await callSapViaProxy({ ...getConfig, method: 'GET' });
     if (verifyResult.status < 200 || verifyResult.status >= 300) {
       return { verified: false, reason: `GET Notifications returned ${verifyResult.status}.` };
     }
