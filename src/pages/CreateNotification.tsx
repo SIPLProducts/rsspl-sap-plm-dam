@@ -121,16 +121,16 @@ const CreateNotification = () => {
     setMaintPlant(String(sap.SWERK || sap.IWERK || ''));
     setReportedBy(String(sap.QMNAM || ''));
     setPriority(String(sap.PRIOK || ''));
-    setNotifDate(String(sap.QMDAT || new Date().toISOString().slice(0, 10)));
-    setNotifTime(String(sap.MZEIT || '00:00:00'));
-    setReqStartDate(String(sap.STRMN || ''));
-    setReqEndDate(String(sap.LTRMN || ''));
-    setMalfuncStartDate(String(sap.AUSVN || ''));
-    setMalfuncStartTime(String(sap.AUZTV || ''));
-    setBreakdown(String(sap.MSAUS || '').toUpperCase() === 'X');
+    setNotifDate(sapCleanDate(String(sap.QMDAT || '')) || new Date().toISOString().slice(0, 10));
+    setNotifTime(sapCleanTime(String(sap.MZEIT || '')) || '00:00:00');
+    setReqStartDate(sapCleanDate(String(sap.STRMN || '')));
+    setReqEndDate(sapCleanDate(String(sap.LTRMN || '')));
+    setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
+    setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
+    setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
     const hasItem = sap.QLFDPOS || sap.FETXT || sap.OTGRP || sap.OTEIL || sap.FEGRP || sap.FECOD;
     setItems(hasItem ? [{
-      QLFDPOS: String(sap.QLFDPOS || '0001').padStart(4, '0'),
+      QLFDPOS: String(stripSapLeadingZeros(sap.QLFDPOS) || '1'),
       FETXT: String(sap.FETXT || ''),
       OTGRP: String(sap.OTGRP || ''),
       OTEIL: String(sap.OTEIL || ''),
