@@ -232,32 +232,32 @@ const CreateNotification = () => {
 
   const buildSapPayload = (snapshot: NotificationFormSnapshot) => {
     const savedTemplate = loadCreateNotificationTemplate();
-    const payloadItems = snapshot.items.length > 0 ? snapshot.items : (savedTemplate.ITEMS as SapNotificationItem[] | undefined) || CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS;
+    const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     const finalPayload = normalizeCreateNotificationPayload({
-    ...savedTemplate,
-    QMART: snapshot.notifType,
-    QMTXT: snapshot.description,
-    TPLNR: snapshot.funcLocation,
-    EQUNR: snapshot.equipment,
-    INGRP: snapshot.plannerGroup,
-    IWERK: snapshot.planningPlant,
-    GEWRK: snapshot.workCentre,
-    SWERK: snapshot.maintPlant,
-    MSAUS: snapshot.breakdown ? 'X' : '',
-    QMNAM: snapshot.reportedBy,
-    PRIOK: snapshot.priority,
-    QMDAT: snapshot.notifDate,
-    MZEIT: snapshot.notifTime,
-    STRMN: snapshot.reqStartDate,
-    LTRMN: snapshot.reqEndDate,
-    AUSVN: snapshot.malfuncStartDate,
-    AUZTV: snapshot.malfuncStartTime,
-    ITEMS: payloadItems,
-  });
-    console.log('📋 Create Notification template:', JSON.stringify(savedTemplate, null, 2));
+      ...savedTemplate,
+      qmart: snapshot.notifType,
+      qmtxt: snapshot.description,
+      tplnr: snapshot.funcLocation,
+      equnr: snapshot.equipment,
+      ingrp: snapshot.plannerGroup,
+      iwerk: snapshot.planningPlant,
+      gewrk: snapshot.workCentre,
+      swerk: snapshot.maintPlant,
+      msaus: snapshot.breakdown ? '1' : '',
+      qmnam: snapshot.reportedBy,
+      priok: snapshot.priority,
+      qmdat: snapshot.notifDate,
+      mzeit: snapshot.notifTime,
+      strmn: snapshot.reqStartDate,
+      ltrmn: snapshot.reqEndDate,
+      ausvn: snapshot.malfuncStartDate,
+      auztv: snapshot.malfuncStartTime,
+      items: payloadItems,
+    });
     console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
     return finalPayload;
   };
+
 
   const findCreateNotificationConfig = (): SapApiConfig | undefined => {
     const configs = loadSapConfigs();
