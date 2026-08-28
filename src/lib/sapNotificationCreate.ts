@@ -1,3 +1,7 @@
+// Live SAP Create Notification (POST /dam/notification/notification?sap-client=300)
+// The DAM create API expects lowercase header keys, a lowercase `items` array
+// and compact SAP formats (dates YYYYMMDD, times HHMMSS).
+
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 
@@ -5,63 +9,115 @@ export type SapProxyResult = { status: number; headers: Record<string, string>; 
 
 export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working_payload';
 
+/** Header (non-item) keys in the exact order the SAP API documents them. */
+export const CREATE_NOTIFICATION_HEADER_KEYS = [
+  'qmart', 'qmtxt', 'tplnr', 'equnr', 'ingrp', 'iwerk', 'gewrk', 'swerk', 'msaus',
+  'qmnam', 'priok', 'qmdat', 'mzeit', 'strmn', 'ltrmn', 'ausvn', 'auztv',
+] as const;
+
+/** Item keys — FEGRP / FECOD stay uppercase exactly as SAP expects them. */
+export const CREATE_NOTIFICATION_ITEM_KEYS = ['qlfdpos', 'fetxt', 'otgrp', 'oteil', 'FEGRP', 'FECOD'] as const;
+
+const DATE_KEYS = new Set(['qmdat', 'strmn', 'ltrmn', 'ausvn']);
+const TIME_KEYS = new Set(['mzeit', 'auztv']);
+
+/** Sample body used by the API Settings "Test API" tab. */
 export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
-  QMART: 'M1',
-  QMTXT: 'Sample Test',
-  TPLNR: '1710-SPA-SAC-PLAR3-CLR2',
-  EQUNR: '217100054',
-  INGRP: '920',
-  IWERK: '1710',
-  GEWRK: '10000191',
-  SWERK: '1710',
-  MSAUS: 'X',
-  QMNAM: 'Sandeep',
-  PRIOK: '1',
-  QMDAT: '2025-03-17',
-  MZEIT: '21:04:17',
-  STRMN: '2025-03-17',
-  LTRMN: '2025-03-19',
-  AUSVN: '2025-03-17',
-  AUZTV: '21:04:17',
-  ITEMS: [{ QLFDPOS: '0001', FETXT: 'Test 1', OTGRP: 'YB-PMME1', OTEIL: 'ME02', FEGRP: 'YB-PMME1', FECOD: 'ME02' }],
+  qmart: 'M1',
+  qmtxt: 'test',
+  tplnr: 'SIPL-1239',
+  equnr: '',
+  ingrp: '',
+  iwerk: '',
+  gewrk: 'MECH01',
+  swerk: '1083',
+  msaus: '1',
+  qmnam: 'USER01',
+  priok: '1',
+  qmdat: '20260827',
+  mzeit: '103000',
+  strmn: '20260828',
+  ltrmn: '20260830',
+  ausvn: '20260828',
+  auztv: '080000',
+  items: [{ qlfdpos: '1', fetxt: 'SIPL', otgrp: '', oteil: '', FEGRP: '', FECOD: '' }],
 };
 
-const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
-
-const cleanValue = (value: unknown): unknown => {
-  if (typeof value === 'string') return value.trim();
-  if (Array.isArray(value)) return value.map(cleanValue);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, cleanValue(item)]));
-  }
-  return value;
+/** SAP DATS — accepts 2026-08-27, 27/08/2026 already normalized upstream, or 20260827. */
+export const toSapDate = (value: unknown): string => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const compact = raw.replace(/[^0-9]/g, '');
+  if (/^0+$/.test(compact)) return '';
+  return compact.length >= 8 ? compact.slice(0, 8) : compact;
 };
 
+/** SAP TIMS — 10:30:00 -> 103000. */
+export const toSapTime = (value: unknown): string => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const compact = raw.replace(/[^0-9]/g, '');
+  if (!compact) return '';
+  return compact.padEnd(6, '0').slice(0, 6);
+};
+
+const lowerKeyMap = (source: Record<string, unknown>): Record<string, unknown> => {
+  const map: Record<string, unknown> = {};
+  Object.entries(source).forEach(([key, value]) => {
+    map[key.toLowerCase()] = value;
+  });
+  return map;
+};
+
+const clean = (value: unknown): string => String(value ?? '').trim();
+
+const normalizeItem = (raw: unknown, index: number): Record<string, string> => {
+  const source = lowerKeyMap(raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
+  const position = clean(source.qlfdpos).replace(/^0+/, '') || String(index + 1);
+  return {
+    qlfdpos: position,
+    fetxt: clean(source.fetxt),
+    otgrp: clean(source.otgrp),
+    oteil: clean(source.oteil),
+    FEGRP: clean(source.fegrp),
+    FECOD: clean(source.fecod),
+  };
+};
+
+/**
+ * Accepts form/template data in any casing (QMART or qmart, ITEMS or items)
+ * and returns the exact body contract the SAP create API expects.
+ */
 export const normalizeCreateNotificationPayload = (payload: unknown) => {
-  const source = clonePayload(payload);
-  const unwrapped = source.CHANGE && typeof source.CHANGE === 'object'
-    ? { ...(source.CHANGE as Record<string, unknown>) }
-    : source;
-  delete unwrapped.CHANGE;
-  delete unwrapped.QMNUM;
+  const root = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+  const unwrappedRaw = root.CHANGE && typeof root.CHANGE === 'object'
+    ? root.CHANGE as Record<string, unknown>
+    : root;
+  const source = lowerKeyMap(unwrappedRaw);
 
-  const normalized = cleanValue({ ...CREATE_NOTIFICATION_SAMPLE_PAYLOAD, ...unwrapped }) as Record<string, unknown>;
-  delete normalized.CHANGE;
-  delete normalized.QMNUM;
-  normalized.ITEMS = Array.isArray(unwrapped.ITEMS) && unwrapped.ITEMS.length > 0 ? cleanValue(unwrapped.ITEMS) : cleanValue(CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS);
-  return normalized;
+  const body: Record<string, unknown> = {};
+  CREATE_NOTIFICATION_HEADER_KEYS.forEach((key) => {
+    const value = source[key];
+    if (DATE_KEYS.has(key)) body[key] = toSapDate(value);
+    else if (TIME_KEYS.has(key)) body[key] = toSapTime(value);
+    else body[key] = clean(value);
+  });
+
+  const rawItems = Array.isArray(source.items) ? source.items : [];
+  body.items = rawItems.length > 0 ? rawItems.map(normalizeItem) : [normalizeItem({}, 0)];
+  return body;
 };
 
 export const saveCreateNotificationTemplate = (payload: unknown) => {
   localStorage.setItem(CREATE_NOTIFICATION_TEMPLATE_KEY, JSON.stringify(normalizeCreateNotificationPayload(payload)));
 };
 
-export const loadCreateNotificationTemplate = () => {
+export const loadCreateNotificationTemplate = (): Record<string, unknown> => {
   try {
     const raw = localStorage.getItem(CREATE_NOTIFICATION_TEMPLATE_KEY);
-    return raw ? normalizeCreateNotificationPayload(JSON.parse(raw)) : normalizeCreateNotificationPayload(CREATE_NOTIFICATION_SAMPLE_PAYLOAD);
+    return raw ? normalizeCreateNotificationPayload(JSON.parse(raw)) : {};
   } catch {
-    return normalizeCreateNotificationPayload(CREATE_NOTIFICATION_SAMPLE_PAYLOAD);
+    return {};
   }
 };
 

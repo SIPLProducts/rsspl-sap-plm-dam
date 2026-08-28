@@ -229,6 +229,12 @@ const NOTIFICATION_DISPLAY_FIELDS: FieldMapping[] = [
   { id: 'nd-30', uiFieldName: 'Status', sapParameter: 'STATUS', dataType: 'String', required: false },
 ];
 
+const CREATE_NOTIFICATION_SAMPLE_RESPONSE = [
+  { MSGTXT: 'Notification 10004156 created successfully.', NUMBER: '200', STATUS: 'TRUE' },
+];
+
+
+
 const NOTIFICATION_FETCH_SAMPLE_RESPONSE = [
   {
     TXT04: 'NOTI',
@@ -455,16 +461,16 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '',
   },
   {
-    id: '6', name: 'Create Notification', description: 'Create a maintenance notification', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '6', name: 'Create Notification', description: 'Create a maintenance notification (DAM)', baseUrl: '',
+    endpointPath: '/dam/notification/notification?sap-client=300', method: 'POST',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [
-      { id: '1', uiFieldName: 'Notification Type', sapParameter: 'QMART', dataType: 'String', required: true },
-      { id: '2', uiFieldName: 'Description', sapParameter: 'QMTXT', dataType: 'String', required: true },
-    ],
-    responsePreview: '',
+    fields: NOTIFICATION_DISPLAY_FIELDS,
+    bodyTemplate: JSON.stringify(CREATE_NOTIFICATION_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
+    responsePreview: JSON.stringify(CREATE_NOTIFICATION_SAMPLE_RESPONSE, null, 2),
   },
+
   {
     id: '7', name: 'Change Notification', description: 'Update/change an existing maintenance notification', baseUrl: SAP_BASE,
     endpointPath: '/sap/opu/odata/sap/API_MAINTNOTIFICATION/MaintenanceNotification?sap-client=100', method: 'POST',

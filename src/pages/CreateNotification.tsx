@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
-import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -66,30 +66,31 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
 
-  const [items, setItems] = useState<SapNotificationItem[]>(() => isEditMode ? [] : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS.map(item => ({ ...item })));
-  const [breakdown, setBreakdown] = useState(!isEditMode && CREATE_NOTIFICATION_SAMPLE_PAYLOAD.MSAUS === 'X');
+  const [items, setItems] = useState<SapNotificationItem[]>(() => isEditMode ? [] : [{ QLFDPOS: '1', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }]);
+  const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
 
   // SAP fields
-  const [notifType, setNotifType] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMART);
-  const [description, setDescription] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMTXT);
-  const [funcLocation, setFuncLocation] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.TPLNR);
-  const [equipment, setEquipment] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.EQUNR);
-  const [plannerGroup, setPlannerGroup] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.INGRP);
-  const [planningPlant, setPlanningPlant] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.IWERK);
-  const [workCentre, setWorkCentre] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.GEWRK);
-  const [maintPlant, setMaintPlant] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.SWERK);
-  const [reportedBy, setReportedBy] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMNAM);
-  const [priority, setPriority] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.PRIOK);
-  const [notifDate, setNotifDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.QMDAT);
-  const [notifTime, setNotifTime] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.MZEIT);
-  const [reqStartDate, setReqStartDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.STRMN);
-  const [reqEndDate, setReqEndDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.LTRMN);
-  const [malfuncStartDate, setMalfuncStartDate] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.AUSVN);
-  const [malfuncStartTime, setMalfuncStartTime] = useState(isEditMode ? '' : CREATE_NOTIFICATION_SAMPLE_PAYLOAD.AUZTV);
+  const [notifType, setNotifType] = useState('');
+  const [description, setDescription] = useState('');
+  const [funcLocation, setFuncLocation] = useState('');
+  const [equipment, setEquipment] = useState('');
+  const [plannerGroup, setPlannerGroup] = useState('');
+  const [planningPlant, setPlanningPlant] = useState('');
+  const [workCentre, setWorkCentre] = useState('');
+  const [maintPlant, setMaintPlant] = useState('');
+  const [reportedBy, setReportedBy] = useState('');
+  const [priority, setPriority] = useState('');
+  const [notifDate, setNotifDate] = useState(isEditMode ? '' : new Date().toISOString().slice(0, 10));
+  const [notifTime, setNotifTime] = useState(isEditMode ? '' : new Date().toTimeString().slice(0, 8));
+  const [reqStartDate, setReqStartDate] = useState('');
+  const [reqEndDate, setReqEndDate] = useState('');
+  const [malfuncStartDate, setMalfuncStartDate] = useState('');
+  const [malfuncStartTime, setMalfuncStartTime] = useState('');
+
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
@@ -231,32 +232,32 @@ const CreateNotification = () => {
 
   const buildSapPayload = (snapshot: NotificationFormSnapshot) => {
     const savedTemplate = loadCreateNotificationTemplate();
-    const payloadItems = snapshot.items.length > 0 ? snapshot.items : (savedTemplate.ITEMS as SapNotificationItem[] | undefined) || CREATE_NOTIFICATION_SAMPLE_PAYLOAD.ITEMS;
+    const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     const finalPayload = normalizeCreateNotificationPayload({
-    ...savedTemplate,
-    QMART: snapshot.notifType,
-    QMTXT: snapshot.description,
-    TPLNR: snapshot.funcLocation,
-    EQUNR: snapshot.equipment,
-    INGRP: snapshot.plannerGroup,
-    IWERK: snapshot.planningPlant,
-    GEWRK: snapshot.workCentre,
-    SWERK: snapshot.maintPlant,
-    MSAUS: snapshot.breakdown ? 'X' : '',
-    QMNAM: snapshot.reportedBy,
-    PRIOK: snapshot.priority,
-    QMDAT: snapshot.notifDate,
-    MZEIT: snapshot.notifTime,
-    STRMN: snapshot.reqStartDate,
-    LTRMN: snapshot.reqEndDate,
-    AUSVN: snapshot.malfuncStartDate,
-    AUZTV: snapshot.malfuncStartTime,
-    ITEMS: payloadItems,
-  });
-    console.log('📋 Create Notification template:', JSON.stringify(savedTemplate, null, 2));
+      ...savedTemplate,
+      qmart: snapshot.notifType,
+      qmtxt: snapshot.description,
+      tplnr: snapshot.funcLocation,
+      equnr: snapshot.equipment,
+      ingrp: snapshot.plannerGroup,
+      iwerk: snapshot.planningPlant,
+      gewrk: snapshot.workCentre,
+      swerk: snapshot.maintPlant,
+      msaus: snapshot.breakdown ? '1' : '',
+      qmnam: snapshot.reportedBy,
+      priok: snapshot.priority,
+      qmdat: snapshot.notifDate,
+      mzeit: snapshot.notifTime,
+      strmn: snapshot.reqStartDate,
+      ltrmn: snapshot.reqEndDate,
+      ausvn: snapshot.malfuncStartDate,
+      auztv: snapshot.malfuncStartTime,
+      items: payloadItems,
+    });
     console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
     return finalPayload;
   };
+
 
   const findCreateNotificationConfig = (): SapApiConfig | undefined => {
     const configs = loadSapConfigs();
