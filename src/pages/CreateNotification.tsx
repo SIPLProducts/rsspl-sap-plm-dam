@@ -193,9 +193,9 @@ const CreateNotification = () => {
   };
 
   const findSapNotificationRow = async (notificationNo: string) => {
-    const getConfig = findActiveConfig('Get Notifications', 'GET') || findActiveConfig('notification', 'GET') || findActiveConfig('notif', 'GET');
+    const getConfig = await getNotificationConfig();
     if (!getConfig) return { row: null as Record<string, unknown> | null, reason: 'No active GET Notifications API is configured.' };
-    const result = await callSapViaProxy(getConfig);
+    const result = await callSapViaProxy({ ...getConfig, method: 'GET' });
     if (result.status < 200 || result.status >= 300) {
       return { row: null as Record<string, unknown> | null, reason: `GET Notifications returned ${result.status}.` };
     }
