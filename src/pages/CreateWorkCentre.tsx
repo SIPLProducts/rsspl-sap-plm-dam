@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate } from 'react-router-dom';
-import { Save, X, Loader2 } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Save, X, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { createWorkCenterInSap } from '@/lib/sapWorkCenterCreate';
+import { changeWorkCenterInSap } from '@/lib/sapWorkCenterChange';
+import { fetchWorkCentersFromSap } from '@/lib/sapWorkCenter';
 
-type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'time' };
+type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'time'; readOnly?: boolean };
 
 const HEADER_FIELDS: FieldDef[] = [
   { key: 'arbpl', label: 'Work Center (ARBPL)' },
@@ -40,14 +42,62 @@ const ITEM_FIELDS: FieldDef[] = [
   { key: 'pause', label: 'Break Duration per Shift (PAUSE)' },
 ];
 
+const CHANGE_ITEM_FIELDS: FieldDef[] = [
+  { key: 'language', label: 'Language (LANGUAGE)' },
+  { key: 'description', label: 'Description (DESCRIPTION)' },
+];
+
 const emptyState = (fields: FieldDef[]) =>
   fields.reduce<Record<string, string>>((acc, f) => { acc[f.key] = ''; return acc; }, {});
 
 const CreateWorkCentre = () => {
   const navigate = useNavigate();
+  const { arbpl: routeArbpl } = useParams();
+  const [params] = useSearchParams();
+  const isEdit = Boolean(routeArbpl);
+  const plantParam = params.get('werks') || '';
+
   const [header, setHeader] = useState<Record<string, string>>(() => emptyState(HEADER_FIELDS));
   const [item, setItem] = useState<Record<string, string>>(() => emptyState(ITEM_FIELDS));
+  const [changeItem, setChangeItem] = useState<Record<string, string>>(() => emptyState(CHANGE_ITEM_FIELDS));
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(isEdit);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [sapResult, setSapResult] = useState<{ message: string; number: string; workCenter: string } | null>(null);
+
+  const loadRecord = async () => {
+    if (!routeArbpl) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const rows = await fetchWorkCentersFromSap(routeArbpl, plantParam);
+      const row = rows[0];
+      if (!row) throw new Error(`SAP returned no data for work centre ${routeArbpl}`);
+      setHeader({
+        arbpl: row.ARBPL,
+        werks: row.WERKS,
+        verwe: row.VERWE,
+        ktext: row.KTEXT || row.items[0]?.KTEXT || '',
+        planv: row.PLANV,
+        veran: row.VERAN,
+        vgwts: row.VGWTS,
+        steus: row.STEUS,
+      });
+      setChangeItem({
+        language: 'EN',
+        description: row.KTEXT || row.items[0]?.KTEXT || '',
+      });
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Failed to load work centre from SAP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isEdit) loadRecord();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeArbpl, plantParam]);
 
   const handleSave = async () => {
     if (!header.arbpl.trim() || !header.werks.trim()) {
@@ -56,15 +106,20 @@ const CreateWorkCentre = () => {
     }
     setSaving(true);
     try {
-      const result = await createWorkCenterInSap(header, [item]);
+      const result = isEdit
+        ? await changeWorkCenterInSap(header, [changeItem])
+        : await createWorkCenterInSap(header, [item]);
+
+      setSapResult({ message: result.message, number: result.number, workCenter: result.workCenter });
+
       if (result.failed) {
-        toast.error(result.message || 'SAP rejected the work center');
+        toast.error(result.message || `SAP rejected the work center ${isEdit ? 'change' : 'creation'}`);
         return;
       }
-      toast.success(result.message || 'Work Center created successfully');
+      toast.success(result.message || `Work Center ${isEdit ? 'changed' : 'created'} successfully`);
       navigate('/work-centres');
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to create work center');
+      toast.error(e instanceof Error ? e.message : `Failed to ${isEdit ? 'change' : 'create'} work center`);
     } finally {
       setSaving(false);
     }
@@ -79,39 +134,82 @@ const CreateWorkCentre = () => {
       <Label className="text-xs">{field.label}</Label>
       <Input
         type={field.type ?? 'text'}
-        value={values[field.key]}
+        value={values[field.key] ?? ''}
+        readOnly={field.readOnly}
         placeholder={field.type ? undefined : field.label}
         onChange={e => setValues(prev => ({ ...prev, [field.key]: e.target.value }))}
       />
     </div>
   );
 
+  const headerFields = isEdit
+    ? HEADER_FIELDS.map(f => (f.key === 'arbpl' || f.key === 'werks' ? { ...f, readOnly: true } : f))
+    : HEADER_FIELDS;
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Work Centre" description="Create a work centre directly in SAP">
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+      <PageHeader
+        title={isEdit ? 'Edit Work Centre' : 'Create Work Centre'}
+        description={isEdit ? 'Update this work centre directly in SAP' : 'Create a work centre directly in SAP'}
+      >
+        <Button onClick={handleSave} disabled={saving || loading} className="gradient-primary border-0 text-white">
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save
         </Button>
         <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Work Centre Details</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {HEADER_FIELDS.map(f => renderField(f, header, setHeader))}
-          </div>
-        </CardContent>
-      </Card>
+      {loading && (
+        <Card className="glass-card"><CardContent className="p-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading work centre from SAP...
+        </CardContent></Card>
+      )}
 
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Capacity</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ITEM_FIELDS.map(f => renderField(f, item, setItem))}
-          </div>
-        </CardContent>
-      </Card>
+      {!loading && loadError && (
+        <Card className="glass-card border-l-4 border-l-destructive">
+          <CardContent className="p-4 space-y-2">
+            <p className="text-sm font-medium flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-4 w-4" /> Could not load work centre
+            </p>
+            <p className="text-xs text-muted-foreground break-all">{loadError}</p>
+            <Button size="sm" variant="outline" onClick={loadRecord}>Retry</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loading && (
+        <>
+          <Card className="glass-card">
+            <CardHeader><CardTitle className="text-base">Work Centre Details</CardTitle></CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {headerFields.map(f => renderField(f, header, setHeader))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card">
+            <CardHeader><CardTitle className="text-base">{isEdit ? 'Description' : 'Capacity'}</CardTitle></CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {isEdit
+                  ? CHANGE_ITEM_FIELDS.map(f => renderField(f, changeItem, setChangeItem))
+                  : ITEM_FIELDS.map(f => renderField(f, item, setItem))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {sapResult && (
+            <Card className="glass-card border-l-4 border-l-primary">
+              <CardContent className="p-4 space-y-1">
+                <p className="text-sm font-medium">{sapResult.message || 'SAP responded without a message'}</p>
+                <p className="text-xs text-muted-foreground">
+                  Work Center: {sapResult.workCenter || '—'} · Status: {sapResult.number || '—'}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
     </div>
   );
 };
