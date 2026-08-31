@@ -138,6 +138,7 @@ const App = () => {
             {/* Work Centres */}
             <Route path="/work-centres" element={<WorkCentres />} />
             <Route path="/work-centres/create" element={<CreateWorkCentre />} />
+            <Route path="/work-centres/edit/:arbpl" element={<CreateWorkCentre />} />
 
             {/* Planning */}
             <Route path="/characteristics" element={<Characteristics />} />

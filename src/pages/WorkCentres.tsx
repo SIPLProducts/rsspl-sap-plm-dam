@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, Loader2, AlertTriangle } from 'lucide-react';
+import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { fetchWorkCentersFromSap, type SapWorkCenter } from '@/lib/sapWorkCenter';
@@ -259,12 +259,13 @@ const WorkCentres = () => {
                     <TableHead className="text-[10px] uppercase hidden lg:table-cell">Capacity</TableHead>
                     <TableHead className="text-[10px] uppercase hidden lg:table-cell">Responsibility</TableHead>
                     <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Center</TableHead>
+                    <TableHead className="text-[10px] uppercase text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">
+                      <TableCell colSpan={9} className="text-center text-sm text-muted-foreground py-8">
                         {data === null
                           ? 'Enter a work center and/or plant, then search to display live SAP data.'
                           : 'No work centres match the selected filters.'}
@@ -281,6 +282,16 @@ const WorkCentres = () => {
                         <TableCell className="hidden lg:table-cell text-xs">{wc.Capacity}</TableCell>
                         <TableCell className="hidden lg:table-cell text-xs">{wc.PersonalResponsibility}</TableCell>
                         <TableCell className="hidden lg:table-cell font-mono text-xs">{wc.CostCenter}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs"
+                            onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.WorkCenterId)}?werks=${encodeURIComponent(wc.Plant === '—' ? '' : wc.Plant)}`)}
+                          >
+                            <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))
                   )}
