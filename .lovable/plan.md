@@ -17,8 +17,9 @@ Register/update an endpoint named "Create WorkCenter" (module SAP PM, POST, Basi
 
 Rebuild the form to cover exactly the payload keys, grouped as:
 
-- Header: Work Center (arbpl), Plant (werks), Usage (verwe), Description (ktext), Task list usage (planv), Person responsible (veran), Standard value key (vgwts), Control key (steus).
-- Capacity item (one row, matching `items[0]`): Description (ktext), Plant (werks), Unit (meins), Degree of utilization (ngrad), No. of individual capacities (aznor), Capacity planner group (forkn), Cost center (kostl), Valid from (begda), Valid to (endda), Capacity category (kapart), Planner group (PLANR), Start time (begzt), Finish time (endzt), Activity type (lstar), Break duration (pause).
+- Header: Work Center (ARBPL), Plant (WERKS), Work Center Category (VERWE), Short description (KTEXT), Key for task list usage (PLANV), Person Responsible (VERAN), Standard value key (VGWTS), Control key (STEUS).
+- Capacity item (one row, matching `items[0]`): Capacity Short Text (KTEXT), Plant (WERKS), Capacity Base Unit of Measure (MEINS), Capacity Utilization Ratio % (NGRAD), Number of Individual Capacities (AZNOR), Formula for Other Capacity Requirements (FORKN), Cost Center (KOSTL), Start Date (BEGDA), End Date (ENDDA), Capacity category (KAPART), Capacity Responsible Planner Group (PLANR), Start Time (BEGZT), End Time (ENDZT), Activity Type (LSTAR), Cumulative length of breaks per shift (PAUSE).
+
 
 All fields are manual entry — no hardcoded dropdown lists or sample values. Dates are entered with date inputs and sent compacted to `YYYYMMDD`; times entered as time inputs and sent as `HHMMSS` (the `pause` field stays free text as SAP expects `1:30:00`).
 
