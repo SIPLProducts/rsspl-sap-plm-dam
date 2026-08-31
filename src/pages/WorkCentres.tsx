@@ -274,7 +274,15 @@ const WorkCentres = () => {
                   ) : (
                     filtered.map((wc, i) => (
                       <TableRow key={`${wc.WorkCenterId}-${wc.Plant}-${i}`} className="hover:bg-muted/50">
-                        <TableCell className="font-mono text-xs font-medium text-primary">{wc.WorkCenterId}</TableCell>
+                        <TableCell className="font-mono text-xs font-medium">
+                          <button
+                            type="button"
+                            className="text-primary hover:underline"
+                            onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.WorkCenterId)}?werks=${encodeURIComponent(wc.Plant === '—' ? '' : wc.Plant)}`)}
+                          >
+                            {wc.WorkCenterId}
+                          </button>
+                        </TableCell>
                         <TableCell className="text-sm">{wc.Description}</TableCell>
                         <TableCell><Badge variant="outline" className={`text-[11px] ${categoryColors[wc.Category] || ''}`}>{wc.Category}</Badge></TableCell>
                         <TableCell className="hidden md:table-cell text-xs">{wc.Plant}</TableCell>
