@@ -128,7 +128,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="p-4 gradient-sidebar rounded-b-lg group-data-[collapsible=icon]:p-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden group-data-[collapsible=icon]:w-8">
+          <div className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sidebar-foreground px-1.5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-1">
             <img
               src="/renvion-logo.png"
               alt="Renvion"
