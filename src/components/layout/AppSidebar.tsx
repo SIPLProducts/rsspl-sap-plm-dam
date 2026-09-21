@@ -125,10 +125,10 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
-      <SidebarHeader className="p-4 gradient-sidebar rounded-b-lg group-data-[collapsible=icon]:p-2">
+    <Sidebar collapsible="icon" className="app-sidebar border-r border-sidebar-border/60">
+      <SidebarHeader className="border-b border-sidebar-border/50 bg-sidebar-surface/40 p-4 group-data-[collapsible=icon]:p-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sidebar-foreground px-1.5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-1">
+          <div className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sidebar-foreground px-1.5 shadow-sm ring-1 ring-sidebar-border/50 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-1">
             <img
               src="/renvion-logo.png"
               alt="Renvion"
@@ -136,15 +136,15 @@ export function AppSidebar() {
             />
           </div>
           {!collapsed && (
-            <div className="flex flex-col">
-              <span className="text-sm font-bold tracking-tight text-sidebar-foreground">SAP PM</span>
-              <span className="text-[10px] text-sidebar-foreground/70">Plant Maintenance</span>
+            <div className="flex min-w-0 flex-col">
+              <span className="app-sidebar-heading text-sm font-bold text-sidebar-foreground">SAP PM</span>
+              <span className="text-[10px] font-medium text-sidebar-foreground/65">Plant Maintenance</span>
             </div>
           )}
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 gap-1">
+      <SidebarContent className="app-sidebar-scrollbar gap-1 px-2 py-1">
         {visibleSections.map((section) => {
           const isOpen = openSections[section.label] ?? true;
           const hasActive = section.items.some(i =>
@@ -152,11 +152,11 @@ export function AppSidebar() {
           );
 
           return (
-            <SidebarGroup key={section.label}>
+            <SidebarGroup key={section.label} className="py-1.5">
               {!collapsed && (
                 <button
                   onClick={() => toggleSection(section.label)}
-                  className="flex w-full items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors"
+                  className="app-sidebar-heading flex w-full items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45 transition-colors duration-150 hover:text-sidebar-foreground/75"
                 >
                   {section.label}
                   {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -178,10 +178,10 @@ export function AppSidebar() {
                               to={item.url}
                               end={item.url === '/'}
                               className={cn(
-                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all',
-                                'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent',
+                                'relative flex items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm transition-colors duration-150',
+                                'text-sidebar-foreground/72 hover:border-sidebar-border/45 hover:bg-sidebar-accent hover:text-sidebar-foreground',
                               )}
-                              activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+                              activeClassName="border-sidebar-border/70 bg-sidebar-accent text-sidebar-foreground font-semibold shadow-sm before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
                             >
                               <item.icon className="h-4 w-4 shrink-0" />
                               {!collapsed && <span>{item.title}</span>}
@@ -198,7 +198,7 @@ export function AppSidebar() {
         })}
       </SidebarContent>
 
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="border-t border-sidebar-border/40 bg-sidebar-background/60 p-3">
         {!collapsed && <SapBackendSelector />}
       </SidebarFooter>
     </Sidebar>
@@ -223,10 +223,10 @@ function SapBackendSelector() {
   }, [variant]);
 
   return (
-    <div className="rounded-lg bg-gradient-to-r from-sidebar-accent to-sidebar-accent/60 p-3 border border-sidebar-border/50 shadow-md space-y-1.5">
-      <p className="text-[10px] font-semibold text-sidebar-foreground/60">Connected to</p>
+    <div className="space-y-1.5 rounded-md border border-sidebar-border/60 bg-sidebar-accent/70 p-3 shadow-sm">
+      <p className="app-sidebar-heading text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/55">Connected to</p>
       <Select value={variant} onValueChange={setVariant}>
-        <SelectTrigger className="h-7 text-xs font-bold text-sidebar-primary bg-transparent border-sidebar-border/40 px-2">
+        <SelectTrigger className="h-7 border-sidebar-border/50 bg-sidebar-background/35 px-2 text-xs font-bold text-sidebar-foreground focus:ring-sidebar-ring">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

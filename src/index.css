@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-
 @layer base {
   :root {
     --background: 210 20% 98%;
@@ -45,14 +43,16 @@
 
     --radius: 0.75rem;
 
-    --sidebar-background: 190 44% 26%;
-    --sidebar-foreground: 180 18% 96%;
-    --sidebar-primary: 169 48% 70%;
-    --sidebar-primary-foreground: 190 44% 18%;
-    --sidebar-accent: 189 36% 35%;
-    --sidebar-accent-foreground: 180 18% 98%;
-    --sidebar-border: 188 32% 37%;
-    --sidebar-ring: 169 48% 70%;
+    --sidebar-background: 192 25% 12%;
+    --sidebar-foreground: 174 31% 94%;
+    --sidebar-primary: 184 41% 46%;
+    --sidebar-primary-foreground: 174 31% 96%;
+    --sidebar-accent: 192 22% 18%;
+    --sidebar-accent-foreground: 174 31% 96%;
+    --sidebar-border: 184 25% 27%;
+    --sidebar-ring: 184 41% 46%;
+    --sidebar-surface: 192 22% 18%;
+    --sidebar-highlight: 184 41% 31%;
 
     --gradient-start: 215 85% 55%;
     --gradient-end: 200 75% 45%;
@@ -97,14 +97,16 @@
     --input: 220 20% 20%;
     --ring: 215 80% 55%;
 
-    --sidebar-background: 190 46% 20%;
-    --sidebar-foreground: 180 16% 94%;
-    --sidebar-primary: 169 48% 70%;
-    --sidebar-primary-foreground: 190 44% 16%;
-    --sidebar-accent: 189 38% 30%;
-    --sidebar-accent-foreground: 180 18% 98%;
-    --sidebar-border: 188 32% 32%;
-    --sidebar-ring: 169 48% 70%;
+    --sidebar-background: 192 25% 10%;
+    --sidebar-foreground: 174 31% 94%;
+    --sidebar-primary: 184 41% 46%;
+    --sidebar-primary-foreground: 174 31% 96%;
+    --sidebar-accent: 192 22% 18%;
+    --sidebar-accent-foreground: 174 31% 96%;
+    --sidebar-border: 184 25% 25%;
+    --sidebar-ring: 184 41% 46%;
+    --sidebar-surface: 192 22% 16%;
+    --sidebar-highlight: 184 41% 31%;
   }
 }
 
@@ -129,7 +131,37 @@
   }
 
   .gradient-sidebar {
-    background: linear-gradient(180deg, hsl(var(--sidebar-primary) / 0.9), hsl(var(--sidebar-background)));
+    background: linear-gradient(180deg, hsl(var(--sidebar-highlight)), hsl(var(--sidebar-background)) 88%);
+  }
+
+  .app-sidebar {
+    font-family: 'Manrope', system-ui, sans-serif;
+    background: linear-gradient(180deg, hsl(var(--sidebar-surface)), hsl(var(--sidebar-background)) 42%);
+    box-shadow: 10px 0 30px -24px hsl(var(--foreground) / 0.45);
+  }
+
+  .app-sidebar-heading {
+    font-family: 'Sora', system-ui, sans-serif;
+  }
+
+  .app-sidebar-scrollbar {
+    scrollbar-color: hsl(var(--sidebar-border)) transparent;
+    scrollbar-width: thin;
+  }
+
+  .app-sidebar-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .app-sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--sidebar-border));
+    border-radius: 999px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-sidebar * {
+      transition-duration: 0.01ms !important;
+    }
   }
 
   .glass-card {
