@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useRole } from '@/lib/roles';
-import renvionLogo from '@/assets/renvion-logo.png.asset.json';
 
 interface NavSection {
   label: string;
@@ -127,11 +126,11 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
-      <SidebarHeader className="p-4 gradient-sidebar rounded-b-lg">
+      <SidebarHeader className="p-4 gradient-sidebar rounded-b-lg group-data-[collapsible=icon]:p-2">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-10 shrink-0 items-center justify-center overflow-hidden">
+          <div className="flex h-9 w-10 shrink-0 items-center justify-center overflow-hidden group-data-[collapsible=icon]:w-8">
             <img
-              src={renvionLogo.url}
+              src="/renvion-logo.png"
               alt="Renvion"
               className="block h-auto max-h-7 w-full object-contain"
             />
