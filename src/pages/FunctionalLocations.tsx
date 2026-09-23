@@ -9,7 +9,7 @@ import { Plus, MapPin, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucid
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
-import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
+import { fetchFunctionalLocationsFromSap, formatSapFieldValue, getFunctionalLocationColumns } from '@/lib/sapFunctionalLocations';
 import type { FunctionalLocation } from '@/types/sap';
 
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
@@ -52,6 +52,8 @@ const FunctionalLocations = () => {
   const plants = useMemo(() => [...new Set(locations.map(fl => fl.MaintenancePlant).filter(Boolean))], [locations]);
   const categories = useMemo(() => [...new Set(locations.map(fl => fl.Category).filter(Boolean))], [locations]);
   const parents = useMemo(() => [...new Set(locations.map(fl => fl.ParentLocation).filter(Boolean))], [locations]);
+  const tableColumns = useMemo(() => getFunctionalLocationColumns(locations), [locations]);
+  const tableColumnCount = Math.max(tableColumns.length, 1);
 
   const filtered = locations.filter(fl => {
     const matchSearch = fl.Description.toLowerCase().includes(search.toLowerCase()) || fl.LocationId.toLowerCase().includes(search.toLowerCase());
@@ -230,32 +232,26 @@ const FunctionalLocations = () => {
       {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0">
-          <Table>
+          <Table className="min-w-max">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[10px] uppercase">Location ID</TableHead>
-                <TableHead className="text-[10px] uppercase">Description</TableHead>
-                <TableHead className="text-[10px] uppercase">Type</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Category</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Parent</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Centre</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Latitude</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Longitude</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Altitude</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Map</TableHead>
+                {tableColumns.map(column => (
+                  <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">
+                    {column}
+                  </TableHead>
+                ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-8">
                     Loading functional locations from SAP...
                   </TableCell>
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-8">
                     {loadError
                       ? 'Could not load functional locations from SAP.'
                       : locations.length === 0
@@ -266,39 +262,22 @@ const FunctionalLocations = () => {
               ) : (
                 filtered.map(fl => (
                   <TableRow key={fl.LocationId} className="hover:bg-muted/50">
-                    <TableCell className="font-mono text-xs font-medium text-primary">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 hover:underline"
-                        onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
-                      >
-                        <MapPin className="h-3 w-3" />{fl.LocationId}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-sm">{fl.Description}</TableCell>
-                    <TableCell className="text-xs">{fl.ObjectType}</TableCell>
-                    <TableCell className="hidden md:table-cell text-xs">{fl.Category}</TableCell>
-                    <TableCell className="hidden md:table-cell text-xs">{fl.MaintenancePlant}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs">{fl.ParentLocation}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs">{fl.CostCenter}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Latitude}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Longitude}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-xs font-mono">{fl.Altitude ? `${fl.Altitude} m` : '-'}</TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      {fl.Latitude && fl.Longitude ? (
-                        <a
-                          href={`https://www.google.com/maps?q=${fl.Latitude},${fl.Longitude}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline"
-                          onClick={e => e.stopPropagation()}
-                        >
-                          <MapPin className="h-3.5 w-3.5" />
-                        </a>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">-</span>
-                      )}
-                    </TableCell>
+                    {tableColumns.map(column => (
+                      <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
+                        {column === 'TPLNR' && fl.LocationId ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto gap-1.5 p-0 font-mono text-xs"
+                            onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
+                          >
+                            <MapPin className="h-3 w-3" />{formatSapFieldValue(fl.SapFields?.[column])}
+                          </Button>
+                        ) : (
+                          formatSapFieldValue(fl.SapFields?.[column])
+                        )}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))
               )}
