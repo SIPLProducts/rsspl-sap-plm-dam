@@ -10,10 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { mockCharacteristics, mockBOMs, mockMaintenancePlans, mockTaskLists, mockCatalog } from '@/data/mockData';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Save, X, Search, Trash2, Loader2, AlertTriangle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callCreateTaskList, extractCreatedTaskListNumber, loadCreateTaskListTemplate, normalizeCreateTaskListPayload } from '@/lib/sapTaskListCreate';
 import type { TaskList } from '@/types/sap';
@@ -34,6 +34,13 @@ import {
   type ClassMasterCreateResponseRow,
   type CreateClassMasterInput,
 } from '@/lib/sapClassMasterCreate';
+import {
+  changeClassMasterInSap,
+  formatChangeClassMasterResponseValue,
+  getChangeClassMasterResponseColumns,
+  getChangeClassMasterResponseLabels,
+  type ChangeClassMasterInput,
+} from '@/lib/sapClassMasterChange';
 
 // ============ CHARACTERISTICS ============
 export const Characteristics = () => {
@@ -270,7 +277,15 @@ export const ClassManagement = () => {
                     </TableCell>
                     {tableColumns.map(column => (
                       <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
-                        {formatClassMasterValue(row.SapFields[column])}
+                        {column.toUpperCase() === 'KLASSE_D' ? (
+                          <Button
+                            variant="link"
+                            className="h-auto p-0 font-mono text-xs"
+                            onClick={() => navigate(`/classes/change?classNumber=${encodeURIComponent(row.ClassNumber)}&classType=${encodeURIComponent(row.ClassType)}`)}
+                          >
+                            {formatClassMasterValue(row.SapFields[column])}
+                          </Button>
+                        ) : formatClassMasterValue(row.SapFields[column])}
                       </TableCell>
                     ))}
                   </TableRow>,
@@ -375,6 +390,112 @@ export const CreateClass = () => {
       </CardContent></Card>
       {error && <Card className="glass-card border-l-4 border-l-destructive"><CardContent className="p-4 flex items-start gap-3"><AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" /><p className="text-sm text-muted-foreground whitespace-pre-line break-all">{error}</p></CardContent></Card>}
       {responseRows.length > 0 && <Card className="glass-card"><CardHeader><CardTitle className="text-base">SAP Response</CardTitle></CardHeader><CardContent className="p-0"><Table className="min-w-max"><TableHeader><TableRow>{responseColumns.map(column => <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">{responseLabels[column]}</TableHead>)}</TableRow></TableHeader><TableBody>{responseRows.map((row, rowIndex) => <TableRow key={rowIndex}>{responseColumns.map(column => <TableCell key={column} className="whitespace-nowrap text-xs">{formatCreateClassMasterResponseValue(row[column])}</TableCell>)}</TableRow>)}</TableBody></Table></CardContent></Card>}
+    </div>
+  );
+};
+
+export const ChangeClass = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const classNumber = searchParams.get('classNumber') ?? '';
+  const classType = searchParams.get('classType') ?? '';
+  const [form, setForm] = useState<ChangeClassMasterInput>({
+    KLASSE_D: classNumber, KLASSENART: classType, KLSTATUS: '', KLASSENGR: '',
+    VALID_FROM: '', VALID_TO: '', DESC: '', CHAR: [{ NAME_CHAR: '' }],
+  });
+  const [responseRows, setResponseRows] = useState<ClassMasterCreateResponseRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const responseColumns = useMemo(() => getChangeClassMasterResponseColumns(responseRows), [responseRows]);
+  const responseLabels = useMemo(() => getChangeClassMasterResponseLabels(responseColumns), [responseColumns]);
+
+  const loadClass = async () => {
+    if (!classNumber.trim() || !classType.trim()) {
+      setError('Class Number and Class Type are required to change a class.');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchClassMasterFromSap(classNumber, classType);
+      const row = result.rows[0];
+      if (!row) throw new Error('SAP returned no class data.');
+      const field = (key: string) => String(Object.entries(row.SapFields).find(([name]) => name.toUpperCase() === key)?.[1] ?? '');
+      setForm({
+        KLASSE_D: row.ClassNumber,
+        KLASSENART: row.ClassType,
+        KLSTATUS: field('KLSTATUS'),
+        KLASSENGR: field('KLASSENGR'),
+        VALID_FROM: field('VALID_FROM'),
+        VALID_TO: field('VALID_TO'),
+        DESC: field('DESC'),
+        CHAR: row.characteristics.length > 0
+          ? row.characteristics.map(item => ({ NAME_CHAR: String(Object.entries(item).find(([name]) => name.toUpperCase() === 'NAME_CHAR')?.[1] ?? '') }))
+          : [{ NAME_CHAR: '' }],
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Failed to load class data from SAP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void loadClass(); }, [classNumber, classType]);
+
+  const updateField = (key: keyof Omit<ChangeClassMasterInput, 'CHAR'>, value: string) => {
+    setForm(previous => ({ ...previous, [key]: value }));
+  };
+
+  const submitChange = async () => {
+    if (!form.KLASSE_D?.trim() || !form.KLASSENART?.trim()) {
+      toast.error('Class number and Class type are required.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setResponseRows([]);
+    try {
+      const result = await changeClassMasterInSap(form);
+      setResponseRows(result.rows);
+      if (result.business.success) toast.success(result.business.message || 'Class updated successfully');
+      else {
+        const message = result.business.message || 'SAP did not confirm that the class was updated';
+        setError(message);
+        toast.error(message);
+      }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Failed to update class in SAP';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Change Class">
+        <Button onClick={submitChange} disabled={loading || saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      </PageHeader>
+      {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 mr-2 inline animate-spin" />Loading class data from SAP...</CardContent></Card> : <>
+        <Card className="glass-card"><CardContent className="pt-6"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-number">Class number</Label><Input id="change-class-number" value={form.KLASSE_D} readOnly /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-type">Class type</Label><Input id="change-class-type" value={form.KLASSENART} readOnly /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-status">Class status</Label><Input id="change-class-status" value={form.KLSTATUS} onChange={event => updateField('KLSTATUS', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-group">Class group</Label><Input id="change-class-group" value={form.KLASSENGR} onChange={event => updateField('KLASSENGR', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-valid-from">VALID FROM</Label><Input id="change-class-valid-from" type="date" value={form.VALID_FROM} onChange={event => updateField('VALID_FROM', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-valid-to">VALID TO</Label><Input id="change-class-valid-to" type="date" value={form.VALID_TO} onChange={event => updateField('VALID_TO', event.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs" htmlFor="change-class-description">Description</Label><Textarea id="change-class-description" rows={2} value={form.DESC} onChange={event => updateField('DESC', event.target.value)} /></div>
+        </div></CardContent></Card>
+        <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button size="sm" variant="outline" onClick={() => setForm(previous => ({ ...previous, CHAR: [...(previous.CHAR ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
+          {(form.CHAR ?? []).map((item, index) => <div key={index} className="flex items-end gap-2"><div className="flex-1 space-y-1.5"><Label className="text-xs" htmlFor={`change-class-characteristic-${index}`}>Characteristics</Label><Input id={`change-class-characteristic-${index}`} value={item.NAME_CHAR} onChange={event => setForm(previous => ({ ...previous, CHAR: (previous.CHAR ?? []).map((entry, itemIndex) => itemIndex === index ? { NAME_CHAR: event.target.value } : entry) }))} /></div><Button variant="ghost" size="icon" aria-label={`Remove characteristic ${index + 1}`} disabled={(form.CHAR ?? []).length === 1} onClick={() => setForm(previous => ({ ...previous, CHAR: (previous.CHAR ?? []).filter((_, itemIndex) => itemIndex !== index) }))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}
+        </CardContent></Card>
+      </>}
+      {error && <Card className="glass-card border-l-4 border-l-destructive"><CardContent className="p-4 flex items-start gap-3"><AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" /><p className="text-sm text-muted-foreground whitespace-pre-line break-all flex-1">{error}</p>{!loading && responseRows.length === 0 && <Button variant="outline" size="sm" onClick={loadClass}>Retry</Button>}</CardContent></Card>}
+      {responseRows.length > 0 && <Card className="glass-card"><CardHeader><CardTitle className="text-base">SAP Response</CardTitle></CardHeader><CardContent className="p-0"><Table className="min-w-max"><TableHeader><TableRow>{responseColumns.map(column => <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">{responseLabels[column]}</TableHead>)}</TableRow></TableHeader><TableBody>{responseRows.map((row, rowIndex) => <TableRow key={rowIndex}>{responseColumns.map(column => <TableCell key={column} className="whitespace-nowrap text-xs">{formatChangeClassMasterResponseValue(row[column])}</TableCell>)}</TableRow>)}</TableBody></Table></CardContent></Card>}
     </div>
   );
 };
