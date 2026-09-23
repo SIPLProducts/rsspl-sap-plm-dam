@@ -1,20 +1,20 @@
 import { callSapViaProxy, SapApiConfig } from '@/lib/sapConfig';
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
-  TPLNR: 'PLAN-055',
-  EQART: '9300',
-  START_FROM: '20250214',
-  KTX01: 'Sample  Description1',
-  IWERK: '1710',
-  SWERK: '1710',
-  STORT: 'YB_1707',
-  BEBER: 'YAG',
-  LGWID: '00000000',
-  KOSTL: '17101101',
-  BUKRS: '1710',
-  TPLKZ: 'A',
-  FLTYP: 'M',
-  TPLMA: 'PLAN',
+  TPLNR: '',
+  EQART: '',
+  START_FROM: '',
+  IWERK: '',
+  KTX01: '',
+  SWERK: '',
+  STORT: '',
+  BEBER: '',
+  LGWID: '',
+  KOSTL: '',
+  BUKRS: '',
+  TPLKZ: '',
+  FLTYP: '',
+  TPLMA: '',
   ACQUISVAL: '',
   CURRENCY: '',
   CONSTYEAR: '',
@@ -30,11 +30,11 @@ export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
   EQUIPMENT: '',
 };
 
-export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = {
-  MSGTXT: 'Function Location PLAN-055 created successfully',
+export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [{
+  MSGTXT: 'Functional Location 1100-RD created successfully using Structure Indicator RSPL',
   NUMBER: '200',
-  STATUS: '',
-};
+  STATUS: 'SUCCE',
+}];
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
