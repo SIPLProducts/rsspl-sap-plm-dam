@@ -27,7 +27,7 @@ import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWor
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
-import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -331,7 +331,7 @@ const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
 ];
 
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
-  { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'FUNCLOC', dataType: 'String', required: true },
+  { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
   { id: 'flc-3', uiFieldName: 'Start From', sapParameter: 'START_FROM', dataType: 'Date', required: true },
   { id: 'flc-4', uiFieldName: 'Maintenance Planning Plant', sapParameter: 'IWERK', dataType: 'String', required: true },
@@ -345,6 +345,19 @@ const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'flc-12', uiFieldName: 'Structure Indicator', sapParameter: 'TPLKZ', dataType: 'String', required: false },
   { id: 'flc-13', uiFieldName: 'Category', sapParameter: 'FLTYP', dataType: 'String', required: false },
   { id: 'flc-14', uiFieldName: 'Parent Functional Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
+  { id: 'flc-15', uiFieldName: 'Acquisition Value', sapParameter: 'ACQUISVAL', dataType: 'String', required: false },
+  { id: 'flc-16', uiFieldName: 'Currency', sapParameter: 'CURRENCY', dataType: 'String', required: false },
+  { id: 'flc-17', uiFieldName: 'Construction Year', sapParameter: 'CONSTYEAR', dataType: 'String', required: false },
+  { id: 'flc-18', uiFieldName: 'Construction Month', sapParameter: 'CONSTMONTH', dataType: 'String', required: false },
+  { id: 'flc-19', uiFieldName: 'ABC Indicator', sapParameter: 'ABCINDIC', dataType: 'String', required: false },
+  { id: 'flc-20', uiFieldName: 'Sort Field', sapParameter: 'SORTFIELD', dataType: 'String', required: false },
+  { id: 'flc-21', uiFieldName: 'Planner Group', sapParameter: 'PLANGROUP', dataType: 'String', required: false },
+  { id: 'flc-22', uiFieldName: 'Catalog Profile', sapParameter: 'CATPROFILE', dataType: 'String', required: false },
+  { id: 'flc-23', uiFieldName: 'Created By', sapParameter: 'READ_CRNAM', dataType: 'String', required: false },
+  { id: 'flc-24', uiFieldName: 'Created On', sapParameter: 'READ_CRDAT', dataType: 'Date', required: false },
+  { id: 'flc-25', uiFieldName: 'Position in Superior Functional Location', sapParameter: 'POSNR', dataType: 'String', required: false },
+  { id: 'flc-26', uiFieldName: 'Installation Allowed', sapParameter: 'EQINSTALL', dataType: 'String', required: false },
+  { id: 'flc-27', uiFieldName: 'Equipment Installed', sapParameter: 'EQUIPMENT', dataType: 'String', required: false },
 ];
 
 const CHANGE_NOTIFICATION_TEMPLATE_KEY = 'sap_change_notification_working_payload';
@@ -497,12 +510,14 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]',
   },
   {
-    id: '12', name: 'Change Functional Location', description: 'Update/change an existing functional location in SAP', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '12', name: 'Change Functional Location', description: 'Update/change an existing functional location in SAP', baseUrl: '',
+    endpointPath: '/dam/func_location/funloc?sap-client=300', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS,
-    responsePreview: '',
+    bodyTemplate: JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
+    responsePreview: JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
     id: '6', name: 'Create Notification', description: 'Create a maintenance notification (DAM)', baseUrl: '',
@@ -655,7 +670,7 @@ export default function SapIntegration() {
       : isCreateWorkOrderConfig(cfg) && !hasCreateWorkOrderFields(cfg)
       ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
       : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '' }
+      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateTaskListConfig(cfg) && cfg.fields.length === 0
@@ -713,7 +728,7 @@ export default function SapIntegration() {
     } else if (isCreateTaskListConfig(cfg)) {
       setTestRequestBody(JSON.stringify(loadCreateTaskListTemplate(), null, 2));
     } else if (isChangeFunctionalLocationConfig(cfg)) {
-      setTestRequestBody(JSON.stringify(normalizeChangeFunctionalLocationPayload({}), null, 2));
+      setTestRequestBody(JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isOrderConfirmationConfig(cfg)) {
       setTestRequestBody(JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD, null, 2));
     } else if (isStockLookupConfig(cfg)) {

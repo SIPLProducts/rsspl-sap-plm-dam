@@ -18,16 +18,57 @@ export const CHANGE_FUNCTIONAL_LOCATION_FIELDS = [
   'FLTYP',
   'TPLMA',
   'ACQUISVAL',
+  'CURRENCY',
   'CONSTYEAR',
+  'CONSTMONTH',
   'ABCINDIC',
   'SORTFIELD',
   'PLANGROUP',
   'CATPROFILE',
+  'READ_CRNAM',
   'READ_CRDAT',
   'POSNR',
   'EQINSTALL',
   'EQUIPMENT',
 ] as const;
+
+export const CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
+  CHANGE: {
+    TPLNR: '1100-RDFPIT',
+    EQART: '',
+    START_FROM: '',
+    IWERK: '3750',
+    KTX01: 'Test1',
+    SWERK: '3750',
+    STORT: '',
+    BEBER: '',
+    LGWID: '',
+    KOSTL: '',
+    BUKRS: '',
+    TPLKZ: 'RSPL',
+    FLTYP: 'M',
+    TPLMA: '',
+    ACQUISVAL: '',
+    CURRENCY: '',
+    CONSTYEAR: '',
+    CONSTMONTH: '',
+    ABCINDIC: '',
+    SORTFIELD: '',
+    PLANGROUP: '',
+    CATPROFILE: '',
+    READ_CRNAM: '',
+    READ_CRDAT: '',
+    POSNR: '',
+    EQINSTALL: '',
+    EQUIPMENT: '',
+  },
+};
+
+export const CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [{
+  MSGTXT: 'Functional Location 1100-RDFPIT updated successfully',
+  NUMBER: '200',
+  STATUS: 'SUCCESS',
+}];
 
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
@@ -78,7 +119,7 @@ export const getSapFunctionalLocationChangeBusinessResult = (body: unknown) => {
   const message = String(obj.MSGTXT || (typeof parsed === 'string' ? parsed : '') || '').replace(/^"|"$/g, '').trim();
   const number = String(obj.NUMBER || '').trim();
   const status = String(obj.STATUS || '').toUpperCase();
-  const success = number === '200' || status === 'TRUE' || /updated successfully/i.test(message);
+  const success = number === '200' || ['TRUE', 'SUCCESS', 'SUCCE'].includes(status) || /updated successfully/i.test(message);
 
   return {
     message,
