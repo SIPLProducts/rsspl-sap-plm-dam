@@ -587,7 +587,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
-  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, buildBodyTemplateJson,
+  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, buildBodyTemplateJson, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
 
@@ -704,25 +704,34 @@ export default function SapIntegration() {
   };
 
   const openEdit = (cfg: ApiConfig) => {
-    const normalizedConfig = isOrderConfirmationDisplayConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
-      : isCreateWorkOrderConfig(cfg) && !hasCreateWorkOrderFields(cfg)
-      ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
-      : cfg.name === 'Display Functional Locations' && cfg.fields.length === 0
-      ? { ...cfg, fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
-      : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
-      : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CREATE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
-      : isCreateTaskListConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
-      : isWorkOrderLookupConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
-      : isOrderConfirmationConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
-      : isChangeWorkOrderConfig(cfg) && cfg.fields.length === 0
-      ? { ...cfg, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+    const createFunctionalLocationFields = isCreateFunctionalLocationConfig(cfg)
+      ? reconcileFieldsWithBodyTemplate(
+          cfg.fields,
+          cfg.bodyTemplate || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD),
+          CREATE_FUNCTIONAL_LOCATION_FIELDS,
+          cfg.bodyRootKey,
+        ) as FieldMapping[]
+      : cfg.fields;
+    const configWithFunctionalLocationFields = isCreateFunctionalLocationConfig(cfg)
+      ? { ...cfg, fields: createFunctionalLocationFields }
       : cfg;
+    const normalizedConfig = isOrderConfirmationDisplayConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isCreateWorkOrderConfig(configWithFunctionalLocationFields) && !hasCreateWorkOrderFields(configWithFunctionalLocationFields)
+      ? { ...configWithFunctionalLocationFields, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
+      : configWithFunctionalLocationFields.name === 'Display Functional Locations' && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isChangeFunctionalLocationConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isCreateTaskListConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
+      : isWorkOrderLookupConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
+      : isOrderConfirmationConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
+      : isChangeWorkOrderConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
+      ? { ...configWithFunctionalLocationFields, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+      : configWithFunctionalLocationFields;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body: the endpoint's own combined payload template wins,
@@ -1335,8 +1344,16 @@ export default function SapIntegration() {
                   size="sm"
                   className="gap-1.5"
                   onClick={() => {
-                    const next = buildBodyTemplateJson(editingConfig.fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
-                    update({ bodyTemplate: next });
+                    const fields = isCreateFunctionalLocationConfig(editingConfig)
+                      ? reconcileFieldsWithBodyTemplate(
+                          editingConfig.fields,
+                          editingConfig.bodyTemplate || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD),
+                          CREATE_FUNCTIONAL_LOCATION_FIELDS,
+                          editingConfig.bodyRootKey,
+                        ) as FieldMapping[]
+                      : editingConfig.fields;
+                    const next = buildBodyTemplateJson(fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
+                    update({ fields, bodyTemplate: next });
                     toast.success('Body template generated from mapped fields');
                   }}
                 >
