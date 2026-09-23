@@ -99,7 +99,7 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
 export const getFunctionalLocationColumns = (locations: FunctionalLocation[]): string[] => {
   const columns = new Set<string>();
   locations.forEach(location => {
-    Object.keys(location.SapFields).forEach(key => columns.add(key));
+    Object.keys(location.SapFields ?? {}).forEach(key => columns.add(key));
   });
   return [...columns];
 };

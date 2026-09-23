@@ -15,7 +15,7 @@ describe('functional location display response', () => {
 
     expect(getFunctionalLocationColumns(locations)).toEqual(['TPLNR', 'EQART', 'ACQUISVAL', 'EXTRA_FIELD']);
     expect(locations[0].SapFields).toEqual({ TPLNR: 'SIPL-11', EQART: '', ACQUISVAL: 0 });
-    expect(locations[1].SapFields.EXTRA_FIELD).toBe('live');
+    expect(locations[1].SapFields?.EXTRA_FIELD).toBe('live');
   });
 
   it('displays zero and preserves empty values', () => {

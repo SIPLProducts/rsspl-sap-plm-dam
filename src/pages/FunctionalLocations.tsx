@@ -271,10 +271,10 @@ const FunctionalLocations = () => {
                             className="h-auto gap-1.5 p-0 font-mono text-xs"
                             onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
                           >
-                            <MapPin className="h-3 w-3" />{formatSapFieldValue(fl.SapFields[column])}
+                            <MapPin className="h-3 w-3" />{formatSapFieldValue(fl.SapFields?.[column])}
                           </Button>
                         ) : (
-                          formatSapFieldValue(fl.SapFields[column])
+                          formatSapFieldValue(fl.SapFields?.[column])
                         )}
                       </TableCell>
                     ))}

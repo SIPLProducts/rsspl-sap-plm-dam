@@ -141,7 +141,7 @@ export interface FunctionalLocation {
   Latitude: string;
   Longitude: string;
   Altitude: string;
-  SapFields: Record<string, unknown>;
+  SapFields?: Record<string, unknown>;
 }
 
 export interface MeasuringPoint {
