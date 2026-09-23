@@ -28,7 +28,7 @@ import WorkCentres from "./pages/WorkCentres";
 import CreateWorkCentre from "./pages/CreateWorkCentre";
 import {
   Characteristics, CreateCharacteristic, BOMPage, CreateBOM,
-  ClassManagement, CreateClass, MaintenancePlans, CreateMaintenancePlan,
+  ClassManagement, CreateClass, ChangeClass, MaintenancePlans, CreateMaintenancePlan,
   TaskLists, CreateTaskList, Catalog,
 } from "./pages/PlanningPages";
 import {
@@ -147,6 +147,7 @@ const App = () => {
             <Route path="/bom/create" element={<CreateBOM />} />
             <Route path="/classes" element={<ClassManagement />} />
             <Route path="/classes/create" element={<CreateClass />} />
+            <Route path="/classes/change" element={<ChangeClass />} />
             <Route path="/maintenance-plans" element={<MaintenancePlans />} />
             <Route path="/maintenance-plans/create" element={<CreateMaintenancePlan />} />
             <Route path="/task-lists" element={<TaskLists />} />
