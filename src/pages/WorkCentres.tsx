@@ -238,60 +238,105 @@ const WorkCentres = () => {
           {/* Table */}
           <Card className="glass-card">
             <CardContent className="p-0">
-              <Table>
+              <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-[10px] uppercase">Work Centre</TableHead>
-                    <TableHead className="text-[10px] uppercase">Description</TableHead>
-                    <TableHead className="text-[10px] uppercase">Category</TableHead>
-                    <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
-                    <TableHead className="text-[10px] uppercase hidden md:table-cell">Control Key</TableHead>
-                    <TableHead className="text-[10px] uppercase hidden lg:table-cell">Capacity</TableHead>
-                    <TableHead className="text-[10px] uppercase hidden lg:table-cell">Responsibility</TableHead>
-                    <TableHead className="text-[10px] uppercase hidden lg:table-cell">Cost Center</TableHead>
+                    <TableHead className="w-12" />
+                    {tableColumns.map(column => (
+                      <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">
+                        {tableLabels[column]}
+                      </TableHead>
+                    ))}
                     <TableHead className="text-[10px] uppercase text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={9} className="text-center text-sm text-muted-foreground py-8">
+                      <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-8">
                         {data === null
                           ? 'Enter a work center and/or plant, then search to display live SAP data.'
                           : 'No work centres match the selected filters.'}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filtered.map((wc, i) => (
-                      <TableRow key={`${wc.WorkCenterId}-${wc.Plant}-${i}`} className="hover:bg-muted/50">
-                        <TableCell className="font-mono text-xs font-medium">
-                          <button
-                            type="button"
-                            className="text-primary hover:underline"
-                            onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.WorkCenterId)}?werks=${encodeURIComponent(wc.Plant === '—' ? '' : wc.Plant)}`)}
-                          >
-                            {wc.WorkCenterId}
-                          </button>
-                        </TableCell>
-                        <TableCell className="text-sm">{wc.Description}</TableCell>
-                        <TableCell><Badge variant="outline" className={`text-[11px] ${categoryColors[wc.Category] || ''}`}>{wc.Category}</Badge></TableCell>
-                        <TableCell className="hidden md:table-cell text-xs">{wc.Plant}</TableCell>
-                        <TableCell className="hidden md:table-cell text-xs">{wc.ControlKey}</TableCell>
-                        <TableCell className="hidden lg:table-cell text-xs">{wc.Capacity}</TableCell>
-                        <TableCell className="hidden lg:table-cell text-xs">{wc.PersonalResponsibility}</TableCell>
-                        <TableCell className="hidden lg:table-cell font-mono text-xs">{wc.CostCenter}</TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs"
-                            onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.WorkCenterId)}?werks=${encodeURIComponent(wc.Plant === '—' ? '' : wc.Plant)}`)}
-                          >
-                            <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
+                    filtered.map((wc, i) => {
+                      const rowKey = `${wc.ARBPL}-${wc.WERKS}-${i}`;
+                      const expanded = expandedRows.has(rowKey);
+                      return [
+                        <TableRow key={rowKey} className="hover:bg-muted/50">
+                          <TableCell className="px-2">
+                            {wc.items.length > 0 && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                aria-label={`${expanded ? 'Hide' : 'Show'} capacity details for ${wc.ARBPL}`}
+                                onClick={() => setExpandedRows(previous => {
+                                  const next = new Set(previous);
+                                  if (next.has(rowKey)) next.delete(rowKey); else next.add(rowKey);
+                                  return next;
+                                })}
+                              >
+                                {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                              </Button>
+                            )}
+                          </TableCell>
+                          {tableColumns.map(column => (
+                            <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
+                              {column.toUpperCase() === 'ARBPL' ? (
+                                <Button
+                                  variant="link"
+                                  className="h-auto p-0 font-mono text-xs"
+                                  onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.ARBPL)}?werks=${encodeURIComponent(wc.WERKS)}`)}
+                                >
+                                  {formatWorkCenterFieldValue(fieldValue(wc.SapFields, column))}
+                                </Button>
+                              ) : formatWorkCenterFieldValue(fieldValue(wc.SapFields, column))}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs"
+                              onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.ARBPL)}?werks=${encodeURIComponent(wc.WERKS)}`)}
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
+                            </Button>
+                          </TableCell>
+                        </TableRow>,
+                        expanded && (
+                          <TableRow key={`${rowKey}-items`}>
+                            <TableCell colSpan={tableColumnCount} className="bg-muted/30 p-4">
+                              <div className="mb-2 text-xs font-semibold text-foreground">Capacity details</div>
+                              <Table className="min-w-max border">
+                                <TableHeader>
+                                  <TableRow>
+                                    {itemColumns.map(column => (
+                                      <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">
+                                        {itemLabels[column]}
+                                      </TableHead>
+                                    ))}
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {wc.items.map((item, itemIndex) => (
+                                    <TableRow key={`${rowKey}-item-${itemIndex}`}>
+                                      {itemColumns.map(column => (
+                                        <TableCell key={column} className="whitespace-nowrap text-xs">
+                                          {formatWorkCenterFieldValue(fieldValue(item, column))}
+                                        </TableCell>
+                                      ))}
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </TableCell>
+                          </TableRow>
+                        ),
+                      ];
+                    })
                   )}
                 </TableBody>
               </Table>

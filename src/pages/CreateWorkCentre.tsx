@@ -86,7 +86,7 @@ const CreateWorkCentre = () => {
         arbpl: row.ARBPL,
         werks: row.WERKS,
         verwe: row.VERWE,
-        ktext: row.KTEXT || row.items[0]?.KTEXT || '',
+        ktext: row.KTEXT || String(row.items[0]?.KTEXT ?? ''),
         planv: row.PLANV,
         veran: row.VERAN,
         vgwts: row.VGWTS,
@@ -94,7 +94,7 @@ const CreateWorkCentre = () => {
       });
       setChangeItem({
         language: 'EN',
-        description: row.KTEXT || row.items[0]?.KTEXT || '',
+        description: row.KTEXT || String(row.items[0]?.KTEXT ?? ''),
       });
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load work centre from SAP');
