@@ -91,8 +91,23 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
       Latitude: text(source.Latitude),
       Longitude: text(source.Longitude),
       Altitude: text(source.Altitude),
+      SapFields: source,
     };
   }).filter(fl => fl.LocationId || fl.Description);
+};
+
+export const getFunctionalLocationColumns = (locations: FunctionalLocation[]): string[] => {
+  const columns = new Set<string>();
+  locations.forEach(location => {
+    Object.keys(location.SapFields).forEach(key => columns.add(key));
+  });
+  return [...columns];
+};
+
+export const formatSapFieldValue = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
 };
 
 export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | undefined> => {
