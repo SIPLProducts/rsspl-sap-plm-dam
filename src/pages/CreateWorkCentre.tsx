@@ -51,11 +51,6 @@ const ITEM_FIELDS: FieldDef[] = [
   { key: 'pause', label: 'Break Duration per Shift (PAUSE)' },
 ];
 
-const CHANGE_ITEM_FIELDS: FieldDef[] = [
-  { key: 'language', label: 'Language (LANGUAGE)' },
-  { key: 'description', label: 'Description (DESCRIPTION)' },
-];
-
 const emptyState = (fields: FieldDef[]) =>
   fields.reduce<Record<string, string>>((acc, f) => { acc[f.key] = ''; return acc; }, {});
 
@@ -68,7 +63,6 @@ const CreateWorkCentre = () => {
 
   const [header, setHeader] = useState<Record<string, string>>(() => emptyState(HEADER_FIELDS));
   const [item, setItem] = useState<Record<string, string>>(() => emptyState(ITEM_FIELDS));
-  const [changeItem, setChangeItem] = useState<Record<string, string>>(() => emptyState(CHANGE_ITEM_FIELDS));
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -92,10 +86,12 @@ const CreateWorkCentre = () => {
         vgwts: row.VGWTS,
         steus: row.STEUS,
       });
-      setChangeItem({
-        language: 'EN',
-        description: row.KTEXT || String(row.items[0]?.KTEXT ?? ''),
-      });
+      const sourceItem = row.items[0] ?? {};
+      const lowerItem = Object.fromEntries(Object.entries(sourceItem).map(([key, value]) => [key.toLowerCase(), value]));
+      setItem(Object.fromEntries(ITEM_FIELDS.map(field => [
+        field.key,
+        String(sourceItem[field.key] ?? lowerItem[field.key.toLowerCase()] ?? ''),
+      ])));
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load work centre from SAP');
     } finally {
@@ -116,7 +112,7 @@ const CreateWorkCentre = () => {
     setSaving(true);
     try {
       const result = isEdit
-        ? await changeWorkCenterInSap(header, [changeItem])
+        ? await changeWorkCenterInSap(header, [item])
         : await createWorkCenterInSap(header, [item]);
 
       setSapResult({ message: result.message, number: result.number, workCenter: result.workCenter });
@@ -197,12 +193,10 @@ const CreateWorkCentre = () => {
           </Card>
 
           <Card className="glass-card">
-            <CardHeader><CardTitle className="text-base">{isEdit ? 'Description' : 'Capacity'}</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Capacity</CardTitle></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {isEdit
-                  ? CHANGE_ITEM_FIELDS.map(f => renderField(f, changeItem, setChangeItem))
-                  : ITEM_FIELDS.map(f => renderField(f, item, setItem))}
+                {ITEM_FIELDS.map(f => renderField(f, item, setItem))}
               </div>
             </CardContent>
           </Card>
