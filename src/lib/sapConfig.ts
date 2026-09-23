@@ -286,6 +286,94 @@ const emptyValueForType = (dataType?: string): unknown => {
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const splitParameterPath = (parameter: string): string[] =>
+  parameter.split('.').map(segment => segment.trim()).filter(Boolean);
+
+const hasParameterPath = (root: Record<string, unknown>, parameter: string): boolean => {
+  const segments = splitParameterPath(parameter);
+  let current: unknown = root;
+
+  for (const segment of segments) {
+    const isArraySegment = segment.endsWith('[]');
+    const key = isArraySegment ? segment.slice(0, -2) : segment;
+    if (!isPlainObject(current) || !(key in current)) return false;
+    current = current[key];
+    if (isArraySegment) {
+      if (!Array.isArray(current) || current.length === 0) return false;
+      current = current[0];
+    }
+  }
+
+  return true;
+};
+
+const setParameterPath = (root: Record<string, unknown>, parameter: string, value: unknown): void => {
+  const segments = splitParameterPath(parameter);
+  let current = root;
+
+  segments.forEach((segment, index) => {
+    const isLast = index === segments.length - 1;
+    const isArraySegment = segment.endsWith('[]');
+    const key = isArraySegment ? segment.slice(0, -2) : segment;
+
+    if (isLast) {
+      current[key] = isArraySegment ? [value] : value;
+      return;
+    }
+
+    if (isArraySegment) {
+      const existing = current[key];
+      const first = Array.isArray(existing) && isPlainObject(existing[0]) ? existing[0] : {};
+      current[key] = [first];
+      current = first;
+      return;
+    }
+
+    const existing = current[key];
+    const next = isPlainObject(existing) ? existing : {};
+    current[key] = next;
+    current = next;
+  });
+};
+
+const inferDataType = (value: unknown): string => {
+  if (typeof value === 'boolean') return 'Boolean';
+  if (typeof value === 'number') return Number.isInteger(value) ? 'Integer' : 'Decimal';
+  return 'String';
+};
+
+const collectPayloadFields = (
+  value: unknown,
+  prefix = '',
+  fields: Array<{ parameter: string; value: unknown }> = [],
+  seen = new Set<string>(),
+): Array<{ parameter: string; value: unknown }> => {
+  if (isPlainObject(value)) {
+    Object.entries(value).forEach(([key, child]) => {
+      const parameter = prefix ? `${prefix}.${key}` : key;
+      if (isPlainObject(child)) {
+        collectPayloadFields(child, parameter, fields, seen);
+      } else if (Array.isArray(child)) {
+        if (child.length === 0) {
+          if (!seen.has(parameter)) {
+            fields.push({ parameter, value: child });
+            seen.add(parameter);
+          }
+        } else {
+          child.forEach(item => collectPayloadFields(item, `${parameter}[]`, fields, seen));
+        }
+      } else if (!seen.has(parameter)) {
+        fields.push({ parameter, value: child });
+        seen.add(parameter);
+      }
+    });
+  } else if (prefix && !seen.has(prefix)) {
+    fields.push({ parameter: prefix, value });
+    seen.add(prefix);
+  }
+  return fields;
+};
+
 /**
  * Build the combined payload template object from the Request-tab field
  * mappings. Every mapped SAP parameter becomes one key inside the (optional)
@@ -309,7 +397,7 @@ export const buildBodyTemplateObject = (
   (fields || []).forEach(f => {
     const param = (f.sapParameter || '').trim();
     if (!param) return;
-    if (!(param in inner)) inner[param] = emptyValueForType(f.dataType);
+    if (!hasParameterPath(inner, param)) setParameterPath(inner, param, emptyValueForType(f.dataType));
   });
 
   return key ? { [key]: inner } : inner;
@@ -357,7 +445,8 @@ export const reconcileFieldsWithBodyTemplate = (
       .map(field => [(field.sapParameter || '').trim().toLowerCase(), field]),
   );
 
-  const reconciled: SapFieldMapping[] = Object.keys(payload).map((parameter, index) => {
+  const payloadFields = collectPayloadFields(payload);
+  const reconciled: SapFieldMapping[] = payloadFields.map(({ parameter, value }, index) => {
     const lookup = parameter.toLowerCase();
     const saved = savedByParameter.get(lookup);
     const fallback = fallbackByParameter.get(lookup);
@@ -368,7 +457,7 @@ export const reconcileFieldsWithBodyTemplate = (
       id: saved?.id || fallback?.id || `payload-${index + 1}-${parameter}`,
       uiFieldName: saved?.uiFieldName || fallback?.uiFieldName || parameter,
       sapParameter: parameter,
-      dataType: saved?.dataType || fallback?.dataType || 'String',
+      dataType: saved?.dataType || fallback?.dataType || inferDataType(value),
       required: saved?.required ?? fallback?.required ?? false,
     };
   });

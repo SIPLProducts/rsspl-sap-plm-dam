@@ -53,3 +53,59 @@ describe('Functional Location field generation', () => {
     });
   });
 });
+
+describe('nested payload field generation', () => {
+  it('generates every Work Center leaf key dynamically and preserves the payload', () => {
+    const payload = JSON.stringify({
+      arbpl: '3750EL22',
+      werks: '3750',
+      enabled: true,
+      capacity: 2,
+      items: [{
+        kapart: '002',
+        planr: '001',
+        KAPTER: 'X',
+        utilization: 99.5,
+      }],
+    });
+
+    const reconciled = reconcileFieldsWithBodyTemplate([], payload);
+
+    expect(reconciled.map(field => field.sapParameter)).toEqual([
+      'arbpl',
+      'werks',
+      'enabled',
+      'capacity',
+      'items[].kapart',
+      'items[].planr',
+      'items[].KAPTER',
+      'items[].utilization',
+    ]);
+    expect(reconciled.map(field => field.dataType)).toEqual([
+      'String', 'String', 'Boolean', 'Integer', 'String', 'String', 'String', 'Decimal',
+    ]);
+    expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual(JSON.parse(payload));
+  });
+
+  it('merges matching nested mappings without duplicates', () => {
+    const payload = JSON.stringify({ items: [{ ktext: 'TEST1', PLANR: '001' }] });
+    const saved: SapFieldMapping[] = [{
+      id: 'saved-item-ktext',
+      uiFieldName: 'Item Description',
+      sapParameter: 'items[].ktext',
+      dataType: 'String',
+      required: true,
+    }];
+
+    const reconciled = reconcileFieldsWithBodyTemplate(saved, payload);
+
+    expect(reconciled).toHaveLength(2);
+    expect(reconciled[0]).toMatchObject({
+      id: 'saved-item-ktext',
+      uiFieldName: 'Item Description',
+      sapParameter: 'items[].ktext',
+      required: true,
+    });
+    expect(reconciled[1]?.sapParameter).toBe('items[].PLANR');
+  });
+});

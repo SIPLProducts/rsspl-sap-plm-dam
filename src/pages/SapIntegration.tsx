@@ -1344,14 +1344,22 @@ export default function SapIntegration() {
                   size="sm"
                   className="gap-1.5"
                   onClick={() => {
-                    const fields = isCreateFunctionalLocationConfig(editingConfig)
-                      ? reconcileFieldsWithBodyTemplate(
-                          editingConfig.fields,
-                          editingConfig.bodyTemplate || JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD),
-                          CREATE_FUNCTIONAL_LOCATION_FIELDS,
-                          editingConfig.bodyRootKey,
-                        ) as FieldMapping[]
-                      : editingConfig.fields;
+                    const bodyTemplate = editingConfig.bodyTemplate || (
+                      isCreateFunctionalLocationConfig(editingConfig)
+                        ? JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD)
+                        : ''
+                    );
+                    const parsed = parseRequestJson(bodyTemplate);
+                    if (parsed.ok === false) {
+                      toast.error(`Invalid JSON: ${parsed.message}`);
+                      return;
+                    }
+                    const fields = reconcileFieldsWithBodyTemplate(
+                      editingConfig.fields,
+                      JSON.stringify(parsed.value),
+                      isCreateFunctionalLocationConfig(editingConfig) ? CREATE_FUNCTIONAL_LOCATION_FIELDS : [],
+                      editingConfig.bodyRootKey,
+                    ) as FieldMapping[];
                     const next = buildBodyTemplateJson(fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
                     update({ fields, bodyTemplate: next });
                     toast.success('Body template generated from mapped fields');
