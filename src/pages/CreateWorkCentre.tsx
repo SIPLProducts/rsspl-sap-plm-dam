@@ -18,8 +18,8 @@ const HEADER_FIELDS: FieldDef[] = [
   { key: 'werks', label: 'Plant (WERKS)' },
   { key: 'verwe', label: 'Work Center Category (VERWE)' },
   { key: 'ktext', label: 'Short Description (KTEXT)' },
-  { key: 'planv', label: 'Key for Task List Usage (PLANV)' },
   { key: 'veran', label: 'Person Responsible (VERAN)' },
+  { key: 'planv', label: 'Key for Task List Usage (PLANV)' },
   { key: 'vgwts', label: 'Standard Value Key (VGWTS)' },
   { key: 'steus', label: 'Control Key (STEUS)' },
 ];

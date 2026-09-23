@@ -56,7 +56,7 @@ export const CREATE_WORK_CENTER_SAMPLE_RESPONSE = [
 ];
 
 export const CREATE_WORK_CENTER_HEADER_KEYS = [
-  'arbpl', 'werks', 'verwe', 'ktext', 'planv', 'veran', 'vgwts', 'steus',
+  'arbpl', 'werks', 'verwe', 'ktext', 'veran', 'planv', 'vgwts', 'steus',
 ] as const;
 
 export const CREATE_WORK_CENTER_ITEM_KEYS = [
