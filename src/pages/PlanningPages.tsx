@@ -9,14 +9,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
-import { mockCharacteristics, mockBOMs, mockClasses, mockMaintenancePlans, mockTaskLists, mockCatalog } from '@/data/mockData';
+import { mockCharacteristics, mockBOMs, mockMaintenancePlans, mockTaskLists, mockCatalog } from '@/data/mockData';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Save, X, Search, Trash2 } from 'lucide-react';
+import { Plus, Save, X, Search, Trash2, Loader2, AlertTriangle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callCreateTaskList, extractCreatedTaskListNumber, loadCreateTaskListTemplate, normalizeCreateTaskListPayload } from '@/lib/sapTaskListCreate';
 import type { TaskList } from '@/types/sap';
+import {
+  fetchClassMasterFromSap,
+  formatClassMasterValue,
+  getClassCharacteristicColumns,
+  getClassMasterColumns,
+  getClassMasterFieldLabels,
+  type SapClassMaster,
+} from '@/lib/sapClassMaster';
+import type { SapFieldMapping } from '@/lib/sapConfig';
 
 // ============ CHARACTERISTICS ============
 export const Characteristics = () => {
@@ -129,18 +138,159 @@ export const CreateBOM = () => {
 // ============ CLASS MANAGEMENT ============
 export const ClassManagement = () => {
   const navigate = useNavigate();
+  const [classNumber, setClassNumber] = useState('');
+  const [classType, setClassType] = useState('');
+  const [rows, setRows] = useState<SapClassMaster[]>([]);
+  const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const tableColumns = useMemo(() => getClassMasterColumns(rows), [rows]);
+  const characteristicColumns = useMemo(() => getClassCharacteristicColumns(rows), [rows]);
+  const tableLabels = useMemo(() => getClassMasterFieldLabels(tableColumns, fieldMappings), [tableColumns, fieldMappings]);
+  const characteristicLabels = useMemo(
+    () => getClassMasterFieldLabels(characteristicColumns, fieldMappings, true),
+    [characteristicColumns, fieldMappings],
+  );
+  const columnCount = Math.max(tableColumns.length + 1, 1);
+
+  const searchClasses = async () => {
+    if (!classNumber.trim() || !classType.trim()) {
+      toast.error('Enter both Class Number and Class Type.');
+      return;
+    }
+    setLoading(true);
+    setSearched(true);
+    setError(null);
+    try {
+      const result = await fetchClassMasterFromSap(classNumber, classType);
+      setRows(result.rows);
+      setFieldMappings(result.fields);
+      setExpandedRows(new Set());
+    } catch (caught) {
+      setRows([]);
+      setFieldMappings([]);
+      setError(caught instanceof Error ? caught.message : 'Failed to load class master data from SAP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Class Management" description="Manage classification system">
+        {searched && (
+          <Button variant="outline" onClick={searchClasses} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
+          </Button>
+        )}
         <Button onClick={() => navigate('/classes/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Class</Button>
       </PageHeader>
-      <Card className="glass-card"><CardContent className="p-0">
-        <Table><TableHeader><TableRow><TableHead>Class No.</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead className="hidden md:table-cell">Group</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-          <TableBody>{mockClasses.map(c => (
-            <TableRow key={c.ClassNumber} className="hover:bg-muted/50"><TableCell className="font-mono text-xs font-medium text-primary">{c.ClassNumber}</TableCell><TableCell className="text-sm">{c.Description}</TableCell><TableCell className="text-xs">{c.ClassType}</TableCell><TableCell className="hidden md:table-cell text-xs">{c.ClassGroup}</TableCell>
-              <TableCell><Badge variant="outline" className="bg-green-100 text-green-700 text-[11px]">{c.Status}</Badge></TableCell></TableRow>
-          ))}</TableBody></Table>
-      </CardContent></Card>
+
+      <Card className="glass-card">
+        <CardContent className="p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <div className="space-y-1.5">
+              <Label className="text-xs" htmlFor="class-number">Class Number</Label>
+              <Input id="class-number" value={classNumber} onChange={event => setClassNumber(event.target.value)} placeholder="Enter class number" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs" htmlFor="class-type">Class Type</Label>
+              <Input id="class-type" value={classType} onChange={event => setClassType(event.target.value)} placeholder="Enter class type" />
+            </div>
+            <Button onClick={searchClasses} disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />}
+              Search
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && !loading && (
+        <Card className="glass-card border-l-4 border-l-destructive">
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
+            <p className="text-sm text-muted-foreground flex-1 break-all">{error}</p>
+            <Button variant="outline" size="sm" onClick={searchClasses}>Retry</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="glass-card">
+        <CardContent className="p-0">
+          <Table className="min-w-max">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12" />
+                {tableColumns.map(column => (
+                  <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">{tableLabels[column]}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={columnCount} className="py-8 text-center text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading class data from SAP...</span>
+                </TableCell></TableRow>
+              ) : rows.length === 0 ? (
+                <TableRow><TableCell colSpan={columnCount} className="py-8 text-center text-sm text-muted-foreground">
+                  {error ? 'Could not load class data from SAP.' : searched ? 'SAP returned no class data.' : 'Enter a Class Number and Class Type to search SAP.'}
+                </TableCell></TableRow>
+              ) : rows.flatMap((row, index) => {
+                const rowKey = `${row.ClassNumber}-${row.ClassType}-${index}`;
+                const expanded = expandedRows.has(rowKey);
+                return [
+                  <TableRow key={rowKey} className="hover:bg-muted/50">
+                    <TableCell className="px-2">
+                      {row.characteristics.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          aria-label={`${expanded ? 'Hide' : 'Show'} characteristics for ${row.ClassNumber}`}
+                          onClick={() => setExpandedRows(previous => {
+                            const next = new Set(previous);
+                            if (next.has(rowKey)) next.delete(rowKey); else next.add(rowKey);
+                            return next;
+                          })}
+                        >
+                          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </Button>
+                      )}
+                    </TableCell>
+                    {tableColumns.map(column => (
+                      <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
+                        {formatClassMasterValue(row.SapFields[column])}
+                      </TableCell>
+                    ))}
+                  </TableRow>,
+                  expanded && (
+                    <TableRow key={`${rowKey}-characteristics`}>
+                      <TableCell colSpan={columnCount} className="bg-muted/30 p-4">
+                        <div className="mb-2 text-xs font-semibold text-foreground">Characteristics</div>
+                        <Table className="min-w-max border">
+                          <TableHeader><TableRow>{characteristicColumns.map(column => (
+                            <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">{characteristicLabels[column]}</TableHead>
+                          ))}</TableRow></TableHeader>
+                          <TableBody>{row.characteristics.map((characteristic, characteristicIndex) => (
+                            <TableRow key={`${rowKey}-characteristic-${characteristicIndex}`}>
+                              {characteristicColumns.map(column => (
+                                <TableCell key={column} className="whitespace-nowrap text-xs">{formatClassMasterValue(characteristic[column])}</TableCell>
+                              ))}
+                            </TableRow>
+                          ))}</TableBody>
+                        </Table>
+                      </TableCell>
+                    </TableRow>
+                  ),
+                ];
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 };
