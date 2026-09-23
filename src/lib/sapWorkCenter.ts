@@ -1,5 +1,5 @@
 // Live SAP Work Center (display) — DAM endpoint.
-// PUT /dam/work_center/center?sap-client=300 with { "DISPLAY": { ARBPL, WERKS } }.
+// GET /dam/work_center/center?sap-client=300 (no request body).
 // Host, credentials, proxy URL and secret are inherited from the active
 // SAP System + Middleware Configuration via resolveConfig() (no hardcoding).
 
@@ -10,9 +10,10 @@ import {
   fetchMiddlewareSettings,
   findActiveConfig,
   type SapApiConfig,
+  type SapFieldMapping,
 } from '@/lib/sapConfig';
 
-export type SapWorkCenterItem = Record<string, string>;
+export type SapWorkCenterItem = Record<string, unknown>;
 
 export type SapWorkCenter = {
   ARBPL: string;
@@ -25,11 +26,19 @@ export type SapWorkCenter = {
   KTEXT: string;
   extra: Record<string, string>;
   items: SapWorkCenterItem[];
+  SapFields: Record<string, unknown>;
 };
 
-export const DISPLAY_WORK_CENTER_SAMPLE_PAYLOAD = {
-  DISPLAY: { ARBPL: 'MECH02', WERKS: '1083' },
-};
+export const DISPLAY_WORK_CENTER_SAMPLE_RESPONSE = [{
+  arbpl: 'AFRF', werks: '3601', verwe: '0001', planv: '001', veran: '003', vgwts: 'SAP1',
+  steus: 'PP03', ktext: 'AFRF',
+  items: [{
+    kapart: '001', werks: '3601', planr: '001', meins: 'STD', ngrad: 100, aznor: 1,
+    pause: 0, kalid: '', versa: 0, kapter: '', begda: '2018-12-31', endda: '9999-12-31',
+    fork1: 'SAP001', fork2: 'SAP002', fork3: 'SAP003', forkn: '', ktext: 'Machine',
+    kostl: '3601010207', kokrs: '1000', lstar: '',
+  }],
+}];
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -74,10 +83,10 @@ const normalizeItems = (raw: unknown): SapWorkCenterItem[] => {
     Object.entries(record).forEach(([key, value]) => {
       if (value === null || value === undefined) return;
       if (typeof value === 'object') return;
-      flat[key.toUpperCase()] = String(value).trim();
+      flat[key.toUpperCase()] = value;
     });
     return flat;
-  }).filter(item => Object.values(item).some(Boolean));
+  });
 };
 
 export const normalizeWorkCenterRows = (body: string): SapWorkCenter[] => {
@@ -104,26 +113,74 @@ export const normalizeWorkCenterRows = (body: string): SapWorkCenter[] => {
       KTEXT: pick(s, 'KTEXT'),
       extra,
       items: normalizeItems(itemsRaw),
+      SapFields: Object.fromEntries(Object.entries(s).filter(([key]) => key.toUpperCase() !== 'ITEMS')),
     } satisfies SapWorkCenter;
   }).filter(wc => wc.ARBPL || wc.WERKS);
 };
 
+export const getWorkCenterColumns = (rows: SapWorkCenter[]): string[] => {
+  const columns = new Set<string>();
+  rows.forEach(row => Object.keys(row.SapFields).forEach(key => columns.add(key)));
+  return [...columns];
+};
+
+export const getWorkCenterItemColumns = (rows: SapWorkCenter[]): string[] => {
+  const columns = new Set<string>();
+  rows.forEach(row => row.items.forEach(item => Object.keys(item).forEach(key => columns.add(key))));
+  return [...columns];
+};
+
+export const formatWorkCenterFieldValue = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
+
+const readableLabel = (parameter: string) => parameter
+  .replace(/^items\[\]\./i, '')
+  .replace(/[_-]+/g, ' ')
+  .trim()
+  .toLowerCase()
+  .replace(/\b\w/g, character => character.toUpperCase());
+
+export const getWorkCenterFieldLabels = (
+  columns: string[],
+  fields: SapFieldMapping[] = [],
+  nested = false,
+): Record<string, string> => {
+  const configuredLabels = new Map(fields
+    .filter(field => field.sapParameter && field.uiFieldName)
+    .map(field => [field.sapParameter?.trim().toUpperCase(), field.uiFieldName?.trim()]));
+
+  return Object.fromEntries(columns.map(column => {
+    const parameter = nested ? `ITEMS[].${column}` : column;
+    return [column, configuredLabels.get(parameter.toUpperCase()) || readableLabel(column) || column];
+  }));
+};
+
 export const getWorkCenterConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  return findActiveConfig('Display Work center', 'PUT')
-    || findActiveConfig('Work Center', 'PUT')
-    || findActiveConfig('Work Centre', 'PUT');
+  return findActiveConfig('Display Work center', 'GET')
+    || findActiveConfig('Work Center', 'GET')
+    || findActiveConfig('Work Centre', 'GET');
 };
 
 export const fetchWorkCentersFromSap = async (
   arbpl: string,
   werks: string,
 ): Promise<SapWorkCenter[]> => {
+  const result = await fetchWorkCentersDisplayFromSap(arbpl, werks);
+  return result.rows;
+};
+
+export const fetchWorkCentersDisplayFromSap = async (
+  arbpl: string,
+  werks: string,
+): Promise<{ rows: SapWorkCenter[]; fields: SapFieldMapping[] }> => {
   const config = await getWorkCenterConfig();
   if (!config) throw new Error('No active Display Work center API configured in API Settings');
 
-  const payload = { DISPLAY: { ARBPL: arbpl.trim().toUpperCase(), WERKS: werks.trim() } };
-  const result = await callSapViaProxy({ ...config, method: 'PUT' }, payload);
+  const result = await callSapViaProxy({ ...config, method: 'GET' });
 
   if (result.status < 200 || result.status >= 300) {
     let message = result.body || `Display Work center failed — ${result.status}`;
@@ -138,5 +195,12 @@ export const fetchWorkCentersFromSap = async (
     throw new Error(message);
   }
 
-  return normalizeWorkCenterRows(result.body);
+  const requestedArbpl = arbpl.trim().toUpperCase();
+  const requestedWerks = werks.trim().toUpperCase();
+  const rows = normalizeWorkCenterRows(result.body).filter(row => (
+    (!requestedArbpl || row.ARBPL.toUpperCase() === requestedArbpl)
+    && (!requestedWerks || row.WERKS.toUpperCase() === requestedWerks)
+  ));
+
+  return { rows, fields: config.fields ?? [] };
 };
