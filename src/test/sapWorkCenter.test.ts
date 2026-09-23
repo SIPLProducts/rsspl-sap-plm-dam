@@ -15,9 +15,9 @@ describe('work center display response', () => {
     ]));
 
     expect(getWorkCenterColumns(rows)).toEqual(['arbpl', 'werks', 'custom', 'later']);
-    expect(getWorkCenterItemColumns(rows)).toEqual(['KAPART', 'NGRAD', 'PAUSE', 'LSTAR']);
+    expect(getWorkCenterItemColumns(rows)).toEqual(['kapart', 'ngrad', 'pause', 'lstar']);
     expect(rows[0].SapFields).toEqual({ arbpl: 'AFRF', werks: '3601', custom: '' });
-    expect(rows[0].items[0]).toEqual({ KAPART: '001', NGRAD: 100, PAUSE: 0 });
+    expect(rows[0].items[0]).toEqual({ kapart: '001', ngrad: 100, pause: 0 });
   });
 
   it('formats empty and numeric values without dropping them', () => {
@@ -54,7 +54,6 @@ describe('work center display response', () => {
   });
 
   it('rejects malformed JSON', () => {
-    expect(() => normalizeWorkCenterRows('{bad')).not.toThrow();
-    expect(normalizeWorkCenterRows('{bad')).toEqual([]);
+    expect(() => normalizeWorkCenterRows('{bad')).toThrow('SAP returned an invalid JSON response');
   });
 });

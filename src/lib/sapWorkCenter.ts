@@ -62,7 +62,7 @@ const HEADER_KEYS = ['ARBPL', 'WERKS', 'VERWE', 'PLANV', 'VGWTS', 'STEUS', 'VERA
 
 const extractRows = (body: string): unknown[] => {
   let parsed: unknown;
-  try { parsed = JSON.parse(body); } catch { return []; }
+  try { parsed = JSON.parse(body); } catch { throw new Error('SAP returned an invalid JSON response'); }
   if (Array.isArray(parsed)) return parsed;
 
   const root = asRecord(parsed);
@@ -83,7 +83,7 @@ const normalizeItems = (raw: unknown): SapWorkCenterItem[] => {
     Object.entries(record).forEach(([key, value]) => {
       if (value === null || value === undefined) return;
       if (typeof value === 'object') return;
-      flat[key.toUpperCase()] = value;
+      flat[key] = value;
     });
     return flat;
   });
