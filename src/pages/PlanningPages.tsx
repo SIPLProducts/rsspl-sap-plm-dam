@@ -26,6 +26,14 @@ import {
   type SapClassMaster,
 } from '@/lib/sapClassMaster';
 import type { SapFieldMapping } from '@/lib/sapConfig';
+import {
+  createClassMasterInSap,
+  formatCreateClassMasterResponseValue,
+  getCreateClassMasterResponseColumns,
+  getCreateClassMasterResponseLabels,
+  type ClassMasterCreateResponseRow,
+  type CreateClassMasterInput,
+} from '@/lib/sapClassMasterCreate';
 
 // ============ CHARACTERISTICS ============
 export const Characteristics = () => {
@@ -297,23 +305,76 @@ export const ClassManagement = () => {
 
 export const CreateClass = () => {
   const navigate = useNavigate();
+  const [form, setForm] = useState<CreateClassMasterInput>({
+    KLASSE_D: '', KLASSENART: '', KLSTATUS: '', KLASSENGR: '',
+    VALID_FROM: '', VALID_TO: '', DESC: '', char: [{ NAME_CHAR: '' }],
+  });
+  const [responseRows, setResponseRows] = useState<ClassMasterCreateResponseRow[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const responseColumns = useMemo(() => getCreateClassMasterResponseColumns(responseRows), [responseRows]);
+  const responseLabels = useMemo(() => getCreateClassMasterResponseLabels(responseColumns), [responseColumns]);
+
+  const updateField = (key: keyof Omit<CreateClassMasterInput, 'char'>, value: string) => {
+    setForm(previous => ({ ...previous, [key]: value }));
+  };
+
+  const updateCharacteristic = (index: number, value: string) => {
+    setForm(previous => ({
+      ...previous,
+      char: (previous.char ?? []).map((item, itemIndex) => itemIndex === index ? { NAME_CHAR: value } : item),
+    }));
+  };
+
+  const submitClass = async () => {
+    if (!form.KLASSE_D?.trim() || !form.KLASSENART?.trim()) {
+      toast.error('Enter both Class number and Class type.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setResponseRows([]);
+    try {
+      const result = await createClassMasterInSap(form);
+      setResponseRows(result.rows);
+      if (result.business.success) {
+        toast.success(result.business.message || 'Class created successfully');
+      } else {
+        const message = result.business.message || 'SAP did not confirm that the class was created';
+        setError(message);
+        toast.error(message);
+      }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Failed to create class in SAP';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Create Class">
-        <Button onClick={() => { toast.success('Class created (mock)'); navigate('/classes'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/classes')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button onClick={submitClass} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Class Number</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Class Type</Label><Input /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Valid From</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Valid To</Label><Input type="date" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Status</Label><Select><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Active">Active</SelectItem><SelectItem value="Inactive">Inactive</SelectItem></SelectContent></Select></div>
-          <div className="space-y-1.5"><Label className="text-xs">Class Group</Label><Input /></div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs">Description</Label><Textarea rows={2} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-number">Class number</Label><Input id="create-class-number" value={form.KLASSE_D} onChange={event => updateField('KLASSE_D', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-type">Class type</Label><Input id="create-class-type" value={form.KLASSENART} onChange={event => updateField('KLASSENART', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-status">Class status</Label><Input id="create-class-status" value={form.KLSTATUS} onChange={event => updateField('KLSTATUS', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-group">Class group</Label><Input id="create-class-group" value={form.KLASSENGR} onChange={event => updateField('KLASSENGR', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-valid-from">VALID FROM</Label><Input id="create-class-valid-from" type="date" value={form.VALID_FROM} onChange={event => updateField('VALID_FROM', event.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs" htmlFor="create-class-valid-to">VALID TO</Label><Input id="create-class-valid-to" type="date" value={form.VALID_TO} onChange={event => updateField('VALID_TO', event.target.value)} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs" htmlFor="create-class-description">Description</Label><Textarea id="create-class-description" rows={2} value={form.DESC} onChange={event => updateField('DESC', event.target.value)} /></div>
         </div>
       </CardContent></Card>
+      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button size="sm" variant="outline" onClick={() => setForm(previous => ({ ...previous, char: [...(previous.char ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
+        {(form.char ?? []).map((item, index) => <div key={index} className="flex items-end gap-2"><div className="flex-1 space-y-1.5"><Label className="text-xs" htmlFor={`class-characteristic-${index}`}>Characteristics</Label><Input id={`class-characteristic-${index}`} value={item.NAME_CHAR} onChange={event => updateCharacteristic(index, event.target.value)} /></div><Button variant="ghost" size="icon" aria-label={`Remove characteristic ${index + 1}`} disabled={(form.char ?? []).length === 1} onClick={() => setForm(previous => ({ ...previous, char: (previous.char ?? []).filter((_, itemIndex) => itemIndex !== index) }))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}
+      </CardContent></Card>
+      {error && <Card className="glass-card border-l-4 border-l-destructive"><CardContent className="p-4 flex items-start gap-3"><AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" /><p className="text-sm text-muted-foreground whitespace-pre-line break-all">{error}</p></CardContent></Card>}
+      {responseRows.length > 0 && <Card className="glass-card"><CardHeader><CardTitle className="text-base">SAP Response</CardTitle></CardHeader><CardContent className="p-0"><Table className="min-w-max"><TableHeader><TableRow>{responseColumns.map(column => <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">{responseLabels[column]}</TableHead>)}</TableRow></TableHeader><TableBody>{responseRows.map((row, rowIndex) => <TableRow key={rowIndex}>{responseColumns.map(column => <TableCell key={column} className="whitespace-nowrap text-xs">{formatCreateClassMasterResponseValue(row[column])}</TableCell>)}</TableRow>)}</TableBody></Table></CardContent></Card>}
     </div>
   );
 };
