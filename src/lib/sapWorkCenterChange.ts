@@ -1,5 +1,5 @@
 // Live SAP Work Center change — DAM endpoint.
-// PUT /dam/work_center/center?sap-client=300 with { "CHANGE": { header..., items: [{ language, description }] } }.
+// PUT /dam/work_center/center?sap-client=300 with { "CHANGE": { header..., items: [capacity] } }.
 // Host, credentials, proxy URL and secret are inherited from the active
 // SAP System + Middleware Configuration via resolveConfig() (no hardcoding).
 
@@ -11,27 +11,41 @@ import {
   findActiveConfig,
   type SapApiConfig,
 } from '@/lib/sapConfig';
-import { getCreateWorkCenterResult } from '@/lib/sapWorkCenterCreate';
+import { getCreateWorkCenterResult, toSapDate } from '@/lib/sapWorkCenterCreate';
 
 export const CHANGE_WORK_CENTER_SAMPLE_PAYLOAD = {
   CHANGE: {
-    arbpl: 'MECH02',
-    werks: '1083',
+    arbpl: '3750EL21',
+    werks: '3750',
     verwe: '0005',
-    ktext: 'TEST2',
-    planv: '005',
-    veran: 'TES',
-    vgwts: 'SAP0',
-    steus: 'PM02',
-    items: [{ language: 'EN', description: 'TEST2' }],
+    ktext: 'Electrical Depart',
+    veran: '100',
+    planv: '004',
+    vgwts: 'SAP1',
+    steus: '',
+    items: [{
+      kapart: '002', werks: '3750', ktext: 'Test', planr: '001', meins: 'D',
+      ngrad: '100', aznor: '1', KAPTER: 'X', fork1: '', fork2: '', fork3: '',
+      forkn: 'SAP008', KAPNAME: '', KALID: '', VERSA: '', FORML1: '', KOKRS: '',
+      kostl: '3750302010', begda: '20260922', endda: '99991208', begzt: '010',
+      endzt: '23:59:59', lstar: '', pause: '1:30:00',
+    }],
   },
 };
 
+export const CHANGE_WORK_CENTER_SAMPLE_RESPONSE = [{
+  MSGV1: '', MSGV2: '', MSGTXT: 'WORK CENTER 3750EL21 SUCCESSFULLY CHANGED', NUMBER: '200',
+}];
+
 export const CHANGE_WORK_CENTER_HEADER_KEYS = [
-  'arbpl', 'werks', 'verwe', 'ktext', 'planv', 'veran', 'vgwts', 'steus',
+  'arbpl', 'werks', 'verwe', 'ktext', 'veran', 'planv', 'vgwts', 'steus',
 ] as const;
 
-export const CHANGE_WORK_CENTER_ITEM_KEYS = ['language', 'description'] as const;
+export const CHANGE_WORK_CENTER_ITEM_KEYS = [
+  'kapart', 'werks', 'ktext', 'planr', 'meins', 'ngrad', 'aznor', 'KAPTER',
+  'fork1', 'fork2', 'fork3', 'forkn', 'KAPNAME', 'KALID', 'VERSA', 'FORML1',
+  'KOKRS', 'kostl', 'begda', 'endda', 'begzt', 'endzt', 'lstar', 'pause',
+] as const;
 
 export type ChangeWorkCenterHeader = Partial<Record<(typeof CHANGE_WORK_CENTER_HEADER_KEYS)[number], string>>;
 export type ChangeWorkCenterItem = Partial<Record<(typeof CHANGE_WORK_CENTER_ITEM_KEYS)[number], string>>;
@@ -45,14 +59,13 @@ export const buildChangeWorkCenterPayload = (
     return acc;
   }, {});
 
-  const rows = items
-    .map(item =>
+  const rows = items.map(item =>
       CHANGE_WORK_CENTER_ITEM_KEYS.reduce<Record<string, string>>((acc, key) => {
-        acc[key] = String(item[key] ?? '').trim();
+        const value = String(item[key] ?? '').trim();
+        acc[key] = key === 'begda' || key === 'endda' ? toSapDate(value) : value;
         return acc;
       }, {}),
-    )
-    .filter(row => Object.values(row).some(Boolean));
+    );
 
   return { CHANGE: { ...head, items: rows } };
 };
@@ -63,6 +76,14 @@ export const getChangeWorkCenterConfig = async (): Promise<SapApiConfig | undefi
     || findActiveConfig('Change WorkCenter', 'PUT')
     || findActiveConfig('Change Work Centre', 'PUT')
     || findActiveConfig('Change Work Cenetr', 'PUT');
+};
+
+export const getChangeWorkCenterResult = (body: unknown) => {
+  const parsed = getCreateWorkCenterResult(body);
+  return {
+    ...parsed,
+    success: !parsed.failed && (parsed.number === '200' || /successfully changed|changed successfully/i.test(parsed.message)),
+  };
 };
 
 export const changeWorkCenterInSap = async (
@@ -88,9 +109,5 @@ export const changeWorkCenterInSap = async (
     throw new Error(message);
   }
 
-  const parsed = getCreateWorkCenterResult(result.body);
-  return {
-    ...parsed,
-    success: !parsed.failed && (parsed.number === '200' || /success|changed/i.test(parsed.message)),
-  };
+  return getChangeWorkCenterResult(result.body);
 };

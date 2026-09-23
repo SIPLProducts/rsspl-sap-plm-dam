@@ -30,6 +30,7 @@ import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_S
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
 import { DISPLAY_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenter';
+import { CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, CHANGE_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenterChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -387,6 +388,30 @@ const DISPLAY_WORK_CENTER_FIELDS: FieldMapping[] = [
   id: `work-center-display-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
 }));
 
+const CHANGE_WORK_CENTER_FIELDS: FieldMapping[] = [
+  ['Work Center', 'arbpl'], ['Plant', 'werks'], ['Usage', 'verwe'],
+  ['Work Center Description', 'ktext'], ['Person Responsible', 'veran'],
+  ['Plant Assignment / Usage', 'planv'], ['Standard Value Key', 'vgwts'],
+  ['Control Key', 'steus'], ['Capacity Category', 'items[].kapart'],
+  ['Capacity Plant', 'items[].werks'], ['Capacity Description', 'items[].ktext'],
+  ['Capacity Planning Version', 'items[].planr'], ['Capacity Base Unit of Measurement', 'items[].meins'],
+  ['Capacity Utilization / Operating Rate', 'items[].ngrad'],
+  ['Number of Individual Capacities', 'items[].aznor'],
+  ['Capacity Relevant Indicator', 'items[].KAPTER'],
+  ['Formula / Standard Value Formula 1', 'items[].fork1'],
+  ['Formula / Standard Value Formula 2', 'items[].fork2'],
+  ['Formula / Standard Value Formula 3', 'items[].fork3'],
+  ['Formula / Standard Value Formula N', 'items[].forkn'], ['Capacity Name', 'items[].KAPNAME'],
+  ['Factory Calendar ID', 'items[].KALID'], ['Version', 'items[].VERSA'],
+  ['Formula for Duration', 'items[].FORML1'], ['Controlling Area', 'items[].KOKRS'],
+  ['Cost Center', 'items[].kostl'], ['Valid From Date', 'items[].begda'],
+  ['Valid To Date', 'items[].endda'], ['Start Time', 'items[].begzt'],
+  ['End Time', 'items[].endzt'], ['Activity Type', 'items[].lstar'],
+  ['Break / Pause Time', 'items[].pause'],
+].map(([uiFieldName, sapParameter], index) => ({
+  id: `work-center-change-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
+}));
+
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
@@ -556,6 +581,15 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     fields: DISPLAY_WORK_CENTER_FIELDS,
     responsePreview: JSON.stringify(DISPLAY_WORK_CENTER_SAMPLE_RESPONSE, null, 2),
     bodyTemplate: '', bodyRootKey: '',
+  },
+  {
+    id: '16', name: 'Change Work Center', description: 'Update an existing work center in SAP (DAM)', baseUrl: '',
+    endpointPath: '/dam/work_center/center?sap-client=300', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
+    status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CHANGE_WORK_CENTER_FIELDS,
+    responsePreview: JSON.stringify(CHANGE_WORK_CENTER_SAMPLE_RESPONSE, null, 2),
+    bodyTemplate: JSON.stringify(CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, null, 2), bodyRootKey: 'CHANGE',
   },
   {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
