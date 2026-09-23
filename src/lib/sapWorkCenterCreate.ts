@@ -13,28 +13,37 @@ import {
 } from '@/lib/sapConfig';
 
 export const CREATE_WORK_CENTER_SAMPLE_PAYLOAD = {
-  arbpl: 'MECH03',
-  werks: '1083',
-  verwe: '0005',
-  ktext: 'TEST1',
+  arbpl: '3750EL22',
+  werks: '3750',
+  verwe: '',
+  ktext: 'Electrical Department',
+  veran: '100',
   planv: '004',
-  veran: 'TES',
   vgwts: 'SAP0',
-  steus: 'PM01',
+  steus: '',
   items: [
     {
+      kapart: '002',
+      werks: '3750',
       ktext: 'TEST1',
-      werks: '1083',
+      planr: '001',
       meins: 'H',
       ngrad: '100',
-      aznor: '5',
+      aznor: '1',
+      KAPTER: 'X',
+      fork1: '',
+      fork2: '',
+      fork3: '',
       forkn: 'SAP008',
-      kostl: '3104084003',
+      KAPNAME: '',
+      KALID: '',
+      VERSA: '',
+      FORML1: '',
+      KOKRS: '',
+      kostl: '3750302010',
       begda: '20260827',
       endda: '99991208',
-      kapart: '002',
-      PLANR: '001',
-      begzt: '010000',
+      begzt: '010',
       endzt: '23:59:59',
       lstar: '',
       pause: '1:30:00',
@@ -43,7 +52,7 @@ export const CREATE_WORK_CENTER_SAMPLE_PAYLOAD = {
 };
 
 export const CREATE_WORK_CENTER_SAMPLE_RESPONSE = [
-  { MSGV1: 'MECH03', MSGV2: '', MSGTXT: 'Work Center MECH03 Created Successfully', NUMBER: '200' },
+  { MSGV1: '3750EL22', MSGV2: '', MSGTXT: 'Work Center 3750EL22 Created Successfully', NUMBER: '200' },
 ];
 
 export const CREATE_WORK_CENTER_HEADER_KEYS = [
@@ -51,8 +60,9 @@ export const CREATE_WORK_CENTER_HEADER_KEYS = [
 ] as const;
 
 export const CREATE_WORK_CENTER_ITEM_KEYS = [
-  'ktext', 'werks', 'meins', 'ngrad', 'aznor', 'forkn', 'kostl', 'begda', 'endda',
-  'kapart', 'PLANR', 'begzt', 'endzt', 'lstar', 'pause',
+  'kapart', 'werks', 'ktext', 'planr', 'meins', 'ngrad', 'aznor', 'KAPTER',
+  'fork1', 'fork2', 'fork3', 'forkn', 'KAPNAME', 'KALID', 'VERSA', 'FORML1',
+  'KOKRS', 'kostl', 'begda', 'endda', 'begzt', 'endzt', 'lstar', 'pause',
 ] as const;
 
 export type CreateWorkCenterHeader = Partial<Record<(typeof CREATE_WORK_CENTER_HEADER_KEYS)[number], string>>;
@@ -82,8 +92,6 @@ export const toSapTime = (value: unknown): string => {
 };
 
 const DATE_ITEM_KEYS = ['begda', 'endda'];
-const TIME_ITEM_KEYS = ['begzt', 'endzt'];
-
 export const buildCreateWorkCenterPayload = (
   header: CreateWorkCenterHeader,
   items: CreateWorkCenterItem[],
@@ -98,9 +106,7 @@ export const buildCreateWorkCenterPayload = (
       const value = String(item[key] ?? '').trim();
       acc[key] = DATE_ITEM_KEYS.includes(key)
         ? toSapDate(value)
-        : TIME_ITEM_KEYS.includes(key)
-          ? toSapTime(value)
-          : value;
+        : value;
       return acc;
     }, {}),
   );
@@ -117,12 +123,14 @@ export const getCreateWorkCenterResult = (body: unknown) => {
   const obj = first && typeof first === 'object' ? (first as Record<string, unknown>) : {};
   const message = String(obj.MSGTXT ?? (typeof parsed === 'string' ? parsed : '')).replace(/^"|"$/g, '').trim();
   const number = String(obj.NUMBER ?? '').trim();
+  const messageVariable2 = String(obj.MSGV2 ?? '').trim();
   const workCenter = String(obj.MSGV1 ?? '').trim() || (message.match(/Work\s*Center\s+(\S+)/i)?.[1] ?? '');
   const failed = /error|failed|cannot|invalid|not created|no data/i.test(message) || (!!number && number !== '200');
 
   return {
     message,
     number,
+    messageVariable2,
     workCenter,
     failed,
     success: !failed && (number === '200' || /created successfully/i.test(message)),
