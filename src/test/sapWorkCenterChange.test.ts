@@ -5,8 +5,8 @@ import {
   CHANGE_WORK_CENTER_ITEM_KEYS,
   CHANGE_WORK_CENTER_SAMPLE_PAYLOAD,
   CHANGE_WORK_CENTER_SAMPLE_RESPONSE,
+  getChangeWorkCenterResult,
 } from '@/lib/sapWorkCenterChange';
-import { getCreateWorkCenterResult } from '@/lib/sapWorkCenterCreate';
 
 describe('Change Work Center SAP contract', () => {
   it('builds the exact wrapped 8-header and 24-item payload', () => {
@@ -30,7 +30,8 @@ describe('Change Work Center SAP contract', () => {
   });
 
   it('accepts the supplied success response when MSGV1 is empty', () => {
-    expect(getCreateWorkCenterResult(CHANGE_WORK_CENTER_SAMPLE_RESPONSE)).toMatchObject({
+    expect(getChangeWorkCenterResult(CHANGE_WORK_CENTER_SAMPLE_RESPONSE)).toMatchObject({
+      success: true,
       failed: false,
       workCenter: '3750EL21',
       number: '200',
@@ -39,9 +40,10 @@ describe('Change Work Center SAP contract', () => {
   });
 
   it('preserves SAP business failure details', () => {
-    expect(getCreateWorkCenterResult([{
+    expect(getChangeWorkCenterResult([{
       MSGV1: '', MSGV2: '', MSGTXT: 'WORK CENTER 3750EL21 NOT CHANGED: INVALID PLANT', NUMBER: '400',
     }])).toMatchObject({
+      success: false,
       failed: true,
       message: 'WORK CENTER 3750EL21 NOT CHANGED: INVALID PLANT',
       number: '400',

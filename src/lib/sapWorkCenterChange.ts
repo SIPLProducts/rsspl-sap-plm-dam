@@ -78,6 +78,14 @@ export const getChangeWorkCenterConfig = async (): Promise<SapApiConfig | undefi
     || findActiveConfig('Change Work Cenetr', 'PUT');
 };
 
+export const getChangeWorkCenterResult = (body: unknown) => {
+  const parsed = getCreateWorkCenterResult(body);
+  return {
+    ...parsed,
+    success: !parsed.failed && (parsed.number === '200' || /successfully changed|changed successfully/i.test(parsed.message)),
+  };
+};
+
 export const changeWorkCenterInSap = async (
   header: ChangeWorkCenterHeader,
   items: ChangeWorkCenterItem[],
@@ -101,9 +109,5 @@ export const changeWorkCenterInSap = async (
     throw new Error(message);
   }
 
-  const parsed = getCreateWorkCenterResult(result.body);
-  return {
-    ...parsed,
-    success: !parsed.failed && (parsed.number === '200' || /success|changed/i.test(parsed.message)),
-  };
+  return getChangeWorkCenterResult(result.body);
 };
