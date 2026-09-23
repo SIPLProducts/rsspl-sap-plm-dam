@@ -148,12 +148,13 @@ export const fetchClassMasterFromSap = async (
   const config = await getClassMasterDisplayConfig();
   if (!config) throw new Error('No active Class Master Display API configured in API Settings');
 
+  const payload = buildClassMasterDisplayPayload(classNumber, classType);
   const result = await callSapViaProxy({
     ...config,
     method: 'PUT',
-    bodyTemplate: JSON.stringify(buildClassMasterDisplayPayload(classNumber, classType)),
+    bodyTemplate: JSON.stringify(payload),
     bodyRootKey: '',
-  });
+  }, payload);
   if (result.status < 200 || result.status >= 300) {
     let message = result.body || `Class Master Display failed — ${result.status}`;
     try {
