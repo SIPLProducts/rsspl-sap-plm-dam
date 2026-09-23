@@ -30,6 +30,7 @@ import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_S
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
 import { DISPLAY_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenter';
+import { CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, CHANGE_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenterChange';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -387,6 +388,30 @@ const DISPLAY_WORK_CENTER_FIELDS: FieldMapping[] = [
   id: `work-center-display-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
 }));
 
+const CHANGE_WORK_CENTER_FIELDS: FieldMapping[] = [
+  ['Work Center', 'CHANGE.arbpl'], ['Plant', 'CHANGE.werks'], ['Usage', 'CHANGE.verwe'],
+  ['Work Center Description', 'CHANGE.ktext'], ['Person Responsible', 'CHANGE.veran'],
+  ['Plant Assignment / Usage', 'CHANGE.planv'], ['Standard Value Key', 'CHANGE.vgwts'],
+  ['Control Key', 'CHANGE.steus'], ['Capacity Category', 'CHANGE.items[].kapart'],
+  ['Capacity Plant', 'CHANGE.items[].werks'], ['Capacity Description', 'CHANGE.items[].ktext'],
+  ['Capacity Planning Version', 'CHANGE.items[].planr'], ['Capacity Base Unit of Measurement', 'CHANGE.items[].meins'],
+  ['Capacity Utilization / Operating Rate', 'CHANGE.items[].ngrad'],
+  ['Number of Individual Capacities', 'CHANGE.items[].aznor'],
+  ['Capacity Relevant Indicator', 'CHANGE.items[].KAPTER'],
+  ['Formula / Standard Value Formula 1', 'CHANGE.items[].fork1'],
+  ['Formula / Standard Value Formula 2', 'CHANGE.items[].fork2'],
+  ['Formula / Standard Value Formula 3', 'CHANGE.items[].fork3'],
+  ['Formula / Standard Value Formula N', 'CHANGE.items[].forkn'], ['Capacity Name', 'CHANGE.items[].KAPNAME'],
+  ['Factory Calendar ID', 'CHANGE.items[].KALID'], ['Version', 'CHANGE.items[].VERSA'],
+  ['Formula for Duration', 'CHANGE.items[].FORML1'], ['Controlling Area', 'CHANGE.items[].KOKRS'],
+  ['Cost Center', 'CHANGE.items[].kostl'], ['Valid From Date', 'CHANGE.items[].begda'],
+  ['Valid To Date', 'CHANGE.items[].endda'], ['Start Time', 'CHANGE.items[].begzt'],
+  ['End Time', 'CHANGE.items[].endzt'], ['Activity Type', 'CHANGE.items[].lstar'],
+  ['Break / Pause Time', 'CHANGE.items[].pause'],
+].map(([uiFieldName, sapParameter], index) => ({
+  id: `work-center-change-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
+}));
+
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
@@ -556,6 +581,15 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     fields: DISPLAY_WORK_CENTER_FIELDS,
     responsePreview: JSON.stringify(DISPLAY_WORK_CENTER_SAMPLE_RESPONSE, null, 2),
     bodyTemplate: '', bodyRootKey: '',
+  },
+  {
+    id: '16', name: 'Change Work Center', description: 'Update an existing work center in SAP (DAM)', baseUrl: '',
+    endpointPath: '/dam/work_center/center?sap-client=300', method: 'PUT',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
+    status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CHANGE_WORK_CENTER_FIELDS,
+    responsePreview: JSON.stringify(CHANGE_WORK_CENTER_SAMPLE_RESPONSE, null, 2),
+    bodyTemplate: JSON.stringify(CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, null, 2), bodyRootKey: 'CHANGE',
   },
   {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
