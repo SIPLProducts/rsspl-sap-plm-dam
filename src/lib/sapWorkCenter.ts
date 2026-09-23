@@ -230,8 +230,6 @@ export const fetchWorkCentersDisplayFromSap = async (
     throw new Error(message);
   }
 
-  const requestedArbpl = arbpl.trim().toUpperCase();
-  const requestedWerks = werks.trim().toUpperCase();
   const rows = filterWorkCenterRows(normalizeWorkCenterRows(result.body), arbpl, werks);
 
   return { rows, fields: config.fields ?? [] };
