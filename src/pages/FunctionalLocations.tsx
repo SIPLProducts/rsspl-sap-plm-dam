@@ -9,7 +9,13 @@ import { Plus, MapPin, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucid
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
-import { fetchFunctionalLocationsFromSap, formatSapFieldValue, getFunctionalLocationColumns } from '@/lib/sapFunctionalLocations';
+import {
+  fetchFunctionalLocationsDisplayFromSap,
+  formatSapFieldValue,
+  getFunctionalLocationColumns,
+  getFunctionalLocationFieldLabels,
+} from '@/lib/sapFunctionalLocations';
+import type { SapFieldMapping } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
@@ -17,6 +23,7 @@ const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 
 const FunctionalLocations = () => {
   const navigate = useNavigate();
   const [locations, setLocations] = useState<FunctionalLocation[]>([]);
+  const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -29,14 +36,16 @@ const FunctionalLocations = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const sapLocations = await fetchFunctionalLocationsFromSap();
+      const { locations: sapLocations, fields } = await fetchFunctionalLocationsDisplayFromSap();
       setLocations(sapLocations);
+      setFieldMappings(fields);
       if (sapLocations.length) {
         toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load functional locations from SAP';
       setLocations([]);
+      setFieldMappings([]);
       setLoadError(message);
       toast.error(message);
     } finally {
@@ -53,6 +62,10 @@ const FunctionalLocations = () => {
   const categories = useMemo(() => [...new Set(locations.map(fl => fl.Category).filter(Boolean))], [locations]);
   const parents = useMemo(() => [...new Set(locations.map(fl => fl.ParentLocation).filter(Boolean))], [locations]);
   const tableColumns = useMemo(() => getFunctionalLocationColumns(locations), [locations]);
+  const tableLabels = useMemo(
+    () => getFunctionalLocationFieldLabels(tableColumns, fieldMappings),
+    [tableColumns, fieldMappings],
+  );
   const tableColumnCount = Math.max(tableColumns.length, 1);
 
   const filtered = locations.filter(fl => {
@@ -237,7 +250,7 @@ const FunctionalLocations = () => {
               <TableRow>
                 {tableColumns.map(column => (
                   <TableHead key={column} className="whitespace-nowrap text-[10px] uppercase">
-                    {column}
+                    {tableLabels[column]}
                   </TableHead>
                 ))}
               </TableRow>
