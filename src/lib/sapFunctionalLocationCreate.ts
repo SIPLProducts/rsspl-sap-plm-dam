@@ -16,11 +16,14 @@ export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
   FLTYP: 'M',
   TPLMA: 'PLAN',
   ACQUISVAL: '',
+  CURRENCY: '',
   CONSTYEAR: '',
+  CONSTMONTH: '',
   ABCINDIC: '',
   SORTFIELD: '',
   PLANGROUP: '',
   CATPROFILE: '',
+  READ_CRNAM: '',
   READ_CRDAT: '',
   POSNR: '',
   EQINSTALL: '',
@@ -56,11 +59,14 @@ export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
     FLTYP: text(source.FLTYP ?? source.EQTYP),
     TPLMA: text(source.TPLMA),
     ACQUISVAL: text(source.ACQUISVAL),
+    CURRENCY: text(source.CURRENCY ?? source.WAERS),
     CONSTYEAR: text(source.CONSTYEAR),
+    CONSTMONTH: text(source.CONSTMONTH ?? source.BAUMM),
     ABCINDIC: text(source.ABCINDIC ?? source.ABCKZ),
     SORTFIELD: text(source.SORTFIELD ?? source.EQFNR),
     PLANGROUP: text(source.PLANGROUP ?? source.INGRP),
     CATPROFILE: text(source.CATPROFILE ?? source.RBNR),
+    READ_CRNAM: text(source.READ_CRNAM ?? source.ERNAM),
     READ_CRDAT: text(source.READ_CRDAT ?? source.ERDAT).replace(/-/g, ''),
     POSNR: text(source.POSNR),
     EQINSTALL: text(source.EQINSTALL ?? source.IEQUI),
@@ -80,7 +86,7 @@ export const getCreateFunctionalLocationBusinessResult = (body: string) => {
     const status = String(item?.STATUS ?? '').toUpperCase();
     const number = String(item?.NUMBER ?? '').trim();
     const message = String(item?.MSGTXT ?? '').trim();
-    const success = status === 'TRUE' || number === '200' || /created successfully/i.test(message);
+    const success = ['TRUE', 'SUCCE', 'SUCCESS'].includes(status) || number === '200' || /created successfully/i.test(message);
     return { failed: !success || status === 'FALSE' || /internal error|error|failed/i.test(message), message };
   } catch {
     return { failed: !/created successfully/i.test(body) || /internal error|error|failed/i.test(body), message: body.trim() };
