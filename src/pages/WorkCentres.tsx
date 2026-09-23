@@ -1,11 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import {
@@ -25,12 +25,10 @@ const fieldValue = (fields: Record<string, unknown>, key: string): unknown =>
 
 const WorkCentres = () => {
   const navigate = useNavigate();
-  const [arbpl, setArbpl] = useState('');
-  const [werks, setWerks] = useState('');
   const [data, setData] = useState<SapWorkCenter[] | null>(null);
   const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
@@ -48,13 +46,11 @@ const WorkCentres = () => {
   const itemLabels = useMemo(() => getWorkCenterFieldLabels(itemColumns, fieldMappings, true), [itemColumns, fieldMappings]);
   const tableColumnCount = Math.max(tableColumns.length + 2, 1);
 
-  const canSearch = !loading && (arbpl.trim() !== '' || werks.trim() !== '');
-
-  const runSearch = async () => {
+  const loadWorkCenters = async () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await fetchWorkCentersDisplayFromSap(arbpl, werks);
+      const result = await fetchWorkCentersDisplayFromSap();
       setData(result.rows);
       setFieldMappings(result.fields);
       setExpandedRows(new Set());
@@ -65,6 +61,10 @@ const WorkCentres = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadWorkCenters();
+  }, []);
 
   const filtered = rows.filter(wc => {
     const matchSearch = wc.KTEXT.toLowerCase().includes(search.toLowerCase()) || wc.ARBPL.toLowerCase().includes(search.toLowerCase());
@@ -98,19 +98,15 @@ const WorkCentres = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Work Centres" description="Manage maintenance work centres">
+        <Button variant="outline" onClick={loadWorkCenters} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
+        </Button>
         <Button onClick={() => navigate('/work-centres/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
 
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Input value={arbpl} onChange={e => setArbpl(e.target.value)} placeholder="Work Center (ARBPL)" onKeyDown={e => { if (e.key === 'Enter' && canSearch) runSearch(); }} />
-            <Input value={werks} onChange={e => setWerks(e.target.value)} placeholder="Plant (WERKS)" onKeyDown={e => { if (e.key === 'Enter' && canSearch) runSearch(); }} />
-            <Button onClick={runSearch} disabled={!canSearch} className="gradient-primary border-0 text-white">
-              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />} Search
-            </Button>
-          </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -161,7 +157,7 @@ const WorkCentres = () => {
               <AlertTriangle className="h-4 w-4" /> Could not load work centres
             </p>
             <p className="text-xs text-muted-foreground break-all">{error}</p>
-            <Button size="sm" variant="outline" onClick={runSearch}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={loadWorkCenters}>Retry</Button>
           </CardContent>
         </Card>
       )}
@@ -255,8 +251,10 @@ const WorkCentres = () => {
                     <TableRow>
                       <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-8">
                         {data === null
-                          ? 'Enter a work center and/or plant, then search to display live SAP data.'
-                          : 'No work centres match the selected filters.'}
+                          ? 'Could not load work centres from SAP.'
+                          : rows.length === 0
+                            ? 'SAP returned no work centres.'
+                            : 'No work centres match the selected filters.'}
                       </TableCell>
                     </TableRow>
                   ) : (
