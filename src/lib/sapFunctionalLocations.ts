@@ -6,6 +6,7 @@ import {
   fetchMiddlewareSettings,
   findActiveConfig,
   type SapApiConfig,
+  type SapFieldMapping,
 } from '@/lib/sapConfig';
 
 export const DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [
@@ -110,6 +111,27 @@ export const formatSapFieldValue = (value: unknown): string => {
   return String(value);
 };
 
+export const getFunctionalLocationFieldLabels = (
+  columns: string[],
+  fields: SapFieldMapping[] = [],
+): Record<string, string> => {
+  const configuredLabels = new Map(
+    fields
+      .filter(field => field.sapParameter && field.uiFieldName)
+      .map(field => [field.sapParameter?.trim().toUpperCase(), field.uiFieldName?.trim()]),
+  );
+
+  return Object.fromEntries(columns.map(column => {
+    const configuredLabel = configuredLabels.get(column.toUpperCase());
+    const fallbackLabel = column
+      .replace(/[_-]+/g, ' ')
+      .trim()
+      .toLowerCase()
+      .replace(/\b\w/g, character => character.toUpperCase());
+    return [column, configuredLabel || fallbackLabel || column];
+  }));
+};
+
 export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | undefined> => {
   // Refresh the global SAP system + middleware settings so the endpoint
   // inherits the current host, credentials and proxy URL (no hardcoding).
@@ -122,6 +144,14 @@ export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | und
 };
 
 export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocation[]> => {
+  const result = await fetchFunctionalLocationsDisplayFromSap();
+  return result.locations;
+};
+
+export const fetchFunctionalLocationsDisplayFromSap = async (): Promise<{
+  locations: FunctionalLocation[];
+  fields: SapFieldMapping[];
+}> => {
   const config = await getFunctionalLocationsConfig();
   if (!config) throw new Error('No active Get Functional Locations API configured in API Settings');
 
@@ -130,5 +160,8 @@ export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocat
     throw new Error(result.body || `Get Functional Locations failed — ${result.status}`);
   }
 
-  return normalizeFunctionalLocationRows(result.body);
+  return {
+    locations: normalizeFunctionalLocationRows(result.body),
+    fields: config.fields ?? [],
+  };
 };

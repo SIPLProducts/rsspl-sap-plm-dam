@@ -28,6 +28,7 @@ export interface SapApiConfig {
   bodyTemplate?: string;
   /** Optional wrapper key for the payload (e.g. "report", "CHANGE"). */
   bodyRootKey?: string;
+  fields?: SapFieldMapping[];
 }
 
 /** A UI ⇄ SAP parameter mapping row defined in the Request tab. */
