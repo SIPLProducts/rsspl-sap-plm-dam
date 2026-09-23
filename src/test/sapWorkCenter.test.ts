@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatWorkCenterFieldValue,
+  filterWorkCenterRows,
   getWorkCenterColumns,
   getWorkCenterFieldLabels,
   getWorkCenterItemColumns,
@@ -25,6 +26,16 @@ describe('work center display response', () => {
     expect(formatWorkCenterFieldValue(0)).toBe('0');
     expect(formatWorkCenterFieldValue(100)).toBe('100');
     expect(formatWorkCenterFieldValue(null)).toBe('');
+  });
+
+  it('returns every record for display and supports exact edit lookups', () => {
+    const rows = normalizeWorkCenterRows(JSON.stringify([
+      { arbpl: 'AFRF', werks: '3601' },
+      { arbpl: 'MECH01', werks: '3750' },
+    ]));
+
+    expect(filterWorkCenterRows(rows)).toHaveLength(2);
+    expect(filterWorkCenterRows(rows, 'mech01', '3750').map(row => row.ARBPL)).toEqual(['MECH01']);
   });
 
   it('uses configured labels for header and nested paths with readable fallbacks', () => {

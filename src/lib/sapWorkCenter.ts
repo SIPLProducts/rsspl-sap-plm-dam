@@ -209,8 +209,8 @@ export const fetchWorkCentersFromSap = async (
 };
 
 export const fetchWorkCentersDisplayFromSap = async (
-  arbpl: string,
-  werks: string,
+  arbpl = '',
+  werks = '',
 ): Promise<{ rows: SapWorkCenter[]; fields: SapFieldMapping[] }> => {
   const config = await getWorkCenterConfig();
   if (!config) throw new Error('No active Display Work center API configured in API Settings');
@@ -230,12 +230,20 @@ export const fetchWorkCentersDisplayFromSap = async (
     throw new Error(message);
   }
 
+  const rows = filterWorkCenterRows(normalizeWorkCenterRows(result.body), arbpl, werks);
+
+  return { rows, fields: config.fields ?? [] };
+};
+
+export const filterWorkCenterRows = (
+  rows: SapWorkCenter[],
+  arbpl = '',
+  werks = '',
+): SapWorkCenter[] => {
   const requestedArbpl = arbpl.trim().toUpperCase();
   const requestedWerks = werks.trim().toUpperCase();
-  const rows = normalizeWorkCenterRows(result.body).filter(row => (
+  return rows.filter(row => (
     (!requestedArbpl || row.ARBPL.toUpperCase() === requestedArbpl)
     && (!requestedWerks || row.WERKS.toUpperCase() === requestedWerks)
   ));
-
-  return { rows, fields: config.fields ?? [] };
 };
