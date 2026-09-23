@@ -4,49 +4,32 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil } from 'lucide-react';
+import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { fetchWorkCentersFromSap, type SapWorkCenter } from '@/lib/sapWorkCenter';
+import {
+  fetchWorkCentersDisplayFromSap,
+  formatWorkCenterFieldValue,
+  getWorkCenterColumns,
+  getWorkCenterFieldLabels,
+  getWorkCenterItemColumns,
+  type SapWorkCenter,
+} from '@/lib/sapWorkCenter';
+import type { SapFieldMapping } from '@/lib/sapConfig';
 
 const chartColors = ['hsl(210, 70%, 55%)', 'hsl(250, 70%, 55%)', 'hsl(170, 70%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(340, 70%, 55%)', 'hsl(90, 60%, 45%)'];
 
-const categoryColors: Record<string, string> = {
-  A: 'bg-green-100 text-green-700', B: 'bg-blue-100 text-blue-700', C: 'bg-amber-100 text-amber-700',
-};
-
-type WorkCentreRow = {
-  WorkCenterId: string;
-  Description: string;
-  Category: string;
-  Plant: string;
-  ControlKey: string;
-  Capacity: string;
-  PersonalResponsibility: string;
-  CostCenter: string;
-};
-
-const toRow = (wc: SapWorkCenter): WorkCentreRow => {
-  const firstItem = wc.items[0] || {};
-  return {
-    WorkCenterId: wc.ARBPL || '—',
-    Description: wc.KTEXT || firstItem.KTEXT || '—',
-    Category: wc.VERWE || '—',
-    Plant: wc.WERKS || '—',
-    ControlKey: wc.STEUS || '—',
-    Capacity: firstItem.FORKN || '—',
-    PersonalResponsibility: wc.VERAN || '—',
-    CostCenter: firstItem.KOSTL || '—',
-  };
-};
+const fieldValue = (fields: Record<string, unknown>, key: string): unknown =>
+  Object.entries(fields).find(([field]) => field.toUpperCase() === key.toUpperCase())?.[1];
 
 const WorkCentres = () => {
   const navigate = useNavigate();
   const [arbpl, setArbpl] = useState('');
   const [werks, setWerks] = useState('');
-  const [data, setData] = useState<WorkCentreRow[] | null>(null);
+  const [data, setData] = useState<SapWorkCenter[] | null>(null);
+  const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +39,14 @@ const WorkCentres = () => {
   const [controlKeyFilter, setControlKeyFilter] = useState<string>('all');
 
   const rows = data || [];
-  const plants = useMemo(() => [...new Set(rows.map(wc => wc.Plant))], [rows]);
-  const categories = useMemo(() => [...new Set(rows.map(wc => wc.Category))], [rows]);
-  const controlKeys = useMemo(() => [...new Set(rows.map(wc => wc.ControlKey))], [rows]);
+  const plants = useMemo(() => [...new Set(rows.map(wc => wc.WERKS).filter(Boolean))], [rows]);
+  const categories = useMemo(() => [...new Set(rows.map(wc => wc.VERWE).filter(Boolean))], [rows]);
+  const controlKeys = useMemo(() => [...new Set(rows.map(wc => wc.STEUS).filter(Boolean))], [rows]);
+  const tableColumns = useMemo(() => getWorkCenterColumns(rows), [rows]);
+  const itemColumns = useMemo(() => getWorkCenterItemColumns(rows), [rows]);
+  const tableLabels = useMemo(() => getWorkCenterFieldLabels(tableColumns, fieldMappings), [tableColumns, fieldMappings]);
+  const itemLabels = useMemo(() => getWorkCenterFieldLabels(itemColumns, fieldMappings, true), [itemColumns, fieldMappings]);
+  const tableColumnCount = Math.max(tableColumns.length + 2, 1);
 
   const canSearch = !loading && (arbpl.trim() !== '' || werks.trim() !== '');
 
@@ -66,8 +54,10 @@ const WorkCentres = () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await fetchWorkCentersFromSap(arbpl, werks);
-      setData(result.map(toRow));
+      const result = await fetchWorkCentersDisplayFromSap(arbpl, werks);
+      setData(result.rows);
+      setFieldMappings(result.fields);
+      setExpandedRows(new Set());
     } catch (e) {
       setData(null);
       setError(e instanceof Error ? e.message : 'Failed to load work centres from SAP');
@@ -77,10 +67,10 @@ const WorkCentres = () => {
   };
 
   const filtered = rows.filter(wc => {
-    const matchSearch = wc.Description.toLowerCase().includes(search.toLowerCase()) || wc.WorkCenterId.toLowerCase().includes(search.toLowerCase());
-    const matchPlant = plantFilter === 'all' || wc.Plant === plantFilter;
-    const matchCategory = categoryFilter === 'all' || wc.Category === categoryFilter;
-    const matchControlKey = controlKeyFilter === 'all' || wc.ControlKey === controlKeyFilter;
+    const matchSearch = wc.KTEXT.toLowerCase().includes(search.toLowerCase()) || wc.ARBPL.toLowerCase().includes(search.toLowerCase());
+    const matchPlant = plantFilter === 'all' || wc.WERKS === plantFilter;
+    const matchCategory = categoryFilter === 'all' || wc.VERWE === categoryFilter;
+    const matchControlKey = controlKeyFilter === 'all' || wc.STEUS === controlKeyFilter;
     return matchSearch && matchPlant && matchCategory && matchControlKey;
   });
 
@@ -89,19 +79,19 @@ const WorkCentres = () => {
 
   const categoryData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(wc => { counts[wc.Category] = (counts[wc.Category] || 0) + 1; });
+    filtered.forEach(wc => { counts[wc.VERWE] = (counts[wc.VERWE] || 0) + 1; });
     return Object.entries(counts).map(([name, count], i) => ({ name: `Cat ${name}`, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
   const plantData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(wc => { counts[wc.Plant] = (counts[wc.Plant] || 0) + 1; });
+    filtered.forEach(wc => { counts[wc.WERKS] = (counts[wc.WERKS] || 0) + 1; });
     return Object.entries(counts).map(([name, count], i) => ({ name: `Plant ${name}`, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
   const controlKeyData = useMemo(() => {
     const counts: Record<string, number> = {};
-    filtered.forEach(wc => { counts[wc.ControlKey] = (counts[wc.ControlKey] || 0) + 1; });
+    filtered.forEach(wc => { counts[wc.STEUS] = (counts[wc.STEUS] || 0) + 1; });
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
