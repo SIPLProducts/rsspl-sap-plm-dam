@@ -357,7 +357,7 @@ export const reconcileFieldsWithBodyTemplate = (
       .map(field => [(field.sapParameter || '').trim().toLowerCase(), field]),
   );
 
-  const reconciled = Object.keys(payload).map((parameter, index) => {
+  const reconciled: SapFieldMapping[] = Object.keys(payload).map((parameter, index) => {
     const lookup = parameter.toLowerCase();
     const saved = savedByParameter.get(lookup);
     const fallback = fallbackByParameter.get(lookup);
