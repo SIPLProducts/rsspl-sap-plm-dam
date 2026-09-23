@@ -42,6 +42,17 @@ describe('work center display response', () => {
     });
   });
 
+  it('uses the supplied SAP descriptions when settings contain no override', () => {
+    expect(getWorkCenterFieldLabels(['VERWE', 'KTEXT'])).toEqual({
+      VERWE: 'Usage',
+      KTEXT: 'Work Center Description',
+    });
+    expect(getWorkCenterFieldLabels(['NGRAD', 'KTEXT'], [], true)).toEqual({
+      NGRAD: 'Capacity Utilization / Operating Rate',
+      KTEXT: 'Capacity Category Description',
+    });
+  });
+
   it('rejects malformed JSON', () => {
     expect(() => normalizeWorkCenterRows('{bad')).not.toThrow();
     expect(normalizeWorkCenterRows('{bad')).toEqual([]);

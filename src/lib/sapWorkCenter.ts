@@ -143,6 +143,40 @@ const readableLabel = (parameter: string) => parameter
   .toLowerCase()
   .replace(/\b\w/g, character => character.toUpperCase());
 
+const HEADER_LABELS: Record<string, string> = {
+  ARBPL: 'Work Center',
+  WERKS: 'Plant',
+  VERWE: 'Usage',
+  PLANV: 'Plant Assignment / Usage',
+  VERAN: 'Person Responsible',
+  VGWTS: 'Standard Value Key',
+  STEUS: 'Control Key',
+  KTEXT: 'Work Center Description',
+};
+
+const ITEM_LABELS: Record<string, string> = {
+  KAPART: 'Capacity Category',
+  WERKS: 'Plant',
+  PLANR: 'Capacity Planning Version',
+  MEINS: 'Capacity Base Unit of Measurement',
+  NGRAD: 'Capacity Utilization / Operating Rate',
+  AZNOR: 'Number of Individual Capacities',
+  PAUSE: 'Break / Pause Time',
+  KALID: 'Factory Calendar ID',
+  VERSA: 'Version',
+  KAPTER: 'Capacity Relevant Indicator',
+  BEGDA: 'Valid From Date',
+  ENDDA: 'Valid To Date',
+  FORK1: 'Formula / Standard Value Formula 1',
+  FORK2: 'Formula / Standard Value Formula 2',
+  FORK3: 'Formula / Standard Value Formula 3',
+  FORKN: 'Formula / Standard Value Formula N',
+  KTEXT: 'Capacity Category Description',
+  KOSTL: 'Cost Center',
+  KOKRS: 'Controlling Area',
+  LSTAR: 'Activity Type',
+};
+
 export const getWorkCenterFieldLabels = (
   columns: string[],
   fields: SapFieldMapping[] = [],
@@ -154,7 +188,8 @@ export const getWorkCenterFieldLabels = (
 
   return Object.fromEntries(columns.map(column => {
     const parameter = nested ? `ITEMS[].${column}` : column;
-    return [column, configuredLabels.get(parameter.toUpperCase()) || readableLabel(column) || column];
+    const suppliedLabel = (nested ? ITEM_LABELS : HEADER_LABELS)[column.toUpperCase()];
+    return [column, configuredLabels.get(parameter.toUpperCase()) || suppliedLabel || readableLabel(column) || column];
   }));
 };
 
