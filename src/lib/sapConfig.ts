@@ -327,6 +327,64 @@ export const buildBodyTemplateJson = (
 };
 
 /**
+ * Reconcile saved field mappings with the keys in the endpoint's current JSON
+ * payload. Payload keys keep their JSON order; saved metadata and fallback
+ * labels are retained, and saved fields not present in the payload follow.
+ */
+export const reconcileFieldsWithBodyTemplate = (
+  fields: SapFieldMapping[],
+  bodyTemplate?: string,
+  fallbackFields: SapFieldMapping[] = [],
+  rootKey?: string,
+): SapFieldMapping[] => {
+  let parsed: unknown;
+  try { parsed = bodyTemplate?.trim() ? JSON.parse(bodyTemplate) : undefined; } catch { parsed = undefined; }
+
+  const key = (rootKey || '').trim();
+  const payload = isPlainObject(parsed)
+    ? (key && isPlainObject(parsed[key]) ? parsed[key] as Record<string, unknown> : parsed)
+    : undefined;
+  if (!payload) return fields.map(field => ({ ...field }));
+
+  const savedByParameter = new Map<string, SapFieldMapping>();
+  fields.forEach(field => {
+    const parameter = (field.sapParameter || '').trim().toLowerCase();
+    if (parameter && !savedByParameter.has(parameter)) savedByParameter.set(parameter, field);
+  });
+  const fallbackByParameter = new Map(
+    fallbackFields
+      .filter(field => (field.sapParameter || '').trim())
+      .map(field => [(field.sapParameter || '').trim().toLowerCase(), field]),
+  );
+
+  const reconciled = Object.keys(payload).map((parameter, index) => {
+    const lookup = parameter.toLowerCase();
+    const saved = savedByParameter.get(lookup);
+    const fallback = fallbackByParameter.get(lookup);
+    savedByParameter.delete(lookup);
+    return {
+      ...fallback,
+      ...saved,
+      id: saved?.id || fallback?.id || `payload-${index + 1}-${parameter}`,
+      uiFieldName: saved?.uiFieldName || fallback?.uiFieldName || parameter,
+      sapParameter: parameter,
+      dataType: saved?.dataType || fallback?.dataType || 'String',
+      required: saved?.required ?? fallback?.required ?? false,
+    };
+  });
+
+  fields.forEach(field => {
+    const parameter = (field.sapParameter || '').trim().toLowerCase();
+    if (parameter && savedByParameter.has(parameter)) {
+      reconciled.push({ ...field });
+      savedByParameter.delete(parameter);
+    }
+  });
+
+  return reconciled;
+};
+
+/**
  * Merge caller-supplied values into an endpoint's stored payload template,
  * producing ONE request body containing every required SAP field.
  * Values are matched by SAP parameter name (root-level or inside the root key).

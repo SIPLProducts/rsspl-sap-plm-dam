@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { buildBodyTemplateJson, reconcileFieldsWithBodyTemplate, type SapFieldMapping } from '@/lib/sapConfig';
+import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD } from '@/lib/sapFunctionalLocationCreate';
+
+const defaults: SapFieldMapping[] = Object.keys(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD).map((sapParameter, index) => ({
+  id: `fl-${index + 1}`,
+  uiFieldName: `Label ${sapParameter}`,
+  sapParameter,
+  dataType: sapParameter === 'START_FROM' ? 'Date' : 'String',
+  required: index < 6,
+}));
+
+describe('Functional Location field generation', () => {
+  it('fills missing mappings from every key in the actual payload', () => {
+    const partial = defaults.slice(0, 14).map(field => ({ ...field }));
+    partial[0] = { ...partial[0], uiFieldName: 'Saved Functional Location', required: false };
+    const payload = JSON.stringify({
+      ...CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD,
+      TPLNR: '1100-RD',
+    });
+
+    const reconciled = reconcileFieldsWithBodyTemplate(partial, payload, defaults);
+
+    expect(reconciled).toHaveLength(27);
+    expect(reconciled.map(field => field.sapParameter)).toEqual(Object.keys(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD));
+    expect(reconciled[0]).toMatchObject({
+      id: 'fl-1',
+      uiFieldName: 'Saved Functional Location',
+      sapParameter: 'TPLNR',
+      required: false,
+    });
+    expect(new Set(reconciled.map(field => field.sapParameter))).toHaveLength(27);
+    expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
+      ...CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD,
+      TPLNR: '1100-RD',
+    });
+  });
+
+  it('adds unknown payload keys dynamically without dropping saved mappings', () => {
+    const payload = JSON.stringify({ TPLNR: 'A-1', NEW_SAP_FIELD: 'live value' });
+    const reconciled = reconcileFieldsWithBodyTemplate([defaults[0]], payload, defaults);
+
+    expect(reconciled.map(field => field.sapParameter)).toEqual(['TPLNR', 'NEW_SAP_FIELD']);
+    expect(reconciled[1]).toMatchObject({
+      uiFieldName: 'NEW_SAP_FIELD',
+      sapParameter: 'NEW_SAP_FIELD',
+      dataType: 'String',
+      required: false,
+    });
+    expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
+      TPLNR: 'A-1',
+      NEW_SAP_FIELD: 'live value',
+    });
+  });
+});
