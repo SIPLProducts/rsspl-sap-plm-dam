@@ -315,6 +315,19 @@ const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'fl-12', uiFieldName: 'Structure Indicator', sapParameter: 'TPLKZ', dataType: 'String', required: false },
   { id: 'fl-13', uiFieldName: 'Category', sapParameter: 'FLTYP', dataType: 'String', required: false },
   { id: 'fl-14', uiFieldName: 'Parent Functional Location', sapParameter: 'TPLMA', dataType: 'String', required: false },
+  { id: 'fl-15', uiFieldName: 'Acquisition Value', sapParameter: 'ACQUISVAL', dataType: 'String', required: false },
+  { id: 'fl-16', uiFieldName: 'Currency', sapParameter: 'CURRENCY', dataType: 'String', required: false },
+  { id: 'fl-17', uiFieldName: 'Construction Year', sapParameter: 'CONSTYEAR', dataType: 'String', required: false },
+  { id: 'fl-18', uiFieldName: 'Construction Month', sapParameter: 'CONSTMONTH', dataType: 'String', required: false },
+  { id: 'fl-19', uiFieldName: 'ABC Indicator', sapParameter: 'ABCINDIC', dataType: 'String', required: false },
+  { id: 'fl-20', uiFieldName: 'Sort Field', sapParameter: 'SORTFIELD', dataType: 'String', required: false },
+  { id: 'fl-21', uiFieldName: 'Planner Group', sapParameter: 'PLANGROUP', dataType: 'String', required: false },
+  { id: 'fl-22', uiFieldName: 'Catalog Profile', sapParameter: 'CATPROFILE', dataType: 'String', required: false },
+  { id: 'fl-23', uiFieldName: 'Created By', sapParameter: 'READ_CRNAM', dataType: 'String', required: false },
+  { id: 'fl-24', uiFieldName: 'Created On', sapParameter: 'READ_CRDAT', dataType: 'Date', required: false },
+  { id: 'fl-25', uiFieldName: 'Position in Superior Functional Location', sapParameter: 'POSNR', dataType: 'String', required: false },
+  { id: 'fl-26', uiFieldName: 'Installation Allowed', sapParameter: 'EQINSTALL', dataType: 'String', required: false },
+  { id: 'fl-27', uiFieldName: 'Equipment Installed', sapParameter: 'EQUIPMENT', dataType: 'String', required: false },
 ];
 
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
@@ -467,10 +480,12 @@ const INITIAL_CONFIGS: ApiConfig[] = [
   },
   {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'POST',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    endpointPath: '/dam/func_location/funloc?sap-client=300', method: 'POST',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
     fields: CREATE_FUNCTIONAL_LOCATION_FIELDS,
+    bodyTemplate: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, null, 2),
+    bodyRootKey: '',
     responsePreview: JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
