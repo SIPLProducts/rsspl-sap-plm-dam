@@ -29,6 +29,7 @@ import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPL
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
+import { DISPLAY_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenter';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -368,6 +369,24 @@ const DISPLAY_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = CREATE_FUNCTIONAL_LOC
   } as Record<string, string>)[field.sapParameter] || field.uiFieldName,
 }));
 
+const DISPLAY_WORK_CENTER_FIELDS: FieldMapping[] = [
+  ['Work Center', 'arbpl'], ['Plant', 'werks'], ['Usage', 'verwe'],
+  ['Plant Assignment / Usage', 'planv'], ['Person Responsible', 'veran'],
+  ['Standard Value Key', 'vgwts'], ['Control Key', 'steus'], ['Work Center Description', 'ktext'],
+  ['Capacity Category', 'items[].kapart'], ['Plant', 'items[].werks'],
+  ['Capacity Planning Version', 'items[].planr'], ['Capacity Base Unit of Measurement', 'items[].meins'],
+  ['Capacity Utilization / Operating Rate', 'items[].ngrad'],
+  ['Number of Individual Capacities', 'items[].aznor'], ['Break / Pause Time', 'items[].pause'],
+  ['Factory Calendar ID', 'items[].kalid'], ['Version', 'items[].versa'],
+  ['Capacity Relevant Indicator', 'items[].kapter'], ['Valid From Date', 'items[].begda'],
+  ['Valid To Date', 'items[].endda'], ['Formula / Standard Value Formula 1', 'items[].fork1'],
+  ['Formula / Standard Value Formula 2', 'items[].fork2'], ['Formula / Standard Value Formula 3', 'items[].fork3'],
+  ['Formula / Standard Value Formula N', 'items[].forkn'], ['Capacity Category Description', 'items[].ktext'],
+  ['Cost Center', 'items[].kostl'], ['Controlling Area', 'items[].kokrs'], ['Activity Type', 'items[].lstar'],
+].map(([uiFieldName, sapParameter], index) => ({
+  id: `work-center-display-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
+}));
+
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
@@ -530,6 +549,15 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     responsePreview: JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
+    id: '15', name: 'Display Work center', description: 'Retrieve work centers and capacity details from SAP (DAM)', baseUrl: '',
+    endpointPath: '/dam/work_center/center?sap-client=300', method: 'GET',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
+    status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: DISPLAY_WORK_CENTER_FIELDS,
+    responsePreview: JSON.stringify(DISPLAY_WORK_CENTER_SAMPLE_RESPONSE, null, 2),
+    bodyTemplate: '', bodyRootKey: '',
+  },
+  {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
     endpointPath: '/dam/func_location/funloc?sap-client=300', method: 'POST',
     authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
@@ -670,6 +698,7 @@ export default function SapIntegration() {
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Display Functional Locations' && !fromCloud.some(existing => existing.name === 'Display Functional Locations')) ||
+            (cfg.name === 'Display Work center' && !fromCloud.some(existing => existing.name === 'Display Work center')) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
