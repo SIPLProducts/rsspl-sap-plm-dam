@@ -32,6 +32,7 @@ import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctional
 import { DISPLAY_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenter';
 import { CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, CHANGE_WORK_CENTER_SAMPLE_RESPONSE } from '@/lib/sapWorkCenterChange';
 import { DISPLAY_CLASS_MASTER_SAMPLE_PAYLOAD, DISPLAY_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMaster';
+import { CREATE_CLASS_MASTER_SAMPLE_PAYLOAD, CREATE_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMasterCreate';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -397,6 +398,14 @@ const DISPLAY_CLASS_MASTER_FIELDS: FieldMapping[] = [
   id: `class-master-display-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
 }));
 
+const CREATE_CLASS_MASTER_FIELDS: FieldMapping[] = [
+  ['Class number', 'KLASSE_D'], ['Class type', 'KLASSENART'], ['Class status', 'KLSTATUS'],
+  ['Class group', 'KLASSENGR'], ['VALID FROM', 'VALID_FROM'], ['VALID TO', 'VALID_TO'],
+  ['Description', 'DESC'], ['Characteristics', 'char[].NAME_CHAR'],
+].map(([uiFieldName, sapParameter], index) => ({
+  id: `class-master-create-${index + 1}`, uiFieldName, sapParameter, dataType: 'String', required: false,
+}));
+
 const CHANGE_WORK_CENTER_FIELDS: FieldMapping[] = [
   ['Work Center', 'arbpl'], ['Plant', 'werks'], ['Usage', 'verwe'],
   ['Work Center Description', 'ktext'], ['Person Responsible', 'veran'],
@@ -610,6 +619,15 @@ const INITIAL_CONFIGS: ApiConfig[] = [
     bodyTemplate: JSON.stringify(DISPLAY_CLASS_MASTER_SAMPLE_PAYLOAD, null, 2), bodyRootKey: '',
   },
   {
+    id: '18', name: 'Create Class Master', description: 'Create class master data and characteristics in SAP (DAM)', baseUrl: '',
+    endpointPath: '/dam/class/class?sap-client=300', method: 'POST',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
+    status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
+    fields: CREATE_CLASS_MASTER_FIELDS,
+    responsePreview: JSON.stringify(CREATE_CLASS_MASTER_SAMPLE_RESPONSE, null, 2),
+    bodyTemplate: JSON.stringify(CREATE_CLASS_MASTER_SAMPLE_PAYLOAD, null, 2), bodyRootKey: '',
+  },
+  {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
     endpointPath: '/dam/func_location/funloc?sap-client=300', method: 'POST',
     authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
@@ -752,6 +770,7 @@ export default function SapIntegration() {
             (cfg.name === 'Display Functional Locations' && !fromCloud.some(existing => existing.name === 'Display Functional Locations')) ||
             (cfg.name === 'Display Work center' && !fromCloud.some(existing => existing.name === 'Display Work center')) ||
             (cfg.name === 'Class Master Display' && !fromCloud.some(existing => /class\s+master.*display|display.*class\s+master/i.test(existing.name))) ||
+            (cfg.name === 'Create Class Master' && !fromCloud.some(existing => /create.*class\s+master|class\s+master.*create/i.test(existing.name))) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
