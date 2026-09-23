@@ -28,6 +28,7 @@ import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWork
 import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
+import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
 import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
@@ -330,6 +331,12 @@ const CREATE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'fl-27', uiFieldName: 'Equipment Installed', sapParameter: 'EQUIPMENT', dataType: 'String', required: false },
 ];
 
+const DISPLAY_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = CREATE_FUNCTIONAL_LOCATION_FIELDS.map((field, index) => ({
+  ...field,
+  id: `fld-${index + 1}`,
+  required: false,
+}));
+
 const CHANGE_FUNCTIONAL_LOCATION_FIELDS: FieldMapping[] = [
   { id: 'flc-1', uiFieldName: 'Function Location Number', sapParameter: 'TPLNR', dataType: 'String', required: true },
   { id: 'flc-2', uiFieldName: 'Object Type', sapParameter: 'EQART', dataType: 'String', required: true },
@@ -484,12 +491,12 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 
 
   {
-    id: '5', name: 'Get Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: SAP_BASE,
-    endpointPath: '/sap/opu/odata/sap/API_FUNCTIONALLOCATION/FunctionalLocation?sap-client=100', method: 'GET',
-    authType: 'Basic Auth', sapClient: '100', timeout: '30000', connectionMode: 'VPN Tunnel',
+    id: '5', name: 'Display Functional Locations', description: 'Retrieve functional location hierarchy', baseUrl: '',
+    endpointPath: '/dam/func_location/funloc?sap-client=300', method: 'GET',
+    authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
      status: 'Active', username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
-    fields: [],
-    responsePreview: '',
+    fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS,
+    responsePreview: JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2),
   },
   {
     id: '11', name: 'Create Functional Location', description: 'Create a functional location in SAP', baseUrl: SAP_BASE,
@@ -631,6 +638,7 @@ export default function SapIntegration() {
             (cfg.name === 'Create Work Order' && !fromCloud.some(existing => isCreateWorkOrderConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation' && !fromCloud.some(existing => isOrderConfirmationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Order Confirmation Display' && !fromCloud.some(existing => isOrderConfirmationDisplayConfig(existing as unknown as ApiConfig))) ||
+            (cfg.name === 'Display Functional Locations' && !fromCloud.some(existing => existing.name === 'Display Functional Locations')) ||
             (cfg.name === 'Create Functional Location' && !fromCloud.some(existing => isCreateFunctionalLocationConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
@@ -669,6 +677,8 @@ export default function SapIntegration() {
       ? { ...cfg, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
       : isCreateWorkOrderConfig(cfg) && !hasCreateWorkOrderFields(cfg)
       ? { ...cfg, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
+      : cfg.name === 'Display Functional Locations' && cfg.fields.length === 0
+      ? { ...cfg, fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isChangeFunctionalLocationConfig(cfg) && cfg.fields.length === 0
       ? { ...cfg, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: cfg.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
       : isCreateFunctionalLocationConfig(cfg) && cfg.fields.length === 0

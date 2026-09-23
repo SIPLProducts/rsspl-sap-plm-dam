@@ -8,6 +8,31 @@ import {
   type SapApiConfig,
 } from '@/lib/sapConfig';
 
+export const DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [
+  {
+    TPLNR: 'SIPL-11', EQART: '', START_FROM: '0000-00-00', IWERK: '', KTX01: '', SWERK: '',
+    STORT: '', BEBER: '', LGWID: '', KOSTL: '', BUKRS: '', TPLKZ: 'REEL', FLTYP: 'M', TPLMA: '',
+    ACQUISVAL: 0, CURRENCY: '', CONSTYEAR: '', CONSTMONTH: '', ABCINDIC: '', SORTFIELD: '',
+    PLANGROUP: '', CATPROFILE: '', READ_CRNAM: '', READ_CRDAT: '2026-09-08', POSNR: '',
+    EQINSTALL: 'X', EQUIPMENT: '',
+  },
+  {
+    TPLNR: 'FIRE-PUMP-ROOM', EQART: 'MINOR00007', START_FROM: '2023-04-01', IWERK: 'ZHD1',
+    KTX01: 'Pump House - Diesel,Jockey,Electrical', SWERK: 'ZHD1', STORT: '0001', BEBER: '',
+    LGWID: 'ENGG', KOSTL: '', BUKRS: '7000', TPLKZ: 'R', FLTYP: 'M', TPLMA: '', ACQUISVAL: 0,
+    CURRENCY: '', CONSTYEAR: '', CONSTMONTH: '', ABCINDIC: '', SORTFIELD: '', PLANGROUP: '',
+    CATPROFILE: '', READ_CRNAM: '', READ_CRDAT: '2023-05-29', POSNR: '', EQINSTALL: 'X', EQUIPMENT: '',
+  },
+  {
+    TPLNR: 'FIRE-PUMP-ROOM-1', EQART: 'MINOR00007', START_FROM: '2023-04-01', IWERK: 'ZHD1',
+    KTX01: 'Pump House - Diesel,Jockey,Electrical', SWERK: 'ZHD1', STORT: '0001', BEBER: '',
+    LGWID: 'ENGG', KOSTL: '', BUKRS: '7000', TPLKZ: 'R', FLTYP: 'M', TPLMA: 'FIRE-PUMP-ROOM',
+    ACQUISVAL: 0, CURRENCY: '', CONSTYEAR: '2022', CONSTMONTH: '', ABCINDIC: '1', SORTFIELD: '',
+    PLANGROUP: 'MEC', CATPROFILE: '000000001', READ_CRNAM: '', READ_CRDAT: '2023-10-18', POSNR: '',
+    EQINSTALL: 'X', EQUIPMENT: '',
+  },
+];
+
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
@@ -41,14 +66,27 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
       Category: text(source.FunctionalLocationCategory, source.Category, source.FLTYP, source.TPLKZ),
       StartFrom: text(source.ValidFromDate, source.StartFrom, source.START_FROM, source.DATAB),
       CostCenter: text(source.CostCenter, source.KOSTL),
-      MaintenancePlant: text(source.MaintenancePlant, source.SWERK, source.IWERK),
-      PlanningPlant: text(source.MaintenancePlanningPlant, source.PlanningPlant, source.IWERK),
+      MaintenancePlant: text(source.MaintenancePlant, source.MaintenancePlanningPlant, source.IWERK),
+      PlanningPlant: text(source.PlanningPlant, source.SWERK),
       StorageLocation: text(source.StorageLocation, source.STORT),
       PlantSection: text(source.PlantSection, source.BEBER),
       LocationAddressId: text(source.LocationAddressId, source.LGWID),
       CompanyCode: text(source.CompanyCode, source.BUKRS),
       StructureIndicator: text(source.StructureIndicator, source.TPLKZ),
       ParentLocation: text(source.SuperiorFunctionalLocation, source.ParentFunctionalLocation, source.ParentLocation, source.TPLMA),
+      AcquisitionValue: text(source.AcquisitionValue, source.ACQUISVAL, source.ANSWT),
+      Currency: text(source.Currency, source.CURRENCY, source.WAERS),
+      ConstructionYear: text(source.ConstructionYear, source.CONSTYEAR, source.BAUJJ),
+      ConstructionMonth: text(source.ConstructionMonth, source.CONSTMONTH, source.BAUMM),
+      ABCIndicator: text(source.ABCIndicator, source.ABCINDIC, source.ABCKZ),
+      SortField: text(source.SortField, source.SORTFIELD, source.EQFNR),
+      PlannerGroup: text(source.PlannerGroup, source.PLANGROUP, source.INGRP),
+      CatalogProfile: text(source.CatalogProfile, source.CATPROFILE, source.RBNR),
+      CreatedBy: text(source.CreatedBy, source.READ_CRNAM, source.ERNAM),
+      CreatedOn: text(source.CreatedOn, source.READ_CRDAT, source.ERDAT),
+      PositionInSuperior: text(source.PositionInSuperior, source.POSNR),
+      InstallationAllowed: text(source.InstallationAllowed, source.EQINSTALL, source.IEQUI),
+      EquipmentInstalled: text(source.EquipmentInstalled, source.EQUIPMENT, source.EQUNR),
       Notes: text(source.Notes),
       Latitude: text(source.Latitude),
       Longitude: text(source.Longitude),
