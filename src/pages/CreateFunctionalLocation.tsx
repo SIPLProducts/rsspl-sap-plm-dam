@@ -96,6 +96,9 @@ const CreateFunctionalLocation = () => {
   const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
   const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
   const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
+  const [functionalLocationCategoryOptions, setFunctionalLocationCategoryOptions] = useState<SapF4Option[]>([]);
+  const [functionalLocationCategoryOptionsLoading, setFunctionalLocationCategoryOptionsLoading] = useState(true);
+  const [functionalLocationCategoryOptionsError, setFunctionalLocationCategoryOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -145,6 +148,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadFunctionalLocationCategoryOptions = useCallback(async () => {
+    setFunctionalLocationCategoryOptionsLoading(true);
+    setFunctionalLocationCategoryOptionsError('');
+    try {
+      setFunctionalLocationCategoryOptions(await fetchFunctionalLocationF4Options('fltyp'));
+    } catch (error) {
+      setFunctionalLocationCategoryOptionsError(error instanceof Error ? error.message : 'Unable to load FLTYP values');
+    } finally {
+      setFunctionalLocationCategoryOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -160,6 +175,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadAbcIndicatorOptions();
   }, [loadAbcIndicatorOptions]);
+
+  useEffect(() => {
+    loadFunctionalLocationCategoryOptions();
+  }, [loadFunctionalLocationCategoryOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -180,6 +199,11 @@ const CreateFunctionalLocation = () => {
     if (!abcIndicator || abcIndicatorOptions.some(option => option.value === abcIndicator)) return abcIndicatorOptions;
     return [{ value: abcIndicator, text: '' }, ...abcIndicatorOptions];
   }, [abcIndicator, abcIndicatorOptions]);
+
+  const displayedFunctionalLocationCategoryOptions = useMemo(() => {
+    if (!functionalLocationCategory || functionalLocationCategoryOptions.some(option => option.value === functionalLocationCategory)) return functionalLocationCategoryOptions;
+    return [{ value: functionalLocationCategory, text: '' }, ...functionalLocationCategoryOptions];
+  }, [functionalLocationCategory, functionalLocationCategoryOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -370,7 +394,29 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Description (KTX01)</Label><Input placeholder="Description of technical object" value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Functional Location Category (FLTYP)</Label><Input placeholder="M" value={functionalLocationCategory} onChange={e => setFunctionalLocationCategory(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Functional Location Category (FLTYP)</Label>
+            <Select value={functionalLocationCategory} onValueChange={setFunctionalLocationCategory} disabled={functionalLocationCategoryOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={functionalLocationCategoryOptionsLoading ? 'Loading values...' : 'Select functional location category'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedFunctionalLocationCategoryOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {functionalLocationCategoryOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{functionalLocationCategoryOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadFunctionalLocationCategoryOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Acquisition Value (ACQUISVAL)</Label><Input placeholder="0.00" value={acquisitionValue} onChange={e => setAcquisitionValue(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Year of Construction (CONSTYEAR)</Label><Input placeholder="2026" value={constructionYear} onChange={e => setConstructionYear(e.target.value)} /></div>
