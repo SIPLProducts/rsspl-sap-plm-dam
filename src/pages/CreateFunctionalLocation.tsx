@@ -87,6 +87,9 @@ const CreateFunctionalLocation = () => {
   const [objectTypeOptions, setObjectTypeOptions] = useState<SapF4Option[]>([]);
   const [objectTypeOptionsLoading, setObjectTypeOptionsLoading] = useState(true);
   const [objectTypeOptionsError, setObjectTypeOptionsError] = useState('');
+  const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
+  const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -100,14 +103,35 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadPlanningPlantOptions = useCallback(async () => {
+    setPlanningPlantOptionsLoading(true);
+    setPlanningPlantOptionsError('');
+    try {
+      setPlanningPlantOptions(await fetchFunctionalLocationF4Options('iwerk'));
+    } catch (error) {
+      setPlanningPlantOptionsError(error instanceof Error ? error.message : 'Unable to load IWERK values');
+    } finally {
+      setPlanningPlantOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
+
+  useEffect(() => {
+    loadPlanningPlantOptions();
+  }, [loadPlanningPlantOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
     return [{ value: objectType, text: '' }, ...objectTypeOptions];
   }, [objectType, objectTypeOptions]);
+
+  const displayedPlanningPlantOptions = useMemo(() => {
+    if (!maintenancePlant || planningPlantOptions.some(option => option.value === maintenancePlant)) return planningPlantOptions;
+    return [{ value: maintenancePlant, text: '' }, ...planningPlantOptions];
+  }, [maintenancePlant, planningPlantOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -307,7 +331,29 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Planning Plant (IWERK)</Label><Input placeholder="3750" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Maintenance Planning Plant (IWERK)</Label>
+            <Select value={maintenancePlant} onValueChange={setMaintenancePlant} disabled={planningPlantOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedPlanningPlantOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {planningPlantOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Planner Group (PLANGROUP)</Label><Input placeholder="P01" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
           <div className="space-y-1.5">
