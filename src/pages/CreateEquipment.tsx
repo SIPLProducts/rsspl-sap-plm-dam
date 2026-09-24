@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
 import { callChangeEquipment, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { callCreateEquipment, normalizeCreateEquipmentPayload } from '@/lib/sapEquipmentCreate';
+import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import type { Equipment } from '@/types/sap';
 
 const pick = (obj: Record<string, unknown>, keys: string[]): string => {
@@ -70,6 +71,9 @@ const CreateEquipment = () => {
   const qrRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [loadingEquipment, setLoadingEquipment] = useState(isEditMode);
+  const [objectTypeOptions, setObjectTypeOptions] = useState<SapF4Option[]>([]);
+  const [objectTypeOptionsLoading, setObjectTypeOptionsLoading] = useState(true);
+  const [objectTypeOptionsError, setObjectTypeOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -115,6 +119,27 @@ const CreateEquipment = () => {
   const sapEquipmentNumber = useMemo(() => decodeURIComponent(equipmentNumber || form.equipmentNumber || ''), [equipmentNumber, form.equipmentNumber]);
 
   const update = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+
+  const loadObjectTypeOptions = useCallback(async () => {
+    setObjectTypeOptionsLoading(true);
+    setObjectTypeOptionsError('');
+    try {
+      setObjectTypeOptions(await fetchFunctionalLocationF4Options('eqart'));
+    } catch (error) {
+      setObjectTypeOptionsError(error instanceof Error ? error.message : 'Unable to load EQART values');
+    } finally {
+      setObjectTypeOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadObjectTypeOptions();
+  }, [loadObjectTypeOptions]);
+
+  const displayedObjectTypeOptions = useMemo(() => {
+    if (!form.objectType || objectTypeOptions.some(option => option.value === form.objectType)) return objectTypeOptions;
+    return [{ value: form.objectType, text: '' }, ...objectTypeOptions];
+  }, [form.objectType, objectTypeOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -386,7 +411,26 @@ const CreateEquipment = () => {
 
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Object Type (EQART)</Label>
-                  <Input placeholder="Object Type" value={form.objectType} onChange={e => update('objectType', e.target.value)} />
+                  <Select value={form.objectType} onValueChange={value => update('objectType', value)} disabled={objectTypeOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={objectTypeOptionsLoading ? 'Loading values...' : 'Select object type'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedObjectTypeOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {objectTypeOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{objectTypeOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadObjectTypeOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Start-up Date (INBDT)</Label>
                   <Input type="date" value={form.startUpDate} onChange={e => update('startUpDate', e.target.value)} />
