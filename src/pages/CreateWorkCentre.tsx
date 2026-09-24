@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Save, X, Loader2, AlertTriangle } from 'lucide-react';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 import { createWorkCenterInSap } from '@/lib/sapWorkCenterCreate';
 import { changeWorkCenterInSap } from '@/lib/sapWorkCenterChange';
 import { fetchWorkCentersFromSap } from '@/lib/sapWorkCenter';
+import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 
 type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'time'; readOnly?: boolean };
 
@@ -67,6 +69,32 @@ const CreateWorkCentre = () => {
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sapResult, setSapResult] = useState<{ message: string; number: string; workCenter: string } | null>(null);
+  const [workCenterOptions, setWorkCenterOptions] = useState<SapF4Option[]>([]);
+  const [workCenterOptionsLoading, setWorkCenterOptionsLoading] = useState(!isEdit);
+  const [workCenterOptionsError, setWorkCenterOptionsError] = useState('');
+
+  const loadWorkCenterOptions = useCallback(async () => {
+    if (isEdit) return;
+    setWorkCenterOptionsLoading(true);
+    setWorkCenterOptionsError('');
+    try {
+      setWorkCenterOptions(await fetchFunctionalLocationF4Options('arbpl'));
+    } catch (error) {
+      setWorkCenterOptionsError(error instanceof Error ? error.message : 'Unable to load ARBPL values');
+    } finally {
+      setWorkCenterOptionsLoading(false);
+    }
+  }, [isEdit]);
+
+  useEffect(() => {
+    loadWorkCenterOptions();
+  }, [loadWorkCenterOptions]);
+
+  const displayedWorkCenterOptions = useMemo(() => {
+    const currentValue = header.arbpl || '';
+    if (!currentValue || workCenterOptions.some(option => option.value === currentValue)) return workCenterOptions;
+    return [{ value: currentValue, text: '' }, ...workCenterOptions];
+  }, [header.arbpl, workCenterOptions]);
 
   const loadRecord = async () => {
     if (!routeArbpl) return;
@@ -137,13 +165,42 @@ const CreateWorkCentre = () => {
   ) => (
     <div className="space-y-1.5" key={field.key}>
       <Label className="text-xs">{field.label}</Label>
-      <Input
-        type={field.type ?? 'text'}
-        value={values[field.key] ?? ''}
-        readOnly={field.readOnly}
-        placeholder={field.type ? undefined : field.label}
-        onChange={e => setValues(prev => ({ ...prev, [field.key]: e.target.value }))}
-      />
+      {field.key === 'arbpl' && !isEdit ? (
+        <>
+          <Select
+            value={values[field.key] ?? ''}
+            onValueChange={value => setValues(prev => ({ ...prev, [field.key]: value }))}
+            disabled={workCenterOptionsLoading}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={workCenterOptionsLoading ? 'Loading values...' : 'Select work center'} />
+            </SelectTrigger>
+            <SelectContent>
+              {displayedWorkCenterOptions.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.text ? `${option.value} - ${option.text}` : option.value}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {workCenterOptionsError && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-destructive">{workCenterOptionsError}</p>
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadWorkCenterOptions}>
+                Retry
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <Input
+          type={field.type ?? 'text'}
+          value={values[field.key] ?? ''}
+          readOnly={field.readOnly}
+          placeholder={field.type ? undefined : field.label}
+          onChange={e => setValues(prev => ({ ...prev, [field.key]: e.target.value }))}
+        />
+      )}
     </div>
   );
 
