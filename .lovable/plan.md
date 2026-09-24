@@ -1,35 +1,37 @@
-# Integrate Planner Group (INGRP) F4
+# Integrate Work Center (ARBPL) F4
 
 ## Scope
 
-- Keep the existing Create and Change Functional Location screens, field order, validation, save behavior, payloads, and unrelated functionality unchanged.
-- Replace only the **Planner Group (PLANGROUP)** free-text field with a dynamic selector.
-- Reuse the existing Functional Location F4 connection and shared loader, so its configured URL, SAP system, middleware, headers, authentication, proxy secret, and timeout remain unchanged. No connection details or Planner Group values will be hardcoded.
+- Keep the existing Work Center list, Create and Change screens, validation, payloads, save behavior, and unrelated functionality unchanged.
+- Replace only the editable **Work Center (ARBPL)** field on Create Work Center with a dynamic selector.
+- Keep ARBPL read-only on Change Work Center because it is part of the record identity used to load and update the selected Work Center.
+- Reuse the existing active **F4s for Functional location** GET configuration that supplies `arbpl`, including its inherited SAP system, middleware URL, headers, authentication, proxy secret, and timeout. No connection details or Work Center values will be hardcoded.
 
 ## Behavior
 
-- Load options from the `ingrp` section of the existing F4 response.
-- Display each non-empty option as `value - text`, including `001 - Others` from the supplied response.
-- Ignore the supplied blank `value` entry because the shared F4 parser excludes options that cannot be selected.
-- Store the selected SAP value in the existing `plannerGroup` state and continue submitting it through the existing `PLANGROUP` property for both Create and Change.
-- Preserve a prefilled Planner Group value in Change mode even if it is absent from the latest F4 response.
-- Give Planner Group its own loading state and retryable error without blocking the rest of the form or Save action.
+- Load options dynamically from the `arbpl` section of the existing F4 response using the shared F4 loader.
+- Display each non-empty option as `value - text`, including `3750EL - Electrical Department` from the supplied response.
+- Ignore the supplied blank option because it cannot be selected by the existing selector component.
+- Store and submit only the selected SAP value through the existing `header.arbpl` field; the Create payload remains otherwise unchanged.
+- Preserve the existing required-field validation for ARBPL and WERKS.
+- Show an independent loading state and retryable error for ARBPL without blocking the other fields or Save action.
 
 ## Verification
 
-- Extend the focused F4 tests for INGRP extraction, descriptions, SAP ordering, case-insensitive keys, and blank-value filtering without static fallbacks.
-- Verify the selector on both Create and Change Functional Location screens.
-- Confirm Create and Change still send `PLANGROUP` with only the selected SAP value.
+- Extend the focused F4 tests for ARBPL extraction, description, case-insensitive keys, SAP ordering, and blank-value filtering without static fallbacks.
+- Verify Create Work Center displays the live ARBPL choices and sends only the selected code.
+- Verify Change Work Center still loads its existing ARBPL value as read-only and its PUT payload is unchanged.
+- Run the focused Work Center and F4 tests plus type validation.
 
 ## Confirmed current state
 
-- Planner Group is currently a free-text input backed by `plannerGroup`.
-- Create and Change already submit this value as `PLANGROUP`.
-- Both payload normalizers already recognize `INGRP` as an alias for `PLANGROUP`.
-- The shared F4 helper already supports dynamic field keys and case-insensitive direct or wrapped responses.
+- ARBPL is currently a free-text field on Create Work Center.
+- ARBPL and WERKS become read-only on Change Work Center.
+- Both Create and Change already submit the field as `arbpl`.
+- The shared F4 helper can extract any named response section, including `arbpl`, from direct or wrapped responses with case-insensitive keys.
 
 ## Files
 
-- Update `src/pages/CreateFunctionalLocation.tsx`.
-- Extend `src/test/sapFunctionalLocationF4.test.ts`.
-- Leave the shared F4 helper, API Settings, and SAP create/change modules unchanged.
+- Update `src/pages/CreateWorkCentre.tsx`.
+- Extend `src/test/sapFunctionalLocationF4.test.ts` for the shared ARBPL response parsing.
+- Leave the API configuration, shared F4 helper, Work Center list, and SAP create/change modules unchanged.
