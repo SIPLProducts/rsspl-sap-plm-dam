@@ -10,6 +10,10 @@ describe('Functional Location F4 response', () => {
         { value: 'M', text: 'RSPL-Technical system-standard' },
         { value: 'S', text: 'Customer location' },
       ],
+      bukrs: [
+        { value: '0001', text: 'SAP A.G.' },
+        { value: '0MB1', text: 'IS-B Musterbank Deutschl.' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -83,6 +87,20 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ FLTYP: [{ VALUE: 'P', TEXT: 'Production location' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'fltyp')).toEqual([
       { value: 'P', text: 'Production location' },
+    ]);
+  });
+
+  it('extracts BUKRS values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'bukrs')).toEqual([
+      { value: '0001', text: 'SAP A.G.' },
+      { value: '0MB1', text: 'IS-B Musterbank Deutschl.' },
+    ]);
+  });
+
+  it('accepts case-insensitive BUKRS and option keys', () => {
+    const body = JSON.stringify([{ BUKRS: [{ VALUE: '3000', TEXT: 'Company 3000' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'bukrs')).toEqual([
+      { value: '3000', text: 'Company 3000' },
     ]);
   });
 

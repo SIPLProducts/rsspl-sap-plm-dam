@@ -99,6 +99,9 @@ const CreateFunctionalLocation = () => {
   const [functionalLocationCategoryOptions, setFunctionalLocationCategoryOptions] = useState<SapF4Option[]>([]);
   const [functionalLocationCategoryOptionsLoading, setFunctionalLocationCategoryOptionsLoading] = useState(true);
   const [functionalLocationCategoryOptionsError, setFunctionalLocationCategoryOptionsError] = useState('');
+  const [companyCodeOptions, setCompanyCodeOptions] = useState<SapF4Option[]>([]);
+  const [companyCodeOptionsLoading, setCompanyCodeOptionsLoading] = useState(true);
+  const [companyCodeOptionsError, setCompanyCodeOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -160,6 +163,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadCompanyCodeOptions = useCallback(async () => {
+    setCompanyCodeOptionsLoading(true);
+    setCompanyCodeOptionsError('');
+    try {
+      setCompanyCodeOptions(await fetchFunctionalLocationF4Options('bukrs'));
+    } catch (error) {
+      setCompanyCodeOptionsError(error instanceof Error ? error.message : 'Unable to load BUKRS values');
+    } finally {
+      setCompanyCodeOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -179,6 +194,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadFunctionalLocationCategoryOptions();
   }, [loadFunctionalLocationCategoryOptions]);
+
+  useEffect(() => {
+    loadCompanyCodeOptions();
+  }, [loadCompanyCodeOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -204,6 +223,11 @@ const CreateFunctionalLocation = () => {
     if (!functionalLocationCategory || functionalLocationCategoryOptions.some(option => option.value === functionalLocationCategory)) return functionalLocationCategoryOptions;
     return [{ value: functionalLocationCategory, text: '' }, ...functionalLocationCategoryOptions];
   }, [functionalLocationCategory, functionalLocationCategoryOptions]);
+
+  const displayedCompanyCodeOptions = useMemo(() => {
+    if (!companyCode || companyCodeOptions.some(option => option.value === companyCode)) return companyCodeOptions;
+    return [{ value: companyCode, text: '' }, ...companyCodeOptions];
+  }, [companyCode, companyCodeOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -467,7 +491,29 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Company Code (BUKRS)</Label>
+            <Select value={companyCode} onValueChange={setCompanyCode} disabled={companyCodeOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={companyCodeOptionsLoading ? 'Loading values...' : 'Select company code'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedCompanyCodeOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {companyCodeOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{companyCodeOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCompanyCodeOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label className="text-xs">Maintenance Planning Plant (IWERK)</Label>
