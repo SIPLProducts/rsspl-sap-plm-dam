@@ -5,6 +5,11 @@ describe('Functional Location F4 response', () => {
   const suppliedResponse = JSON.stringify([
     {
       tplkz: [{ value: 'A', text: 'Structure A', editm: 'XXXX-XXX-AA-NN' }],
+      fltyp: [
+        { value: 'I', text: 'RE Real Estate' },
+        { value: 'M', text: 'RSPL-Technical system-standard' },
+        { value: 'S', text: 'Customer location' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -63,6 +68,21 @@ describe('Functional Location F4 response', () => {
     expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'abckz')).toEqual([
       { value: '1', text: 'High' },
       { value: '2', text: 'Medium' },
+    ]);
+  });
+
+  it('extracts FLTYP values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'fltyp')).toEqual([
+      { value: 'I', text: 'RE Real Estate' },
+      { value: 'M', text: 'RSPL-Technical system-standard' },
+      { value: 'S', text: 'Customer location' },
+    ]);
+  });
+
+  it('accepts case-insensitive FLTYP and option keys', () => {
+    const body = JSON.stringify([{ FLTYP: [{ VALUE: 'P', TEXT: 'Production location' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'fltyp')).toEqual([
+      { value: 'P', text: 'Production location' },
     ]);
   });
 
