@@ -13,6 +13,10 @@ describe('Functional Location F4 response', () => {
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
       ],
+      abckz: [
+        { value: '1', text: 'High' },
+        { value: '2', text: 'Medium' },
+      ],
       eqart: [
         { value: 'AC', text: 'AC Unit' },
         { value: 'AHU', text: 'Air Handling Unit' },
@@ -52,6 +56,20 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ SWERK: [{ VALUE: '3750', TEXT: 'Plant 3750' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'swerk')).toEqual([
       { value: '3750', text: 'Plant 3750' },
+    ]);
+  });
+
+  it('extracts ABCKZ values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'abckz')).toEqual([
+      { value: '1', text: 'High' },
+      { value: '2', text: 'Medium' },
+    ]);
+  });
+
+  it('accepts case-insensitive ABCKZ and option keys', () => {
+    const body = JSON.stringify([{ ABCKZ: [{ VALUE: '3', TEXT: 'Low' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'abckz')).toEqual([
+      { value: '3', text: 'Low' },
     ]);
   });
 
