@@ -4,7 +4,10 @@ import { normalizeFunctionalLocationF4Options } from '@/lib/sapFunctionalLocatio
 describe('Functional Location F4 response', () => {
   const suppliedResponse = JSON.stringify([
     {
-      tplkz: [{ value: 'A', text: 'Structure A', editm: 'XXXX-XXX-AA-NN' }],
+      tplkz: [
+        { value: 'A', text: 'Structure A', editm: 'XXXX-XXX-AA-NN' },
+        { value: 'B', text: 'Structure B', editm: 'AAN-ANNN-NNNN' },
+      ],
       fltyp: [
         { value: 'I', text: 'RE Real Estate' },
         { value: 'M', text: 'RSPL-Technical system-standard' },
@@ -46,6 +49,20 @@ describe('Functional Location F4 response', () => {
     expect(normalizeFunctionalLocationF4Options(suppliedResponse)).toEqual([
       { value: 'AC', text: 'AC Unit' },
       { value: 'AHU', text: 'Air Handling Unit' },
+    ]);
+  });
+
+  it('extracts TPLKZ values and descriptions in SAP order while ignoring edit masks', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'tplkz')).toEqual([
+      { value: 'A', text: 'Structure A' },
+      { value: 'B', text: 'Structure B' },
+    ]);
+  });
+
+  it('accepts case-insensitive TPLKZ and option keys', () => {
+    const body = JSON.stringify([{ TPLKZ: [{ VALUE: 'C', TEXT: 'Structure C', EDITM: 'XX-XX' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'tplkz')).toEqual([
+      { value: 'C', text: 'Structure C' },
     ]);
   });
 
