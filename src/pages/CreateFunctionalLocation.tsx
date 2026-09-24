@@ -102,6 +102,9 @@ const CreateFunctionalLocation = () => {
   const [companyCodeOptions, setCompanyCodeOptions] = useState<SapF4Option[]>([]);
   const [companyCodeOptionsLoading, setCompanyCodeOptionsLoading] = useState(true);
   const [companyCodeOptionsError, setCompanyCodeOptionsError] = useState('');
+  const [costCenterOptions, setCostCenterOptions] = useState<SapF4Option[]>([]);
+  const [costCenterOptionsLoading, setCostCenterOptionsLoading] = useState(true);
+  const [costCenterOptionsError, setCostCenterOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -175,6 +178,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadCostCenterOptions = useCallback(async () => {
+    setCostCenterOptionsLoading(true);
+    setCostCenterOptionsError('');
+    try {
+      setCostCenterOptions(await fetchFunctionalLocationF4Options('kostl'));
+    } catch (error) {
+      setCostCenterOptionsError(error instanceof Error ? error.message : 'Unable to load KOSTL values');
+    } finally {
+      setCostCenterOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -198,6 +213,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadCompanyCodeOptions();
   }, [loadCompanyCodeOptions]);
+
+  useEffect(() => {
+    loadCostCenterOptions();
+  }, [loadCostCenterOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -228,6 +247,11 @@ const CreateFunctionalLocation = () => {
     if (!companyCode || companyCodeOptions.some(option => option.value === companyCode)) return companyCodeOptions;
     return [{ value: companyCode, text: '' }, ...companyCodeOptions];
   }, [companyCode, companyCodeOptions]);
+
+  const displayedCostCenterOptions = useMemo(() => {
+    if (!costCenter || costCenterOptions.some(option => option.value === costCenter)) return costCenterOptions;
+    return [{ value: costCenter, text: '' }, ...costCenterOptions];
+  }, [costCenter, costCenterOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -514,7 +538,29 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Cost Center (KOSTL)</Label>
+            <Select value={costCenter} onValueChange={setCostCenter} disabled={costCenterOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={costCenterOptionsLoading ? 'Loading values...' : 'Select cost center'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedCostCenterOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {costCenterOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{costCenterOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCostCenterOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Maintenance Planning Plant (IWERK)</Label>
             <Select value={maintenancePlant} onValueChange={setMaintenancePlant} disabled={planningPlantOptionsLoading}>
