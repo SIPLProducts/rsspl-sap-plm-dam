@@ -9,6 +9,10 @@ describe('Functional Location F4 response', () => {
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
       ],
+      swerk: [
+        { value: '0001', text: 'Werk 0001' },
+        { value: '3000', text: 'HO-Re Sustainability Limited' },
+      ],
       eqart: [
         { value: 'AC', text: 'AC Unit' },
         { value: 'AHU', text: 'Air Handling Unit' },
@@ -33,6 +37,20 @@ describe('Functional Location F4 response', () => {
   it('accepts case-insensitive IWERK and option keys', () => {
     const body = JSON.stringify([{ IWERK: [{ VALUE: '3750', TEXT: 'Plant 3750' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'iwerk')).toEqual([
+      { value: '3750', text: 'Plant 3750' },
+    ]);
+  });
+
+  it('extracts SWERK values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'swerk')).toEqual([
+      { value: '0001', text: 'Werk 0001' },
+      { value: '3000', text: 'HO-Re Sustainability Limited' },
+    ]);
+  });
+
+  it('accepts case-insensitive SWERK and option keys', () => {
+    const body = JSON.stringify([{ SWERK: [{ VALUE: '3750', TEXT: 'Plant 3750' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'swerk')).toEqual([
       { value: '3750', text: 'Plant 3750' },
     ]);
   });

@@ -90,6 +90,9 @@ const CreateFunctionalLocation = () => {
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
   const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
+  const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
+  const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
+  const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -115,6 +118,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadMaintenancePlantOptions = useCallback(async () => {
+    setMaintenancePlantOptionsLoading(true);
+    setMaintenancePlantOptionsError('');
+    try {
+      setMaintenancePlantOptions(await fetchFunctionalLocationF4Options('swerk'));
+    } catch (error) {
+      setMaintenancePlantOptionsError(error instanceof Error ? error.message : 'Unable to load SWERK values');
+    } finally {
+      setMaintenancePlantOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -122,6 +137,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadPlanningPlantOptions();
   }, [loadPlanningPlantOptions]);
+
+  useEffect(() => {
+    loadMaintenancePlantOptions();
+  }, [loadMaintenancePlantOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -132,6 +151,11 @@ const CreateFunctionalLocation = () => {
     if (!maintenancePlant || planningPlantOptions.some(option => option.value === maintenancePlant)) return planningPlantOptions;
     return [{ value: maintenancePlant, text: '' }, ...planningPlantOptions];
   }, [maintenancePlant, planningPlantOptions]);
+
+  const displayedMaintenancePlantOptions = useMemo(() => {
+    if (!planningPlant || maintenancePlantOptions.some(option => option.value === planningPlant)) return maintenancePlantOptions;
+    return [{ value: planningPlant, text: '' }, ...maintenancePlantOptions];
+  }, [planningPlant, maintenancePlantOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -326,7 +350,29 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Acquisition Value (ACQUISVAL)</Label><Input placeholder="0.00" value={acquisitionValue} onChange={e => setAcquisitionValue(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Year of Construction (CONSTYEAR)</Label><Input placeholder="2026" value={constructionYear} onChange={e => setConstructionYear(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK)</Label><Input placeholder="3750" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Maintenance Plant (SWERK)</Label>
+            <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={maintenancePlantOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedMaintenancePlantOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {maintenancePlantOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label><Input placeholder="A" value={abcIndicator} onChange={e => setAbcIndicator(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
