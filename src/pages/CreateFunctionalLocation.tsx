@@ -93,6 +93,9 @@ const CreateFunctionalLocation = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
+  const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
+  const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
+  const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -130,6 +133,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadAbcIndicatorOptions = useCallback(async () => {
+    setAbcIndicatorOptionsLoading(true);
+    setAbcIndicatorOptionsError('');
+    try {
+      setAbcIndicatorOptions(await fetchFunctionalLocationF4Options('abckz'));
+    } catch (error) {
+      setAbcIndicatorOptionsError(error instanceof Error ? error.message : 'Unable to load ABCKZ values');
+    } finally {
+      setAbcIndicatorOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -141,6 +156,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadMaintenancePlantOptions();
   }, [loadMaintenancePlantOptions]);
+
+  useEffect(() => {
+    loadAbcIndicatorOptions();
+  }, [loadAbcIndicatorOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -156,6 +175,11 @@ const CreateFunctionalLocation = () => {
     if (!planningPlant || maintenancePlantOptions.some(option => option.value === planningPlant)) return maintenancePlantOptions;
     return [{ value: planningPlant, text: '' }, ...maintenancePlantOptions];
   }, [planningPlant, maintenancePlantOptions]);
+
+  const displayedAbcIndicatorOptions = useMemo(() => {
+    if (!abcIndicator || abcIndicatorOptions.some(option => option.value === abcIndicator)) return abcIndicatorOptions;
+    return [{ value: abcIndicator, text: '' }, ...abcIndicatorOptions];
+  }, [abcIndicator, abcIndicatorOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -373,7 +397,29 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label><Input placeholder="A" value={abcIndicator} onChange={e => setAbcIndicator(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">ABC Indicator (ABCKZ)</Label>
+            <Select value={abcIndicator} onValueChange={setAbcIndicator} disabled={abcIndicatorOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={abcIndicatorOptionsLoading ? 'Loading values...' : 'Select ABC indicator'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedAbcIndicatorOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {abcIndicatorOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{abcIndicatorOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadAbcIndicatorOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label><Input placeholder="3116" value={companyCode} onChange={e => setCompanyCode(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label><Input placeholder="Cost center" value={costCenter} onChange={e => setCostCenter(e.target.value)} /></div>
