@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
 import { fetchFunctionalLocationsFromSap } from '@/lib/sapFunctionalLocations';
+import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
@@ -83,6 +84,30 @@ const CreateFunctionalLocation = () => {
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
   const [geoLoading, setGeoLoading] = useState(false);
+  const [objectTypeOptions, setObjectTypeOptions] = useState<SapF4Option[]>([]);
+  const [objectTypeOptionsLoading, setObjectTypeOptionsLoading] = useState(true);
+  const [objectTypeOptionsError, setObjectTypeOptionsError] = useState('');
+
+  const loadObjectTypeOptions = useCallback(async () => {
+    setObjectTypeOptionsLoading(true);
+    setObjectTypeOptionsError('');
+    try {
+      setObjectTypeOptions(await fetchFunctionalLocationF4Options('eqart'));
+    } catch (error) {
+      setObjectTypeOptionsError(error instanceof Error ? error.message : 'Unable to load EQART values');
+    } finally {
+      setObjectTypeOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadObjectTypeOptions();
+  }, [loadObjectTypeOptions]);
+
+  const displayedObjectTypeOptions = useMemo(() => {
+    if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
+    return [{ value: objectType, text: '' }, ...objectTypeOptions];
+  }, [objectType, objectTypeOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -285,7 +310,29 @@ const CreateFunctionalLocation = () => {
           <div className="space-y-1.5"><Label className="text-xs">Maintenance Planning Plant (IWERK)</Label><Input placeholder="3750" value={maintenancePlant} onChange={e => setMaintenancePlant(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Planner Group (PLANGROUP)</Label><Input placeholder="P01" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Type of Technical Object (EQART)</Label><Input placeholder="AC" value={objectType} onChange={e => setObjectType(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Type of Technical Object (EQART)</Label>
+            <Select value={objectType} onValueChange={setObjectType} disabled={objectTypeOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={objectTypeOptionsLoading ? 'Loading values...' : 'Select object type'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedObjectTypeOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {objectTypeOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{objectTypeOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadObjectTypeOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Position in Superior FL (POSNR)</Label><Input placeholder="0010" value={positionInSuperior} onChange={e => setPositionInSuperior(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Installation Allowed (IEQUI)</Label>
