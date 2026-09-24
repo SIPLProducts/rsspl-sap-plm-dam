@@ -105,6 +105,9 @@ const CreateFunctionalLocation = () => {
   const [costCenterOptions, setCostCenterOptions] = useState<SapF4Option[]>([]);
   const [costCenterOptionsLoading, setCostCenterOptionsLoading] = useState(true);
   const [costCenterOptionsError, setCostCenterOptionsError] = useState('');
+  const [structureIndicatorOptions, setStructureIndicatorOptions] = useState<SapF4Option[]>([]);
+  const [structureIndicatorOptionsLoading, setStructureIndicatorOptionsLoading] = useState(true);
+  const [structureIndicatorOptionsError, setStructureIndicatorOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -190,6 +193,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadStructureIndicatorOptions = useCallback(async () => {
+    setStructureIndicatorOptionsLoading(true);
+    setStructureIndicatorOptionsError('');
+    try {
+      setStructureIndicatorOptions(await fetchFunctionalLocationF4Options('tplkz'));
+    } catch (error) {
+      setStructureIndicatorOptionsError(error instanceof Error ? error.message : 'Unable to load TPLKZ values');
+    } finally {
+      setStructureIndicatorOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -217,6 +232,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadCostCenterOptions();
   }, [loadCostCenterOptions]);
+
+  useEffect(() => {
+    loadStructureIndicatorOptions();
+  }, [loadStructureIndicatorOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -252,6 +271,11 @@ const CreateFunctionalLocation = () => {
     if (!costCenter || costCenterOptions.some(option => option.value === costCenter)) return costCenterOptions;
     return [{ value: costCenter, text: '' }, ...costCenterOptions];
   }, [costCenter, costCenterOptions]);
+
+  const displayedStructureIndicatorOptions = useMemo(() => {
+    if (!category || structureIndicatorOptions.some(option => option.value === category)) return structureIndicatorOptions;
+    return [{ value: category, text: '' }, ...structureIndicatorOptions];
+  }, [category, structureIndicatorOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -441,7 +465,29 @@ const CreateFunctionalLocation = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} disabled={isEditMode} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Description (KTX01)</Label><Input placeholder="Description of technical object" value={description} onChange={e => setDescription(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Structure Indicator (TPLKZ)</Label><Input placeholder="REEL" value={category} onChange={e => setCategory(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Structure Indicator (TPLKZ)</Label>
+            <Select value={category} onValueChange={setCategory} disabled={structureIndicatorOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={structureIndicatorOptionsLoading ? 'Loading values...' : 'Select structure indicator'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedStructureIndicatorOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {structureIndicatorOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{structureIndicatorOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadStructureIndicatorOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Functional Location Category (FLTYP)</Label>
             <Select value={functionalLocationCategory} onValueChange={setFunctionalLocationCategory} disabled={functionalLocationCategoryOptionsLoading}>
