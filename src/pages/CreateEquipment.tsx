@@ -74,6 +74,9 @@ const CreateEquipment = () => {
   const [objectTypeOptions, setObjectTypeOptions] = useState<SapF4Option[]>([]);
   const [objectTypeOptionsLoading, setObjectTypeOptionsLoading] = useState(true);
   const [objectTypeOptionsError, setObjectTypeOptionsError] = useState('');
+  const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
+  const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
+  const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -140,6 +143,27 @@ const CreateEquipment = () => {
     if (!form.objectType || objectTypeOptions.some(option => option.value === form.objectType)) return objectTypeOptions;
     return [{ value: form.objectType, text: '' }, ...objectTypeOptions];
   }, [form.objectType, objectTypeOptions]);
+
+  const loadMaintenancePlantOptions = useCallback(async () => {
+    setMaintenancePlantOptionsLoading(true);
+    setMaintenancePlantOptionsError('');
+    try {
+      setMaintenancePlantOptions(await fetchFunctionalLocationF4Options('swerk'));
+    } catch (error) {
+      setMaintenancePlantOptionsError(error instanceof Error ? error.message : 'Unable to load SWERK values');
+    } finally {
+      setMaintenancePlantOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMaintenancePlantOptions();
+  }, [loadMaintenancePlantOptions]);
+
+  const displayedMaintenancePlantOptions = useMemo(() => {
+    if (!form.maintenancePlant || maintenancePlantOptions.some(option => option.value === form.maintenancePlant)) return maintenancePlantOptions;
+    return [{ value: form.maintenancePlant, text: '' }, ...maintenancePlantOptions];
+  }, [form.maintenancePlant, maintenancePlantOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -454,7 +478,26 @@ const CreateEquipment = () => {
                   <Input placeholder="e.g. 2014" value={form.manufacturingYear} onChange={e => update('manufacturingYear', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Maintenance Plant (SWERK) *</Label>
-                  <Input placeholder="e.g. 1710" value={form.maintenancePlant || '1710'} onChange={e => update('maintenancePlant', e.target.value)} />
+                  <Select value={form.maintenancePlant} onValueChange={value => update('maintenancePlant', value)} disabled={maintenancePlantOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedMaintenancePlantOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {maintenancePlantOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Location (STORT)</Label>
                   <Input placeholder="Location" value={form.storageLocation} onChange={e => update('storageLocation', e.target.value)} />
