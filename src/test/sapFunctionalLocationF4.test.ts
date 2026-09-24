@@ -14,6 +14,11 @@ describe('Functional Location F4 response', () => {
         { value: '0001', text: 'SAP A.G.' },
         { value: '0MB1', text: 'IS-B Musterbank Deutschl.' },
       ],
+      kostl: [
+        { value: '3750010101', text: 'Hyd.MSW.Sol.Eng.Adm' },
+        { value: '3750010102', text: 'Hyd.MSW.Sol.Eng.F&A' },
+        { value: '3750010103', text: 'Hyd.MSW.Sol.Eng.SCM' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -101,6 +106,21 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ BUKRS: [{ VALUE: '3000', TEXT: 'Company 3000' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'bukrs')).toEqual([
       { value: '3000', text: 'Company 3000' },
+    ]);
+  });
+
+  it('extracts KOSTL values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'kostl')).toEqual([
+      { value: '3750010101', text: 'Hyd.MSW.Sol.Eng.Adm' },
+      { value: '3750010102', text: 'Hyd.MSW.Sol.Eng.F&A' },
+      { value: '3750010103', text: 'Hyd.MSW.Sol.Eng.SCM' },
+    ]);
+  });
+
+  it('accepts case-insensitive KOSTL and option keys', () => {
+    const body = JSON.stringify([{ KOSTL: [{ VALUE: '3750010199', TEXT: 'Shared Services' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'kostl')).toEqual([
+      { value: '3750010199', text: 'Shared Services' },
     ]);
   });
 
