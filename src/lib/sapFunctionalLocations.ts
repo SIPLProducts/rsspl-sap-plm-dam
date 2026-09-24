@@ -59,7 +59,9 @@ const extractRows = (body: string): unknown[] => {
 
 export const normalizeFunctionalLocationRows = (body: string): FunctionalLocation[] => {
   return extractRows(body).map((row) => {
-    const source = asRecord(row);
+    const outer = asRecord(row);
+    const wrappedLocation = asRecord(outer.FUNCTIONAL_LOCATION);
+    const source = Object.keys(wrappedLocation).length > 0 ? wrappedLocation : outer;
     return {
       LocationId: text(source.FunctionalLocation, source.FuncLoc, source.FUNCLOC, source.TPLNR, source.LocationId),
       Description: text(source.FunctionalLocationName, source.Description, source.KTX01, source.PLTXT, source.Txtmi),

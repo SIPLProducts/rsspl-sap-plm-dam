@@ -7,6 +7,39 @@ import {
 } from '@/lib/sapFunctionalLocations';
 
 describe('functional location display response', () => {
+  it('unwraps FUNCTIONAL_LOCATION records returned by the live display API', () => {
+    const body = JSON.stringify([
+      {
+        FUNCTIONAL_LOCATION: {
+          TPLNR: 'SIPL-11',
+          EQART: '',
+          START_FROM: '0000-00-00',
+          KTX01: '',
+          ACQUISVAL: 0,
+        },
+      },
+    ]);
+    const locations = normalizeFunctionalLocationRows(body);
+
+    expect(locations).toHaveLength(1);
+    expect(locations[0].LocationId).toBe('SIPL-11');
+    expect(locations[0].StartFrom).toBe('0000-00-00');
+    expect(locations[0].SapFields).toEqual({
+      TPLNR: 'SIPL-11',
+      EQART: '',
+      START_FROM: '0000-00-00',
+      KTX01: '',
+      ACQUISVAL: 0,
+    });
+    expect(getFunctionalLocationColumns(locations)).toEqual([
+      'TPLNR',
+      'EQART',
+      'START_FROM',
+      'KTX01',
+      'ACQUISVAL',
+    ]);
+  });
+
   it('preserves every response field and its order', () => {
     const body = JSON.stringify([
       { TPLNR: 'SIPL-11', EQART: '', ACQUISVAL: 0 },
