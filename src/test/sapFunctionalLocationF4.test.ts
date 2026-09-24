@@ -19,6 +19,10 @@ describe('Functional Location F4 response', () => {
         { value: '3750010102', text: 'Hyd.MSW.Sol.Eng.F&A' },
         { value: '3750010103', text: 'Hyd.MSW.Sol.Eng.SCM' },
       ],
+      arbpl: [
+        { value: '', text: '' },
+        { value: '3750EL', text: 'Electrical Department' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -121,6 +125,19 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ KOSTL: [{ VALUE: '3750010199', TEXT: 'Shared Services' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'kostl')).toEqual([
       { value: '3750010199', text: 'Shared Services' },
+    ]);
+  });
+
+  it('extracts non-empty ARBPL values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'arbpl')).toEqual([
+      { value: '3750EL', text: 'Electrical Department' },
+    ]);
+  });
+
+  it('accepts case-insensitive ARBPL and option keys', () => {
+    const body = JSON.stringify([{ ARBPL: [{ VALUE: 'MECH01', TEXT: 'Mechanical Department' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'arbpl')).toEqual([
+      { value: 'MECH01', text: 'Mechanical Department' },
     ]);
   });
 
