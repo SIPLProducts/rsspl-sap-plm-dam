@@ -80,6 +80,9 @@ const CreateEquipment = () => {
   const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
   const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
   const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
+  const [costCentreOptions, setCostCentreOptions] = useState<SapF4Option[]>([]);
+  const [costCentreOptionsLoading, setCostCentreOptionsLoading] = useState(true);
+  const [costCentreOptionsError, setCostCentreOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -188,6 +191,27 @@ const CreateEquipment = () => {
     if (!form.abcIndicator || abcIndicatorOptions.some(option => option.value === form.abcIndicator)) return abcIndicatorOptions;
     return [{ value: form.abcIndicator, text: '' }, ...abcIndicatorOptions];
   }, [form.abcIndicator, abcIndicatorOptions]);
+
+  const loadCostCentreOptions = useCallback(async () => {
+    setCostCentreOptionsLoading(true);
+    setCostCentreOptionsError('');
+    try {
+      setCostCentreOptions(await fetchFunctionalLocationF4Options('kostl'));
+    } catch (error) {
+      setCostCentreOptionsError(error instanceof Error ? error.message : 'Unable to load KOSTL values');
+    } finally {
+      setCostCentreOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCostCentreOptions();
+  }, [loadCostCentreOptions]);
+
+  const displayedCostCentreOptions = useMemo(() => {
+    if (!form.costCentre || costCentreOptions.some(option => option.value === form.costCentre)) return costCentreOptions;
+    return [{ value: form.costCentre, text: '' }, ...costCentreOptions];
+  }, [form.costCentre, costCentreOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -558,7 +582,26 @@ const CreateEquipment = () => {
                   <Input placeholder="Business Area" value={form.businessArea} onChange={e => update('businessArea', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label>
-                  <Input placeholder="Cost Center" value={form.costCentre} onChange={e => update('costCentre', e.target.value)} />
+                  <Select value={form.costCentre} onValueChange={value => update('costCentre', value)} disabled={costCentreOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={costCentreOptionsLoading ? 'Loading values...' : 'Select cost center'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedCostCentreOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {costCentreOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{costCentreOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCostCentreOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Asset (ANLNR)</Label>
                   <Input placeholder="Asset" value={form.asset} onChange={e => update('asset', e.target.value)} />
