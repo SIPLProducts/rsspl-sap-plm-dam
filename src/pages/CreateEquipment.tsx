@@ -86,6 +86,9 @@ const CreateEquipment = () => {
   const [plannerGroupOptions, setPlannerGroupOptions] = useState<SapF4Option[]>([]);
   const [plannerGroupOptionsLoading, setPlannerGroupOptionsLoading] = useState(true);
   const [plannerGroupOptionsError, setPlannerGroupOptionsError] = useState('');
+  const [companyCodeOptions, setCompanyCodeOptions] = useState<SapF4Option[]>([]);
+  const [companyCodeOptionsLoading, setCompanyCodeOptionsLoading] = useState(true);
+  const [companyCodeOptionsError, setCompanyCodeOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -236,6 +239,27 @@ const CreateEquipment = () => {
     if (!form.plannerGroup || plannerGroupOptions.some(option => option.value === form.plannerGroup)) return plannerGroupOptions;
     return [{ value: form.plannerGroup, text: '' }, ...plannerGroupOptions];
   }, [form.plannerGroup, plannerGroupOptions]);
+
+  const loadCompanyCodeOptions = useCallback(async () => {
+    setCompanyCodeOptionsLoading(true);
+    setCompanyCodeOptionsError('');
+    try {
+      setCompanyCodeOptions(await fetchFunctionalLocationF4Options('bukrs'));
+    } catch (error) {
+      setCompanyCodeOptionsError(error instanceof Error ? error.message : 'Unable to load BUKRS values');
+    } finally {
+      setCompanyCodeOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCompanyCodeOptions();
+  }, [loadCompanyCodeOptions]);
+
+  const displayedCompanyCodeOptions = useMemo(() => {
+    if (!form.companyCode || companyCodeOptions.some(option => option.value === form.companyCode)) return companyCodeOptions;
+    return [{ value: form.companyCode, text: '' }, ...companyCodeOptions];
+  }, [form.companyCode, companyCodeOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -600,7 +624,26 @@ const CreateEquipment = () => {
                   <Input placeholder="Sort Field" value={form.sortField} onChange={e => update('sortField', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
-                  <Input placeholder="Company Code" value={form.companyCode} onChange={e => update('companyCode', e.target.value)} />
+                  <Select value={form.companyCode} onValueChange={value => update('companyCode', value)} disabled={companyCodeOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={companyCodeOptionsLoading ? 'Loading values...' : 'Select company code'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedCompanyCodeOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {companyCodeOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{companyCodeOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCompanyCodeOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Business Area (GSBER)</Label>
                   <Input placeholder="Business Area" value={form.businessArea} onChange={e => update('businessArea', e.target.value)} />
