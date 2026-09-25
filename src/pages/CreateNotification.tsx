@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -16,6 +16,7 @@ import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } 
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
+import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -73,6 +74,9 @@ const CreateNotification = () => {
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
+  const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
+  const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -95,6 +99,27 @@ const CreateNotification = () => {
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
+
+  const loadPlanningPlantOptions = useCallback(async () => {
+    setPlanningPlantOptionsLoading(true);
+    setPlanningPlantOptionsError('');
+    try {
+      setPlanningPlantOptions(await fetchFunctionalLocationF4Options('iwerk'));
+    } catch (error) {
+      setPlanningPlantOptionsError(error instanceof Error ? error.message : 'Unable to load Planning Plant values');
+    } finally {
+      setPlanningPlantOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPlanningPlantOptions();
+  }, [loadPlanningPlantOptions]);
+
+  const displayedPlanningPlantOptions = useMemo(() => {
+    if (!planningPlant || planningPlantOptions.some(option => option.value === planningPlant)) return planningPlantOptions;
+    return [{ value: planningPlant, text: '' }, ...planningPlantOptions];
+  }, [planningPlant, planningPlantOptions]);
 
   useEffect(() => {
     snapshotRef.current = {
@@ -600,7 +625,26 @@ const CreateNotification = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant (IWERK)</Label>
-              <Input placeholder="Enter planning plant" value={planningPlant} onChange={e => setPlanningPlant(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
+                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
+                  <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {displayedPlanningPlantOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.text ? `${option.value} - ${option.text}` : option.value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {planningPlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>
+                    Retry
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Maintenance Plant (SWERK)</Label>
