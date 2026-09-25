@@ -92,6 +92,9 @@ const CreateEquipment = () => {
   const [companyCodeOptions, setCompanyCodeOptions] = useState<SapF4Option[]>([]);
   const [companyCodeOptionsLoading, setCompanyCodeOptionsLoading] = useState(true);
   const [companyCodeOptionsError, setCompanyCodeOptionsError] = useState('');
+  const [catalogProfileOptions, setCatalogProfileOptions] = useState<SapF4Option[]>([]);
+  const [catalogProfileOptionsLoading, setCatalogProfileOptionsLoading] = useState(true);
+  const [catalogProfileOptionsError, setCatalogProfileOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -284,6 +287,27 @@ const CreateEquipment = () => {
     if (!form.companyCode || companyCodeOptions.some(option => option.value === form.companyCode)) return companyCodeOptions;
     return [{ value: form.companyCode, text: '' }, ...companyCodeOptions];
   }, [form.companyCode, companyCodeOptions]);
+
+  const loadCatalogProfileOptions = useCallback(async () => {
+    setCatalogProfileOptionsLoading(true);
+    setCatalogProfileOptionsError('');
+    try {
+      setCatalogProfileOptions(await fetchFunctionalLocationF4Options('rbnr'));
+    } catch (error) {
+      setCatalogProfileOptionsError(error instanceof Error ? error.message : 'Unable to load RBNR values');
+    } finally {
+      setCatalogProfileOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalogProfileOptions();
+  }, [loadCatalogProfileOptions]);
+
+  const displayedCatalogProfileOptions = useMemo(() => {
+    if (!form.catalogProfile || catalogProfileOptions.some(option => option.value === form.catalogProfile)) return catalogProfileOptions;
+    return [{ value: form.catalogProfile, text: '' }, ...catalogProfileOptions];
+  }, [form.catalogProfile, catalogProfileOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -745,7 +769,26 @@ const CreateEquipment = () => {
                   <Input placeholder="Main Work Center" value={form.workCentre} onChange={e => update('workCentre', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Catalog Profile (RBNR)</Label>
-                  <Input placeholder="Catalog Profile" value={form.catalogProfile} onChange={e => update('catalogProfile', e.target.value)} />
+                  <Select value={form.catalogProfile || undefined} onValueChange={value => update('catalogProfile', value)} disabled={catalogProfileOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={catalogProfileOptionsLoading ? 'Loading values...' : 'Select catalog profile'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedCatalogProfileOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {catalogProfileOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{catalogProfileOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCatalogProfileOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Functional Location (TPLNR) *</Label>
                   <Input placeholder="e.g. PLAN-04" value={form.functionalLocation} onChange={e => update('functionalLocation', e.target.value)} />
