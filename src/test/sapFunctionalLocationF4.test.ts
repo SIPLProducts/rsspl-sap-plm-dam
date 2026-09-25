@@ -26,6 +26,10 @@ describe('Functional Location F4 response', () => {
         { value: '', text: '' },
         { value: '3750EL', text: 'Electrical Department' },
       ],
+      ingrp: [
+        { value: '', text: '' },
+        { value: '001', text: 'Others' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -155,6 +159,19 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ ARBPL: [{ VALUE: 'MECH01', TEXT: 'Mechanical Department' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'arbpl')).toEqual([
       { value: 'MECH01', text: 'Mechanical Department' },
+    ]);
+  });
+
+  it('extracts non-empty INGRP values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'ingrp')).toEqual([
+      { value: '001', text: 'Others' },
+    ]);
+  });
+
+  it('accepts case-insensitive INGRP and option keys', () => {
+    const body = JSON.stringify([{ INGRP: [{ VALUE: '002', TEXT: 'Mechanical Planning' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'ingrp')).toEqual([
+      { value: '002', text: 'Mechanical Planning' },
     ]);
   });
 
