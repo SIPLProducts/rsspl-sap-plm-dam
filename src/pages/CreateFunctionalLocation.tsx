@@ -108,6 +108,9 @@ const CreateFunctionalLocation = () => {
   const [structureIndicatorOptions, setStructureIndicatorOptions] = useState<SapF4Option[]>([]);
   const [structureIndicatorOptionsLoading, setStructureIndicatorOptionsLoading] = useState(true);
   const [structureIndicatorOptionsError, setStructureIndicatorOptionsError] = useState('');
+  const [catalogProfileOptions, setCatalogProfileOptions] = useState<SapF4Option[]>([]);
+  const [catalogProfileOptionsLoading, setCatalogProfileOptionsLoading] = useState(true);
+  const [catalogProfileOptionsError, setCatalogProfileOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -205,6 +208,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadCatalogProfileOptions = useCallback(async () => {
+    setCatalogProfileOptionsLoading(true);
+    setCatalogProfileOptionsError('');
+    try {
+      setCatalogProfileOptions(await fetchFunctionalLocationF4Options('rbnr'));
+    } catch (error) {
+      setCatalogProfileOptionsError(error instanceof Error ? error.message : 'Unable to load RBNR values');
+    } finally {
+      setCatalogProfileOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -236,6 +251,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadStructureIndicatorOptions();
   }, [loadStructureIndicatorOptions]);
+
+  useEffect(() => {
+    loadCatalogProfileOptions();
+  }, [loadCatalogProfileOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -276,6 +295,11 @@ const CreateFunctionalLocation = () => {
     if (!category || structureIndicatorOptions.some(option => option.value === category)) return structureIndicatorOptions;
     return [{ value: category, text: '' }, ...structureIndicatorOptions];
   }, [category, structureIndicatorOptions]);
+
+  const displayedCatalogProfileOptions = useMemo(() => {
+    if (!catalogProfile || catalogProfileOptions.some(option => option.value === catalogProfile)) return catalogProfileOptions;
+    return [{ value: catalogProfile, text: '' }, ...catalogProfileOptions];
+  }, [catalogProfile, catalogProfileOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -664,7 +688,29 @@ const CreateFunctionalLocation = () => {
             </div>
           </div>
           <div className="space-y-1.5"><Label className="text-xs">Equipment Installed (EQUNR)</Label><Input placeholder="Equipment number" value={equipmentInstalled} onChange={e => setEquipmentInstalled(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Catalog Profile (RBNR)</Label><Input placeholder="Catalog profile" value={catalogProfile} onChange={e => setCatalogProfile(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Catalog Profile (RBNR)</Label>
+            <Select value={catalogProfile || undefined} onValueChange={setCatalogProfile} disabled={catalogProfileOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={catalogProfileOptionsLoading ? 'Loading values...' : 'Select catalog profile'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedCatalogProfileOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {catalogProfileOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{catalogProfileOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCatalogProfileOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">File Attachment</Label>
             <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground"><Upload className="h-4 w-4" /><span className="text-xs">Upload files</span></div>
           </div>
