@@ -77,6 +77,9 @@ const CreateEquipment = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
+  const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
+  const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
+  const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -164,6 +167,27 @@ const CreateEquipment = () => {
     if (!form.maintenancePlant || maintenancePlantOptions.some(option => option.value === form.maintenancePlant)) return maintenancePlantOptions;
     return [{ value: form.maintenancePlant, text: '' }, ...maintenancePlantOptions];
   }, [form.maintenancePlant, maintenancePlantOptions]);
+
+  const loadAbcIndicatorOptions = useCallback(async () => {
+    setAbcIndicatorOptionsLoading(true);
+    setAbcIndicatorOptionsError('');
+    try {
+      setAbcIndicatorOptions(await fetchFunctionalLocationF4Options('abckz'));
+    } catch (error) {
+      setAbcIndicatorOptionsError(error instanceof Error ? error.message : 'Unable to load ABCKZ values');
+    } finally {
+      setAbcIndicatorOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAbcIndicatorOptions();
+  }, [loadAbcIndicatorOptions]);
+
+  const displayedAbcIndicatorOptions = useMemo(() => {
+    if (!form.abcIndicator || abcIndicatorOptions.some(option => option.value === form.abcIndicator)) return abcIndicatorOptions;
+    return [{ value: form.abcIndicator, text: '' }, ...abcIndicatorOptions];
+  }, [form.abcIndicator, abcIndicatorOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -503,7 +527,26 @@ const CreateEquipment = () => {
                   <Input placeholder="Location" value={form.storageLocation} onChange={e => update('storageLocation', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label>
-                  <Input placeholder="ABC Indicator" value={form.abcIndicator} onChange={e => update('abcIndicator', e.target.value)} />
+                  <Select value={form.abcIndicator} onValueChange={value => update('abcIndicator', value)} disabled={abcIndicatorOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={abcIndicatorOptionsLoading ? 'Loading values...' : 'Select ABC indicator'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedAbcIndicatorOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {abcIndicatorOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{abcIndicatorOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadAbcIndicatorOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label>
                   <Input placeholder="Sort Field" value={form.sortField} onChange={e => update('sortField', e.target.value)} />
