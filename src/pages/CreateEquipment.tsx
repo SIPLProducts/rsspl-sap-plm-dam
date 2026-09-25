@@ -83,6 +83,9 @@ const CreateEquipment = () => {
   const [costCentreOptions, setCostCentreOptions] = useState<SapF4Option[]>([]);
   const [costCentreOptionsLoading, setCostCentreOptionsLoading] = useState(true);
   const [costCentreOptionsError, setCostCentreOptionsError] = useState('');
+  const [plannerGroupOptions, setPlannerGroupOptions] = useState<SapF4Option[]>([]);
+  const [plannerGroupOptionsLoading, setPlannerGroupOptionsLoading] = useState(true);
+  const [plannerGroupOptionsError, setPlannerGroupOptionsError] = useState('');
 
   const passedEquipment = (location.state as { equipment?: Equipment } | null)?.equipment;
 
@@ -212,6 +215,27 @@ const CreateEquipment = () => {
     if (!form.costCentre || costCentreOptions.some(option => option.value === form.costCentre)) return costCentreOptions;
     return [{ value: form.costCentre, text: '' }, ...costCentreOptions];
   }, [form.costCentre, costCentreOptions]);
+
+  const loadPlannerGroupOptions = useCallback(async () => {
+    setPlannerGroupOptionsLoading(true);
+    setPlannerGroupOptionsError('');
+    try {
+      setPlannerGroupOptions(await fetchFunctionalLocationF4Options('ingrp'));
+    } catch (error) {
+      setPlannerGroupOptionsError(error instanceof Error ? error.message : 'Unable to load INGRP values');
+    } finally {
+      setPlannerGroupOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPlannerGroupOptions();
+  }, [loadPlannerGroupOptions]);
+
+  const displayedPlannerGroupOptions = useMemo(() => {
+    if (!form.plannerGroup || plannerGroupOptions.some(option => option.value === form.plannerGroup)) return plannerGroupOptions;
+    return [{ value: form.plannerGroup, text: '' }, ...plannerGroupOptions];
+  }, [form.plannerGroup, plannerGroupOptions]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -610,7 +634,26 @@ const CreateEquipment = () => {
                   <Input placeholder="e.g. 1710" value={form.planningPlant || '1710'} onChange={e => update('planningPlant', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Planner Group (INGRP)</Label>
-                  <Input placeholder="Planner Group" value={form.plannerGroup} onChange={e => update('plannerGroup', e.target.value)} />
+                  <Select value={form.plannerGroup} onValueChange={value => update('plannerGroup', value)} disabled={plannerGroupOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={plannerGroupOptionsLoading ? 'Loading values...' : 'Select planner group'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedPlannerGroupOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {plannerGroupOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{plannerGroupOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlannerGroupOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Main Work Center (LGWID)</Label>
                   <Input placeholder="Main Work Center" value={form.workCentre} onChange={e => update('workCentre', e.target.value)} />
