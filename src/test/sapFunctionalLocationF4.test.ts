@@ -30,6 +30,11 @@ describe('Functional Location F4 response', () => {
         { value: '', text: '' },
         { value: '001', text: 'Others' },
       ],
+      rbnr: [
+        { value: '', text: '' },
+        { value: '$$-OSS-SM', text: 'R/3 Notifications' },
+        { value: '000000001', text: 'General Catalog Profile' },
+      ],
       iwerk: [
         { value: '0001', text: 'Werk 0001' },
         { value: '3000', text: 'HO-Re Sustainability Limited' },
@@ -81,6 +86,20 @@ describe('Functional Location F4 response', () => {
     const body = JSON.stringify([{ IWERK: [{ VALUE: '3750', TEXT: 'Plant 3750' }] }]);
     expect(normalizeFunctionalLocationF4Options(body, 'iwerk')).toEqual([
       { value: '3750', text: 'Plant 3750' },
+    ]);
+  });
+
+  it('extracts non-empty RBNR values and descriptions in SAP order', () => {
+    expect(normalizeFunctionalLocationF4Options(suppliedResponse, 'rbnr')).toEqual([
+      { value: '$$-OSS-SM', text: 'R/3 Notifications' },
+      { value: '000000001', text: 'General Catalog Profile' },
+    ]);
+  });
+
+  it('accepts case-insensitive RBNR and option keys', () => {
+    const body = JSON.stringify([{ RBNR: [{ VALUE: 'CAT-01', TEXT: 'Catalog 01' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'rbnr')).toEqual([
+      { value: 'CAT-01', text: 'Catalog 01' },
     ]);
   });
 
