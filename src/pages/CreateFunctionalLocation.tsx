@@ -114,6 +114,9 @@ const CreateFunctionalLocation = () => {
   const [plannerGroupOptions, setPlannerGroupOptions] = useState<SapF4Option[]>([]);
   const [plannerGroupOptionsLoading, setPlannerGroupOptionsLoading] = useState(true);
   const [plannerGroupOptionsError, setPlannerGroupOptionsError] = useState('');
+  const [workCenterOptions, setWorkCenterOptions] = useState<SapF4Option[]>([]);
+  const [workCenterOptionsLoading, setWorkCenterOptionsLoading] = useState(true);
+  const [workCenterOptionsError, setWorkCenterOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -235,6 +238,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadWorkCenterOptions = useCallback(async () => {
+    setWorkCenterOptionsLoading(true);
+    setWorkCenterOptionsError('');
+    try {
+      setWorkCenterOptions(await fetchFunctionalLocationF4Options('arbpl'));
+    } catch (error) {
+      setWorkCenterOptionsError(error instanceof Error ? error.message : 'Unable to load LGWID values');
+    } finally {
+      setWorkCenterOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -274,6 +289,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadPlannerGroupOptions();
   }, [loadPlannerGroupOptions]);
+
+  useEffect(() => {
+    loadWorkCenterOptions();
+  }, [loadWorkCenterOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -324,6 +343,11 @@ const CreateFunctionalLocation = () => {
     if (!plannerGroup || plannerGroupOptions.some(option => option.value === plannerGroup)) return plannerGroupOptions;
     return [{ value: plannerGroup, text: '' }, ...plannerGroupOptions];
   }, [plannerGroup, plannerGroupOptions]);
+
+  const displayedWorkCenterOptions = useMemo(() => {
+    if (!locationAddressId || workCenterOptions.some(option => option.value === locationAddressId)) return workCenterOptions;
+    return [{ value: locationAddressId, text: '' }, ...workCenterOptions];
+  }, [locationAddressId, workCenterOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -701,7 +725,29 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Work Center (LGWID)</Label>
+            <Select value={locationAddressId || undefined} onValueChange={setLocationAddressId} disabled={workCenterOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={workCenterOptionsLoading ? 'Loading values...' : 'Select work center'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedWorkCenterOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {workCenterOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{workCenterOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadWorkCenterOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Type of Technical Object (EQART)</Label>
             <Select value={objectType} onValueChange={setObjectType} disabled={objectTypeOptionsLoading}>
