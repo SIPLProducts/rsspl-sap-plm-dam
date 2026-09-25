@@ -77,6 +77,9 @@ const CreateEquipment = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
+  const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
+  const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
   const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
   const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
   const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
@@ -176,6 +179,27 @@ const CreateEquipment = () => {
     if (!form.maintenancePlant || maintenancePlantOptions.some(option => option.value === form.maintenancePlant)) return maintenancePlantOptions;
     return [{ value: form.maintenancePlant, text: '' }, ...maintenancePlantOptions];
   }, [form.maintenancePlant, maintenancePlantOptions]);
+
+  const loadPlanningPlantOptions = useCallback(async () => {
+    setPlanningPlantOptionsLoading(true);
+    setPlanningPlantOptionsError('');
+    try {
+      setPlanningPlantOptions(await fetchFunctionalLocationF4Options('iwerk'));
+    } catch (error) {
+      setPlanningPlantOptionsError(error instanceof Error ? error.message : 'Unable to load IWERK values');
+    } finally {
+      setPlanningPlantOptionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPlanningPlantOptions();
+  }, [loadPlanningPlantOptions]);
+
+  const displayedPlanningPlantOptions = useMemo(() => {
+    if (!form.planningPlant || planningPlantOptions.some(option => option.value === form.planningPlant)) return planningPlantOptions;
+    return [{ value: form.planningPlant, text: '' }, ...planningPlantOptions];
+  }, [form.planningPlant, planningPlantOptions]);
 
   const loadAbcIndicatorOptions = useCallback(async () => {
     setAbcIndicatorOptionsLoading(true);
@@ -674,7 +698,26 @@ const CreateEquipment = () => {
                   <Input placeholder="Asset" value={form.asset} onChange={e => update('asset', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Planning Plant (IWERK)</Label>
-                  <Input placeholder="e.g. 1710" value={form.planningPlant || '1710'} onChange={e => update('planningPlant', e.target.value)} />
+                  <Select value={form.planningPlant} onValueChange={value => update('planningPlant', value)} disabled={planningPlantOptionsLoading}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {displayedPlanningPlantOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.text ? `${option.value} - ${option.text}` : option.value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {planningPlantOptionsError && (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Planner Group (INGRP)</Label>
                   <Select value={form.plannerGroup} onValueChange={value => update('plannerGroup', value)} disabled={plannerGroupOptionsLoading}>
