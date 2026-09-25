@@ -111,6 +111,9 @@ const CreateFunctionalLocation = () => {
   const [catalogProfileOptions, setCatalogProfileOptions] = useState<SapF4Option[]>([]);
   const [catalogProfileOptionsLoading, setCatalogProfileOptionsLoading] = useState(true);
   const [catalogProfileOptionsError, setCatalogProfileOptionsError] = useState('');
+  const [plannerGroupOptions, setPlannerGroupOptions] = useState<SapF4Option[]>([]);
+  const [plannerGroupOptionsLoading, setPlannerGroupOptionsLoading] = useState(true);
+  const [plannerGroupOptionsError, setPlannerGroupOptionsError] = useState('');
 
   const loadObjectTypeOptions = useCallback(async () => {
     setObjectTypeOptionsLoading(true);
@@ -220,6 +223,18 @@ const CreateFunctionalLocation = () => {
     }
   }, []);
 
+  const loadPlannerGroupOptions = useCallback(async () => {
+    setPlannerGroupOptionsLoading(true);
+    setPlannerGroupOptionsError('');
+    try {
+      setPlannerGroupOptions(await fetchFunctionalLocationF4Options('ingrp'));
+    } catch (error) {
+      setPlannerGroupOptionsError(error instanceof Error ? error.message : 'Unable to load PLANGROUP values');
+    } finally {
+      setPlannerGroupOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadObjectTypeOptions();
   }, [loadObjectTypeOptions]);
@@ -255,6 +270,10 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     loadCatalogProfileOptions();
   }, [loadCatalogProfileOptions]);
+
+  useEffect(() => {
+    loadPlannerGroupOptions();
+  }, [loadPlannerGroupOptions]);
 
   const displayedObjectTypeOptions = useMemo(() => {
     if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
@@ -300,6 +319,11 @@ const CreateFunctionalLocation = () => {
     if (!catalogProfile || catalogProfileOptions.some(option => option.value === catalogProfile)) return catalogProfileOptions;
     return [{ value: catalogProfile, text: '' }, ...catalogProfileOptions];
   }, [catalogProfile, catalogProfileOptions]);
+
+  const displayedPlannerGroupOptions = useMemo(() => {
+    if (!plannerGroup || plannerGroupOptions.some(option => option.value === plannerGroup)) return plannerGroupOptions;
+    return [{ value: plannerGroup, text: '' }, ...plannerGroupOptions];
+  }, [plannerGroup, plannerGroupOptions]);
 
   const formatSapDate = (value: string) => value.replace(/-/g, '');
 
@@ -654,7 +678,29 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Planner Group (PLANGROUP)</Label><Input placeholder="P01" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Planner Group (PLANGROUP)</Label>
+            <Select value={plannerGroup || undefined} onValueChange={setPlannerGroup} disabled={plannerGroupOptionsLoading}>
+              <SelectTrigger>
+                <SelectValue placeholder={plannerGroupOptionsLoading ? 'Loading values...' : 'Select planner group'} />
+              </SelectTrigger>
+              <SelectContent>
+                {displayedPlannerGroupOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {plannerGroupOptionsError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">{plannerGroupOptionsError}</p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlannerGroupOptions}>
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-1.5"><Label className="text-xs">Work Center (LGWID)</Label><Input placeholder="MECH-01" value={locationAddressId} onChange={e => setLocationAddressId(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label className="text-xs">Type of Technical Object (EQART)</Label>
