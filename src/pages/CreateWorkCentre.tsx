@@ -72,6 +72,9 @@ const CreateWorkCentre = () => {
   const [workCenterOptions, setWorkCenterOptions] = useState<SapF4Option[]>([]);
   const [workCenterOptionsLoading, setWorkCenterOptionsLoading] = useState(!isEdit);
   const [workCenterOptionsError, setWorkCenterOptionsError] = useState('');
+  const [costCenterOptions, setCostCenterOptions] = useState<SapF4Option[]>([]);
+  const [costCenterOptionsLoading, setCostCenterOptionsLoading] = useState(true);
+  const [costCenterOptionsError, setCostCenterOptionsError] = useState('');
 
   const loadWorkCenterOptions = useCallback(async () => {
     if (isEdit) return;
@@ -86,15 +89,37 @@ const CreateWorkCentre = () => {
     }
   }, [isEdit]);
 
+  const loadCostCenterOptions = useCallback(async () => {
+    setCostCenterOptionsLoading(true);
+    setCostCenterOptionsError('');
+    try {
+      setCostCenterOptions(await fetchFunctionalLocationF4Options('kostl'));
+    } catch (error) {
+      setCostCenterOptionsError(error instanceof Error ? error.message : 'Unable to load KOSTL values');
+    } finally {
+      setCostCenterOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadWorkCenterOptions();
   }, [loadWorkCenterOptions]);
+
+  useEffect(() => {
+    loadCostCenterOptions();
+  }, [loadCostCenterOptions]);
 
   const displayedWorkCenterOptions = useMemo(() => {
     const currentValue = header.arbpl || '';
     if (!currentValue || workCenterOptions.some(option => option.value === currentValue)) return workCenterOptions;
     return [{ value: currentValue, text: '' }, ...workCenterOptions];
   }, [header.arbpl, workCenterOptions]);
+
+  const displayedCostCenterOptions = useMemo(() => {
+    const currentValue = item.kostl || '';
+    if (!currentValue || costCenterOptions.some(option => option.value === currentValue)) return costCenterOptions;
+    return [{ value: currentValue, text: '' }, ...costCenterOptions];
+  }, [item.kostl, costCenterOptions]);
 
   const loadRecord = async () => {
     if (!routeArbpl) return;
@@ -187,6 +212,33 @@ const CreateWorkCentre = () => {
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-destructive">{workCenterOptionsError}</p>
               <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadWorkCenterOptions}>
+                Retry
+              </Button>
+            </div>
+          )}
+        </>
+      ) : field.key === 'kostl' ? (
+        <>
+          <Select
+            value={values[field.key] ?? ''}
+            onValueChange={value => setValues(prev => ({ ...prev, [field.key]: value }))}
+            disabled={costCenterOptionsLoading}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={costCenterOptionsLoading ? 'Loading values...' : 'Select cost center'} />
+            </SelectTrigger>
+            <SelectContent>
+              {displayedCostCenterOptions.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.text ? `${option.value} - ${option.text}` : option.value}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {costCenterOptionsError && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-destructive">{costCenterOptionsError}</p>
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadCostCenterOptions}>
                 Retry
               </Button>
             </div>
