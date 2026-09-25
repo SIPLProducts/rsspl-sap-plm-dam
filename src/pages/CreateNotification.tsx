@@ -77,6 +77,9 @@ const CreateNotification = () => {
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
   const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
+  const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
+  const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
+  const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -112,14 +115,32 @@ const CreateNotification = () => {
     }
   }, []);
 
+  const loadMaintenancePlantOptions = useCallback(async () => {
+    setMaintenancePlantOptionsLoading(true);
+    setMaintenancePlantOptionsError('');
+    try {
+      setMaintenancePlantOptions(await fetchFunctionalLocationF4Options('swerk'));
+    } catch (error) {
+      setMaintenancePlantOptionsError(error instanceof Error ? error.message : 'Unable to load Maintenance Plant values');
+    } finally {
+      setMaintenancePlantOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlanningPlantOptions();
-  }, [loadPlanningPlantOptions]);
+    loadMaintenancePlantOptions();
+  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions]);
 
   const displayedPlanningPlantOptions = useMemo(() => {
     if (!planningPlant || planningPlantOptions.some(option => option.value === planningPlant)) return planningPlantOptions;
     return [{ value: planningPlant, text: '' }, ...planningPlantOptions];
   }, [planningPlant, planningPlantOptions]);
+
+  const displayedMaintenancePlantOptions = useMemo(() => {
+    if (!maintPlant || maintenancePlantOptions.some(option => option.value === maintPlant)) return maintenancePlantOptions;
+    return [{ value: maintPlant, text: '' }, ...maintenancePlantOptions];
+  }, [maintPlant, maintenancePlantOptions]);
 
   useEffect(() => {
     snapshotRef.current = {
@@ -648,7 +669,26 @@ const CreateNotification = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Maintenance Plant (SWERK)</Label>
-              <Input placeholder="Enter maintenance plant" value={maintPlant} onChange={e => setMaintPlant(e.target.value)} />
+              <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
+                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
+                  <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {displayedMaintenancePlantOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.text ? `${option.value} - ${option.text}` : option.value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {maintenancePlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>
+                    Retry
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Work Centre (GEWRK)</Label>
