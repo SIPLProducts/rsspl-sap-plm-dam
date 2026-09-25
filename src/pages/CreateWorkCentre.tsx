@@ -75,6 +75,9 @@ const CreateWorkCentre = () => {
   const [costCenterOptions, setCostCenterOptions] = useState<SapF4Option[]>([]);
   const [costCenterOptionsLoading, setCostCenterOptionsLoading] = useState(true);
   const [costCenterOptionsError, setCostCenterOptionsError] = useState('');
+  const [plantOptions, setPlantOptions] = useState<SapF4Option[]>([]);
+  const [plantOptionsLoading, setPlantOptionsLoading] = useState(true);
+  const [plantOptionsError, setPlantOptionsError] = useState('');
 
   const loadWorkCenterOptions = useCallback(async () => {
     if (isEdit) return;
@@ -101,6 +104,18 @@ const CreateWorkCentre = () => {
     }
   }, []);
 
+  const loadPlantOptions = useCallback(async () => {
+    setPlantOptionsLoading(true);
+    setPlantOptionsError('');
+    try {
+      setPlantOptions(await fetchFunctionalLocationF4Options('swerk'));
+    } catch (error) {
+      setPlantOptionsError(error instanceof Error ? error.message : 'Unable to load WERKS values');
+    } finally {
+      setPlantOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadWorkCenterOptions();
   }, [loadWorkCenterOptions]);
@@ -108,6 +123,10 @@ const CreateWorkCentre = () => {
   useEffect(() => {
     loadCostCenterOptions();
   }, [loadCostCenterOptions]);
+
+  useEffect(() => {
+    loadPlantOptions();
+  }, [loadPlantOptions]);
 
   const displayedWorkCenterOptions = useMemo(() => {
     const currentValue = header.arbpl || '';
@@ -187,6 +206,7 @@ const CreateWorkCentre = () => {
     field: FieldDef,
     values: Record<string, string>,
     setValues: (updater: (prev: Record<string, string>) => Record<string, string>) => void,
+    section: 'header' | 'item',
   ) => (
     <div className="space-y-1.5" key={field.key}>
       <Label className="text-xs">{field.label}</Label>
@@ -212,6 +232,37 @@ const CreateWorkCentre = () => {
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-destructive">{workCenterOptionsError}</p>
               <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadWorkCenterOptions}>
+                Retry
+              </Button>
+            </div>
+          )}
+        </>
+      ) : field.key === 'werks' ? (
+        <>
+          <Select
+            value={values[field.key] ?? ''}
+            onValueChange={value => setValues(prev => ({ ...prev, [field.key]: value }))}
+            disabled={plantOptionsLoading || (isEdit && section === 'header')}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={plantOptionsLoading ? 'Loading values...' : 'Select plant'} />
+            </SelectTrigger>
+            <SelectContent>
+              {(
+                values[field.key] && !plantOptions.some(option => option.value === values[field.key])
+                  ? [{ value: values[field.key], text: '' }, ...plantOptions]
+                  : plantOptions
+              ).map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.text ? `${option.value} - ${option.text}` : option.value}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {plantOptionsError && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-destructive">{plantOptionsError}</p>
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlantOptions}>
                 Retry
               </Button>
             </div>
@@ -296,7 +347,7 @@ const CreateWorkCentre = () => {
             <CardHeader><CardTitle className="text-base">Work Centre Details</CardTitle></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {headerFields.map(f => renderField(f, header, setHeader))}
+                {headerFields.map(f => renderField(f, header, setHeader, 'header'))}
               </div>
             </CardContent>
           </Card>
@@ -305,7 +356,7 @@ const CreateWorkCentre = () => {
             <CardHeader><CardTitle className="text-base">Capacity</CardTitle></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {ITEM_FIELDS.map(f => renderField(f, item, setItem))}
+                {ITEM_FIELDS.map(f => renderField(f, item, setItem, 'item'))}
               </div>
             </CardContent>
           </Card>
