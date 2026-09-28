@@ -2,38 +2,58 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Search, Save, X } from 'lucide-react';
+import { Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
-import { findActiveConfig } from '@/lib/sapConfig';
+import { buildRequestBody, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
-const loadWorkingOrderConfirmationTemplate = () => {
+const findCreateConfig = () =>
+  findActiveConfig('Create Order Confirmation', 'POST') ||
+  findActiveConfig('Confirm Order', 'POST') ||
+  findActiveConfig('/dam/iw41/confirmation', 'POST') ||
+  findActiveConfig('Order Confirmation', 'POST');
+
+const loadWorkingOrderConfirmationTemplate = (config?: SapApiConfig) => {
   try {
     const raw = localStorage.getItem(ORDER_CONFIRMATION_TEMPLATE_KEY);
-    return raw ? normalizeOrderConfirmationPayload(JSON.parse(raw)) : normalizeOrderConfirmationPayload(ORDER_CONFIRMATION_SAMPLE_PAYLOAD);
+    const configured = buildRequestBody(config || {}) || ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
+    return normalizeOrderConfirmationPayload(raw ? { ...configured, ...JSON.parse(raw) } : configured);
   } catch {
     return normalizeOrderConfirmationPayload(ORDER_CONFIRMATION_SAMPLE_PAYLOAD);
   }
 };
 
-type OrderConfirmationForm = typeof ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
+type OrderConfirmationForm = Record<string, string | number>;
 type OrderDetails = Record<string, any>;
+
+const indicatorFields = new Set(['AUERU', 'LEKNW', 'AUSOR']);
+const dateFields = new Set(['POSTG_DATE', 'ISDD', 'IEDD']);
+const timeFields = new Set(['ISDZ', 'IEDZ']);
+
+export const getConfiguredOrderConfirmationFields = (config?: Pick<SapApiConfig, 'fields'>): SapFieldMapping[] =>
+  (config?.fields || []).filter(field => Boolean(field.sapParameter?.trim()));
+
+const toDateInputValue = (value: unknown) => {
+  const compact = String(value ?? '').replace(/-/g, '');
+  return /^\d{8}$/.test(compact) ? `${compact.slice(0, 4)}-${compact.slice(4, 6)}-${compact.slice(6, 8)}` : String(value ?? '');
+};
 
 const OrderConfirmation = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState<OrderConfirmationForm>(() => loadWorkingOrderConfirmationTemplate() as OrderConfirmationForm);
+  const createConfig = findCreateConfig();
+  const configuredFields = getConfiguredOrderConfirmationFields(createConfig);
+  const [form, setForm] = useState<OrderConfirmationForm>(() => loadWorkingOrderConfirmationTemplate(createConfig));
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const updateForm = <K extends keyof OrderConfirmationForm>(key: K, value: OrderConfirmationForm[K]) => {
+  const updateForm = (key: string, value: string | number) => {
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
@@ -92,11 +112,7 @@ const OrderConfirmation = () => {
 
   const handleConfirm = async () => {
     if (saving) return;
-    const postConfig =
-      findActiveConfig('Create Order Confirmation', 'POST') ||
-      findActiveConfig('Confirm Order', 'POST') ||
-      findActiveConfig('/dam/iw41/confirmation', 'POST') ||
-      findActiveConfig('Order Confirmation', 'POST');
+    const postConfig = createConfig || findCreateConfig();
 
     if (!postConfig) {
       toast.error('No active "Order Confirmation" API configured. Open API Settings and add an Active POST config named Order Confirmation.');
@@ -124,6 +140,55 @@ const OrderConfirmation = () => {
     }
   };
 
+  const renderConfiguredField = (field: SapFieldMapping) => {
+    const parameter = String(field.sapParameter || '').trim();
+    const label = field.uiFieldName || parameter;
+    const value = form[parameter] ?? '';
+
+    if (indicatorFields.has(parameter)) {
+      const checked = value === 'X';
+      const onCheckedChange = parameter === 'AUERU'
+        ? handleFinalConfirmationChange
+        : (next: boolean) => updateForm(parameter, next ? 'X' : '');
+      return (
+        <div key={field.id || parameter} className="flex items-center gap-3 pt-6">
+          <Switch id={`order-confirmation-${parameter}`} checked={checked} onCheckedChange={onCheckedChange} />
+          <Label htmlFor={`order-confirmation-${parameter}`} className="text-xs">
+            {label}{field.required ? ' *' : ''}
+          </Label>
+        </div>
+      );
+    }
+
+    const isDecimal = String(field.dataType || '').toLowerCase() === 'decimal';
+    const inputType = dateFields.has(parameter)
+      ? 'date'
+      : timeFields.has(parameter)
+        ? 'time'
+        : isDecimal
+          ? 'number'
+          : 'text';
+    const inputValue = inputType === 'date' ? toDateInputValue(value) : value;
+
+    return (
+      <div key={field.id || parameter} className="space-y-1.5">
+        <Label htmlFor={`order-confirmation-${parameter}`} className="text-xs">
+          {label}{field.required ? ' *' : ''}
+        </Label>
+        <Input
+          id={`order-confirmation-${parameter}`}
+          type={inputType}
+          step={isDecimal ? 'any' : undefined}
+          required={field.required}
+          placeholder={label}
+          value={inputValue}
+          disabled={parameter === 'ACT_WORK' && form.AUERU === 'X'}
+          onChange={event => updateForm(parameter, isDecimal && event.target.value !== '' ? Number(event.target.value) : event.target.value)}
+        />
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
@@ -136,19 +201,7 @@ const OrderConfirmation = () => {
         <CardHeader><CardTitle className="text-base">Confirmation Details</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-1.5"><Label className="text-xs">Order Number</Label><Input placeholder="Order Number" value={form.AUFNRD} onChange={e => updateForm('AUFNRD', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Confirmation Number</Label><Input placeholder="Confirmation Number" value={form.RUECK} onChange={e => updateForm('RUECK', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Operation</Label><Input placeholder="Operation Number" value={form.VORNR} onChange={e => updateForm('VORNR', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Actual Start Date</Label><Input type="date" value={form.ISDD} onChange={e => updateForm('ISDD', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Actual End Date</Label><Input type="date" value={form.IEDD} onChange={e => updateForm('IEDD', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Actual Work Hours</Label><Input type="number" placeholder="Hours" value={form.ACT_WORK} disabled={form.AUERU === 'X'} onChange={e => updateForm('ACT_WORK', Number(e.target.value))} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Work Unit</Label><Input placeholder="H" value={form.UN_WORK} onChange={e => updateForm('UN_WORK', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Duration Unit</Label><Input placeholder="H" value={form.OFMNU} onChange={e => updateForm('OFMNU', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Confirmation Text</Label><Input placeholder="Confirmation text" value={form.LTXA1} onChange={e => updateForm('LTXA1', e.target.value)} /></div>
-            <div className="flex items-center gap-3 pt-6">
-              <Switch id="final" checked={form.AUERU === 'X'} onCheckedChange={handleFinalConfirmationChange} />
-              <Label htmlFor="final" className="text-xs">Final Confirmation</Label>
-            </div>
+            {configuredFields.map(renderConfiguredField)}
           </div>
         </CardContent>
       </Card>
