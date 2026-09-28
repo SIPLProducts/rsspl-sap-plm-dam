@@ -7,8 +7,8 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState } from 'react';
-import { buildRequestBody, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
+import { useEffect, useState } from 'react';
+import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
@@ -46,12 +46,25 @@ const toDateInputValue = (value: unknown) => {
 
 const OrderConfirmation = () => {
   const navigate = useNavigate();
-  const createConfig = findCreateConfig();
+  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => findCreateConfig());
   const configuredFields = getConfiguredOrderConfirmationFields(createConfig);
   const [form, setForm] = useState<OrderConfirmationForm>(() => loadWorkingOrderConfirmationTemplate(createConfig));
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSapConfigs().then(() => {
+      if (cancelled) return;
+      const syncedConfig = findCreateConfig();
+      setCreateConfig(syncedConfig);
+      if (syncedConfig) {
+        setForm(previous => ({ ...loadWorkingOrderConfirmationTemplate(syncedConfig), ...previous }));
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const updateForm = (key: string, value: string | number) => {
     setForm(prev => ({ ...prev, [key]: value }));
