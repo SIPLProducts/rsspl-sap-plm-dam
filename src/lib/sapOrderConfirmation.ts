@@ -1,27 +1,30 @@
-import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
 export const ORDER_CONFIRMATION_SAMPLE_PAYLOAD = {
-  AUFNRD: '4000775',
-  RUECK: '2256',
-  VORNR: '0010',
+  AUFNRD: '250000000002',
+  RUECK: '',
+  VORNR: '0030',
+  PLANT: '3750',
+  WORK_CNTR: '3750OP',
+  PERS_NO: '',
+  POSTG_DATE: '20260927',
+  ACT_WORK: 1.0,
+  UN_WORK: 'HR',
   AUERU: 'X',
-  LEKNW: '',
+  LEKNW: 'X',
   BEMOT: '',
   AUSOR: '',
   OFMNW_2: '',
-  OFMNU: 'H',
-  IDAUR: '',
-  IDAUE: 'H',
-  PEDD: '',
-  PEDZ: '',
-  ISDD: '2025-04-13',
-  IEDD: '2025-04-13',
+  OFMNU: 'HR',
+  ISDD: '',
+  ISDZ: '',
+  IEDD: '',
   ISDZ: '',
   IEDZ: '',
   GRUND: '',
-  LTXA1: 'Replaced pump seal',
+  LTXA1: 'Gearbox Oil Level Check',
 };
 
 export const ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD = {
@@ -72,8 +75,19 @@ export const ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE = [
 const ORDER_CONFIRMATION_FIELDS = Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD);
 
 const parseSapBody = (body: unknown): unknown => {
-  if (typeof body !== 'string') return body;
-  try { return JSON.parse(body); } catch { return body; }
+  let parsed = body;
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed); } catch { return parsed; }
+      continue;
+    }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'body' in parsed) {
+      parsed = (parsed as Record<string, unknown>).body;
+      continue;
+    }
+    break;
+  }
+  return parsed;
 };
 
 const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
@@ -87,11 +101,61 @@ export const normalizeOrderConfirmationPayload = (payload: unknown) => {
     return acc;
   }, {});
 
-  if (String(normalized.AUERU || '').toUpperCase() === 'X') {
-    normalized.OFMNW_2 = '';
+  const actualWork = normalized.ACT_WORK;
+  if (typeof actualWork === 'string' && actualWork.trim() !== '') {
+    const numericActualWork = Number(actualWork);
+    if (Number.isFinite(numericActualWork)) normalized.ACT_WORK = numericActualWork;
   }
 
+  ['POSTG_DATE', 'ISDD', 'IEDD'].forEach((key) => {
+    if (typeof normalized[key] === 'string') normalized[key] = normalized[key].replaceAll('-', '');
+  });
+
   return normalized;
+};
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/** Merge the current form values into the endpoint's configured SAP payload template. */
+export const buildOrderConfirmationPayload = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>, form: unknown) => {
+  const source = asRecord(form);
+  const template = buildRequestBody(config) ?? ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
+  const templateRecord = asRecord(template);
+  const rootKey = (config.bodyRootKey || '').trim();
+  const configuredValues = rootKey ? asRecord(templateRecord[rootKey]) : templateRecord;
+  const value = (primary: string, legacy?: string) => source[primary] ?? (legacy ? source[legacy] : undefined);
+
+  const merged = {
+    ...configuredValues,
+    AUFNRD: value('AUFNRD'),
+    RUECK: value('RUECK'),
+    VORNR: value('VORNR'),
+    PLANT: value('PLANT'),
+    WORK_CNTR: value('WORK_CNTR'),
+    PERS_NO: value('PERS_NO'),
+    POSTG_DATE: value('POSTG_DATE'),
+    ACT_WORK: value('ACT_WORK', 'OFMNW_2'),
+    UN_WORK: value('UN_WORK'),
+    AUERU: value('AUERU'),
+    LEKNW: value('LEKNW'),
+    BEMOT: value('BEMOT'),
+    AUSOR: value('AUSOR'),
+    OFMNW_2: value('OFMNW_2'),
+    OFMNU: value('OFMNU', 'IDAUE'),
+    ISDD: value('ISDD'),
+    ISDZ: value('ISDZ'),
+    IEDD: value('IEDD'),
+    IEDZ: value('IEDZ'),
+    GRUND: value('GRUND'),
+    LTXA1: value('LTXA1'),
+  };
+
+  Object.keys(merged).forEach((key) => {
+    if (merged[key] === undefined) delete merged[key];
+  });
+  const normalized = normalizeOrderConfirmationPayload(merged);
+  return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;
 };
 
 export const getSapOrderConfirmationBusinessResult = (body: unknown) => {
@@ -105,6 +169,7 @@ export const getSapOrderConfirmationBusinessResult = (body: unknown) => {
   return {
     message,
     number,
+    status,
     failed: status === 'FALSE' || /data is not available|no data found|not available|error|failed/i.test(message),
     success: status === 'TRUE' || number === '200' || /saved successfully/i.test(message),
   };
@@ -145,7 +210,7 @@ export const callOrderConfirmation = async (
 ): Promise<SapProxyResult & { business: ReturnType<typeof getSapOrderConfirmationBusinessResult>; displayMessage: string }> => {
   const method = (config.method || 'POST').toUpperCase();
   const writeConfig = { ...config, method } as SapApiConfig;
-  const normalizedPayload = normalizeOrderConfirmationPayload(payload);
+  const normalizedPayload = buildOrderConfirmationPayload(config, payload);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return {
     ...result,

@@ -178,24 +178,26 @@ const CREATE_TASK_LIST_FIELDS: FieldMapping[] = [
 
 const ORDER_CONFIRMATION_FIELDS: FieldMapping[] = [
   { id: 'oc-1', uiFieldName: 'Order Number', sapParameter: 'AUFNRD', dataType: 'String', required: true },
-  { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: true },
+  { id: 'oc-2', uiFieldName: 'Confirmation Number', sapParameter: 'RUECK', dataType: 'String', required: false },
   { id: 'oc-3', uiFieldName: 'Operation', sapParameter: 'VORNR', dataType: 'String', required: true },
-  { id: 'oc-4', uiFieldName: 'Final Confirmation', sapParameter: 'AUERU', dataType: 'String', required: false },
-  { id: 'oc-5', uiFieldName: 'LEKNW', sapParameter: 'LEKNW', dataType: 'String', required: false },
-  { id: 'oc-6', uiFieldName: 'BEMOT', sapParameter: 'BEMOT', dataType: 'String', required: false },
-  { id: 'oc-7', uiFieldName: 'AUSOR', sapParameter: 'AUSOR', dataType: 'String', required: false },
-  { id: 'oc-8', uiFieldName: 'Actual Work', sapParameter: 'OFMNW_2', dataType: 'String', required: false },
-  { id: 'oc-9', uiFieldName: 'Work Unit', sapParameter: 'OFMNU', dataType: 'String', required: false },
-  { id: 'oc-10', uiFieldName: 'Actual Duration', sapParameter: 'IDAUR', dataType: 'String', required: false },
-  { id: 'oc-11', uiFieldName: 'Duration Unit', sapParameter: 'IDAUE', dataType: 'String', required: false },
-  { id: 'oc-12', uiFieldName: 'Planned End Date', sapParameter: 'PEDD', dataType: 'String', required: false },
-  { id: 'oc-13', uiFieldName: 'Planned End Time', sapParameter: 'PEDZ', dataType: 'String', required: false },
-  { id: 'oc-14', uiFieldName: 'Actual Start Date', sapParameter: 'ISDD', dataType: 'String', required: false },
-  { id: 'oc-15', uiFieldName: 'Actual End Date', sapParameter: 'IEDD', dataType: 'String', required: false },
-  { id: 'oc-16', uiFieldName: 'Actual Start Time', sapParameter: 'ISDZ', dataType: 'String', required: false },
-  { id: 'oc-17', uiFieldName: 'Actual End Time', sapParameter: 'IEDZ', dataType: 'String', required: false },
-  { id: 'oc-18', uiFieldName: 'Reason', sapParameter: 'GRUND', dataType: 'String', required: false },
-  { id: 'oc-19', uiFieldName: 'Confirmation Text', sapParameter: 'LTXA1', dataType: 'String', required: false },
+  { id: 'oc-4', uiFieldName: 'Plant', sapParameter: 'PLANT', dataType: 'String', required: true },
+  { id: 'oc-5', uiFieldName: 'Work Center', sapParameter: 'WORK_CNTR', dataType: 'String', required: true },
+  { id: 'oc-6', uiFieldName: 'Personnel Number', sapParameter: 'PERS_NO', dataType: 'String', required: false },
+  { id: 'oc-7', uiFieldName: 'Posting Date', sapParameter: 'POSTG_DATE', dataType: 'Date', required: true },
+  { id: 'oc-8', uiFieldName: 'Actual Work', sapParameter: 'ACT_WORK', dataType: 'Decimal', required: true },
+  { id: 'oc-9', uiFieldName: 'Actual Work Unit', sapParameter: 'UN_WORK', dataType: 'String', required: true },
+  { id: 'oc-10', uiFieldName: 'Final Confirmation', sapParameter: 'AUERU', dataType: 'String', required: false },
+  { id: 'oc-11', uiFieldName: 'Remaining Work Indicator', sapParameter: 'LEKNW', dataType: 'String', required: false },
+  { id: 'oc-12', uiFieldName: 'Confirmation Reason', sapParameter: 'BEMOT', dataType: 'String', required: false },
+  { id: 'oc-13', uiFieldName: 'Automatic Final Confirmation', sapParameter: 'AUSOR', dataType: 'String', required: false },
+  { id: 'oc-14', uiFieldName: 'Remaining Work', sapParameter: 'OFMNW_2', dataType: 'Decimal', required: false },
+  { id: 'oc-15', uiFieldName: 'Remaining Work Unit', sapParameter: 'OFMNU', dataType: 'String', required: false },
+  { id: 'oc-16', uiFieldName: 'Actual Start Date', sapParameter: 'ISDD', dataType: 'Date', required: false },
+  { id: 'oc-17', uiFieldName: 'Actual Start Time', sapParameter: 'ISDZ', dataType: 'String', required: false },
+  { id: 'oc-18', uiFieldName: 'Actual Finish Date', sapParameter: 'IEDD', dataType: 'Date', required: false },
+  { id: 'oc-19', uiFieldName: 'Actual Finish Time', sapParameter: 'IEDZ', dataType: 'String', required: false },
+  { id: 'oc-20', uiFieldName: 'Reason for Variance', sapParameter: 'GRUND', dataType: 'String', required: false },
+  { id: 'oc-21', uiFieldName: 'Confirmation Text', sapParameter: 'LTXA1', dataType: 'String', required: false },
 ];
 
 const ORDER_CONFIRMATION_DISPLAY_FIELDS: FieldMapping[] = [
@@ -835,23 +837,32 @@ export default function SapIntegration() {
     const configWithFunctionalLocationFields = isCreateFunctionalLocationConfig(cfg)
       ? { ...cfg, fields: createFunctionalLocationFields }
       : cfg;
-    const normalizedConfig = isOrderConfirmationDisplayConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
-      : isCreateWorkOrderConfig(configWithFunctionalLocationFields) && !hasCreateWorkOrderFields(configWithFunctionalLocationFields)
-      ? { ...configWithFunctionalLocationFields, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
-      : configWithFunctionalLocationFields.name === 'Display Functional Locations' && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
-      : isChangeFunctionalLocationConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
-      : isCreateTaskListConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
-      : isWorkOrderLookupConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
-      : isOrderConfirmationConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: ORDER_CONFIRMATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '[{"MSGTXT":"Confirmation of order 4000775 saved successfully","NUMBER":"200","STATUS":"TRUE"}]' }
-      : isChangeWorkOrderConfig(configWithFunctionalLocationFields) && configWithFunctionalLocationFields.fields.length === 0
-      ? { ...configWithFunctionalLocationFields, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithFunctionalLocationFields.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+    const configWithOrderConfirmationFields = isOrderConfirmationConfig(configWithFunctionalLocationFields) && !isOrderConfirmationDisplayConfig(configWithFunctionalLocationFields)
+      ? {
+          ...configWithFunctionalLocationFields,
+          fields: reconcileFieldsWithBodyTemplate(
+            configWithFunctionalLocationFields.fields,
+            configWithFunctionalLocationFields.bodyTemplate || JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD),
+            ORDER_CONFIRMATION_FIELDS,
+            configWithFunctionalLocationFields.bodyRootKey,
+          ) as FieldMapping[],
+        }
       : configWithFunctionalLocationFields;
+    const normalizedConfig = isOrderConfirmationDisplayConfig(configWithOrderConfirmationFields) && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: ORDER_CONFIRMATION_DISPLAY_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || JSON.stringify(ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, null, 2) }
+      : isCreateWorkOrderConfig(configWithOrderConfirmationFields) && !hasCreateWorkOrderFields(configWithOrderConfirmationFields)
+      ? { ...configWithOrderConfirmationFields, fields: CREATE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2) }
+      : configWithOrderConfirmationFields.name === 'Display Functional Locations' && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: DISPLAY_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || JSON.stringify(DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isChangeFunctionalLocationConfig(configWithOrderConfirmationFields) && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: CHANGE_FUNCTIONAL_LOCATION_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || JSON.stringify(CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, null, 2) }
+      : isCreateTaskListConfig(configWithOrderConfirmationFields) && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: CREATE_TASK_LIST_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || '[{"MSGTXT":"General task list 199 created successfully","NUMBER":"200","STATUS":"TRUE"}]' }
+      : isWorkOrderLookupConfig(configWithOrderConfirmationFields) && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: WORK_ORDER_LOOKUP_FIELDS.map(f => ({ ...f })) }
+      : isChangeWorkOrderConfig(configWithOrderConfirmationFields) && configWithOrderConfirmationFields.fields.length === 0
+      ? { ...configWithOrderConfirmationFields, fields: CHANGE_WORK_ORDER_FIELDS.map(f => ({ ...f })), responsePreview: configWithOrderConfirmationFields.responsePreview || '4000682   ORDER UPDATED SUCCESSFULLY' }
+      : configWithOrderConfirmationFields;
     setEditingConfig({ ...normalizedConfig, fields: normalizedConfig.fields.map(f => ({ ...f })) });
     setActiveTab('api-details');
     // Pre-fill test body: the endpoint's own combined payload template wins,
