@@ -72,8 +72,6 @@ const OrderConfirmation = () => {
           ...prev,
           AUFNRD: String(details.AUFNR || prev.AUFNRD || ''),
           VORNR: String(firstOperation?.ACTIVITY || prev.VORNR || ''),
-          PLANT: String(firstOperation?.WERKS || details.IWERK || prev.PLANT || ''),
-          WORK_CNTR: String(firstOperation?.ARBPL || details.VAPLZ || prev.WORK_CNTR || ''),
           ACT_WORK: Number(firstOperation?.WORKHOURS ?? prev.ACT_WORK ?? 0),
           UN_WORK: String(firstOperation?.ARBEH || prev.UN_WORK || 'HR'),
           OFMNU: String(firstOperation?.ARBEH || prev.OFMNU || 'H'),
