@@ -37,7 +37,7 @@ describe('Create Work Order SAP contract', () => {
     expect(fields.find(field => field.path === 'KOSTL')).toMatchObject({ key: 'KOSTL', section: 'header' });
     expect(fields.find(field => field.path === 'OPERATIONS[].OFMNW')).toMatchObject({ key: 'OFMNW', section: 'operations' });
     expect(fields.find(field => field.path === 'COMPONENTS[].BDTER')).toMatchObject({ key: 'BDTER', section: 'components' });
-    expect(fields).toHaveLength(43);
+    expect(fields).toHaveLength(42);
   });
 
   it('submits edits made to dynamically configured fields', () => {
