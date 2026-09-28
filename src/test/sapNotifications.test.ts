@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeNotificationRows } from '@/lib/sapNotifications';
+import {
+  buildNotificationDisplayFields,
+  formatNotificationDisplayValue,
+  normalizeNotificationRows,
+  notificationValueAtPath,
+} from '@/lib/sapNotifications';
 
 describe('normalizeNotificationRows', () => {
   it('maps the nested Notification GET response into the existing list model', () => {
@@ -55,5 +60,39 @@ describe('normalizeNotificationRows', () => {
       Plant: '3000', ReportedDate: '2026-09-25', ReportedTime: '16:11:13',
     });
     expect(rows[0].Items[0]).toMatchObject({ ItemNumber: '0001', ItemText: 'Spent Oil', DamageCode: '0013' });
+  });
+
+  it('builds configured columns first and appends every unconfigured response field', () => {
+    const rows = normalizeNotificationRows(JSON.stringify([{
+      notificationNumber: '100',
+      notificationStatus: 'OSNO',
+      responseMessage: 'Loaded',
+      notification: { qmtxt: 'Pump', customField: 'Dynamic', items: [{ fetxt: 'Seal' }] },
+    }]));
+    const fields = buildNotificationDisplayFields(rows, [
+      { sapParameter: 'notificationNumber', uiFieldName: 'Notification No' },
+      { sapParameter: 'notification.qmtxt', uiFieldName: 'Short Text' },
+      { sapParameter: 'notification.items[]', uiFieldName: 'Items' },
+    ]);
+
+    expect(fields.slice(0, 3).map(field => field.uiFieldName)).toEqual(['Notification No', 'Short Text', 'Items']);
+    expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining([
+      'notificationStatus', 'responseMessage', 'notification.customField',
+    ]));
+    expect(notificationValueAtPath(rows[0].SapResponse || {}, 'notification.CUSTOMFIELD')).toBe('Dynamic');
+    expect(formatNotificationDisplayValue(notificationValueAtPath(rows[0].SapResponse || {}, 'notification.items[]')))
+      .toBe('[{"fetxt":"Seal"}]');
+  });
+
+  it('keeps all nested collections when duplicate notification rows are merged', () => {
+    const rows = normalizeNotificationRows(JSON.stringify([
+      { notificationNumber: '100', notification: { qmtxt: 'Pump', cause: [{ id: 1 }], task: [{ id: 1 }] } },
+      { notificationNumber: '100', notification: { qmtxt: 'Pump', cause: [{ id: 2 }], task: [{ id: 2 }], extra: 'kept' } },
+    ]));
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].Causes).toHaveLength(2);
+    expect(rows[0].Tasks).toHaveLength(2);
+    expect(notificationValueAtPath(rows[0].SapResponse || {}, 'notification.extra')).toBe('kept');
   });
 });
