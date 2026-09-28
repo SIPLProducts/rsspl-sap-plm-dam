@@ -434,7 +434,6 @@ const Notifications = () => {
 
                 paginatedData.map((n) => {
                   const displayNum = (n.NotificationNumber || '').replace(/^0+/, '') || n.NotificationNumber;
-                  const orderNum = ((n as Notification & { OrderNumber?: string }).OrderNumber || '').replace(/^0+/, '');
                   const isNew = !!highlightId && (n.NotificationNumber === highlightId || n.NotificationNumber === highlightId.padStart(12, '0') || displayNum === highlightId);
                   return (
                     <TableRow
