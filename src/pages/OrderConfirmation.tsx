@@ -10,7 +10,7 @@ import { Loader2, Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { findActiveConfig } from '@/lib/sapConfig';
-import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
@@ -72,7 +72,8 @@ const OrderConfirmation = () => {
           ...prev,
           AUFNRD: String(details.AUFNR || prev.AUFNRD || ''),
           VORNR: String(firstOperation?.ACTIVITY || prev.VORNR || ''),
-          OFMNW_2: prev.AUERU === 'X' ? '' : String(firstOperation?.WORKHOURS ?? prev.OFMNW_2 ?? ''),
+          ACT_WORK: Number(firstOperation?.WORKHOURS ?? prev.ACT_WORK ?? 0),
+          UN_WORK: String(firstOperation?.ARBEH || prev.UN_WORK || 'HR'),
           OFMNU: String(firstOperation?.ARBEH || prev.OFMNU || 'H'),
           LTXA1: String(firstOperation?.LTXA1 || prev.LTXA1 || ''),
         }));
@@ -92,24 +93,25 @@ const OrderConfirmation = () => {
   const handleConfirm = async () => {
     if (saving) return;
     const postConfig =
-      findActiveConfig('Order Confirmation', 'POST') ||
       findActiveConfig('Create Order Confirmation', 'POST') ||
       findActiveConfig('Confirm Order', 'POST') ||
-      findActiveConfig('confirmation', 'POST');
+      findActiveConfig('/dam/iw41/confirmation', 'POST') ||
+      findActiveConfig('Order Confirmation', 'POST');
 
     if (!postConfig) {
       toast.error('No active "Order Confirmation" API configured. Open API Settings and add an Active POST config named Order Confirmation.');
       return;
     }
 
-    const payload = normalizeOrderConfirmationPayload(form);
+    const payload = buildOrderConfirmationPayload(postConfig, form);
     setSaving(true);
     try {
       const result = await callOrderConfirmation(postConfig as any, payload);
       const business = getSapOrderConfirmationBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(ORDER_CONFIRMATION_TEMPLATE_KEY, JSON.stringify(payload));
-        toast.success(formatOrderConfirmationSuccessMessage(result.body, payload));
+        const details = [business.status && `Status: ${business.status}`, business.number && `Number: ${business.number}`].filter(Boolean).join(' • ');
+        toast.success(formatOrderConfirmationSuccessMessage(result.body, payload), details ? { description: details } : undefined);
         navigate('/work-orders');
       } else {
         toast.error(business.message || `SAP Error (${result.status})`);
@@ -139,9 +141,9 @@ const OrderConfirmation = () => {
             <div className="space-y-1.5"><Label className="text-xs">Operation</Label><Input placeholder="Operation Number" value={form.VORNR} onChange={e => updateForm('VORNR', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Actual Start Date</Label><Input type="date" value={form.ISDD} onChange={e => updateForm('ISDD', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Actual End Date</Label><Input type="date" value={form.IEDD} onChange={e => updateForm('IEDD', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Actual Work Hours</Label><Input type="number" placeholder="Hours" value={form.OFMNW_2} disabled={form.AUERU === 'X'} onChange={e => updateForm('OFMNW_2', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Work Unit</Label><Input placeholder="H" value={form.OFMNU} onChange={e => updateForm('OFMNU', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Duration Unit</Label><Input placeholder="H" value={form.IDAUE} onChange={e => updateForm('IDAUE', e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Actual Work Hours</Label><Input type="number" placeholder="Hours" value={form.ACT_WORK} disabled={form.AUERU === 'X'} onChange={e => updateForm('ACT_WORK', Number(e.target.value))} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Work Unit</Label><Input placeholder="H" value={form.UN_WORK} onChange={e => updateForm('UN_WORK', e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Duration Unit</Label><Input placeholder="H" value={form.OFMNU} onChange={e => updateForm('OFMNU', e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Confirmation Text</Label><Input placeholder="Confirmation text" value={form.LTXA1} onChange={e => updateForm('LTXA1', e.target.value)} /></div>
             <div className="flex items-center gap-3 pt-6">
               <Switch id="final" checked={form.AUERU === 'X'} onCheckedChange={handleFinalConfirmationChange} />
