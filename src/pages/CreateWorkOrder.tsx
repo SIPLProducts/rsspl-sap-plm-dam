@@ -435,6 +435,29 @@ const CreateWorkOrder = () => {
     if (/int|decimal|number|float/i.test(field.dataType)) return value === '' ? '' : Number(value);
     return value;
   };
+  const headerBindings: Record<string, { value: unknown; update: (value: string) => void }> = {
+    AUFNR: { value: form.OrderNumber, update: value => updateForm('OrderNumber', value) },
+    AUART: { value: form.OrderType, update: value => updateForm('OrderType', value) },
+    KTEXT: { value: form.Description, update: value => updateForm('Description', value) },
+    PRIOK: { value: form.Priority, update: value => updateForm('Priority', value as Priority) },
+    QMNUM: { value: form.NotificationNumber, update: value => updateForm('NotificationNumber', value) },
+    TPLNR: { value: form.FunctionalLocation, update: value => updateForm('FunctionalLocation', value) },
+    EQUNR: { value: form.Equipment, update: value => updateForm('Equipment', value) },
+    INGPR: { value: form.PlannerGroup, update: value => updateForm('PlannerGroup', value) },
+    IWERK: { value: form.PlanningPlant, update: value => updateForm('PlanningPlant', value) },
+    VAPLZ: { value: form.WorkCenter, update: value => updateForm('WorkCenter', value) },
+    ILART: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
+    GSTRP: { value: form.StartDate, update: value => updateForm('StartDate', value) },
+    GLTRP: { value: form.EndDate, update: value => updateForm('EndDate', value) },
+  };
+  const operationBindings: Record<string, keyof Operation> = {
+    ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
+    WORKHOURS: 'WorkHours', ANZZL: 'NumberOfPersons', ARBEH: 'Unit',
+  };
+  const componentBindings: Record<string, keyof Component> = {
+    ITEMNO: 'ItemNumber', MATNR: 'ComponentNumber', MATXT: 'Description', MENGE: 'Quantity',
+    EINHEIT: 'Unit', PRODUCTTYPE: 'ProductType', LGORT: 'StorageLocation',
+  };
 
   return (
     <div className="space-y-6">
@@ -447,56 +470,23 @@ const CreateWorkOrder = () => {
         <CardHeader><CardTitle className="text-base">Order Details</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Order Number</Label>
-              <Input placeholder="Auto-generated" value={form.OrderNumber} onChange={e => updateForm('OrderNumber', e.target.value)} disabled={isEditMode} className={isEditMode ? 'bg-muted' : undefined} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Notification</Label>
-              <Input placeholder="Notification Number" value={form.NotificationNumber} onChange={e => updateForm('NotificationNumber', e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Order Type</Label>
-              <Select value={form.OrderType} onValueChange={value => updateForm('OrderType', value)}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                  <SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem>
-                  <SelectItem value="PM01">PM01 - Corrective</SelectItem>
-                  <SelectItem value="PM02">PM02 - Preventive</SelectItem>
-                  <SelectItem value="PM03">PM03 - Inspection</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Planning Plant</Label>
-              <Select value={form.PlanningPlant} onValueChange={value => updateForm('PlanningPlant', value)}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
-                  <SelectContent>
-                  <SelectItem value="1710">1710 - Maintenance Plant</SelectItem>
-                  <SelectItem value="1710">1710 - Main Plant</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Priority</Label>
-              <Select value={form.Priority} onValueChange={value => updateForm('Priority', value as Priority)}><SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1 - Very High</SelectItem>
-                  <SelectItem value="2">2 - High</SelectItem>
-                  <SelectItem value="3">3 - Medium</SelectItem>
-                  <SelectItem value="4">4 - Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Planner Group</Label>
-              <Select value={form.PlannerGroup} onValueChange={value => updateForm('PlannerGroup', value)}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
-                  <SelectContent>
-                  <SelectItem value="910">910 - Maintenance</SelectItem>
-                  <SelectItem value="PG1">PG1 - Mechanical</SelectItem>
-                  <SelectItem value="PG2">PG2 - HVAC</SelectItem>
-                  <SelectItem value="PG3">PG3 - Electrical</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {(!isEditMode && configuredFields.length ? fieldsBySection('header') : []).map(field => {
+              const binding = headerBindings[field.key];
+              const value = binding?.value ?? configuredPayload[field.key];
+              const onChange = (next: string) => binding
+                ? binding.update(next)
+                : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
+              return (
+                <div key={field.path} className={field.key === 'KTEXT' ? 'space-y-1.5 sm:col-span-2 lg:col-span-3' : 'space-y-1.5'}>
+                  <Label className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+                  {field.key === 'KTEXT' ? (
+                    <Textarea rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
+                  ) : (
+                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={field.key === 'AUFNR' && isEditMode} />
+                  )}
+                </div>
+              );
+            })}
             {isEditMode && (
               <div className="space-y-1.5">
                 <Label className="text-xs">Status</Label>
@@ -512,7 +502,7 @@ const CreateWorkOrder = () => {
                 </Select>
               </div>
             )}
-            <div className="space-y-1.5">
+            {isEditMode && <><div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
               <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} />
             </div>
@@ -540,6 +530,7 @@ const CreateWorkOrder = () => {
               <Label className="text-xs">Description</Label>
               <Textarea placeholder="Work order description" rows={3} value={form.Description} onChange={e => updateForm('Description', e.target.value)} />
             </div>
+            </>}
           </div>
         </CardContent>
       </Card>
@@ -562,24 +553,18 @@ const CreateWorkOrder = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-16">Op. No</TableHead>
-                    <TableHead>Operation Text</TableHead>
-                    <TableHead className="w-24">Activity</TableHead>
-                    <TableHead className="w-20">Hours</TableHead>
-                    <TableHead className="w-20">Persons</TableHead>
-                    <TableHead className="w-16">Unit</TableHead>
+                    {(configuredFields.length ? fieldsBySection('operations') : []).map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {operations.map((op, idx) => (
                     <TableRow key={idx}>
-                      <TableCell className="font-mono text-xs">{op.OperationNumber}</TableCell>
-                      <TableCell><Input value={op.OperationText} onChange={e => updateOperation(idx, 'OperationText', e.target.value)} placeholder="Operation text" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={op.ActivityType} onChange={e => updateOperation(idx, 'ActivityType', e.target.value)} placeholder="Activity" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" value={op.WorkHours} onChange={e => updateOperation(idx, 'WorkHours', Number(e.target.value))} placeholder="0" className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input type="number" value={op.NumberOfPersons} onChange={e => updateOperation(idx, 'NumberOfPersons', Number(e.target.value))} className="h-8 text-sm" /></TableCell>
-                      <TableCell><Input value={op.Unit} onChange={e => updateOperation(idx, 'Unit', e.target.value)} className="h-8 text-sm" /></TableCell>
+                      {fieldsBySection('operations').map(field => {
+                        const boundKey = operationBindings[field.key];
+                        const value = boundKey ? op[boundKey] : configuredRows('operations')[idx]?.[field.key];
+                        return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
+                      })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
                           const next = operationsRef.current.filter((_, i) => i !== idx);
@@ -609,28 +594,20 @@ const CreateWorkOrder = () => {
               <Table className="min-w-[1100px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-20">Item</TableHead>
-                    <TableHead className="min-w-[180px]">Component</TableHead>
-                    <TableHead className="min-w-[240px]">Description</TableHead>
-                    <TableHead className="w-24">Qty</TableHead>
-                    <TableHead className="w-24">Unit</TableHead>
-                    <TableHead className="min-w-[140px]">Type</TableHead>
-                    <TableHead className="min-w-[140px]">Stor. Loc.</TableHead>
+                    {(configuredFields.length ? fieldsBySection('components') : []).map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {components.length === 0 ? (
-                    <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={fieldsBySection('components').length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
-                      <TableCell className="font-mono text-xs">{comp.ItemNumber}</TableCell>
-                      <TableCell><Input value={comp.ComponentNumber} onChange={e => updateComponent(idx, 'ComponentNumber', e.target.value)} placeholder="Component number" className="h-9 text-sm min-w-[170px]" /></TableCell>
-                      <TableCell><Input value={comp.Description} onChange={e => updateComponent(idx, 'Description', e.target.value)} placeholder="Component text" className="h-9 text-sm min-w-[230px]" /></TableCell>
-                      <TableCell><Input type="number" value={comp.Quantity} onChange={e => updateComponent(idx, 'Quantity', Number(e.target.value))} className="h-9 text-sm min-w-[80px]" /></TableCell>
-                      <TableCell><Input value={comp.Unit} onChange={e => updateComponent(idx, 'Unit', e.target.value)} placeholder="EA" className="h-9 text-sm min-w-[80px]" /></TableCell>
-                      <TableCell><Input value={comp.ProductType} onChange={e => updateComponent(idx, 'ProductType', e.target.value)} placeholder="Type" className="h-9 text-sm min-w-[130px]" /></TableCell>
-                      <TableCell><Input value={comp.StorageLocation} onChange={e => updateComponent(idx, 'StorageLocation', e.target.value)} placeholder="Location" className="h-9 text-sm min-w-[130px]" /></TableCell>
+                      {fieldsBySection('components').map(field => {
+                        const boundKey = componentBindings[field.key];
+                        const value = boundKey ? comp[boundKey] : configuredRows('components')[idx]?.[field.key];
+                        return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
+                      })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
                           const next = componentsRef.current.filter((_, i) => i !== idx);
