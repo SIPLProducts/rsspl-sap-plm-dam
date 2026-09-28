@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,8 +12,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
-import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
-import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
+import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -100,8 +100,8 @@ const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrde
   WorkCenter: String(payload.VAPLZ || ''),
   FunctionalLocation: String(payload.TPLNR || ''),
   Equipment: String(payload.EQUNR || ''),
-  StartDate: '',
-  EndDate: '',
+  StartDate: String(payload.GSTRP || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),
+  EndDate: String(payload.GLTRP || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),
   CreatedDate: new Date().toISOString().slice(0, 10),
   MaintenanceActivityType: String(payload.ILART || 'YB1'),
 });
@@ -142,22 +142,6 @@ const isCreateWorkOrderConfig = (cfg: SapApiConfig) => {
 const findCreateWorkOrderConfig = (configs: SapApiConfig[]) => {
   const matches = configs.filter(isCreateWorkOrderConfig);
   return matches.find(c => (c.username && c.password) || c.connectionModePassword) || matches[0];
-};
-
-const buildCreatePayloadFromScreen = (
-  template: Record<string, unknown>,
-  form: WorkOrderForm,
-) => {
-  const normalizedTemplate = normalizeCreateWorkOrderPayload(template) as Record<string, unknown>;
-
-  return normalizeCreateWorkOrderPayload({
-    ...normalizedTemplate,
-    // Keep the exact SAP-working payload from API Settings for plant, work center,
-    // notification, functional location, operations, and components. Only the
-    // user-facing description is allowed to override the template, so stale
-    // screen values like 17101701/HR/LARNT 2 are never sent to SAP again.
-    KTEXT: form.Description?.trim() || normalizedTemplate.KTEXT,
-  });
 };
 
 const retryDelay = (attempt: number) => new Promise(resolve => window.setTimeout(resolve, attempt * 700));
@@ -224,9 +208,39 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
+  const createConfigRef = useRef<SapApiConfig>();
   const formRef = useRef(form);
   const operationsRef = useRef(operations);
   const componentsRef = useRef(components);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    let active = true;
+    fetchSapConfigs().then(configs => {
+      if (!active) return;
+      const config = findCreateWorkOrderConfig(configs);
+      if (!config) return;
+      createConfigRef.current = config;
+      const template = buildRequestBody(config);
+      const rootKey = (config.bodyRootKey || '').trim();
+      const root = template && typeof template === 'object' && !Array.isArray(template)
+        ? template as Record<string, unknown>
+        : {};
+      const payload = rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
+        ? root[rootKey] as Record<string, unknown>
+        : root;
+      const nextForm = createFormFromCreatePayload(payload);
+      const nextOperations = createOperationsFromPayload(payload);
+      const nextComponents = createComponentsFromPayload(payload);
+      formRef.current = nextForm;
+      operationsRef.current = nextOperations;
+      componentsRef.current = nextComponents;
+      setForm(nextForm);
+      setOperations(nextOperations);
+      setComponents(nextComponents);
+    }).catch(error => console.error('Failed to load Create Work Order configuration:', error));
+    return () => { active = false; };
+  }, [isEditMode]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => {
@@ -273,13 +287,17 @@ const CreateWorkOrder = () => {
     const latestComponents = componentsRef.current;
     if (!isEditMode) {
       const configs = await fetchSapConfigs();
-      const createConfig = findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
+      const createConfig = createConfigRef.current || findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
       if (!createConfig) {
         toast.error('No active "Create Work Order" API configured. Open API Settings and add an Active POST config named Create Work Order.');
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, latestForm);
+      const payload = buildCreateWorkOrderPayload(createConfig, {
+        ...latestForm,
+        Operations: latestOperations,
+        Components: latestComponents,
+      });
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
