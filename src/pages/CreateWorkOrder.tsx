@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
-import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
+import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -208,6 +208,8 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
+  const [createConfig, setCreateConfig] = useState<SapApiConfig>();
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(createTemplate);
   const createConfigRef = useRef<SapApiConfig>();
   const formRef = useRef(form);
   const operationsRef = useRef(operations);
@@ -221,6 +223,7 @@ const CreateWorkOrder = () => {
       const config = findCreateWorkOrderConfig(configs);
       if (!config) return;
       createConfigRef.current = config;
+      setCreateConfig(config);
       const template = buildRequestBody(config);
       const rootKey = (config.bodyRootKey || '').trim();
       const root = template && typeof template === 'object' && !Array.isArray(template)
@@ -238,6 +241,7 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(nextOperations);
       setComponents(nextComponents);
+      setConfiguredPayload(payload);
     }).catch(error => console.error('Failed to load Create Work Order configuration:', error));
     return () => { active = false; };
   }, [isEditMode]);
@@ -258,6 +262,21 @@ const CreateWorkOrder = () => {
     });
   };
 
+  const updateConfiguredValue = (section: WorkOrderConfiguredField['section'], key: string, value: string | number, rowIndex = 0) => {
+    setConfiguredPayload(previous => {
+      const next = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
+      if (section === 'header') next[key] = value;
+      else {
+        const collectionKey = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
+        const rows = Array.isArray(next[collectionKey]) ? next[collectionKey] as Record<string, unknown>[] : [];
+        while (rows.length <= rowIndex) rows.push({});
+        rows[rowIndex] = { ...rows[rowIndex], [key]: value };
+        next[collectionKey] = rows;
+      }
+      return next;
+    });
+  };
+
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
     setComponents(prev => {
       const next = prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp);
@@ -271,6 +290,12 @@ const CreateWorkOrder = () => {
     const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
     operationsRef.current = next;
     setOperations(next);
+    setConfiguredPayload(previous => {
+      const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
+      const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
+      payload.OPERATIONS = [...rows, { ...(rows[0] || {}), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: 1, ANZZL: 1, ARBEH: 'H' }];
+      return payload;
+    });
   };
 
   const addComponent = () => {
@@ -278,6 +303,12 @@ const CreateWorkOrder = () => {
     const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
     componentsRef.current = next;
     setComponents(next);
+    setConfiguredPayload(previous => {
+      const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
+      const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
+      payload.COMPONENTS = [...rows, { ...(rows[0] || {}), ITEMNO: num, MATNR: '', MATXT: '', MENGE: 1, EINHEIT: 'EA', PRODUCTTYPE: '', LGORT: '' }];
+      return payload;
+    });
   };
 
   const handleSave = async () => {
@@ -295,6 +326,7 @@ const CreateWorkOrder = () => {
 
       const payload = buildCreateWorkOrderPayload(createConfig, {
         ...latestForm,
+        ConfiguredPayload: configuredPayload,
         Operations: latestOperations,
         Components: latestComponents,
       });
@@ -378,6 +410,30 @@ const CreateWorkOrder = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const configuredFields = useMemo(
+    () => createConfig ? getConfiguredWorkOrderFields(createConfig, configuredPayload) : [],
+    [createConfig, configuredPayload],
+  );
+  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => field.section === section);
+  const configuredRows = (section: 'operations' | 'components') => {
+    const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
+    return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
+  };
+  const fieldInputType = (field: WorkOrderConfiguredField) => {
+    if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER'].includes(field.key)) return 'date';
+    if (/int|decimal|number|float/i.test(field.dataType)) return 'number';
+    return 'text';
+  };
+  const displayFieldValue = (field: WorkOrderConfiguredField, value: unknown) => {
+    const raw = String(value ?? '');
+    return fieldInputType(field) === 'date' ? raw.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : raw;
+  };
+  const normalizedFieldValue = (field: WorkOrderConfiguredField, value: string) => {
+    if (fieldInputType(field) === 'date') return value.replace(/-/g, '');
+    if (/int|decimal|number|float/i.test(field.dataType)) return value === '' ? '' : Number(value);
+    return value;
   };
 
   return (

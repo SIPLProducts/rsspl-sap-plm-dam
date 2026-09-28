@@ -125,9 +125,70 @@ export interface CreateWorkOrderScreenValues {
   StartDate?: unknown;
   EndDate?: unknown;
   MaintenanceActivityType?: unknown;
+  ConfiguredPayload?: unknown;
   Operations?: unknown[];
   Components?: unknown[];
 }
+
+export interface WorkOrderConfiguredField {
+  path: string;
+  key: string;
+  label: string;
+  dataType: string;
+  required: boolean;
+  section: 'header' | 'operations' | 'components';
+}
+
+const readableFieldName = (key: string) => key
+  .replace(/_/g, ' ')
+  .toLowerCase()
+  .replace(/(^|\s)\S/g, letter => letter.toUpperCase());
+
+const inferDataType = (value: unknown) => typeof value === 'number' ? 'Number' : 'String';
+
+/** Build the visible field list from configuration first, then append any live template keys not mapped there. */
+export const getConfiguredWorkOrderFields = (
+  config: Pick<SapApiConfig, 'fields'>,
+  payload: unknown,
+): WorkOrderConfiguredField[] => {
+  const root = asRecord(payload);
+  const configured = (config.fields || [])
+    .filter(field => String(field.sapParameter || '').trim())
+    .map(field => {
+      const path = String(field.sapParameter || '').trim();
+      const section = path.startsWith('OPERATIONS[].')
+        ? 'operations' as const
+        : path.startsWith('COMPONENTS[].')
+          ? 'components' as const
+          : 'header' as const;
+      const key = path.split('.').pop() || path;
+      return {
+        path,
+        key,
+        label: String(field.uiFieldName || '').trim() || readableFieldName(key),
+        dataType: String(field.dataType || 'String'),
+        required: Boolean(field.required),
+        section,
+      };
+    });
+  const seen = new Set(configured.map(field => field.path.toUpperCase()));
+  const append = (path: string, value: unknown, section: WorkOrderConfiguredField['section']) => {
+    if (seen.has(path.toUpperCase())) return;
+    const key = path.split('.').pop() || path;
+    configured.push({ path, key, label: readableFieldName(key), dataType: inferDataType(value), required: false, section });
+    seen.add(path.toUpperCase());
+  };
+
+  Object.entries(root).forEach(([key, value]) => {
+    if (key === 'OPERATIONS' || key === 'COMPONENTS') return;
+    append(key, value, 'header');
+  });
+  const operation = Array.isArray(root.OPERATIONS) ? asRecord(root.OPERATIONS[0]) : {};
+  Object.entries(operation).forEach(([key, value]) => append(`OPERATIONS[].${key}`, value, 'operations'));
+  const component = Array.isArray(root.COMPONENTS) ? asRecord(root.COMPONENTS[0]) : {};
+  Object.entries(component).forEach(([key, value]) => append(`COMPONENTS[].${key}`, value, 'components'));
+  return configured;
+};
 
 const mergeRows = (
   configuredRows: unknown,
@@ -152,7 +213,8 @@ export const buildCreateWorkOrderPayload = (
   const requestTemplate = buildRequestBody(config) ?? {};
   const templateRecord = cloneRecord(requestTemplate);
   const rootKey = (config.bodyRootKey || '').trim();
-  const configured = rootKey ? cloneRecord(templateRecord[rootKey]) : templateRecord;
+  const configuredPayload = screen.ConfiguredPayload === undefined ? undefined : cloneRecord(screen.ConfiguredPayload);
+  const configured = configuredPayload || (rootKey ? cloneRecord(templateRecord[rootKey]) : templateRecord);
 
   const setWhenDefined = (key: string, value: unknown) => {
     if (value !== undefined && value !== null) configured[key] = value;
