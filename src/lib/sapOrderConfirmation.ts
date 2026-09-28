@@ -107,7 +107,7 @@ export const normalizeOrderConfirmationPayload = (payload: unknown) => {
   }
 
   ['POSTG_DATE', 'ISDD', 'IEDD'].forEach((key) => {
-    if (typeof normalized[key] === 'string') normalized[key] = normalized[key].replaceAll('-', '');
+    if (typeof normalized[key] === 'string') normalized[key] = normalized[key].replace(/-/g, '');
   });
 
   return normalized;
