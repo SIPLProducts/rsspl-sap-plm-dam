@@ -23,14 +23,19 @@ const loadWorkingOrderConfirmationTemplate = (config?: SapApiConfig) => {
   try {
     const raw = localStorage.getItem(ORDER_CONFIRMATION_TEMPLATE_KEY);
     const configured = buildRequestBody(config || {}) || ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
-    return normalizeOrderConfirmationPayload(raw ? { ...configured, ...JSON.parse(raw) } : configured);
+    return asOrderConfirmationForm(normalizeOrderConfirmationPayload(raw ? { ...configured, ...JSON.parse(raw) } : configured));
   } catch {
-    return normalizeOrderConfirmationPayload(ORDER_CONFIRMATION_SAMPLE_PAYLOAD);
+    return asOrderConfirmationForm(normalizeOrderConfirmationPayload(ORDER_CONFIRMATION_SAMPLE_PAYLOAD));
   }
 };
 
 type OrderConfirmationForm = Record<string, string | number>;
 type OrderDetails = Record<string, any>;
+
+const asOrderConfirmationForm = (value: Record<string, unknown>): OrderConfirmationForm =>
+  Object.fromEntries(
+    Object.entries(value).map(([key, fieldValue]) => [key, typeof fieldValue === 'number' ? fieldValue : String(fieldValue ?? '')]),
+  );
 
 const indicatorFields = new Set(['AUERU', 'LEKNW', 'AUSOR']);
 const dateFields = new Set(['POSTG_DATE', 'ISDD', 'IEDD']);
