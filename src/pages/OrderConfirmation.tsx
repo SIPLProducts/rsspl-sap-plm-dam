@@ -93,10 +93,10 @@ const OrderConfirmation = () => {
   const handleConfirm = async () => {
     if (saving) return;
     const postConfig =
-      findActiveConfig('Order Confirmation', 'POST') ||
       findActiveConfig('Create Order Confirmation', 'POST') ||
       findActiveConfig('Confirm Order', 'POST') ||
-      findActiveConfig('confirmation', 'POST');
+      findActiveConfig('/dam/iw41/confirmation', 'POST') ||
+      findActiveConfig('Order Confirmation', 'POST');
 
     if (!postConfig) {
       toast.error('No active "Order Confirmation" API configured. Open API Settings and add an Active POST config named Order Confirmation.');
