@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCreateWorkOrderPayload,
   extractCreatedWorkOrderNumber,
+  getConfiguredWorkOrderFields,
   getSapCreateWorkOrderBusinessResult,
 } from '@/lib/sapWorkOrderCreate';
 
@@ -25,6 +26,32 @@ const configuredPayload = {
 const config = { bodyTemplate: JSON.stringify(configuredPayload), bodyRootKey: '' };
 
 describe('Create Work Order SAP contract', () => {
+  it('derives every visible field from configuration and appends unmapped response keys', () => {
+    const fields = getConfiguredWorkOrderFields({ fields: [
+      { sapParameter: 'AUART', uiFieldName: 'Order Type', dataType: 'String', required: true },
+      { sapParameter: 'OPERATIONS[].ARBPL', uiFieldName: 'Operation Work Center', dataType: 'String', required: true },
+      { sapParameter: 'COMPONENTS[].ITEM_CAT', uiFieldName: 'Item Category', dataType: 'String', required: false },
+    ] }, configuredPayload);
+
+    expect(fields.find(field => field.path === 'AUART')).toMatchObject({ label: 'Order Type', required: true, section: 'header' });
+    expect(fields.find(field => field.path === 'KOSTL')).toMatchObject({ key: 'KOSTL', section: 'header' });
+    expect(fields.find(field => field.path === 'OPERATIONS[].OFMNW')).toMatchObject({ key: 'OFMNW', section: 'operations' });
+    expect(fields.find(field => field.path === 'COMPONENTS[].BDTER')).toMatchObject({ key: 'BDTER', section: 'components' });
+    expect(fields).toHaveLength(43);
+  });
+
+  it('submits edits made to dynamically configured fields', () => {
+    const edited = structuredClone(configuredPayload);
+    edited.KOSTL = 'NEW-COST';
+    edited.OPERATIONS[0].OFMNW = 4;
+    edited.COMPONENTS[0].BDTER = '20261005';
+    const payload = buildCreateWorkOrderPayload(config, { ConfiguredPayload: edited });
+
+    expect(payload.KOSTL).toBe('NEW-COST');
+    expect(payload.OPERATIONS[0].OFMNW).toBe(4);
+    expect(payload.COMPONENTS[0].BDTER).toBe('20261005');
+  });
+
   it('preserves every configured header key and overlays visible form values', () => {
     const payload = buildCreateWorkOrderPayload(config, {
       OrderNumber: '', OrderType: 'PM02', Description: 'Edited order', Priority: '2',

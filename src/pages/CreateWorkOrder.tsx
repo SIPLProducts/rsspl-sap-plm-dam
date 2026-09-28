@@ -481,6 +481,14 @@ const CreateWorkOrder = () => {
                   <Label className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
                   {field.key === 'KTEXT' ? (
                     <Textarea rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
+                  ) : field.key === 'AUART' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
+                  ) : field.key === 'PRIOK' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
+                  ) : field.key === 'IWERK' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710 - Maintenance Plant</SelectItem>{String(value ?? '') !== '1710' && <SelectItem value={String(value)}> {String(value)}</SelectItem>}</SelectContent></Select>
+                  ) : field.key === 'INGPR' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
                     <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={field.key === 'AUFNR' && isEditMode} />
                   )}
@@ -542,15 +550,15 @@ const CreateWorkOrder = () => {
         </TabsList>
 
         <TabsContent value="operations">
-          <Card className="glass-card">
+          <Card className="glass-card overflow-hidden">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Operations</CardTitle>
                 <Button size="sm" variant="outline" onClick={addOperation}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
             </CardHeader>
-            <CardContent className="p-0">
-              <Table>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
                     {(configuredFields.length ? fieldsBySection('operations') : []).map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
@@ -570,6 +578,7 @@ const CreateWorkOrder = () => {
                           const next = operationsRef.current.filter((_, i) => i !== idx);
                           operationsRef.current = next;
                           setOperations(next);
+                          setConfiguredPayload(previous => ({ ...previous, OPERATIONS: configuredRows('operations').filter((_, i) => i !== idx) }));
                         }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
@@ -613,6 +622,7 @@ const CreateWorkOrder = () => {
                           const next = componentsRef.current.filter((_, i) => i !== idx);
                           componentsRef.current = next;
                           setComponents(next);
+                          setConfiguredPayload(previous => ({ ...previous, COMPONENTS: configuredRows('components').filter((_, i) => i !== idx) }));
                         }}>
                           <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
