@@ -44,6 +44,39 @@ describe('Order Confirmation SAP create contract', () => {
     });
   });
 
+  it('submits edits for every field in the configured Create payload', () => {
+    const edited = Object.fromEntries(
+      Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD).map((key, index) => [key, `edited-${index}`]),
+    );
+    edited.ACT_WORK = '3.75';
+    edited.POSTG_DATE = '2026-10-01';
+    edited.ISDD = '2026-10-02';
+    edited.IEDD = '2026-10-03';
+
+    const payload = buildOrderConfirmationPayload(
+      { bodyTemplate: JSON.stringify(ORDER_CONFIRMATION_SAMPLE_PAYLOAD), bodyRootKey: '' },
+      edited,
+    );
+
+    expect(Object.keys(payload)).toEqual(Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD));
+    expect(payload).toMatchObject({
+      PLANT: edited.PLANT,
+      WORK_CNTR: edited.WORK_CNTR,
+      PERS_NO: edited.PERS_NO,
+      POSTG_DATE: '20261001',
+      ACT_WORK: 3.75,
+      LEKNW: edited.LEKNW,
+      BEMOT: edited.BEMOT,
+      AUSOR: edited.AUSOR,
+      OFMNW_2: edited.OFMNW_2,
+      ISDD: '20261002',
+      ISDZ: edited.ISDZ,
+      IEDD: '20261003',
+      IEDZ: edited.IEDZ,
+      GRUND: edited.GRUND,
+    });
+  });
+
   it('reads the supplied SAP response dynamically', () => {
     expect(getSapOrderConfirmationBusinessResult([{
       MSGTXT: 'Confirmation of order 250000000002 saved successfully',

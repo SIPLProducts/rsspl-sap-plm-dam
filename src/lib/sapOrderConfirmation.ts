@@ -127,6 +127,7 @@ export const buildOrderConfirmationPayload = (config: Pick<SapApiConfig, 'bodyTe
 
   const merged = {
     ...configuredValues,
+    ...source,
     AUFNRD: value('AUFNRD'),
     RUECK: value('RUECK'),
     VORNR: value('VORNR'),
