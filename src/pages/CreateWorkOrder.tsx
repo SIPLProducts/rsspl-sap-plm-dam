@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { mockWorkOrders } from '@/data/mockData';
 import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
-import { callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
+import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 
@@ -144,22 +144,6 @@ const findCreateWorkOrderConfig = (configs: SapApiConfig[]) => {
   return matches.find(c => (c.username && c.password) || c.connectionModePassword) || matches[0];
 };
 
-const buildCreatePayloadFromScreen = (
-  template: Record<string, unknown>,
-  form: WorkOrderForm,
-) => {
-  const normalizedTemplate = normalizeCreateWorkOrderPayload(template) as Record<string, unknown>;
-
-  return normalizeCreateWorkOrderPayload({
-    ...normalizedTemplate,
-    // Keep the exact SAP-working payload from API Settings for plant, work center,
-    // notification, functional location, operations, and components. Only the
-    // user-facing description is allowed to override the template, so stale
-    // screen values like 17101701/HR/LARNT 2 are never sent to SAP again.
-    KTEXT: form.Description?.trim() || normalizedTemplate.KTEXT,
-  });
-};
-
 const retryDelay = (attempt: number) => new Promise(resolve => window.setTimeout(resolve, attempt * 700));
 
 const isRetryableStatus = (status: number) => status === 0 || status === 408 || status === 429 || status >= 500;
@@ -279,7 +263,11 @@ const CreateWorkOrder = () => {
         return;
       }
 
-      const payload = buildCreatePayloadFromScreen(loadCreateWorkOrderTemplate() as Record<string, unknown>, latestForm);
+      const payload = buildCreateWorkOrderPayload(createConfig, {
+        ...latestForm,
+        Operations: latestOperations,
+        Components: latestComponents,
+      });
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);

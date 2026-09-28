@@ -1,4 +1,4 @@
-import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -71,6 +71,9 @@ const CREATE_WORK_ORDER_FIELDS = [
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
+const cloneRecord = (value: unknown): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(asRecord(value))) as Record<string, unknown>;
+
 const text = (value: unknown) => String(value ?? '').trim();
 
 const cleanValue = (value: unknown): unknown => {
@@ -90,9 +93,105 @@ const parseSapBody = (body: unknown): unknown => {
 };
 
 const getSapResponseRows = (body: unknown): Record<string, unknown>[] => {
-  const parsed = parseSapBody(body);
+  let parsed = parseSapBody(body);
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (typeof parsed === 'string') {
+      parsed = parseSapBody(parsed);
+      continue;
+    }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'body' in parsed) {
+      parsed = parseSapBody((parsed as Record<string, unknown>).body);
+      continue;
+    }
+    break;
+  }
   const rows = Array.isArray(parsed) ? parsed : [parsed];
   return rows.filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object');
+};
+
+const sapDate = (value: unknown) => typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
+
+export interface CreateWorkOrderScreenValues {
+  OrderNumber?: unknown;
+  NotificationNumber?: unknown;
+  OrderType?: unknown;
+  Description?: unknown;
+  Priority?: unknown;
+  PlanningPlant?: unknown;
+  PlannerGroup?: unknown;
+  WorkCenter?: unknown;
+  FunctionalLocation?: unknown;
+  Equipment?: unknown;
+  StartDate?: unknown;
+  EndDate?: unknown;
+  MaintenanceActivityType?: unknown;
+  Operations?: unknown[];
+  Components?: unknown[];
+}
+
+const mergeRows = (
+  configuredRows: unknown,
+  screenRows: unknown,
+  mapVisibleValues: (row: Record<string, unknown>) => Record<string, unknown>,
+) => {
+  const templates = Array.isArray(configuredRows) ? configuredRows.map(asRecord) : [];
+  const rows = Array.isArray(screenRows) ? screenRows.map(asRecord) : [];
+  if (rows.length === 0) return templates.map(cloneRecord);
+
+  return rows.map((row, index) => cleanValue({
+    ...(templates[index] || templates[0] || {}),
+    ...mapVisibleValues(row),
+  }));
+};
+
+/** Overlay the current screen values on the active endpoint's complete configured template. */
+export const buildCreateWorkOrderPayload = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  screen: CreateWorkOrderScreenValues,
+) => {
+  const requestTemplate = buildRequestBody(config) ?? {};
+  const templateRecord = cloneRecord(requestTemplate);
+  const rootKey = (config.bodyRootKey || '').trim();
+  const configured = rootKey ? cloneRecord(templateRecord[rootKey]) : templateRecord;
+
+  const setWhenDefined = (key: string, value: unknown) => {
+    if (value !== undefined && value !== null) configured[key] = value;
+  };
+
+  setWhenDefined('AUFNR', screen.OrderNumber);
+  setWhenDefined('AUART', screen.OrderType);
+  setWhenDefined('KTEXT', screen.Description);
+  setWhenDefined('PRIOK', screen.Priority);
+  setWhenDefined('QMNUM', screen.NotificationNumber);
+  setWhenDefined('TPLNR', screen.FunctionalLocation);
+  setWhenDefined('EQUNR', screen.Equipment);
+  setWhenDefined('INGPR', screen.PlannerGroup);
+  setWhenDefined('IWERK', screen.PlanningPlant);
+  setWhenDefined('VAPLZ', screen.WorkCenter);
+  setWhenDefined('ILART', screen.MaintenanceActivityType);
+  setWhenDefined('GSTRP', sapDate(screen.StartDate));
+  setWhenDefined('GLTRP', sapDate(screen.EndDate));
+
+  configured.OPERATIONS = mergeRows(configured.OPERATIONS, screen.Operations, row => ({
+    ACTIVITY: row.OperationNumber,
+    LTXA1: row.OperationText,
+    LARNT: row.ActivityType,
+    WORKHOURS: row.WorkHours,
+    ANZZL: row.NumberOfPersons,
+    ARBEH: row.Unit,
+  }));
+  configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, row => ({
+    ITEMNO: row.ItemNumber,
+    MATNR: row.ComponentNumber,
+    MATXT: row.Description,
+    MENGE: row.Quantity,
+    EINHEIT: row.Unit,
+    PRODUCTTYPE: row.ProductType,
+    LGORT: row.StorageLocation,
+  }));
+
+  const normalized = normalizeCreateWorkOrderPayload(configured);
+  return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;
 };
 
 export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
@@ -140,19 +239,25 @@ export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
   const rows = getSapResponseRows(body);
   const messages = rows.map(row => String(row.MSGTXT || '').trim()).filter(Boolean);
+  const failureRow = rows.find(row => {
+    const status = String(row.STATUS || '').toUpperCase();
+    const number = String(row.NUMBER || '').trim();
+    const message = String(row.MSGTXT || '').trim();
+    return status === 'FALSE' || (!!number && number !== '200') || /data is not available|no data found|not available|internal error|error|failed/i.test(message);
+  });
   const successRow = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '').trim() === '200');
   const createdMessage = messages.find(message => /created successfully|saved with number/i.test(message));
-  const errorMessage = messages.find(message => /data is not available|no data found|not available|internal error|error|failed/i.test(message));
   const first = rows[0] || {};
-  const message = createdMessage || errorMessage || messages[0] || String(parsed || '').replace(/^"|"$/g, '').trim();
-  const status = String(successRow?.STATUS || first.STATUS || '').toUpperCase();
-  const number = String(successRow?.NUMBER || first.NUMBER || '').trim();
+  const message = String(failureRow?.MSGTXT || '').trim() || createdMessage || messages[0] || String(parsed || '').replace(/^"|"$/g, '').trim();
+  const status = String(failureRow?.STATUS || successRow?.STATUS || first.STATUS || '').toUpperCase();
+  const number = String(failureRow?.NUMBER || successRow?.NUMBER || first.NUMBER || '').trim();
 
   return {
     message,
     number,
-    failed: status === 'FALSE' || !!errorMessage,
-    success: !errorMessage && (status === 'TRUE' || number === '200' || /created successfully|saved with number/i.test(message)),
+    status,
+    failed: !!failureRow,
+    success: !failureRow && (status === 'TRUE' || number === '200' || /created successfully|saved with number/i.test(message)),
   };
 };
 
