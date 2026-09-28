@@ -134,9 +134,10 @@ const createComponentsFromPayload = (payload: Record<string, unknown>): Componen
 const isCreateWorkOrderConfig = (cfg: SapApiConfig) => {
   const searchable = `${cfg.name || ''} ${cfg.endpointPath || ''}`.toLowerCase().trim();
   const isCreate = /create|add/.test(searchable);
-  const isWorkOrder = /work\s*order|workorder|order/.test(searchable);
+  const isWorkOrder = /work[\s_-]*order|workorder/.test(searchable);
   const isChange = /change|update|modify|edit/.test(searchable);
-  return cfg.status === 'Active' && cfg.method === 'POST' && isCreate && isWorkOrder && !isChange;
+  const isConfirmation = /confirmation|iw41/.test(searchable);
+  return cfg.status === 'Active' && cfg.method === 'POST' && isCreate && isWorkOrder && !isChange && !isConfirmation;
 };
 
 const findCreateWorkOrderConfig = (configs: SapApiConfig[]) => {
