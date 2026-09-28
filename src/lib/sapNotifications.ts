@@ -12,7 +12,23 @@ import {
   type SapApiConfig,
 } from '@/lib/sapConfig';
 
-export type SapNotification = Notification & { OrderNumber?: string };
+export type SapNotification = Notification & {
+  OrderNumber?: string;
+  PlanningPlant?: string;
+  MaintenancePlant?: string;
+  Downtime?: number;
+  CreatedBy?: string;
+  ReportedTime?: string;
+  MalfunctionStartDate?: string;
+  MalfunctionStartTime?: string;
+  MalfunctionEndDate?: string;
+  MalfunctionEndTime?: string;
+  RequiredStartTime?: string;
+  RequiredEndTime?: string;
+  Causes?: Record<string, unknown>[];
+  Tasks?: Record<string, unknown>[];
+  Activities?: Record<string, unknown>[];
+};
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -23,6 +39,20 @@ const text = (...values: unknown[]): string => {
     if (normalized) return normalized;
   }
   return '';
+};
+
+const valueByKey = (record: Record<string, unknown>, ...keys: string[]): unknown => {
+  const entries = Object.entries(record);
+  for (const key of keys) {
+    const match = entries.find(([candidate]) => candidate.toLowerCase() === key.toLowerCase());
+    if (match && match[1] !== undefined && match[1] !== null) return match[1];
+  }
+  return undefined;
+};
+
+const arrayByKey = (record: Record<string, unknown>, ...keys: string[]): unknown[] => {
+  const value = valueByKey(record, ...keys);
+  return Array.isArray(value) ? value : [];
 };
 
 /** SAP sends empty dates as 0000-00-00 / 00000000 — treat them as blank. */
@@ -55,7 +85,7 @@ const NOTIF_STATUSES = ['OSNO', 'ORNO', 'NOPR', 'NOCO'] as const;
 type NotifStatus = typeof NOTIF_STATUSES[number];
 
 const mapStatus = (row: Record<string, unknown>): NotifStatus => {
-  const raw = text(row.TXT04, row.STATUS, row.Status).toUpperCase();
+  const raw = text(valueByKey(row, 'notificationStatus', 'TXT04', 'STATUS')).toUpperCase();
   if ((NOTIF_STATUSES as readonly string[]).includes(raw)) return raw as NotifStatus;
   // An assigned order means the notification is order-assigned.
   if (stripLeadingZeros(row.AUFNR)) return 'ORNO';
@@ -79,43 +109,78 @@ const extractRows = (body: string): unknown[] => {
 
 export const normalizeNotificationRows = (body: string): SapNotification[] => {
   const rows = extractRows(body).map((raw) => {
-    const s = asRecord(raw);
-    const hasItem = text(s.QLFDPOS, s.FETXT, s.OTGRP, s.OTEIL, s.FEGRP, s.FECOD) !== '';
-    const priority = text(s.PRIOK, s.Priority);
-    const workCenter = stripLeadingZeros(text(s.GEWRK, s.ARBPL, s.WorkCenter));
+    const wrapper = asRecord(raw);
+    const nested = asRecord(valueByKey(wrapper, 'notification'));
+    const s = Object.keys(nested).length ? nested : wrapper;
+    const nestedItems = arrayByKey(s, 'items');
+    const flatHasItem = text(
+      valueByKey(s, 'QLFDPOS'), valueByKey(s, 'FETXT'), valueByKey(s, 'OTGRP'),
+      valueByKey(s, 'OTEIL'), valueByKey(s, 'FEGRP'), valueByKey(s, 'FECOD'),
+    ) !== '';
+    const priority = text(valueByKey(s, 'PRIOK', 'Priority'));
+    const workCenter = stripLeadingZeros(text(valueByKey(s, 'GEWRK', 'ARBPL', 'WorkCenter')));
+    const normalizedItems = nestedItems.map((item, index) => {
+      const itemRow = asRecord(item);
+      return {
+        ItemNumber: String(text(valueByKey(itemRow, 'QLFDPOS', 'ITEM_SORT_NO')) || index + 1).padStart(4, '0'),
+        ItemText: text(valueByKey(itemRow, 'FETXT')),
+        DamageCode: text(valueByKey(itemRow, 'FECOD')),
+        CauseCode: text(valueByKey(itemRow, 'FEGRP')),
+        PartNumber: text(valueByKey(itemRow, 'OTEIL')),
+        OTGRP: text(valueByKey(itemRow, 'OTGRP')),
+        OTEIL: text(valueByKey(itemRow, 'OTEIL')),
+        FEGRP: text(valueByKey(itemRow, 'FEGRP')),
+        FECOD: text(valueByKey(itemRow, 'FECOD')),
+      };
+    });
+
+    if (!normalizedItems.length && flatHasItem) {
+      normalizedItems.push({
+        ItemNumber: String(text(valueByKey(s, 'QLFDPOS')) || '1').padStart(4, '0'),
+        ItemText: text(valueByKey(s, 'FETXT')),
+        DamageCode: text(valueByKey(s, 'FECOD')),
+        CauseCode: text(valueByKey(s, 'FEGRP')),
+        PartNumber: text(valueByKey(s, 'OTEIL')),
+        OTGRP: text(valueByKey(s, 'OTGRP')),
+        OTEIL: text(valueByKey(s, 'OTEIL')),
+        FEGRP: text(valueByKey(s, 'FEGRP')),
+        FECOD: text(valueByKey(s, 'FECOD')),
+      });
+    }
 
     return {
-      NotificationNumber: stripLeadingZeros(text(s.QMNUM, s.NotificationNumber)),
-      NotificationType: text(s.QMART, s.NotificationType),
-      Description: text(s.QMTXT, s.Description),
+      NotificationNumber: stripLeadingZeros(text(valueByKey(wrapper, 'notificationNumber', 'QMNUM'), valueByKey(s, 'QMNUM', 'NotificationNumber'))),
+      NotificationType: text(valueByKey(s, 'QMART', 'NotificationType')),
+      Description: text(valueByKey(s, 'QMTXT', 'Description')),
       Priority: (['1', '2', '3', '4'].includes(priority) ? priority : '4') as '1' | '2' | '3' | '4',
-      Status: mapStatus(s),
-      FunctionalLocation: text(s.TPLNR, s.FunctionalLocation),
-      Equipment: text(s.EQUNR, s.Equipment),
-      Plant: text(s.IWERK, s.SWERK, s.Plant),
+      Status: mapStatus({ ...s, ...wrapper }),
+      FunctionalLocation: text(valueByKey(s, 'TPLNR', 'FunctionalLocation')),
+      Equipment: text(valueByKey(s, 'EQUNR', 'Equipment')),
+      Plant: text(valueByKey(s, 'IWERK', 'SWERK', 'Plant')),
       WorkCenter: workCenter,
-      PlannerGroup: text(s.INGRP, s.PlannerGroup),
-      ReportedBy: text(s.QMNAM, s.ReportedBy),
-      ReportedDate: cleanDate(text(s.QMDAT, s.ReportedDate)),
-      ReportedTime: cleanTime(text(s.MZEIT)),
-      RequiredStartDate: cleanDate(text(s.STRMN, s.RequiredStartDate)),
-      RequiredEndDate: cleanDate(text(s.LTRMN, s.RequiredEndDate)),
-      MalfunctionStartDate: cleanDate(text(s.AUSVN)),
-      MalfunctionStartTime: cleanTime(text(s.AUZTV)),
-      BreakdownIndicator: text(s.MSAUS).toUpperCase() === 'X',
-      Notes: text(s.TXT30),
-      Items: hasItem ? [{
-        ItemNumber: String(text(s.QLFDPOS) || '1').padStart(4, '0'),
-        ItemText: text(s.FETXT),
-        DamageCode: text(s.FECOD),
-        CauseCode: text(s.FEGRP),
-        PartNumber: text(s.OTEIL),
-        OTGRP: text(s.OTGRP),
-        OTEIL: text(s.OTEIL),
-        FEGRP: text(s.FEGRP),
-        FECOD: text(s.FECOD),
-      }] : [],
-      OrderNumber: stripLeadingZeros(text(s.AUFNR, s.OrderNumber)),
+      PlannerGroup: text(valueByKey(s, 'INGRP', 'PlannerGroup')),
+      PlanningPlant: text(valueByKey(s, 'IWERK')),
+      MaintenancePlant: text(valueByKey(s, 'SWERK')),
+      ReportedBy: text(valueByKey(s, 'QMNAM', 'ReportedBy')),
+      ReportedDate: cleanDate(text(valueByKey(s, 'QMDAT', 'ReportedDate'))),
+      ReportedTime: cleanTime(text(valueByKey(s, 'MZEIT'))),
+      RequiredStartDate: cleanDate(text(valueByKey(s, 'STRMN', 'RequiredStartDate'))),
+      RequiredEndDate: cleanDate(text(valueByKey(s, 'LTRMN', 'RequiredEndDate'))),
+      RequiredStartTime: cleanTime(text(valueByKey(s, 'DESSTTIME', 'STRUR'))),
+      RequiredEndTime: cleanTime(text(valueByKey(s, 'DESENDTM', 'LTRUR'))),
+      MalfunctionStartDate: cleanDate(text(valueByKey(s, 'AUSVN'))),
+      MalfunctionStartTime: cleanTime(text(valueByKey(s, 'STRMLFNTIME', 'AUZTV'))),
+      MalfunctionEndDate: cleanDate(text(valueByKey(s, 'ENDMLFNDATE', 'AUSBS'))),
+      MalfunctionEndTime: cleanTime(text(valueByKey(s, 'ENDMLFNTIME', 'AUZTB'))),
+      BreakdownIndicator: ['X', '1', 'TRUE'].includes(text(valueByKey(s, 'MSAUS')).toUpperCase()),
+      Downtime: Number(valueByKey(s, 'DOWNTIME', 'AUSZT') || 0),
+      CreatedBy: text(valueByKey(s, 'CREATED_BY', 'createdBy', 'ERNAM')),
+      Notes: text(valueByKey(s, 'TXT30', 'MESSAGE')),
+      Items: normalizedItems,
+      Causes: arrayByKey(s, 'cause').map(asRecord),
+      Tasks: arrayByKey(s, 'task').map(asRecord),
+      Activities: arrayByKey(s, 'activity').map(asRecord),
+      OrderNumber: stripLeadingZeros(text(valueByKey(s, 'AUFNR', 'OrderNumber'))),
     } as SapNotification;
   }).filter(n => n.NotificationNumber || n.Description);
 
