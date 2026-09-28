@@ -413,10 +413,17 @@ const CreateWorkOrder = () => {
   };
 
   const configuredFields = useMemo(
-    () => createConfig ? getConfiguredWorkOrderFields(createConfig, configuredPayload) : [],
+    () => getConfiguredWorkOrderFields(createConfig || { fields: [] }, configuredPayload),
     [createConfig, configuredPayload],
   );
-  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => field.section === section);
+  const editOperationKeys = new Set(['ACTIVITY', 'LTXA1', 'LARNT', 'WORKHOURS', 'ANZZL', 'ARBEH']);
+  const editComponentKeys = new Set(['ITEMNO', 'MATNR', 'MATXT', 'MENGE', 'EINHEIT', 'PRODUCTTYPE', 'LGORT']);
+  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => {
+    if (field.section !== section || !isEditMode) return field.section === section;
+    if (section === 'operations') return editOperationKeys.has(field.key);
+    if (section === 'components') return editComponentKeys.has(field.key);
+    return false;
+  });
   const configuredRows = (section: 'operations' | 'components') => {
     const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
     return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
