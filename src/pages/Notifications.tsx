@@ -11,7 +11,15 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { toast } from 'sonner';
 import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
-import { fetchNotificationsFromSap, stripLeadingZeros, type SapNotification } from '@/lib/sapNotifications';
+import {
+  buildNotificationDisplayFields,
+  fetchNotificationDisplayData,
+  formatNotificationDisplayValue,
+  notificationValueAtPath,
+  stripLeadingZeros,
+  type SapNotification,
+} from '@/lib/sapNotifications';
+import type { SapFieldMapping } from '@/lib/sapConfig';
 
 
 const statusColors: Record<string, string> = {
@@ -36,6 +44,7 @@ const Notifications = () => {
   const newNotifNumber = searchParams.get('new');
 
   const [notifications, setNotifications] = useState<SapNotification[]>([]);
+  const [displayFieldMappings, setDisplayFieldMappings] = useState<SapFieldMapping[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
@@ -58,7 +67,9 @@ const Notifications = () => {
     setLoading(true);
     setError('');
     try {
-      let rows = await fetchNotificationsFromSap();
+      const displayData = await fetchNotificationDisplayData();
+      let rows = displayData.rows;
+      setDisplayFieldMappings(displayData.fields);
 
       // Keep a just-created notification pinned on top until SAP indexes it.
       const pendingNumber = newNotifNumber || pendingNewNotification?.NotificationNumber || '';
@@ -152,6 +163,11 @@ const Notifications = () => {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const displayFields = useMemo(
+    () => buildNotificationDisplayFields(notifications, displayFieldMappings),
+    [notifications, displayFieldMappings],
+  );
+  const tableColumnCount = displayFields.length + 1;
 
   const resetFilters = () => {
     setSearch('');
@@ -379,24 +395,18 @@ const Notifications = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[10px] uppercase">Notif. No.</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Order No.</TableHead>
-                <TableHead className="text-[10px] uppercase">Description</TableHead>
-                <TableHead className="text-[10px] uppercase hidden sm:table-cell">Type</TableHead>
-                <TableHead className="text-[10px] uppercase">Priority</TableHead>
-                <TableHead className="text-[10px] uppercase">Status</TableHead>
-                <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Equipment</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
-                <TableHead className="text-[10px] uppercase hidden xl:table-cell">Reported By</TableHead>
-                <TableHead className="text-[10px] uppercase hidden xl:table-cell">Date</TableHead>
+                {displayFields.map(field => (
+                  <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
+                    {field.uiFieldName || field.sapParameter}
+                  </TableHead>
+                ))}
                 <TableHead className="text-[10px] uppercase w-[60px]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-10">
+                  <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" /> Loading notifications from SAP…
                     </span>
@@ -404,7 +414,7 @@ const Notifications = () => {
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="py-10">
+                  <TableCell colSpan={tableColumnCount} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
@@ -416,7 +426,7 @@ const Notifications = () => {
                 </TableRow>
               ) : paginatedData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-8">
                     {notifications.length === 0 ? 'SAP returned no notifications.' : 'No notifications match the selected filters.'}
                   </TableCell>
                 </TableRow>
@@ -432,28 +442,42 @@ const Notifications = () => {
                       className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
                       onClick={() => !isReadOnly && navigate(`/notifications/${displayNum}`, { state: { notification: n } })}
                     >
-                    <TableCell className="font-mono text-xs font-medium text-primary whitespace-nowrap">
-                      <button
-                        type="button"
-                        className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                        onClick={(e) => { e.stopPropagation(); if (!isReadOnly) navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}
-                      >
-                        {displayNum}
-                      </button>
-                      {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap hidden md:table-cell text-muted-foreground">
-                      {orderNum || '—'}
-                    </TableCell>
-                    <TableCell className="max-w-[150px] sm:max-w-[200px] truncate text-xs">{n.Description}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap hidden sm:table-cell">{n.NotificationType}</TableCell>
-                    <TableCell><PriorityBadge priority={n.Priority} /></TableCell>
-                    <TableCell><NotifStatusBadge status={n.Status} /></TableCell>
-                    <TableCell className="text-xs whitespace-nowrap hidden md:table-cell">{n.Plant}</TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap hidden lg:table-cell">{n.Equipment}</TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap hidden lg:table-cell">{n.FunctionalLocation}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedBy}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap hidden xl:table-cell">{n.ReportedDate}</TableCell>
+                    {displayFields.map(field => {
+                      const path = String(field.sapParameter || '');
+                      const pathKey = path.replace(/\[\]$/g, '').toLowerCase();
+                      const value = notificationValueAtPath(n.SapResponse || {}, path);
+                      if (pathKey === 'notificationnumber' || pathKey === 'qmnum') {
+                        return (
+                          <TableCell key={path} className="font-mono text-xs font-medium text-primary whitespace-nowrap">
+                            <button
+                              type="button"
+                              className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                              onClick={(e) => { e.stopPropagation(); if (!isReadOnly) navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}
+                            >
+                              {displayNum}
+                            </button>
+                            {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
+                          </TableCell>
+                        );
+                      }
+                      if (pathKey === 'notificationstatus' || pathKey === 'txt04') {
+                        return <TableCell key={path}><NotifStatusBadge status={n.Status} /></TableCell>;
+                      }
+                      if (pathKey === 'notification.priok' || pathKey === 'priok') {
+                        return <TableCell key={path}><PriorityBadge priority={n.Priority} /></TableCell>;
+                      }
+                      const displayed = formatNotificationDisplayValue(value);
+                      const complex = value !== null && typeof value === 'object';
+                      return (
+                        <TableCell
+                          key={path}
+                          className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-normal break-words' : 'text-xs whitespace-nowrap'}
+                          title={displayed}
+                        >
+                          {displayed}
+                        </TableCell>
+                      );
+                    })}
                     <TableCell>
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={isReadOnly} onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />

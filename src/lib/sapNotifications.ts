@@ -10,6 +10,7 @@ import {
   fetchMiddlewareSettings,
   findActiveConfig,
   type SapApiConfig,
+  type SapFieldMapping,
 } from '@/lib/sapConfig';
 
 export type SapNotification = Notification & {
@@ -28,6 +29,13 @@ export type SapNotification = Notification & {
   Causes?: Record<string, unknown>[];
   Tasks?: Record<string, unknown>[];
   Activities?: Record<string, unknown>[];
+  /** Complete response row retained for configuration-driven display. */
+  SapResponse?: Record<string, unknown>;
+};
+
+export type NotificationDisplayData = {
+  rows: SapNotification[];
+  fields: SapFieldMapping[];
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -53,6 +61,95 @@ const valueByKey = (record: Record<string, unknown>, ...keys: string[]): unknown
 const arrayByKey = (record: Record<string, unknown>, ...keys: string[]): unknown[] => {
   const value = valueByKey(record, ...keys);
   return Array.isArray(value) ? value : [];
+};
+
+const mergeResponseRecords = (
+  current: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> => {
+  const merged = { ...current };
+  Object.entries(incoming).forEach(([key, value]) => {
+    const matchingKey = Object.keys(merged).find(candidate => candidate.toLowerCase() === key.toLowerCase()) || key;
+    const previous = merged[matchingKey];
+    if (Array.isArray(previous) && Array.isArray(value)) {
+      merged[matchingKey] = [...previous, ...value];
+    } else if (previous && value && typeof previous === 'object' && typeof value === 'object' && !Array.isArray(value)) {
+      merged[matchingKey] = mergeResponseRecords(asRecord(previous), asRecord(value));
+    } else if (previous === undefined || previous === null || previous === '') {
+      merged[matchingKey] = value;
+    }
+  });
+  return merged;
+};
+
+/** Resolve a configured dot path against a response row without depending on key casing. */
+export const notificationValueAtPath = (row: Record<string, unknown>, path: string): unknown => {
+  const parts = path.replace(/\[\]$/g, '').split('.').filter(Boolean);
+  let current: unknown = row;
+  for (const part of parts) {
+    if (!current || typeof current !== 'object' || Array.isArray(current)) return undefined;
+    current = valueByKey(current as Record<string, unknown>, part);
+  }
+  return current;
+};
+
+/** Enumerate every response field, keeping arrays as one table column. */
+export const notificationResponsePaths = (row: Record<string, unknown>): string[] => {
+  const paths: string[] = [];
+  const visit = (value: unknown, prefix: string) => {
+    if (Array.isArray(value)) {
+      if (prefix) paths.push(`${prefix}[]`);
+      return;
+    }
+    if (value && typeof value === 'object') {
+      const entries = Object.entries(value as Record<string, unknown>);
+      if (!entries.length && prefix) paths.push(prefix);
+      entries.forEach(([key, child]) => visit(child, prefix ? `${prefix}.${key}` : key));
+      return;
+    }
+    if (prefix) paths.push(prefix);
+  };
+  visit(row, '');
+  return paths;
+};
+
+export const notificationFieldLabel = (path: string): string => {
+  const leaf = path.replace(/\[\]$/g, '').split('.').pop() || path;
+  return leaf
+    .replace(/_/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, character => character.toUpperCase());
+};
+
+export const buildNotificationDisplayFields = (
+  rows: SapNotification[],
+  configuredFields: SapFieldMapping[] = [],
+): SapFieldMapping[] => {
+  const fields: SapFieldMapping[] = [];
+  const seen = new Set<string>();
+  const add = (field: SapFieldMapping) => {
+    const path = String(field.sapParameter || '').trim();
+    const key = path.replace(/\[\]$/g, '').toLowerCase();
+    if (!path || seen.has(key)) return;
+    seen.add(key);
+    fields.push({ ...field, sapParameter: path, uiFieldName: field.uiFieldName || notificationFieldLabel(path) });
+  };
+
+  configuredFields.forEach(add);
+  rows.forEach(row => notificationResponsePaths(row.SapResponse || {}).forEach(path => add({
+    sapParameter: path,
+    uiFieldName: notificationFieldLabel(path),
+  })));
+  return fields;
+};
+
+export const formatNotificationDisplayValue = (value: unknown): string => {
+  if (value === undefined || value === null || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'object') {
+    try { return JSON.stringify(value); } catch { return String(value); }
+  }
+  return String(value);
 };
 
 /** SAP sends empty dates as 0000-00-00 / 00000000 — treat them as blank. */
@@ -181,6 +278,7 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       Tasks: arrayByKey(s, 'task').map(asRecord),
       Activities: arrayByKey(s, 'activity').map(asRecord),
       OrderNumber: stripLeadingZeros(text(valueByKey(s, 'AUFNR', 'OrderNumber'))),
+      SapResponse: wrapper,
     } as SapNotification;
   }).filter(n => n.NotificationNumber || n.Description);
 
@@ -194,6 +292,10 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       return;
     }
     existing.Items = [...(existing.Items || []), ...(n.Items || [])];
+    existing.Causes = [...(existing.Causes || []), ...(n.Causes || [])];
+    existing.Tasks = [...(existing.Tasks || []), ...(n.Tasks || [])];
+    existing.Activities = [...(existing.Activities || []), ...(n.Activities || [])];
+    existing.SapResponse = mergeResponseRecords(existing.SapResponse || {}, n.SapResponse || {});
   });
 
   return [...byNumber.values()].sort(
@@ -210,6 +312,11 @@ export const getNotificationConfig = async (): Promise<SapApiConfig | undefined>
 };
 
 export const fetchNotificationsFromSap = async (): Promise<SapNotification[]> => {
+  const result = await fetchNotificationDisplayData();
+  return result.rows;
+};
+
+export const fetchNotificationDisplayData = async (): Promise<NotificationDisplayData> => {
   const config = await getNotificationConfig();
   if (!config) throw new Error('No active Get Notifications API configured in API Settings');
 
@@ -227,5 +334,8 @@ export const fetchNotificationsFromSap = async (): Promise<SapNotification[]> =>
     throw new Error(message);
   }
 
-  return normalizeNotificationRows(result.body);
+  return {
+    rows: normalizeNotificationRows(result.body),
+    fields: Array.isArray(config.fields) ? config.fields : [],
+  };
 };
