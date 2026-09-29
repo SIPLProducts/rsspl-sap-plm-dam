@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { requestData } = require('../../middleware/server.js') as {
+const { requestData } = require('../../middleware/requestData.js') as {
   requestData: (body: unknown) => unknown;
 };
 

@@ -23,6 +23,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const https = require('https');
+const { requestData } = require('./requestData');
 
 const PORT = parseInt(process.env.PORT || '3009', 10);
 const PROXY_SECRET = process.env.PROXY_SECRET || '';
@@ -111,11 +112,6 @@ function stringifyBody(data) {
   } catch {
     return String(data);
   }
-}
-
-/** Preserve an explicitly supplied payload for any HTTP method, including GET. */
-function requestData(body) {
-  return body === undefined ? undefined : body;
 }
 
 /**
@@ -274,4 +270,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, requestData };
+module.exports = { app };
