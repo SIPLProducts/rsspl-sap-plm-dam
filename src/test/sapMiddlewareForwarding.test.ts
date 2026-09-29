@@ -2,10 +2,10 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { requestData } = require('../../middleware/requestData.js') as {
+const { requestData } = require('../../middleware/server.js') as {
   requestData: (body: unknown) => unknown;
 };
-const { sanitizeForLog, formatCapturedBody } = require('../../middleware/requestData.js') as {
+const { sanitizeForLog, formatCapturedBody } = require('../../middleware/server.js') as {
   sanitizeForLog: (body: unknown) => unknown;
   formatCapturedBody: (body: unknown) => string;
 };

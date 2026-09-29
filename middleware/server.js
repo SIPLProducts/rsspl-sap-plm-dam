@@ -104,8 +104,6 @@ app.use(
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-const REDACTED = '***redacted***';
-
 function redactHeaders(headers = {}) {
   return sanitizeForLog(headers);
 }
@@ -318,4 +316,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app };
+module.exports = { app, requestData, sanitizeForLog, formatCapturedBody };
