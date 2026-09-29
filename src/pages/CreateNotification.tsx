@@ -52,7 +52,18 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
 };
 
 const configuredLabel = (fields: SapFieldMapping[] | undefined, path: string, fallback: string) =>
-  fields?.find(field => String(field.sapParameter || '').toLowerCase() === path.toLowerCase())?.uiFieldName || fallback;
+  (() => {
+    const configured = fields?.find(field => String(field.sapParameter || '').toLowerCase() === path.toLowerCase())?.uiFieldName;
+    return configured && !configured.includes('[]') ? configured : fallback;
+  })();
+
+const REQUEST_FIELD_LABELS: Record<string, string> = {
+  DOWNTIME: 'Breakdown Duration', DESSTTIME: 'Required Start Time', DESENDTM: 'Required End Time',
+  ENDMLFNDATE: 'End of Malfunction Date', STRMLFNTIME: 'Start of Malfunction Time', ENDMLFNTIME: 'End of Malfunction Time',
+  CAUSETEXT: 'Cause Text', CAUSE_CODEGRP: 'Cause Code Group', CAUSE_CODE: 'Cause Code', ITEM_SORT_NO: 'Item Sort Number',
+  TASK_SORT_NO: 'Task Sort Number', TASK_TEXT: 'Task Text', TASK_CODEGRP: 'Task Code Group', TASK_CODE: 'Task Code',
+  ACTTEXT: 'Activity Text', ACT_CODEGRP: 'Activity Code Group', ACT_CODE: 'Activity Code',
+};
 
 const findCreateNotificationConfigFromCache = (): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
@@ -76,7 +87,7 @@ const getConfiguredArrayColumns = (
   const first = rows[0] && typeof rows[0] === 'object' ? rows[0] as Record<string, unknown> : {};
   return Object.keys(first).map(key => ({
     key,
-    label: configuredLabel(config?.fields, `${section}[].${key}`, key),
+    label: configuredLabel(config?.fields, `${section}[].${key}`, REQUEST_FIELD_LABELS[key.toUpperCase()] || key),
   }));
 };
 
@@ -94,7 +105,7 @@ const getDynamicHeaderFields = (config: SapApiConfig | undefined, payload: Recor
       const normalized = key.toUpperCase();
       return {
         key,
-        label: mapping?.uiFieldName || key,
+        label: mapping?.uiFieldName && mapping.uiFieldName.toUpperCase() !== key.toUpperCase() ? mapping.uiFieldName : REQUEST_FIELD_LABELS[normalized] || key,
         required: Boolean(mapping?.required),
         type: DATE_HEADER_KEYS.has(normalized) ? 'date' : TIME_HEADER_KEYS.has(normalized) ? 'time' : String(mapping?.dataType || '').toLowerCase() === 'decimal' ? 'number' : 'text',
       };
