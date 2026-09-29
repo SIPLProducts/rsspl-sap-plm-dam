@@ -12,9 +12,9 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { findActiveConfig, callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
-import { callCreateNotification, extractCreatedNotificationNumber, loadCreateNotificationTemplate, normalizeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 
@@ -26,6 +26,33 @@ interface SapNotificationItem {
   FEGRP: string;
   FECOD: string;
 }
+
+type DynamicRow = Record<string, string | number>;
+
+const CREATE_ARRAY_KEYS = ['ITEMS', 'CAUSE', 'TASK', 'ACTIVITY'] as const;
+const EXISTING_HEADER_KEYS = new Set([
+  'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
+  'PRIOK', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'AUSVN', 'AUZTV',
+]);
+const DATE_HEADER_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
+const TIME_HEADER_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
+
+const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unknown> => {
+  try {
+    const parsed = JSON.parse(config?.bodyTemplate || '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const rootKey = String(config?.bodyRootKey || '').trim();
+    const root = parsed as Record<string, unknown>;
+    return rootKey && root[rootKey] && typeof root[rootKey] === 'object'
+      ? root[rootKey] as Record<string, unknown>
+      : root;
+  } catch {
+    return {};
+  }
+};
+
+const configuredLabel = (fields: SapFieldMapping[] | undefined, path: string, fallback: string) =>
+  fields?.find(field => String(field.sapParameter || '').toLowerCase() === path.toLowerCase())?.uiFieldName || fallback;
 
 type NotificationFormSnapshot = {
   notifType: string;
@@ -80,6 +107,11 @@ const CreateNotification = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
+  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => findCreateNotificationConfigFromCache());
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(findCreateNotificationConfigFromCache()));
+  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'CAUSE'));
+  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'TASK'));
+  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'ACTIVITY'));
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -131,6 +163,23 @@ const CreateNotification = () => {
     loadPlanningPlantOptions();
     loadMaintenancePlantOptions();
   }, [loadPlanningPlantOptions, loadMaintenancePlantOptions]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    let cancelled = false;
+    fetchSapConfigs().then(() => {
+      if (cancelled) return;
+      const synced = findCreateNotificationConfigFromCache();
+      if (!synced) return;
+      const payload = parseConfiguredCreatePayload(synced);
+      setCreateConfig(synced);
+      setConfiguredPayload(previous => ({ ...payload, ...previous }));
+      setCauses(previous => previous.length ? previous : getConfiguredRows(synced, 'CAUSE'));
+      setTasks(previous => previous.length ? previous : getConfiguredRows(synced, 'TASK'));
+      setActivities(previous => previous.length ? previous : getConfiguredRows(synced, 'ACTIVITY'));
+    });
+    return () => { cancelled = true; };
+  }, [isEditMode]);
 
   const displayedPlanningPlantOptions = useMemo(() => {
     if (!planningPlant || planningPlantOptions.some(option => option.value === planningPlant)) return planningPlantOptions;
@@ -288,40 +337,36 @@ const CreateNotification = () => {
     return { verified: false, reason: `SAP GET still returns old ${mismatch}: "${String(row[mismatch] ?? '').trim() || '(blank)'}".` };
   };
 
-  const buildSapPayload = (snapshot: NotificationFormSnapshot) => {
-    const savedTemplate = loadCreateNotificationTemplate();
+  const buildSapPayload = (config: SapApiConfig, snapshot: NotificationFormSnapshot) => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
-    const finalPayload = normalizeCreateNotificationPayload({
-      ...savedTemplate,
-      qmart: snapshot.notifType,
-      qmtxt: snapshot.description,
-      tplnr: snapshot.funcLocation,
-      equnr: snapshot.equipment,
-      ingrp: snapshot.plannerGroup,
-      iwerk: snapshot.planningPlant,
-      gewrk: snapshot.workCentre,
-      swerk: snapshot.maintPlant,
-      msaus: snapshot.breakdown ? '1' : '',
-      qmnam: snapshot.reportedBy,
-      priok: snapshot.priority,
-      qmdat: snapshot.notifDate,
-      mzeit: snapshot.notifTime,
-      strmn: snapshot.reqStartDate,
-      ltrmn: snapshot.reqEndDate,
-      ausvn: snapshot.malfuncStartDate,
-      auztv: snapshot.malfuncStartTime,
-      items: payloadItems,
+    const finalPayload = buildCreateNotificationPayload(config, {
+      ...configuredPayload,
+      QMART: snapshot.notifType,
+      QMTXT: snapshot.description,
+      TPLNR: snapshot.funcLocation,
+      EQUNR: snapshot.equipment,
+      INGRP: snapshot.plannerGroup,
+      IWERK: snapshot.planningPlant,
+      GEWRK: snapshot.workCentre,
+      SWERK: snapshot.maintPlant,
+      MSAUS: snapshot.breakdown ? 'X' : '',
+      QMNAM: snapshot.reportedBy,
+      PRIOK: snapshot.priority,
+      QMDAT: snapshot.notifDate,
+      MZEIT: snapshot.notifTime,
+      STRMN: snapshot.reqStartDate,
+      LTRMN: snapshot.reqEndDate,
+      AUSVN: snapshot.malfuncStartDate,
+      AUZTV: snapshot.malfuncStartTime,
+      ITEMS: payloadItems,
+      CAUSE: causes,
+      TASK: tasks,
+      ACTIVITY: activities,
     });
     console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
     return finalPayload;
   };
 
-
-  const findCreateNotificationConfig = (): SapApiConfig | undefined => {
-    const configs = loadSapConfigs();
-    return configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
-      || configs.find((cfg) => cfg.status === 'Active' && cfg.method === 'POST' && /create\s+notification/i.test(cfg.name));
-  };
 
   const callCreateNotificationWithRetry = async (config: SapApiConfig, payload: unknown) => {
     let lastResult: Awaited<ReturnType<typeof callCreateNotification>> | null = null;
@@ -430,13 +475,13 @@ const CreateNotification = () => {
         finalPayload = buildChangePayload(live.row, editNotifNumber || '');
 
       } else {
-        config = findCreateNotificationConfig();
+        config = createConfig || findCreateNotificationConfigFromCache();
         if (!config) {
           toast.error('No active POST "Create Notification" API config found. Please configure it in SAP Integration.');
           setSaving(false);
           return;
         }
-        finalPayload = buildSapPayload(snapshot);
+        finalPayload = buildSapPayload(config, snapshot);
 
         if ((config.method || '').toUpperCase() !== 'POST' || (finalPayload as Record<string, unknown>).CHANGE || (finalPayload as Record<string, unknown>).QMNUM) {
           toast.error('Create Notification is configured like a Change API. Use POST without CHANGE/QMNUM for new notifications.');
@@ -499,7 +544,7 @@ const CreateNotification = () => {
         } else {
           const createBusiness = ('business' in result ? result.business : undefined) as { message?: string; failed?: boolean } | undefined;
           const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText: string = responseData?.MSGTXT || '';
+          const msgText: string = responseData?.MESSAGE || responseData?.MSGTXT || '';
           const status: string = String(responseData?.STATUS || '').toUpperCase();
 
           // SAP returned an explicit failure
@@ -509,7 +554,7 @@ const CreateNotification = () => {
           }
 
           // Extract notification number from MSGTXT (e.g. "Notification 10000447 created successfully")
-          let notifNum = extractCreatedNotificationNumber(result.body);
+          let notifNum = String(responseData?.NOTIFICATION_NUMBER || '') || extractCreatedNotificationNumber(result.body);
           const match = msgText.match(/Notification\s+(\d+)/i);
           if (!notifNum && match && /created successfully/i.test(msgText)) notifNum = match[1];
 
@@ -557,7 +602,7 @@ const CreateNotification = () => {
                 NotificationType: snapshot.notifType,
                 Description: snapshot.description,
                 Priority: snapshot.priority as '1' | '2' | '3' | '4',
-                Status: 'OSNO' as const,
+                 Status: String(responseData?.NOTIFICATION_STATUS || 'OSNO') as 'OSNO',
                 FunctionalLocation: snapshot.funcLocation,
                 Equipment: snapshot.equipment,
                 Plant: snapshot.maintPlant,
@@ -743,6 +788,20 @@ const CreateNotification = () => {
               <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
               <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
             </div>
+            {getDynamicHeaderFields(createConfig, configuredPayload).map(field => (
+              <div key={field.key} className="space-y-1.5">
+                <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+                <Input
+                  id={`notification-${field.key}`}
+                  type={field.type}
+                  step={field.type === 'time' ? '1' : undefined}
+                  required={field.required}
+                  value={formatConfiguredInputValue(field.key, configuredPayload[field.key])}
+                  onChange={event => setConfiguredPayload(previous => ({ ...previous, [field.key]: event.target.value }))}
+                  placeholder={field.label}
+                />
+              </div>
+            ))}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
               <Label className="text-xs">Description (QMTXT) *</Label>
               <Textarea placeholder="Describe the issue" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
@@ -760,6 +819,43 @@ const CreateNotification = () => {
           </div>
         </CardContent>
       </Card>
+
+      {(['CAUSE', 'TASK', 'ACTIVITY'] as const).map(section => {
+        const rows = section === 'CAUSE' ? causes : section === 'TASK' ? tasks : activities;
+        const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
+        const columns = getConfiguredArrayColumns(createConfig, configuredPayload, section);
+        return (
+          <Card key={section} className="glass-card">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
+                <Button size="sm" variant="outline" onClick={() => setRows(current => [...current, blankConfiguredRow(configuredPayload, section)])}>
+                  <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table>
+                <TableHeader><TableRow>{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
+                <TableBody>
+                  {rows.length === 0 ? (
+                    <TableRow><TableCell colSpan={columns.length + 1} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
+                  ) : rows.map((row, rowIndex) => (
+                    <TableRow key={rowIndex}>
+                      {columns.map(column => (
+                        <TableCell key={column.key}>
+                          <Input className="h-8 min-w-32 text-sm" value={String(row[column.key] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
+                        </TableCell>
+                      ))}
+                      <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        );
+      })}
 
       {/* Items - Damage & Cause */}
       <Card className="glass-card">
