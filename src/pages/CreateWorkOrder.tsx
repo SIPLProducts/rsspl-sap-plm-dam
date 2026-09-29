@@ -13,7 +13,7 @@ import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
-import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
@@ -59,7 +59,6 @@ const createDefaultComponent = (): Component => ({
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
 const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
-const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
 const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
 
 const loadSavedWorkOrders = (): WorkOrder[] => {
@@ -78,15 +77,6 @@ const saveUpdatedWorkOrder = (workOrder: WorkOrder) => {
     : [...saved, workOrder];
   localStorage.setItem(SAVED_WORK_ORDERS_KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent('saved-work-orders-change'));
-};
-
-const loadWorkingChangeWorkOrderTemplate = () => {
-  try {
-    const raw = localStorage.getItem(CHANGE_WORK_ORDER_TEMPLATE_KEY);
-    return raw ? normalizeChangeWorkOrderPayload(JSON.parse(raw)) : normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
-  } catch {
-    return normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
-  }
 };
 
 const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrderForm => ({
@@ -396,51 +386,27 @@ const CreateWorkOrder = () => {
       return;
     }
 
-    const postConfig =
-      findActiveConfig('Change Workorder', 'PUT') ||
-      findActiveConfig('Change Work Order', 'PUT') ||
-      findActiveConfig('Update Workorder', 'PUT') ||
-      findActiveConfig('Update Work Order', 'PUT') ||
-      findActiveConfig('workorder', 'PUT') ||
-      findActiveConfig('work order', 'PUT') ||
-      findActiveConfig('Change Work Order', 'POST') ||
-      findActiveConfig('Change WorkOrder', 'POST') ||
-      findActiveConfig('Change Workorder', 'POST') ||
-      findActiveConfig('Update Work Order', 'POST') ||
-      findActiveConfig('workorder', 'POST') ||
-      findActiveConfig('work order', 'POST');
+    const postConfig = await getChangeWorkOrderConfig();
 
     if (!postConfig) {
-      toast.error('No active "Change Work Order" API configured. Open API Settings and add an Active POST config named Change Work Order.');
+      toast.error('No active "Change Work Order" PUT API configured. Open API Settings and add an Active PUT config named Change Work Order.');
       return;
     }
 
-    const templateChange = ((loadWorkingChangeWorkOrderTemplate()?.CHANGE || {}) as Record<string, unknown>);
-    const firstOperation = latestOperations[0];
-    const firstComponent = latestComponents[0];
-    const payload = normalizeChangeWorkOrderPayload({
-      CHANGE: {
-        ...templateChange,
-        NUMBER: String(latestForm.OrderNumber || decodedOrderNumber).padStart(11, '0'),
-        TEXT: latestForm.Description,
-        PLNGRP: latestForm.PlannerGroup,
-        MWRK_CENT: latestForm.WorkCenter,
-        PLANT: latestForm.PlanningPlant,
-        EQUIPMET: latestForm.Equipment,
-        WEK_CENTR: firstOperation?.ActivityType || form.WorkCenter,
-        OPRTTEXT: firstOperation?.OperationText || '',
-        REQ_QUAN: String(firstComponent?.Quantity ?? firstOperation?.NumberOfPersons ?? '1'),
-        STR_LOC: firstComponent?.StorageLocation || '',
-      },
+    const payload = buildChangeWorkOrderPayload(postConfig, {
+      ...latestForm,
+      OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
+      ConfiguredPayload: configuredPayload,
+      SapResponse: configuredPayload,
+      Operations: latestOperations,
+      Components: latestComponents,
     });
 
     setSaving(true);
     try {
       const result = await callChangeWorkOrder(postConfig as any, payload);
       const business = getSapWorkOrderBusinessResult(result.body);
-      if (result.status >= 200 && result.status < 300 && !business.failed) {
-        localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
-        saveUpdatedWorkOrder({ ...latestForm, Operations: latestOperations, Components: latestComponents });
+      if (result.status >= 200 && result.status < 300 && business.success && !business.failed) {
         toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
