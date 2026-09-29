@@ -50,11 +50,28 @@ const callProxyWithGetRawBody = async (
     }),
   });
 
-  const json = await res.json();
+  const responseText = await res.text();
+  let json: unknown;
+  try {
+    json = responseText ? JSON.parse(responseText) : undefined;
+  } catch {
+    throw new Error(responseText || `SAP proxy returned an invalid response (${res.status})`);
+  }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    throw new Error(`SAP proxy returned an invalid response (${res.status})`);
+  }
+  const envelope = json as Record<string, unknown>;
+  if (!res.ok) {
+    const proxyError = String(envelope.error ?? envelope.body ?? responseText ?? '').trim();
+    throw new Error(proxyError || `SAP proxy request failed (${res.status})`);
+  }
+  const proxyStatus = Number(envelope.status);
   return {
-    status: json.status || res.status,
-    headers: json.headers || {},
-    body: typeof json.body === 'string' ? json.body : JSON.stringify(json.body ?? ''),
+    status: Number.isFinite(proxyStatus) ? proxyStatus : res.status,
+    headers: envelope.headers && typeof envelope.headers === 'object' && !Array.isArray(envelope.headers)
+      ? envelope.headers as Record<string, string>
+      : {},
+    body: typeof envelope.body === 'string' ? envelope.body : JSON.stringify(envelope.body ?? ''),
   };
 };
 
