@@ -9,13 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { mockWorkOrders } from '@/data/mockData';
-import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
+import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
+import type { SapWorkOrder } from '@/lib/sapWorkOrders';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -177,10 +178,7 @@ const CreateWorkOrder = () => {
   const isEditMode = Boolean(orderNumber);
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
-  const savedWorkOrder = useMemo(
-    () => passedWorkOrder || loadSavedWorkOrders().find(wo => wo.OrderNumber === decodedOrderNumber) || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
-    [passedWorkOrder, decodedOrderNumber]
-  );
+  const savedWorkOrder = passedWorkOrder;
   const createTemplate = useMemo(() => loadCreateWorkOrderTemplate() as Record<string, unknown>, []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
@@ -199,18 +197,20 @@ const CreateWorkOrder = () => {
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
     MaintenanceActivityType: 'YB1',
-  } : createFormFromCreatePayload(createTemplate));
+  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : createFormFromCreatePayload(createTemplate));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : createOperationsFromPayload(createTemplate);
+    return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate);
   });
   const [components, setComponents] = useState<Component[]>(() => {
     const initial = cloneComponents(savedWorkOrder?.Components);
-    return initial.length ? initial : createComponentsFromPayload(createTemplate);
+    return initial.length ? initial : isEditMode ? [] : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(createTemplate);
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(isEditMode ? {} : createTemplate);
+  const [detailFields, setDetailFields] = useState<SapFieldMapping[]>([]);
   const createConfigRef = useRef<SapApiConfig>();
   const formRef = useRef(form);
   const operationsRef = useRef(operations);
@@ -246,6 +246,47 @@ const CreateWorkOrder = () => {
     }).catch(error => console.error('Failed to load Create Work Order configuration:', error));
     return () => { active = false; };
   }, [isEditMode]);
+
+  useEffect(() => {
+    if (!isEditMode || !decodedOrderNumber) return;
+    let active = true;
+    setLoadingDetails(true);
+    fetchWorkOrderLookupData(decodedOrderNumber).then(({ row, fields }) => {
+      if (!active) return;
+      const sapRow = row as SapWorkOrder;
+      const payload = sapRow.SapResponse || {};
+      const nextForm: WorkOrderForm = {
+        OrderNumber: sapRow.OrderNumber,
+        NotificationNumber: sapRow.NotificationNumber,
+        OrderType: sapRow.OrderType,
+        Description: sapRow.Description,
+        Priority: sapRow.Priority,
+        Status: sapRow.Status,
+        PlanningPlant: sapRow.PlanningPlant,
+        PlannerGroup: sapRow.PlannerGroup,
+        WorkCenter: sapRow.WorkCenter,
+        FunctionalLocation: sapRow.FunctionalLocation,
+        Equipment: sapRow.Equipment,
+        StartDate: sapRow.StartDate,
+        EndDate: sapRow.EndDate,
+        CreatedDate: sapRow.CreatedDate,
+        MaintenanceActivityType: String(payload.ILART ?? ''),
+      };
+      formRef.current = nextForm;
+      operationsRef.current = sapRow.Operations;
+      componentsRef.current = sapRow.Components;
+      setForm(nextForm);
+      setOperations(sapRow.Operations);
+      setComponents(sapRow.Components);
+      setConfiguredPayload(payload);
+      setDetailFields(fields);
+    }).catch(error => {
+      if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
+    }).finally(() => {
+      if (active) setLoadingDetails(false);
+    });
+    return () => { active = false; };
+  }, [decodedOrderNumber, isEditMode]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
     setForm(prev => {
@@ -414,17 +455,12 @@ const CreateWorkOrder = () => {
   };
 
   const configuredFields = useMemo(
-    () => getConfiguredWorkOrderFields(createConfig || { fields: [] }, configuredPayload),
-    [createConfig, configuredPayload],
+    () => getConfiguredWorkOrderFields({ fields: isEditMode ? detailFields : createConfig?.fields || [] }, configuredPayload),
+    [createConfig, configuredPayload, detailFields, isEditMode],
   );
   const editOperationKeys = new Set(['ACTIVITY', 'LTXA1', 'LARNT', 'WORKHOURS', 'ANZZL', 'ARBEH']);
   const editComponentKeys = new Set(['ITEMNO', 'MATNR', 'MATXT', 'MENGE', 'EINHEIT', 'PRODUCTTYPE', 'LGORT']);
-  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => {
-    if (field.section !== section || !isEditMode) return field.section === section;
-    if (section === 'operations') return editOperationKeys.has(field.key);
-    if (section === 'components') return editComponentKeys.has(field.key);
-    return false;
-  });
+  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => field.section === section);
   const configuredRows = (section: 'operations' | 'components') => {
     const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
     return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
@@ -474,11 +510,17 @@ const CreateWorkOrder = () => {
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
+      {loadingDetails && (
+        <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading Work Order details from SAP…
+        </div>
+      )}
+
       <Card className="glass-card">
         <CardHeader><CardTitle className="text-base">Order Details</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(!isEditMode && configuredFields.length ? fieldsBySection('header') : []).map(field => {
+            {(configuredFields.length ? fieldsBySection('header') : []).map(field => {
               const binding = headerBindings[field.key];
               const value = binding?.value ?? configuredPayload[field.key];
               const onChange = (next: string) => binding
@@ -498,7 +540,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={field.key === 'AUFNR' && isEditMode} />
+                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && (field.key === 'AUFNR' || !headerBindings[field.key])} />
                   )}
                 </div>
               );
@@ -518,7 +560,7 @@ const CreateWorkOrder = () => {
                 </Select>
               </div>
             )}
-            {isEditMode && <><div className="space-y-1.5">
+             {isEditMode && !configuredFields.length && <><div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
               <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} />
             </div>
@@ -579,7 +621,7 @@ const CreateWorkOrder = () => {
                       {fieldsBySection('operations').map(field => {
                         const boundKey = operationBindings[field.key];
                         const value = boundKey ? op[boundKey] : configuredRows('operations')[idx]?.[field.key];
-                        return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
+                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editOperationKeys.has(field.key)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
@@ -623,7 +665,7 @@ const CreateWorkOrder = () => {
                       {fieldsBySection('components').map(field => {
                         const boundKey = componentBindings[field.key];
                         const value = boundKey ? comp[boundKey] : configuredRows('components')[idx]?.[field.key];
-                        return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
+                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editComponentKeys.has(field.key)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
