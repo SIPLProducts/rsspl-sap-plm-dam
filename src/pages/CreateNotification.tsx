@@ -54,6 +54,60 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
 const configuredLabel = (fields: SapFieldMapping[] | undefined, path: string, fallback: string) =>
   fields?.find(field => String(field.sapParameter || '').toLowerCase() === path.toLowerCase())?.uiFieldName || fallback;
 
+const findCreateNotificationConfigFromCache = (): SapApiConfig | undefined => {
+  const configs = loadSapConfigs();
+  return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /create\s+notification/i.test(cfg.name))
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
+};
+
+const getConfiguredRows = (config: SapApiConfig | undefined, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow[] => {
+  const rows = parseConfiguredCreatePayload(config)[section];
+  if (!Array.isArray(rows)) return [];
+  return rows.map(row => Object.fromEntries(Object.entries(row && typeof row === 'object' ? row : {}).map(([key, value]) => [key, typeof value === 'number' ? value : String(value ?? '')])));
+};
+
+const getConfiguredArrayColumns = (
+  config: SapApiConfig | undefined,
+  payload: Record<string, unknown>,
+  section: typeof CREATE_ARRAY_KEYS[number],
+) => {
+  const rows = Array.isArray(payload[section]) ? payload[section] : getConfiguredRows(config, section);
+  const first = rows[0] && typeof rows[0] === 'object' ? rows[0] as Record<string, unknown> : {};
+  return Object.keys(first).map(key => ({
+    key,
+    label: configuredLabel(config?.fields, `${section}[].${key}`, key),
+  }));
+};
+
+const blankConfiguredRow = (payload: Record<string, unknown>, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow => {
+  const rows = Array.isArray(payload[section]) ? payload[section] : [];
+  const first = rows[0] && typeof rows[0] === 'object' ? rows[0] as Record<string, unknown> : {};
+  return Object.fromEntries(Object.keys(first).map(key => [key, '']));
+};
+
+const getDynamicHeaderFields = (config: SapApiConfig | undefined, payload: Record<string, unknown>) =>
+  Object.keys(payload)
+    .filter(key => !CREATE_ARRAY_KEYS.includes(key.toUpperCase() as typeof CREATE_ARRAY_KEYS[number]) && !EXISTING_HEADER_KEYS.has(key.toUpperCase()))
+    .map(key => {
+      const mapping = config?.fields?.find(field => String(field.sapParameter || '').toLowerCase() === key.toLowerCase());
+      const normalized = key.toUpperCase();
+      return {
+        key,
+        label: mapping?.uiFieldName || key,
+        required: Boolean(mapping?.required),
+        type: DATE_HEADER_KEYS.has(normalized) ? 'date' : TIME_HEADER_KEYS.has(normalized) ? 'time' : String(mapping?.dataType || '').toLowerCase() === 'decimal' ? 'number' : 'text',
+      };
+    });
+
+const formatConfiguredInputValue = (key: string, value: unknown) => {
+  const text = String(value ?? '');
+  const normalized = key.toUpperCase();
+  if (DATE_HEADER_KEYS.has(normalized) && /^\d{8}$/.test(text)) return `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}`;
+  if (TIME_HEADER_KEYS.has(normalized) && /^\d{6}$/.test(text)) return `${text.slice(0, 2)}:${text.slice(2, 4)}:${text.slice(4, 6)}`;
+  return text;
+};
+
 type NotificationFormSnapshot = {
   notifType: string;
   description: string;
@@ -95,7 +149,11 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
 
-  const [items, setItems] = useState<SapNotificationItem[]>(() => isEditMode ? [] : [{ QLFDPOS: '1', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }]);
+  const [items, setItems] = useState<SapNotificationItem[]>(() => {
+    if (isEditMode) return [];
+    const configured = getConfiguredRows(findCreateNotificationConfigFromCache(), 'ITEMS');
+    return configured.length ? configured as unknown as SapNotificationItem[] : [{ QLFDPOS: '1', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }];
+  });
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
