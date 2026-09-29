@@ -130,7 +130,7 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
   const failedRow = rows.find(row => String(row.STATUS ?? '').toUpperCase() === 'FALSE' || (String(row.NUMBER ?? '') !== '' && String(row.NUMBER) !== '200'));
   const selected = failedRow || rows.find(row => String(row.MSGTXT ?? '').trim()) || {};
   const fallback = typeof parsed === 'string' ? parsed.replace(/^"|"$/g, '').trim() : '';
-  const message = String(selected.MSGTXT ?? fallback).trim();
+  const message = String(selected.MSGTXT ?? selected.error ?? selected.message ?? fallback).trim();
   const number = String(selected.NUMBER ?? '').trim();
   const status = String(selected.STATUS ?? '').toUpperCase();
   return {
@@ -138,7 +138,7 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
     number,
     status,
     rows,
-    failed: Boolean(failedRow) || /data is not available|no data found|not available|error|failed/i.test(message),
+    failed: Boolean(failedRow) || Boolean(selected.error) || /data is not available|no data found|not available|error|failed/i.test(message),
     success: !failedRow && (status === 'TRUE' || number === '200'),
   };
 };

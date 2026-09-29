@@ -53,6 +53,9 @@ describe('Change Work Order SAP contract', () => {
       message: 'Order 210000000010 updated successfully', number: '200', status: 'TRUE', success: true, failed: false,
     });
     expect(getSapWorkOrderBusinessResult([{ MSGTXT: 'Invalid plant', NUMBER: '400', STATUS: 'FALSE' }])).toMatchObject({ success: false, failed: true });
+    expect(getSapWorkOrderBusinessResult({ error: 'SAP target host is not allowed by this middleware' })).toMatchObject({
+      message: 'SAP target host is not allowed by this middleware', success: false, failed: true,
+    });
   });
 
   it('always sends the configured change request as PUT', async () => {
@@ -61,7 +64,13 @@ describe('Change Work Order SAP contract', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     await callChangeWorkOrder({ ...config, method: 'POST' }, [{ ...templateRow, number: '42' }]);
     const proxyEnvelope = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(proxyEnvelope.url).toBe('http://sap.example/dam/workorder/order?sap-client=300');
     expect(proxyEnvelope.method).toBe('PUT');
+    expect(proxyEnvelope.headers).toMatchObject({
+      'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic dXNlcjpwYXNz',
+    });
+    expect(proxyEnvelope.body).toHaveLength(1);
+    expect(Object.keys(proxyEnvelope.body[0])).toEqual(keys);
     expect(proxyEnvelope.body[0].number).toBe('42');
     fetchMock.mockRestore();
   });
