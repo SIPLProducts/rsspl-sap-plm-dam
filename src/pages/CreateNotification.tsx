@@ -31,7 +31,7 @@ type DynamicRow = Record<string, string | number>;
 
 const CREATE_ARRAY_KEYS = ['ITEMS', 'CAUSE', 'TASK', 'ACTIVITY'] as const;
 const EXISTING_HEADER_KEYS = new Set([
-  'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
+  'QMNUM', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
   'PRIOK', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'AUSVN', 'AUZTV',
 ]);
 const DATE_HEADER_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
@@ -513,17 +513,13 @@ const CreateNotification = () => {
     const templateChange = workingTemplate?.CHANGE && typeof workingTemplate.CHANGE === 'object'
       ? { ...configuredTemplate, ...workingTemplate.CHANGE as Record<string, unknown> }
       : configuredTemplate;
-    const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
-    const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
-    const templateBreakdown = String(templateChange.MSAUS ?? '').toUpperCase() === 'X';
-    const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
     const payloadItems = (items.length > 0 ? items : [{
       QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
-      FETXT: liveItem('FETXT'),
-      OTGRP: liveItem('OTGRP'),
-      OTEIL: liveItem('OTEIL'),
-      FEGRP: liveItem('FEGRP'),
-      FECOD: liveItem('FECOD'),
+      FETXT: String(liveRow.FETXT ?? ''),
+      OTGRP: String(liveRow.OTGRP ?? ''),
+      OTEIL: String(liveRow.OTEIL ?? ''),
+      FEGRP: String(liveRow.FEGRP ?? ''),
+      FECOD: String(liveRow.FECOD ?? ''),
     }]).map((item, idx) => ({
       QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS, String(idx + 1).padStart(4, '0')).padStart(4, '0'),
       FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
@@ -539,21 +535,21 @@ const CreateNotification = () => {
         ...configuredPayload,
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
-        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR, templateChange.TPLNR),
-        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR, templateChange.EQUNR),
-        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP, templateChange.INGRP),
-        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK, templateChange.IWERK),
-        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK, templateChange.GEWRK),
-        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK, templateChange.SWERK),
-        MSAUS: breakdown || updateOnly || sapBreakdown || templateBreakdown ? 'X' : '',
-        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM, templateChange.QMNAM),
-        PRIOK: firstNonEmpty(priority, liveRow.PRIOK, templateChange.PRIOK),
-        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT, templateChange.QMDAT),
-        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, templateChange.MZEIT, '00:00:00'),
-        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN, templateChange.STRMN),
-        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN, templateChange.LTRMN),
-        AUSVN: firstNonEmpty(malfuncStartDate, liveRow.AUSVN, templateChange.AUSVN),
-        AUZTV: firstNonEmpty(malfuncStartTime, liveRow.AUZTV, templateChange.AUZTV),
+        TPLNR: funcLocation,
+        EQUNR: equipment,
+        INGRP: plannerGroup,
+        IWERK: planningPlant,
+        GEWRK: workCentre,
+        SWERK: maintPlant,
+        MSAUS: breakdown ? 'X' : '',
+        QMNAM: reportedBy,
+        PRIOK: priority,
+        QMDAT: notifDate,
+        MZEIT: notifTime,
+        STRMN: reqStartDate,
+        LTRMN: reqEndDate,
+        AUSVN: malfuncStartDate,
+        AUZTV: malfuncStartTime,
         ITEMS: payloadItems,
         CAUSE: causes,
         TASK: tasks,
