@@ -241,14 +241,15 @@ const CreateNotification = () => {
   }, [loadPlanningPlantOptions, loadMaintenancePlantOptions]);
 
   useEffect(() => {
+    if (isEditMode) return;
     let cancelled = false;
     fetchSapConfigs().then(() => {
       if (cancelled) return;
-      const synced = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
+      const synced = findCreateNotificationConfigFromCache();
       if (!synced) return;
       const payload = parseConfiguredCreatePayload(synced);
       setCreateConfig(synced);
-      setConfiguredPayload(previous => isEditMode ? payload : ({ ...payload, ...previous }));
+      setConfiguredPayload(previous => ({ ...payload, ...previous }));
       setCauses(previous => previous.length ? previous : getConfiguredRows(synced, 'CAUSE'));
       setTasks(previous => previous.length ? previous : getConfiguredRows(synced, 'TASK'));
       setActivities(previous => previous.length ? previous : getConfiguredRows(synced, 'ACTIVITY'));
@@ -336,6 +337,16 @@ const CreateNotification = () => {
     let cancelled = false;
     setLoadingLiveNotification(true);
     (async () => {
+      await fetchSapConfigs();
+      if (cancelled) return;
+      const changeConfig = findChangeNotificationConfigFromCache();
+      if (changeConfig) {
+        setCreateConfig(changeConfig);
+        setConfiguredPayload(parseConfiguredCreatePayload(changeConfig));
+        setCauses(getConfiguredRows(changeConfig, 'CAUSE'));
+        setTasks(getConfiguredRows(changeConfig, 'TASK'));
+        setActivities(getConfiguredRows(changeConfig, 'ACTIVITY'));
+      }
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
       if (live.row) applySapRowToForm(live.row, live.rows || []);
@@ -392,7 +403,20 @@ const CreateNotification = () => {
     }
     let parsed: unknown;
     try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
-    const rows = extractSapRows(parsed).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
+    const canonicalize = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(canonicalize);
+      if (!value || typeof value !== 'object') return value;
+      return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, child]) => [key.toUpperCase(), canonicalize(child)]));
+    };
+    const rows = extractSapRows(parsed).map(item => {
+      const nestedKey = Object.keys(item).find(key => key.toLowerCase() === 'notification');
+      const nested = nestedKey && item[nestedKey] && typeof item[nestedKey] === 'object' ? item[nestedKey] as Record<string, unknown> : {};
+      const notificationNumberKey = Object.keys(item).find(key => key.toLowerCase() === 'notificationnumber');
+      const normalized = canonicalize({ ...item, ...nested }) as Record<string, unknown>;
+      if (!normalized.QMNUM && notificationNumberKey) normalized.QMNUM = item[notificationNumberKey];
+      delete normalized.NOTIFICATION;
+      return normalized;
+    }).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     return { row: rows[0] || null, rows, reason: rows.length ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
