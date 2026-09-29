@@ -43,6 +43,10 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const rootKey = String(config?.bodyRootKey || '').trim();
     const root = parsed as Record<string, unknown>;
+    const changeKey = Object.keys(root).find(key => key.toLowerCase() === 'change');
+    if (changeKey && root[changeKey] && typeof root[changeKey] === 'object' && !Array.isArray(root[changeKey])) {
+      return root[changeKey] as Record<string, unknown>;
+    }
     return rootKey && root[rootKey] && typeof root[rootKey] === 'object'
       ? root[rootKey] as Record<string, unknown>
       : root;
@@ -318,7 +322,8 @@ const CreateNotification = () => {
     if (liveTasks.length) setTasks(liveTasks);
     if (liveActivities.length) setActivities(liveActivities);
     // SAP returns one row per notification item — keep every item row.
-    const itemRows = (allRows.length ? allRows : [sap])
+    const nestedItems = liveArray('ITEMS');
+    const itemRows = (nestedItems.length ? nestedItems : (allRows.length ? allRows : [sap]))
       .filter((r) => r.QLFDPOS || r.FETXT || r.OTGRP || r.OTEIL || r.FEGRP || r.FECOD)
       .map((r, i) => ({
         QLFDPOS: String(stripSapLeadingZeros(r.QLFDPOS) || String(i + 1)),
