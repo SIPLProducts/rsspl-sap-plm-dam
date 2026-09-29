@@ -34,7 +34,7 @@ Edit `.env`:
 | `ALLOWED_ORIGINS` | Comma-separated app origins allowed to call the proxy (`*` for testing only) |
 | `ALLOWED_TARGET_HOSTS` | Optional comma-separated SAP `host:port` allowlist, e.g. `10.150.1.23:8001` |
 | `SAP_INSECURE_TLS` | `true` if SAP uses a self-signed / internal-CA certificate |
-| `VERBOSE` | `true` to log bodies (credentials always redacted) |
+| `VERBOSE` | `true` to capture complete request payloads and SAP responses; sensitive values are redacted |
 
 Generate a secret:
 
@@ -57,6 +57,11 @@ Verify locally:
 ```bash
 curl http://localhost:3009/health
 ```
+
+To capture the forwarded payload and SAP response in the middleware console, set
+`VERBOSE=true` in `.env` and restart the middleware. Each call then prints labeled
+`REQUEST PAYLOAD` and `RESPONSE BODY` records without truncating their fields. Keep
+this disabled when production business data should not be written to console logs.
 
 ## 3. Expose with ngrok
 
