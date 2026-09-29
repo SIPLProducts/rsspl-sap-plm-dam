@@ -66,6 +66,32 @@ const formatLeaf = (key: string, value: unknown) => {
 };
 const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
   Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
+
+const comparableSapValue = (value: unknown) => String(value ?? '').trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
+
+/**
+ * SAP display responses can contain internal values that the Change endpoint
+ * deliberately omits. Keep a configured blank unless the user changed the
+ * corresponding screen value after the live row was loaded.
+ */
+export const preserveConfiguredBlankNotificationFields = (
+  configured: Record<string, unknown>,
+  live: Record<string, unknown>,
+  edits: Record<string, unknown>,
+): Record<string, unknown> => Object.fromEntries(Object.entries(edits).map(([incomingKey, editValue]) => {
+  const configuredKey = matchingKey(configured, incomingKey);
+  const liveKey = matchingKey(live, incomingKey);
+  if (!configuredKey || !liveKey || Array.isArray(editValue) || (editValue && typeof editValue === 'object')) {
+    return [incomingKey, editValue];
+  }
+
+  const configuredValue = configured[configuredKey];
+  const liveValue = live[liveKey];
+  const configuredIsBlank = typeof configuredValue === 'string' && configuredValue.trim() === '';
+  const screenStillMatchesLive = comparableSapValue(editValue) === comparableSapValue(liveValue);
+  return [incomingKey, configuredIsBlank && screenStillMatchesLive ? configuredValue : editValue];
+}));
+
 const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
   if (Array.isArray(template)) {
     if (!Array.isArray(edits)) return clonePayload(template);
