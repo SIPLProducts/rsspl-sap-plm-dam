@@ -241,7 +241,7 @@ const CreateWorkOrder = () => {
     if (!isEditMode || !decodedOrderNumber) return;
     let active = true;
     setLoadingDetails(true);
-    fetchWorkOrderLookupData(decodedOrderNumber).then(({ row, fields }) => {
+    Promise.all([fetchWorkOrderLookupData(decodedOrderNumber), getChangeWorkOrderConfig()]).then(([{ row, fields }, changeConfig]) => {
       if (!active) return;
       const sapRow = row as SapWorkOrder;
       const payload = sapRow.SapResponse || {};
@@ -268,8 +268,16 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(sapRow.Operations);
       setComponents(sapRow.Components);
-      setConfiguredPayload(payload);
-      setDetailFields(fields);
+      const changeTemplate = changeConfig ? buildRequestBody(changeConfig) : undefined;
+      const changeRootKey = String(changeConfig?.bodyRootKey || '').trim();
+      const changeRoot = changeRootKey && changeTemplate && typeof changeTemplate === 'object' && !Array.isArray(changeTemplate)
+        ? (changeTemplate as Record<string, unknown>)[changeRootKey]
+        : changeTemplate;
+      const changePayload = Array.isArray(changeRoot)
+        ? (changeRoot[0] && typeof changeRoot[0] === 'object' ? changeRoot[0] as Record<string, unknown> : {})
+        : (changeRoot && typeof changeRoot === 'object' ? changeRoot as Record<string, unknown> : {});
+      setConfiguredPayload(Object.keys(changePayload).length ? changePayload : payload);
+      setDetailFields(changeConfig?.fields?.length ? changeConfig.fields : fields);
     }).catch(error => {
       if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
     }).finally(() => {
