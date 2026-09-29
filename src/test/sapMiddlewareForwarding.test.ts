@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const serverSource = readFileSync(new URL('../../middleware/server.js', import.meta.url), 'utf8');
+const serverSource = readFileSync('middleware/server.js', 'utf8');
 const helpersStart = serverSource.indexOf('/** Preserve an explicitly supplied payload');
 const helpersEnd = serverSource.indexOf('const PORT =');
 if (helpersStart < 0 || helpersEnd < 0) throw new Error('Middleware helper functions were not found in server.js');
