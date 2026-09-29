@@ -6,11 +6,11 @@
 
 ## Plan
 
-1. Make the middleware package self-contained by moving the payload-preservation and safe logging helpers into `server.js`, removing the fragile local-file dependency.
+1. Put the payload-preservation and safe logging helpers directly in `server.js`, remove `require('./requestData')`, and require no separate helper file.
 2. Keep request forwarding unchanged: configured bodies continue to work for every HTTP method, including GET, while bodyless requests remain bodyless.
 3. Keep verbose request/response capture unchanged, including credential redaction and complete, untruncated payload logging.
 4. Validate Node syntax and middleware tests so no SAP configuration or unrelated behavior changes.
 
-## Immediate workaround
+## Delivery
 
-Copy the matching `requestData.js` beside `server.js` in `D:\RSSPL_DAM_MIDDLEWARE\middleware`, preserving that exact filename, then run `node server.js` again. The permanent change above prevents this missing-file problem when distributing only `server.js`.
+The corrected `server.js` will run as the only custom middleware source file; no `requestData.js` copy will be needed.
