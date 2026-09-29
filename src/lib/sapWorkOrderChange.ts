@@ -128,7 +128,7 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
     Boolean(row) && typeof row === 'object' && !Array.isArray(row),
   );
   const failedRow = rows.find(row => String(row.STATUS ?? '').toUpperCase() === 'FALSE' || (String(row.NUMBER ?? '') !== '' && String(row.NUMBER) !== '200'));
-  const selected = failedRow || rows.find(row => String(row.MSGTXT ?? '').trim()) || {};
+  const selected = failedRow || rows.find(row => String(row.MSGTXT ?? row.error ?? row.message ?? '').trim()) || {};
   const fallback = typeof parsed === 'string' ? parsed.replace(/^"|"$/g, '').trim() : '';
   const message = String(selected.MSGTXT ?? selected.error ?? selected.message ?? fallback).trim();
   const number = String(selected.NUMBER ?? '').trim();
