@@ -19,6 +19,7 @@ import {
   type SapWorkOrder,
 } from '@/lib/sapWorkOrders';
 import { toast } from 'sonner';
+import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
   AUFNR: 'OrderNumber', AUFART: 'OrderType', AUART: 'OrderType', AUFTEXT: 'Description',
@@ -72,6 +73,30 @@ const WorkOrders = () => {
       setLoading(false);
     }
   }, []);
+
+  const fetchSingleWorkOrder = useCallback(async () => {
+    const order = sapOrderNumber.trim();
+    if (!order) {
+      toast.error('Enter a Work Order number');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const detail = await fetchWorkOrderLookupData(order);
+      setSapWorkOrders([detail.row]);
+      setDisplayFieldMappings(detail.fields);
+      setSearch('');
+      toast.success(`Loaded Work Order ${detail.row.OrderNumber || order} from SAP`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch Work Order from SAP';
+      setError(message);
+      setSapWorkOrders([]);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [sapOrderNumber]);
 
   useEffect(() => {
     fetchWorkOrders();
@@ -170,7 +195,7 @@ const WorkOrders = () => {
                 onChange={(e) => setSapOrderNumber(e.target.value)}
               />
             </div>
-            <Button variant="outline" onClick={() => { setSearch(sapOrderNumber.trim()); fetchWorkOrders(); }} disabled={loading}>
+            <Button variant="outline" onClick={fetchSingleWorkOrder} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
             </Button>
           </div>

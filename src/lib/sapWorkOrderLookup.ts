@@ -1,14 +1,24 @@
-import { buildSapHeaders, buildSapUrl, RENDER_PROXY_URL, type SapApiConfig } from '@/lib/sapConfig';
+import {
+  buildSapHeaders,
+  buildSapUrl,
+  fetchMiddlewareSettings,
+  fetchSapConfigs,
+  fetchSapSystems,
+  findActiveConfig,
+  RENDER_PROXY_URL,
+  type SapApiConfig,
+  type SapFieldMapping,
+} from '@/lib/sapConfig';
+import { buildWorkOrderDisplayFields, normalizeWorkOrderRows, type SapWorkOrder } from '@/lib/sapWorkOrders';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
+export type WorkOrderLookupData = { row: SapWorkOrder; fields: SapFieldMapping[] };
 
 export const WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD = { order: '000001000043' };
 
 export const normalizeWorkOrderLookupPayload = (payload: unknown) => {
   const source = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
-  const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD.order)
-    .trim()
-    .padStart(12, '0');
+  const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? '').trim();
   return { order };
 };
 
@@ -54,4 +64,40 @@ export const callWorkOrderLookup = async (
 ): Promise<SapProxyResult> => {
   const normalized = normalizeWorkOrderLookupPayload(payload);
   return callProxyWithGetRawBody(config, normalized);
+};
+
+export const getWorkOrderLookupConfig = async (): Promise<SapApiConfig | undefined> => {
+  await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+  return findActiveConfig('/dam/workorder/order', 'GET')
+    || findActiveConfig('Work Order Ftech', 'GET')
+    || findActiveConfig('Work Order Detail', 'GET');
+};
+
+export const fetchWorkOrderLookupData = async (order: string): Promise<WorkOrderLookupData> => {
+  const normalizedOrder = order.trim();
+  if (!normalizedOrder) throw new Error('Enter a Work Order number');
+
+  const config = await getWorkOrderLookupConfig();
+  if (!config) throw new Error('No active Work Order detail GET API configured in API Settings');
+  const result = await callWorkOrderLookup(config, { order: normalizedOrder });
+  if (result.status < 200 || result.status >= 300) {
+    let message = result.body || `Get Work Order failed — ${result.status}`;
+    try {
+      const parsed = JSON.parse(message);
+      if (parsed && typeof parsed === 'object' && 'error' in parsed) {
+        message = String((parsed as { error?: unknown }).error || message);
+      }
+    } catch {
+      // Preserve the SAP response text.
+    }
+    throw new Error(message);
+  }
+
+  const rows = normalizeWorkOrderRows(result.body);
+  const row = rows[0];
+  if (!row) throw new Error(`SAP returned no data for Work Order ${normalizedOrder}`);
+  return {
+    row,
+    fields: buildWorkOrderDisplayFields([row], Array.isArray(config.fields) ? config.fields : []),
+  };
 };

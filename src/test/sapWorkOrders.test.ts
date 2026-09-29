@@ -12,6 +12,13 @@ const suppliedRow = {
   TPLNR: '7000-ZHD1-SS01', MATNR: '100021297', CO_MENGE: 10, STATUS: 'CRTD', EQ_DESC: '',
 };
 
+const detailRow = {
+  TXT04: 'CRTD PRC', STATUS: 'Created Pre-costed', AUFNR: '210000000015', AUART: 'ZM01',
+  KTEXT: 'Maintenance Test', PRIOK: '1', QMNUM: '110000000035', IWERK: '3750',
+  OPERATIONS: [{ ACTIVITY: '10', LTXA1: 'Replace bearing', LARNT: '', WORKHOURS: 16, ANZZL: 2, ARBEH: 'H', OFMNW: 0 }],
+  COMPONENTS: [{ ITEMNO: '10', MATNR: '500000450', MATXT: 'Bearing', MENGE: 1, EINHEIT: 'NOS', ITEM_CAT: 'L' }],
+};
+
 describe('Work Order display API', () => {
   it('normalizes the supplied response while retaining every raw field', () => {
     const [row] = normalizeWorkOrderRows(JSON.stringify([suppliedRow]));
@@ -46,5 +53,15 @@ describe('Work Order display API', () => {
     expect(formatWorkOrderDisplayValue('')).toBe('—');
     expect(formatWorkOrderDisplayValue(10)).toBe('10');
     expect(formatWorkOrderDisplayValue({ value: 'x' })).toBe('{"value":"x"}');
+  });
+
+  it('maps nested detail rows and retains their complete SAP values', () => {
+    const [row] = normalizeWorkOrderRows(JSON.stringify([detailRow]));
+    expect(row.Operations[0]).toMatchObject({ OperationNumber: '10', OperationText: 'Replace bearing', WorkHours: 16, NumberOfPersons: 2, Unit: 'H' });
+    expect(row.Components[0]).toMatchObject({ ItemNumber: '10', ComponentNumber: '500000450', Description: 'Bearing', Quantity: 1, Unit: 'NOS' });
+    expect(row.SapResponse?.OPERATIONS).toEqual(detailRow.OPERATIONS);
+    expect(row.SapResponse?.COMPONENTS).toEqual(detailRow.COMPONENTS);
+    const fields = buildWorkOrderDisplayFields([row]);
+    expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining(['OPERATIONS[]', 'COMPONENTS[]']));
   });
 });

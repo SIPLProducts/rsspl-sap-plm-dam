@@ -76,6 +76,29 @@ const extractRows = (body: string): Record<string, unknown>[] => {
   return Object.keys(d).length ? [d] : (Object.keys(root).length ? [root] : []);
 };
 
+const normalizeOperations = (value: unknown): WorkOrder['Operations'] => (Array.isArray(value) ? value : [])
+  .map(asRecord)
+  .map(operation => ({
+    OperationNumber: text(valueByKey(operation, 'ACTIVITY', 'VORNR', 'OperationNumber')),
+    OperationText: text(valueByKey(operation, 'LTXA1', 'OperationText')),
+    ActivityType: text(valueByKey(operation, 'LARNT', 'ActivityType')),
+    WorkHours: Number(valueByKey(operation, 'WORKHOURS', 'ARBEI', 'WorkHours') ?? 0),
+    NumberOfPersons: Number(valueByKey(operation, 'ANZZL', 'NumberOfPersons') ?? 0),
+    Unit: text(valueByKey(operation, 'ARBEH', 'Unit')),
+  }));
+
+const normalizeComponents = (value: unknown): WorkOrder['Components'] => (Array.isArray(value) ? value : [])
+  .map(asRecord)
+  .map(component => ({
+    ItemNumber: text(valueByKey(component, 'ITEMNO', 'POSNR', 'ItemNumber')),
+    ComponentNumber: text(valueByKey(component, 'MATNR', 'ComponentNumber')),
+    Description: text(valueByKey(component, 'MATXT', 'Description')),
+    Quantity: Number(valueByKey(component, 'MENGE', 'Quantity') ?? 0),
+    Unit: text(valueByKey(component, 'EINHEIT', 'MEINS', 'Unit')),
+    ProductType: text(valueByKey(component, 'PRODUCTTYPE', 'ProductType')),
+    StorageLocation: text(valueByKey(component, 'LGORT', 'StorageLocation')),
+  }));
+
 export const normalizeWorkOrderRows = (body: string): SapWorkOrder[] => extractRows(body)
   .map(row => ({
     OrderNumber: stripWorkOrderLeadingZeros(valueByKey(row, 'AUFNR', 'ORDER', 'OrderNumber', 'MaintenanceOrder')),
@@ -92,8 +115,8 @@ export const normalizeWorkOrderRows = (body: string): SapWorkOrder[] => extractR
     StartDate: text(valueByKey(row, 'GSTRP', 'StartDate', 'BasicStartDate')),
     EndDate: text(valueByKey(row, 'GLTRP', 'EndDate', 'BasicEndDate')),
     CreatedDate: text(valueByKey(row, 'ERDAT', 'CreatedDate')),
-    Operations: [],
-    Components: [],
+    Operations: normalizeOperations(valueByKey(row, 'OPERATIONS', 'Operations')),
+    Components: normalizeComponents(valueByKey(row, 'COMPONENTS', 'Components')),
     SapResponse: row,
   }))
   .filter(row => row.OrderNumber || row.Description);
