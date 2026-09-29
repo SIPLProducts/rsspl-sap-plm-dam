@@ -1,11 +1,17 @@
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const require = createRequire(import.meta.url);
-const { requestData } = require('../../middleware/server.js') as {
+const serverSource = readFileSync(new URL('../../middleware/server.js', import.meta.url), 'utf8');
+const helpersStart = serverSource.indexOf('/** Preserve an explicitly supplied payload');
+const helpersEnd = serverSource.indexOf('const PORT =');
+if (helpersStart < 0 || helpersEnd < 0) throw new Error('Middleware helper functions were not found in server.js');
+
+const loadHelpers = new Function(
+  'Buffer',
+  `${serverSource.slice(helpersStart, helpersEnd)}; return { requestData, sanitizeForLog, formatCapturedBody };`,
+);
+const { requestData, sanitizeForLog, formatCapturedBody } = loadHelpers(Buffer) as {
   requestData: (body: unknown) => unknown;
-};
-const { sanitizeForLog, formatCapturedBody } = require('../../middleware/server.js') as {
   sanitizeForLog: (body: unknown) => unknown;
   formatCapturedBody: (body: unknown) => string;
 };
