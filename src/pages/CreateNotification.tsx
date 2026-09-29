@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
@@ -70,6 +70,12 @@ const findCreateNotificationConfigFromCache = (): SapApiConfig | undefined => {
   return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
     || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /create\s+notification/i.test(cfg.name))
     || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
+};
+
+const findChangeNotificationConfigFromCache = (): SapApiConfig | undefined => {
+  const configs = loadSapConfigs();
+  return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /^(change|update) notification$/i.test(cfg.name.trim()))
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
 };
 
 const getConfiguredRows = (config: SapApiConfig | undefined, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow[] => {
@@ -176,11 +182,12 @@ const CreateNotification = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
-  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => findCreateNotificationConfigFromCache());
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(findCreateNotificationConfigFromCache()));
-  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'CAUSE'));
-  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'TASK'));
-  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'ACTIVITY'));
+  const initialFormConfig = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
+  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => initialFormConfig);
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(initialFormConfig));
+  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'CAUSE'));
+  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'TASK'));
+  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'ACTIVITY'));
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -234,15 +241,14 @@ const CreateNotification = () => {
   }, [loadPlanningPlantOptions, loadMaintenancePlantOptions]);
 
   useEffect(() => {
-    if (isEditMode) return;
     let cancelled = false;
     fetchSapConfigs().then(() => {
       if (cancelled) return;
-      const synced = findCreateNotificationConfigFromCache();
+      const synced = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
       if (!synced) return;
       const payload = parseConfiguredCreatePayload(synced);
       setCreateConfig(synced);
-      setConfiguredPayload(previous => ({ ...payload, ...previous }));
+      setConfiguredPayload(previous => isEditMode ? payload : ({ ...payload, ...previous }));
       setCauses(previous => previous.length ? previous : getConfiguredRows(synced, 'CAUSE'));
       setTasks(previous => previous.length ? previous : getConfiguredRows(synced, 'TASK'));
       setActivities(previous => previous.length ? previous : getConfiguredRows(synced, 'ACTIVITY'));
@@ -292,6 +298,24 @@ const CreateNotification = () => {
     setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
     setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
+    setConfiguredPayload(previous => {
+      const next = { ...previous };
+      Object.keys(next).forEach(key => {
+        const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+        if (liveKey && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
+      });
+      return next;
+    });
+    const liveArray = (key: string) => {
+      const match = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+      return match && Array.isArray(sap[match]) ? sap[match] as DynamicRow[] : [];
+    };
+    const liveCauses = liveArray('CAUSE');
+    const liveTasks = liveArray('TASK');
+    const liveActivities = liveArray('ACTIVITY');
+    if (liveCauses.length) setCauses(liveCauses);
+    if (liveTasks.length) setTasks(liveTasks);
+    if (liveActivities.length) setActivities(liveActivities);
     // SAP returns one row per notification item — keep every item row.
     const itemRows = (allRows.length ? allRows : [sap])
       .filter((r) => r.QLFDPOS || r.FETXT || r.OTGRP || r.OTEIL || r.FEGRP || r.FECOD)
@@ -453,12 +477,13 @@ const CreateNotification = () => {
     return value == null ? '' : String(value);
   };
 
-  const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
+  const buildChangePayload = (config: SapApiConfig, liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
     const workingTemplate = loadWorkingChangeTemplate();
+    const configuredTemplate = parseConfiguredCreatePayload(config);
     const templateChange = workingTemplate?.CHANGE && typeof workingTemplate.CHANGE === 'object'
-      ? workingTemplate.CHANGE as Record<string, unknown>
-      : {};
+      ? { ...configuredTemplate, ...workingTemplate.CHANGE as Record<string, unknown> }
+      : configuredTemplate;
     const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
     const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
     const templateBreakdown = String(templateChange.MSAUS ?? '').toUpperCase() === 'X';
@@ -479,9 +504,10 @@ const CreateNotification = () => {
       FECOD: firstNonEmpty(item.FECOD, liveRow.FECOD),
     }));
 
-    return normalizeChangeNotificationPayload({
+    return buildChangeNotificationPayload(config, {
       CHANGE: {
         ...templateChange,
+        ...configuredPayload,
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
         TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR, templateChange.TPLNR),
@@ -500,6 +526,9 @@ const CreateNotification = () => {
         AUSVN: firstNonEmpty(malfuncStartDate, liveRow.AUSVN, templateChange.AUSVN),
         AUZTV: firstNonEmpty(malfuncStartTime, liveRow.AUZTV, templateChange.AUZTV),
         ITEMS: payloadItems,
+        CAUSE: causes,
+        TASK: tasks,
+        ACTIVITY: activities,
       },
     });
   };
@@ -541,7 +570,8 @@ const CreateNotification = () => {
           return;
         }
 
-        finalPayload = buildChangePayload(live.row, editNotifNumber || '');
+        setCreateConfig(config);
+        finalPayload = buildChangePayload(config, live.row, editNotifNumber || '');
 
       } else {
         config = createConfig || findCreateNotificationConfigFromCache();
