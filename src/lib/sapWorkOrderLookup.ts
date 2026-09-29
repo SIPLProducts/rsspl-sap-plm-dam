@@ -9,7 +9,7 @@ import {
   type SapApiConfig,
   type SapFieldMapping,
 } from '@/lib/sapConfig';
-import { buildWorkOrderDisplayFields, normalizeWorkOrderRows, type SapWorkOrder } from '@/lib/sapWorkOrders';
+import { normalizeWorkOrderRows, type SapWorkOrder } from '@/lib/sapWorkOrders';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 export type WorkOrderLookupData = { row: SapWorkOrder; fields: SapFieldMapping[] };
@@ -96,8 +96,32 @@ export const fetchWorkOrderLookupData = async (order: string): Promise<WorkOrder
   const rows = normalizeWorkOrderRows(result.body);
   const row = rows[0];
   if (!row) throw new Error(`SAP returned no data for Work Order ${normalizedOrder}`);
+  const response = row.SapResponse || {};
+  const configuredByPath = new Map((config.fields || []).map(field => [String(field.sapParameter || '').toLowerCase(), field]));
+  const fields: SapFieldMapping[] = [];
+  const append = (path: string) => {
+    const configured = configuredByPath.get(path.toLowerCase());
+    fields.push({
+      ...configured,
+      sapParameter: path,
+      uiFieldName: configured?.uiFieldName || path.split('.').pop()?.replace(/_/g, ' ') || path,
+    });
+  };
+  Object.entries(response).forEach(([key, value]) => {
+    if (key.toUpperCase() === 'OPERATIONS' && Array.isArray(value)) {
+      const nested = value.find(item => item && typeof item === 'object' && !Array.isArray(item));
+      Object.keys((nested || {}) as Record<string, unknown>).forEach(child => append(`OPERATIONS[].${child}`));
+      return;
+    }
+    if (key.toUpperCase() === 'COMPONENTS' && Array.isArray(value)) {
+      const nested = value.find(item => item && typeof item === 'object' && !Array.isArray(item));
+      Object.keys((nested || {}) as Record<string, unknown>).forEach(child => append(`COMPONENTS[].${child}`));
+      return;
+    }
+    append(key);
+  });
   return {
     row,
-    fields: buildWorkOrderDisplayFields([row], Array.isArray(config.fields) ? config.fields : []),
+    fields,
   };
 };

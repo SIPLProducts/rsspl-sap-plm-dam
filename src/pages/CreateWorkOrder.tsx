@@ -11,7 +11,6 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { mockWorkOrders } from '@/data/mockData';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
@@ -179,10 +178,7 @@ const CreateWorkOrder = () => {
   const isEditMode = Boolean(orderNumber);
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
-  const savedWorkOrder = useMemo(
-    () => passedWorkOrder || loadSavedWorkOrders().find(wo => wo.OrderNumber === decodedOrderNumber) || mockWorkOrders.find(wo => wo.OrderNumber === decodedOrderNumber),
-    [passedWorkOrder, decodedOrderNumber]
-  );
+  const savedWorkOrder = passedWorkOrder;
   const createTemplate = useMemo(() => loadCreateWorkOrderTemplate() as Record<string, unknown>, []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
@@ -201,19 +197,20 @@ const CreateWorkOrder = () => {
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
     MaintenanceActivityType: 'YB1',
-  } : createFormFromCreatePayload(createTemplate));
+  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : createFormFromCreatePayload(createTemplate));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : createOperationsFromPayload(createTemplate);
+    return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate);
   });
   const [components, setComponents] = useState<Component[]>(() => {
     const initial = cloneComponents(savedWorkOrder?.Components);
-    return initial.length ? initial : createComponentsFromPayload(createTemplate);
+    return initial.length ? initial : isEditMode ? [] : createComponentsFromPayload(createTemplate);
   });
   const [saving, setSaving] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(createTemplate);
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(isEditMode ? {} : createTemplate);
+  const [detailFields, setDetailFields] = useState<SapFieldMapping[]>([]);
   const createConfigRef = useRef<SapApiConfig>();
   const formRef = useRef(form);
   const operationsRef = useRef(operations);
@@ -282,10 +279,7 @@ const CreateWorkOrder = () => {
       setOperations(sapRow.Operations);
       setComponents(sapRow.Components);
       setConfiguredPayload(payload);
-      setCreateConfig(previous => ({
-        ...(previous || { id: '', name: '', baseUrl: '', endpointPath: '', method: 'GET', authType: '', username: '', password: '', connectionMode: '', connectionModeUrl: '', connectionModePassword: '', sapClient: '', timeout: '30000', status: 'Active' }),
-        fields,
-      }));
+      setDetailFields(fields);
     }).catch(error => {
       if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
     }).finally(() => {
@@ -461,8 +455,8 @@ const CreateWorkOrder = () => {
   };
 
   const configuredFields = useMemo(
-    () => getConfiguredWorkOrderFields(createConfig || { fields: [] }, configuredPayload),
-    [createConfig, configuredPayload],
+    () => getConfiguredWorkOrderFields({ fields: isEditMode ? detailFields : createConfig?.fields || [] }, configuredPayload),
+    [createConfig, configuredPayload, detailFields, isEditMode],
   );
   const editOperationKeys = new Set(['ACTIVITY', 'LTXA1', 'LARNT', 'WORKHOURS', 'ANZZL', 'ARBEH']);
   const editComponentKeys = new Set(['ITEMNO', 'MATNR', 'MATXT', 'MENGE', 'EINHEIT', 'PRODUCTTYPE', 'LGORT']);
