@@ -23,7 +23,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const https = require('https');
-const { requestData } = require('./requestData');
+const { requestData, sanitizeForLog, formatCapturedBody } = require('./requestData');
 
 const PORT = parseInt(process.env.PORT || '3009', 10);
 const PROXY_SECRET = process.env.PROXY_SECRET || '';
@@ -64,11 +64,7 @@ app.use(
 const REDACTED = '***redacted***';
 
 function redactHeaders(headers = {}) {
-  const clone = {};
-  for (const [k, v] of Object.entries(headers)) {
-    clone[k] = /authorization|cookie|secret|password/i.test(k) ? REDACTED : v;
-  }
-  return clone;
+  return sanitizeForLog(headers);
 }
 
 function log(...args) {
@@ -197,7 +193,11 @@ app.post('/proxy', async (req, res) => {
   }
   if (!pickHeader(outHeaders, 'accept')) outHeaders.Accept = 'application/json';
 
-  log(`-> ${upperMethod} ${url}`, VERBOSE ? redactHeaders(outHeaders) : '');
+  log(`-> ${upperMethod} ${url}`);
+  if (VERBOSE) {
+    log('   REQUEST HEADERS:', JSON.stringify(redactHeaders(outHeaders), null, 2));
+    log('   REQUEST PAYLOAD:', formatCapturedBody(body));
+  }
 
   try {
     // --- CSRF handshake for write operations ------------------------------
@@ -230,7 +230,10 @@ app.post('/proxy', async (req, res) => {
 
     const responseBody = stringifyBody(response.data);
     log(`<- ${response.status} ${upperMethod} ${url} (${responseBody.length} bytes)`);
-    if (VERBOSE) log('   body:', responseBody.slice(0, 1000));
+    if (VERBOSE) {
+      log('   RESPONSE HEADERS:', JSON.stringify(redactHeaders(response.headers), null, 2));
+      log('   RESPONSE BODY:', formatCapturedBody(responseBody));
+    }
 
     return res.status(200).json({
       status: response.status,
@@ -240,14 +243,16 @@ app.post('/proxy', async (req, res) => {
   } catch (error) {
     const isTimeout = error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '');
     log('Proxy error:', error.code || '', error.message);
+    const errorBody = JSON.stringify({
+      error: isTimeout ? 'SAP request timed out' : 'Could not reach SAP',
+      detail: error.message,
+      code: error.code || null,
+    });
+    if (VERBOSE) log('   RESPONSE BODY:', formatCapturedBody(errorBody));
     return res.status(200).json({
       status: isTimeout ? 504 : 502,
       headers: {},
-      body: JSON.stringify({
-        error: isTimeout ? 'SAP request timed out' : 'Could not reach SAP',
-        detail: error.message,
-        code: error.code || null,
-      }),
+      body: errorBody,
     });
   }
 });

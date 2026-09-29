@@ -777,7 +777,7 @@ export const callSapViaProxy = async (
     timeout: parseInt(config.timeout) || 30000,
   };
 
-  if (body && ['POST', 'PUT', 'PATCH'].includes(config.method)) {
+  if (body !== undefined) {
     proxyPayload.body = body;
   }
 

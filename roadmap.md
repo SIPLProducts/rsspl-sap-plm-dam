@@ -5,3 +5,4 @@
 - [x] Integrate the complete configured Notification Change PUT payload, edit fields, nested rows, and SAP response.
 - [x] Fix the Work Order Change 403 by inheriting the active SAP host and verify the Postman-matching PUT request.
 - [x] Fix the Notification Change payload mismatch by retaining configured blanks for untouched SAP display values.
+- [x] Capture complete middleware request payloads and SAP responses safely in verbose mode.
