@@ -49,7 +49,7 @@ const WorkOrders = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
-  const [sapOrderNumber, setSapOrderNumber] = useState('1000043');
+  const [sapOrderNumber, setSapOrderNumber] = useState('');
 
   const fetchWorkOrders = useCallback(async () => {
     setLoading(true);
@@ -190,7 +190,7 @@ const WorkOrders = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1">
               <Input
-                placeholder="SAP order number, e.g. 1000043"
+                placeholder="Enter SAP work order number"
                 value={sapOrderNumber}
                 onChange={(e) => setSapOrderNumber(e.target.value)}
               />

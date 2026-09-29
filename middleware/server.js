@@ -23,6 +23,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const https = require('https');
+const { requestData } = require('./requestData');
 
 const PORT = parseInt(process.env.PORT || '3009', 10);
 const PROXY_SECRET = process.env.PROXY_SECRET || '';
@@ -218,7 +219,7 @@ app.post('/proxy', async (req, res) => {
       url,
       method: upperMethod,
       headers: outHeaders,
-      data: isWrite ? body : undefined,
+      data: requestData(body),
       timeout: parseInt(timeout, 10) || 30000,
       httpsAgent,
       responseType: 'text',
@@ -260,9 +261,13 @@ app.use((error, _req, res, next) => {
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found. Use POST /proxy or GET /health.' }));
 
-app.listen(PORT, () => {
-  log(`SAP middleware listening on http://localhost:${PORT}`);
-  log(`Allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
-  log(`Allowed SAP targets: ${ALLOWED_TARGET_HOSTS.length ? ALLOWED_TARGET_HOSTS.join(', ') : 'all (not restricted)'}`);
-  if (!PROXY_SECRET) log('WARNING: PROXY_SECRET is empty — set it in .env before exposing via ngrok.');
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    log(`SAP middleware listening on http://localhost:${PORT}`);
+    log(`Allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
+    log(`Allowed SAP targets: ${ALLOWED_TARGET_HOSTS.length ? ALLOWED_TARGET_HOSTS.join(', ') : 'all (not restricted)'}`);
+    if (!PROXY_SECRET) log('WARNING: PROXY_SECRET is empty — set it in .env before exposing via ngrok.');
+  });
+}
+
+module.exports = { app };
