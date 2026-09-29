@@ -1,21 +1,19 @@
-# Fix Functional Location creation ACTION error
+# Show only live Work Order API data
 
-## Diagnosis
+## Scope
+- Remove the Work Orders screen’s dependency on the five built-in sample work orders.
+- Stop merging browser-saved work orders into the Display API result, so the list contains only records returned by the integrated SAP API.
+- Keep the current page layout, dynamic API-driven columns, filters, summary counts, charts, row navigation, refresh action, and Create Work Order access unchanged.
 
-SAP is rejecting the create request with `ACTION is Mandatory. Use FETCH or CREATE`.
+## Empty and error states
+- When SAP returns an empty list, show the existing empty-table experience with zero counts and empty charts instead of sample data.
+- When the API fails, keep the existing error message and retry action, but do not substitute static or locally cached rows.
 
-The active Create Functional Location setup contains the existing 27 payload fields but no `ACTION` field, and the current request formatter only forwards those 27 fields. As a result, saving the form sends no `ACTION` value even though SAP now requires one.
-
-## Plan
-
-1. Add `ACTION` to the active Create Functional Location API setup and request template, with the create operation configured as `CREATE`.
-2. Update the Functional Location request formatter to preserve configured request fields, including `ACTION`, instead of dropping fields that SAP adds to the active API contract.
-3. Keep the current form fields, F4 selectors, edit behavior, endpoint, authentication, and unrelated features unchanged.
-4. Add focused tests proving Create sends `ACTION: "CREATE"`, all existing values remain intact, and Change continues using its existing `CHANGE` payload.
-5. Verify the save flow in the preview and confirm the SAP response is displayed correctly.
+## Verification
+- Add or update focused tests to confirm API rows remain dynamic and no fallback records appear.
+- Verify in the browser that all visible rows, filter options, counts, and chart totals come exclusively from the API response.
+- Confirm loading, empty-response, API-error, refresh, filtering, and row-opening behavior still work.
 
 ## Technical details
-
-- Apply the API-setting update through a database migration.
-- Treat the configured request template as the source of truth so future required SAP fields are not silently omitted.
-- Do not expose `ACTION` as another visible form field because its value is determined by the Create operation.
+- Simplify the Work Orders data source to the normalized response from `fetchWorkOrderDisplayData()`.
+- Retain complete raw SAP rows and configuration-plus-response column discovery, so new response keys continue appearing automatically without hardcoded columns.
