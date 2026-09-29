@@ -480,6 +480,17 @@ const CreateWorkOrder = () => {
     ILART: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
     GSTRP: { value: form.StartDate, update: value => updateForm('StartDate', value) },
     GLTRP: { value: form.EndDate, update: value => updateForm('EndDate', value) },
+    number: { value: form.OrderNumber, update: value => updateForm('OrderNumber', value) },
+    text: { value: form.Description, update: value => updateForm('Description', value) },
+    plngrp: { value: form.PlannerGroup, update: value => updateForm('PlannerGroup', value) },
+    mwrk_cent: { value: form.WorkCenter, update: value => updateForm('WorkCenter', value) },
+    plant: { value: form.PlanningPlant, update: value => updateForm('PlanningPlant', value) },
+    priok: { value: form.Priority, update: value => updateForm('Priority', value as Priority) },
+    equipmet: { value: form.Equipment, update: value => updateForm('Equipment', value) },
+    funct_loc: { value: form.FunctionalLocation, update: value => updateForm('FunctionalLocation', value) },
+    ilart: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
+    gstrp: { value: form.StartDate, update: value => updateForm('StartDate', value) },
+    gltrp: { value: form.EndDate, update: value => updateForm('EndDate', value) },
   };
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
@@ -527,7 +538,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && (field.key === 'AUFNR' || !headerBindings[field.key])} />
+                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && ['AUFNR', 'number'].includes(field.key)} />
                   )}
                 </div>
               );
