@@ -6,3 +6,4 @@
 - [x] Fix the Work Order Change 403 by inheriting the active SAP host and verify the Postman-matching PUT request.
 - [x] Fix the Notification Change payload mismatch by retaining configured blanks for untouched SAP display values.
 - [x] Capture complete middleware request payloads and SAP responses safely in verbose mode.
+- [ ] Make `server.js` self-contained so the middleware needs no local helper module.
