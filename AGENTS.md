@@ -6,3 +6,4 @@
 - SAP middleware forwards explicitly configured payloads for every HTTP method, including GET, because DAM detail endpoints can require JSON GET bodies; requests without a payload remain bodyless.
 - Work Order changes use the active PUT endpoint's complete configured body shape, overlay current live form values without adding hardcoded SAP keys, and interpret SAP status from response rows.
 - Notification creation starts from the active POST endpoint's complete configured body template, overlays screen values case-insensitively, preserves nested array metadata and configured key casing, and reads business status from the live response.
+- Notification changes start from the active PUT endpoint's complete `CHANGE` template, overlay live edit values case-insensitively, preserve configured casing and all nested row metadata, and interpret SAP status from response rows.

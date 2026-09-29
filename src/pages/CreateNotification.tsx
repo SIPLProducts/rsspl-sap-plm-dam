@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { callChangeNotification, extractSapRows, normalizeChangeNotificationPayload, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
@@ -31,7 +31,7 @@ type DynamicRow = Record<string, string | number>;
 
 const CREATE_ARRAY_KEYS = ['ITEMS', 'CAUSE', 'TASK', 'ACTIVITY'] as const;
 const EXISTING_HEADER_KEYS = new Set([
-  'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
+  'QMNUM', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
   'PRIOK', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'AUSVN', 'AUZTV',
 ]);
 const DATE_HEADER_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
@@ -43,6 +43,10 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const rootKey = String(config?.bodyRootKey || '').trim();
     const root = parsed as Record<string, unknown>;
+    const changeKey = Object.keys(root).find(key => key.toLowerCase() === 'change');
+    if (changeKey && root[changeKey] && typeof root[changeKey] === 'object' && !Array.isArray(root[changeKey])) {
+      return root[changeKey] as Record<string, unknown>;
+    }
     return rootKey && root[rootKey] && typeof root[rootKey] === 'object'
       ? root[rootKey] as Record<string, unknown>
       : root;
@@ -70,6 +74,12 @@ const findCreateNotificationConfigFromCache = (): SapApiConfig | undefined => {
   return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
     || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /create\s+notification/i.test(cfg.name))
     || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
+};
+
+const findChangeNotificationConfigFromCache = (): SapApiConfig | undefined => {
+  const configs = loadSapConfigs();
+  return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /^(change|update) notification$/i.test(cfg.name.trim()))
+    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
 };
 
 const getConfiguredRows = (config: SapApiConfig | undefined, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow[] => {
@@ -176,11 +186,12 @@ const CreateNotification = () => {
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
-  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => findCreateNotificationConfigFromCache());
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(findCreateNotificationConfigFromCache()));
-  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'CAUSE'));
-  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'TASK'));
-  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(findCreateNotificationConfigFromCache(), 'ACTIVITY'));
+  const initialFormConfig = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
+  const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => initialFormConfig);
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(initialFormConfig));
+  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'CAUSE'));
+  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'TASK'));
+  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'ACTIVITY'));
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -292,8 +303,27 @@ const CreateNotification = () => {
     setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
     setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
+    setConfiguredPayload(previous => {
+      const next = { ...previous };
+      Object.keys(next).forEach(key => {
+        const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+        if (liveKey && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
+      });
+      return next;
+    });
+    const liveArray = (key: string) => {
+      const match = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+      return match && Array.isArray(sap[match]) ? sap[match] as DynamicRow[] : [];
+    };
+    const liveCauses = liveArray('CAUSE');
+    const liveTasks = liveArray('TASK');
+    const liveActivities = liveArray('ACTIVITY');
+    if (liveCauses.length) setCauses(liveCauses);
+    if (liveTasks.length) setTasks(liveTasks);
+    if (liveActivities.length) setActivities(liveActivities);
     // SAP returns one row per notification item — keep every item row.
-    const itemRows = (allRows.length ? allRows : [sap])
+    const nestedItems = liveArray('ITEMS');
+    const itemRows = (nestedItems.length ? nestedItems : (allRows.length ? allRows : [sap]))
       .filter((r) => r.QLFDPOS || r.FETXT || r.OTGRP || r.OTEIL || r.FEGRP || r.FECOD)
       .map((r, i) => ({
         QLFDPOS: String(stripSapLeadingZeros(r.QLFDPOS) || String(i + 1)),
@@ -312,6 +342,16 @@ const CreateNotification = () => {
     let cancelled = false;
     setLoadingLiveNotification(true);
     (async () => {
+      await fetchSapConfigs();
+      if (cancelled) return;
+      const changeConfig = findChangeNotificationConfigFromCache();
+      if (changeConfig) {
+        setCreateConfig(changeConfig);
+        setConfiguredPayload(parseConfiguredCreatePayload(changeConfig));
+        setCauses(getConfiguredRows(changeConfig, 'CAUSE'));
+        setTasks(getConfiguredRows(changeConfig, 'TASK'));
+        setActivities(getConfiguredRows(changeConfig, 'ACTIVITY'));
+      }
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
       if (live.row) applySapRowToForm(live.row, live.rows || []);
@@ -368,7 +408,20 @@ const CreateNotification = () => {
     }
     let parsed: unknown;
     try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
-    const rows = extractSapRows(parsed).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
+    const canonicalize = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(canonicalize);
+      if (!value || typeof value !== 'object') return value;
+      return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, child]) => [key.toUpperCase(), canonicalize(child)]));
+    };
+    const rows = extractSapRows(parsed).map(item => {
+      const nestedKey = Object.keys(item).find(key => key.toLowerCase() === 'notification');
+      const nested = nestedKey && item[nestedKey] && typeof item[nestedKey] === 'object' ? item[nestedKey] as Record<string, unknown> : {};
+      const notificationNumberKey = Object.keys(item).find(key => key.toLowerCase() === 'notificationnumber');
+      const normalized = canonicalize({ ...item, ...nested }) as Record<string, unknown>;
+      if (!normalized.QMNUM && notificationNumberKey) normalized.QMNUM = item[notificationNumberKey];
+      delete normalized.NOTIFICATION;
+      return normalized;
+    }).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
     return { row: rows[0] || null, rows, reason: rows.length ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
@@ -453,23 +506,20 @@ const CreateNotification = () => {
     return value == null ? '' : String(value);
   };
 
-  const buildChangePayload = (liveRow: Record<string, unknown>, notificationNo: string) => {
+  const buildChangePayload = (config: SapApiConfig, liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
     const workingTemplate = loadWorkingChangeTemplate();
+    const configuredTemplate = parseConfiguredCreatePayload(config);
     const templateChange = workingTemplate?.CHANGE && typeof workingTemplate.CHANGE === 'object'
-      ? workingTemplate.CHANGE as Record<string, unknown>
-      : {};
-    const liveItem = (rowKey: string) => String(liveRow[rowKey] ?? '');
-    const sapBreakdown = String(liveRow.MSAUS ?? '').toUpperCase() === 'X';
-    const templateBreakdown = String(templateChange.MSAUS ?? '').toUpperCase() === 'X';
-    const updateOnly = items.some((item) => String(item.FETXT || '').trim()) || description.trim() !== String(liveRow.QMTXT ?? '').trim();
+      ? { ...configuredTemplate, ...workingTemplate.CHANGE as Record<string, unknown> }
+      : configuredTemplate;
     const payloadItems = (items.length > 0 ? items : [{
       QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
-      FETXT: liveItem('FETXT'),
-      OTGRP: liveItem('OTGRP'),
-      OTEIL: liveItem('OTEIL'),
-      FEGRP: liveItem('FEGRP'),
-      FECOD: liveItem('FECOD'),
+      FETXT: String(liveRow.FETXT ?? ''),
+      OTGRP: String(liveRow.OTGRP ?? ''),
+      OTEIL: String(liveRow.OTEIL ?? ''),
+      FEGRP: String(liveRow.FEGRP ?? ''),
+      FECOD: String(liveRow.FECOD ?? ''),
     }]).map((item, idx) => ({
       QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS, String(idx + 1).padStart(4, '0')).padStart(4, '0'),
       FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
@@ -479,27 +529,31 @@ const CreateNotification = () => {
       FECOD: firstNonEmpty(item.FECOD, liveRow.FECOD),
     }));
 
-    return normalizeChangeNotificationPayload({
+    return buildChangeNotificationPayload(config, {
       CHANGE: {
         ...templateChange,
+        ...configuredPayload,
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
-        TPLNR: firstNonEmpty(funcLocation, liveRow.TPLNR, templateChange.TPLNR),
-        EQUNR: firstNonEmpty(equipment, liveRow.EQUNR, templateChange.EQUNR),
-        INGRP: firstNonEmpty(plannerGroup, liveRow.INGRP, templateChange.INGRP),
-        IWERK: firstNonEmpty(planningPlant, liveRow.IWERK, templateChange.IWERK),
-        GEWRK: firstNonEmpty(workCentre, liveRow.GEWRK, templateChange.GEWRK),
-        SWERK: firstNonEmpty(maintPlant, liveRow.SWERK, liveRow.IWERK, templateChange.SWERK),
-        MSAUS: breakdown || updateOnly || sapBreakdown || templateBreakdown ? 'X' : '',
-        QMNAM: firstNonEmpty(reportedBy, liveRow.QMNAM, templateChange.QMNAM),
-        PRIOK: firstNonEmpty(priority, liveRow.PRIOK, templateChange.PRIOK),
-        QMDAT: firstNonEmpty(notifDate, liveRow.QMDAT, templateChange.QMDAT),
-        MZEIT: firstNonEmpty(notifTime, liveRow.MZEIT, templateChange.MZEIT, '00:00:00'),
-        STRMN: firstNonEmpty(reqStartDate, liveRow.STRMN, templateChange.STRMN),
-        LTRMN: firstNonEmpty(reqEndDate, liveRow.LTRMN, templateChange.LTRMN),
-        AUSVN: firstNonEmpty(malfuncStartDate, liveRow.AUSVN, templateChange.AUSVN),
-        AUZTV: firstNonEmpty(malfuncStartTime, liveRow.AUZTV, templateChange.AUZTV),
+        TPLNR: funcLocation,
+        EQUNR: equipment,
+        INGRP: plannerGroup,
+        IWERK: planningPlant,
+        GEWRK: workCentre,
+        SWERK: maintPlant,
+        MSAUS: breakdown ? 'X' : '',
+        QMNAM: reportedBy,
+        PRIOK: priority,
+        QMDAT: notifDate,
+        MZEIT: notifTime,
+        STRMN: reqStartDate,
+        LTRMN: reqEndDate,
+        AUSVN: malfuncStartDate,
+        AUZTV: malfuncStartTime,
         ITEMS: payloadItems,
+        CAUSE: causes,
+        TASK: tasks,
+        ACTIVITY: activities,
       },
     });
   };
@@ -541,7 +595,8 @@ const CreateNotification = () => {
           return;
         }
 
-        finalPayload = buildChangePayload(live.row, editNotifNumber || '');
+        setCreateConfig(config);
+        finalPayload = buildChangePayload(config, live.row, editNotifNumber || '');
 
       } else {
         config = createConfig || findCreateNotificationConfigFromCache();

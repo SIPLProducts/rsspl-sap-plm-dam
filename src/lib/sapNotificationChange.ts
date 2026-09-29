@@ -1,4 +1,4 @@
-import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -27,14 +27,21 @@ export const parseSapBody = (body: unknown): unknown => {
 
 export const getSapBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').replace(/^"|"$/g, '').trim();
-  const status = String(obj.STATUS || '').toUpperCase();
+  const rows = (Array.isArray(parsed) ? parsed : [parsed]).filter(
+    (row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object' && !Array.isArray(row),
+  );
+  const failure = rows.find(row => String(row.STATUS || '').toUpperCase() === 'FALSE' || (String(row.NUMBER || '') !== '' && String(row.NUMBER) !== '200'));
+  const success = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '') === '200');
+  const selected = failure || success || rows[0] || {};
+  const message = String(selected.MESSAGE || selected.MSGTXT || (typeof parsed === 'string' ? parsed : '')).replace(/^"|"$/g, '').trim();
 
   return {
     message,
-    failed: status === 'FALSE' || /data is not available|no data found|not available|error|failed/i.test(message),
+    number: String(selected.NUMBER || '').trim(),
+    status: String(selected.STATUS || '').trim(),
+    failed: Boolean(failure) || (!success && /data is not available|no data found|not available|error|failed/i.test(message)),
+    success: Boolean(success) && !failure,
+    rows,
   };
 };
 
@@ -47,83 +54,57 @@ const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string =
     .join('; ');
 };
 
-const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
-
-/** Header (non-item) keys in the exact order the SAP change API documents them. */
-export const CHANGE_NOTIFICATION_HEADER_KEYS = [
-  'qmart', 'qmtxt', 'tplnr', 'equnr', 'ingrp', 'iwerk', 'gewrk', 'swerk', 'msaus',
-  'qmnam', 'priok', 'qmdat', 'mzeit', 'strmn', 'ltrmn', 'ausvn', 'auztv',
-] as const;
-
-const DATE_KEYS = new Set(['qmdat', 'strmn', 'ltrmn', 'ausvn']);
-const TIME_KEYS = new Set(['mzeit', 'auztv']);
-
-const clean = (value: unknown): string => String(value ?? '').trim();
-
-const toSapDate = (value: unknown): string => {
-  const compact = clean(value).replace(/[^0-9]/g, '');
-  if (!compact || /^0+$/.test(compact)) return '';
-  return compact.slice(0, 8);
+const clonePayload = <T,>(payload: T): T => JSON.parse(JSON.stringify(payload ?? {}));
+const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
+const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
+const formatLeaf = (key: string, value: unknown) => {
+  const normalized = key.toUpperCase();
+  if (DATE_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').slice(0, 8);
+  if (TIME_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').padEnd(6, '0').slice(0, 6);
+  return typeof value === 'string' ? value.trim() : value;
 };
-
-const toSapTime = (value: unknown): string => {
-  const compact = clean(value).replace(/[^0-9]/g, '');
-  if (!compact) return '';
-  return compact.padEnd(6, '0').slice(0, 6);
-};
-
-const lowerKeyMap = (source: Record<string, unknown>): Record<string, unknown> => {
-  const map: Record<string, unknown> = {};
-  Object.entries(source).forEach(([key, value]) => { map[key.toLowerCase()] = value; });
-  return map;
-};
-
-const normalizeItem = (raw: unknown, index: number): Record<string, string> => {
-  const source = lowerKeyMap(raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
-  return {
-    qlfdpos: clean(source.qlfdpos).replace(/^0+/, '') || String(index + 1),
-    fetxt: clean(source.fetxt),
-    otgrp: clean(source.otgrp),
-    oteil: clean(source.oteil),
-    FEGRP: clean(source.fegrp),
-    FECOD: clean(source.fecod),
-  };
+const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
+  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
+const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
+  if (Array.isArray(template)) {
+    if (!Array.isArray(edits)) return clonePayload(template);
+    const rowTemplate = template[0] ?? {};
+    return edits.map(row => overlayConfigured(rowTemplate, row));
+  }
+  if (template && typeof template === 'object') {
+    const result = clonePayload(asRecord(template));
+    Object.entries(asRecord(edits)).forEach(([incomingKey, value]) => {
+      const configuredKey = matchingKey(result, incomingKey);
+      if (configuredKey) result[configuredKey] = overlayConfigured(result[configuredKey], value, configuredKey);
+    });
+    return result;
+  }
+  return formatLeaf(key, edits === undefined ? template : edits);
 };
 
 /**
- * Accepts change data in any casing (QMART or qmart, ITEMS or items) and returns
- * the exact PUT body contract the live SAP change API expects:
- * { CHANGE: { QMNUM, qmart..., items: [...] } }
+ * Overlays edit values on the active PUT template without adding or dropping keys.
  */
-export const normalizeChangeNotificationPayload = (payload: unknown) => {
-  const root = clonePayload(payload);
-  const rawChange = root.CHANGE && typeof root.CHANGE === 'object'
-    ? root.CHANGE as Record<string, unknown>
-    : root;
-  const source = lowerKeyMap(rawChange);
-
-  const change: Record<string, unknown> = {};
-  change.QMNUM = stripSapLeadingZeros(source.qmnum);
-
-  CHANGE_NOTIFICATION_HEADER_KEYS.forEach((key) => {
-    const value = source[key];
-    if (DATE_KEYS.has(key)) change[key] = toSapDate(value);
-    else if (TIME_KEYS.has(key)) change[key] = toSapTime(value);
-    else if (key === 'msaus') {
-      const raw = clean(value).toUpperCase();
-      change[key] = raw === 'X' || raw === '1' || raw === 'TRUE' ? '1' : '';
-    } else change[key] = clean(value);
-  });
-
-  const rawItems = Array.isArray(source.items) ? source.items : [];
-  change.items = rawItems.length > 0 ? rawItems.map(normalizeItem) : [normalizeItem({}, 0)];
-
-  return { CHANGE: change };
+export const buildChangeNotificationPayload = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  payload: unknown,
+) => {
+  const template = asRecord(buildRequestBody(config));
+  const configuredRootKey = String(config.bodyRootKey || '').trim();
+  const changeKey = configuredRootKey || Object.keys(template).find(key => key.toLowerCase() === 'change') || 'CHANGE';
+  const configured = asRecord(template[changeKey]);
+  const incomingRoot = asRecord(payload);
+  const incomingKey = Object.keys(incomingRoot).find(key => key.toLowerCase() === changeKey.toLowerCase());
+  const incoming = incomingKey ? incomingRoot[incomingKey] : payload;
+  return { [changeKey]: overlayConfigured(configured, incoming) };
 };
 
+/** Compatibility normalizer for API Settings; preserves the supplied contract. */
+export const normalizeChangeNotificationPayload = (payload: unknown) => clonePayload(payload ?? {});
 
-const buildChangeAttempts = (payload: unknown) => {
-  const variants = [{ label: 'CHANGE payload', body: normalizeChangeNotificationPayload(payload) }];
+const buildChangeAttempts = (config: SapApiConfig, payload: unknown) => {
+  const variants = [{ label: 'configured CHANGE payload', body: buildChangeNotificationPayload(config, payload) }];
 
   const seen = new Set<string>();
   return variants.filter((attempt) => {
@@ -155,7 +136,7 @@ export const callChangeNotification = async (
   let lastBusiness = getSapBusinessResult('');
   const attempts: string[] = [];
 
-  for (const attempt of buildChangeAttempts(payload)) {
+  for (const attempt of buildChangeAttempts(writeConfig, payload)) {
     attempts.push(attempt.label);
     const result = await callSapViaProxy(writeConfig, attempt.body);
     const business = getSapBusinessResult(result.body);
