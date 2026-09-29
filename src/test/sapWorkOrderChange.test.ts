@@ -33,6 +33,7 @@ describe('Change Work Order SAP contract', () => {
     }) as Record<string, unknown>[];
 
     expect(payload).toHaveLength(1);
+    expect(keys).toHaveLength(41);
     expect(Object.keys(payload[0])).toEqual(keys);
     expect(payload[0]).toMatchObject({
       number: '210000000010', text: 'Changed order', plngrp: 'OPR', mwrk_cent: '3750EL', plant: '3750',

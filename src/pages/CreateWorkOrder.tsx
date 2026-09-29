@@ -276,7 +276,20 @@ const CreateWorkOrder = () => {
       const changePayload = Array.isArray(changeRoot)
         ? (changeRoot[0] && typeof changeRoot[0] === 'object' ? changeRoot[0] as Record<string, unknown> : {})
         : (changeRoot && typeof changeRoot === 'object' ? changeRoot as Record<string, unknown> : {});
-      setConfiguredPayload(Object.keys(changePayload).length ? changePayload : payload);
+      const hydratedChange = changeConfig ? buildChangeWorkOrderPayload(changeConfig, {
+        ...nextForm,
+        ConfiguredPayload: changePayload,
+        SapResponse: payload,
+        Operations: sapRow.Operations,
+        Components: sapRow.Components,
+      }) : payload;
+      const hydratedRoot = changeRootKey && hydratedChange && typeof hydratedChange === 'object' && !Array.isArray(hydratedChange)
+        ? (hydratedChange as Record<string, unknown>)[changeRootKey]
+        : hydratedChange;
+      const hydratedPayload = Array.isArray(hydratedRoot)
+        ? (hydratedRoot[0] && typeof hydratedRoot[0] === 'object' ? hydratedRoot[0] as Record<string, unknown> : {})
+        : (hydratedRoot && typeof hydratedRoot === 'object' ? hydratedRoot as Record<string, unknown> : {});
+      setConfiguredPayload(hydratedPayload);
       setDetailFields(changeConfig?.fields?.length ? changeConfig.fields : fields);
     }).catch(error => {
       if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
