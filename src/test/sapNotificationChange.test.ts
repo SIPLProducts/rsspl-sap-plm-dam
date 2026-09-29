@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildChangeNotificationPayload, getSapBusinessResult } from '@/lib/sapNotificationChange';
+import { buildChangeNotificationPayload, getSapBusinessResult, preserveConfiguredBlankNotificationFields } from '@/lib/sapNotificationChange';
 
 const change = {
   QMNUM: '110000000034', QMART: 'R1', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
@@ -34,5 +34,14 @@ describe('Change Notification SAP contract', () => {
   it('interprets the supplied SAP success response dynamically', () => {
     const response = [{ MSGTXT: 'Notification 110000000034 updated successfully.', NUMBER: '200', STATUS: 'TRUE' }];
     expect(getSapBusinessResult(response)).toMatchObject({ success: true, failed: false, number: '200', status: 'TRUE', message: response[0].MSGTXT });
+  });
+
+  it('keeps configured blanks for untouched live display values while allowing real edits', () => {
+    const configured = { TPLNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '', QMTXT: 'Compressor issue' };
+    const live = { TPLNR: '1100-RDFPIT', INGRP: 'OPR', IWERK: '3750', GEWRK: '10001957', SWERK: '3750', QMTXT: 'Compressor issue' };
+    const untouched = preserveConfiguredBlankNotificationFields(configured, live, live);
+
+    expect(untouched).toMatchObject({ TPLNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '', QMTXT: 'Compressor issue' });
+    expect(preserveConfiguredBlankNotificationFields(configured, live, { ...live, GEWRK: '3750EL' }).GEWRK).toBe('3750EL');
   });
 });

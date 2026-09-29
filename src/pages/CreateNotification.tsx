@@ -13,7 +13,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 }
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
@@ -214,6 +214,7 @@ const CreateNotification = () => {
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
+  const liveNotificationRef = useRef<Record<string, unknown>>({});
 
   const loadPlanningPlantOptions = useCallback(async () => {
     setPlanningPlantOptionsLoading(true);
@@ -286,6 +287,7 @@ const CreateNotification = () => {
   };
 
   const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
+    liveNotificationRef.current = sap;
     setNotifType(String(sap.QMART || ''));
     setDescription(String(sap.QMTXT || ''));
     setFuncLocation(String(sap.TPLNR || ''));
@@ -307,7 +309,7 @@ const CreateNotification = () => {
       const next = { ...previous };
       Object.keys(next).forEach(key => {
         const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
-        if (liveKey && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
+        if (liveKey && !EXISTING_HEADER_KEYS.has(key.toUpperCase()) && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
       });
       return next;
     });
@@ -529,10 +531,7 @@ const CreateNotification = () => {
       FECOD: firstNonEmpty(item.FECOD, liveRow.FECOD),
     }));
 
-    return buildChangeNotificationPayload(config, {
-      CHANGE: {
-        ...templateChange,
-        ...configuredPayload,
+    const screenEdits = preserveConfiguredBlankNotificationFields(templateChange, liveNotificationRef.current, {
         QMNUM: sapQmnum,
         QMTXT: description.trim(),
         TPLNR: funcLocation,
@@ -550,6 +549,13 @@ const CreateNotification = () => {
         LTRMN: reqEndDate,
         AUSVN: malfuncStartDate,
         AUZTV: malfuncStartTime,
+    });
+
+    return buildChangeNotificationPayload(config, {
+      CHANGE: {
+        ...templateChange,
+        ...configuredPayload,
+        ...screenEdits,
         ITEMS: payloadItems,
         CAUSE: causes,
         TASK: tasks,
@@ -579,7 +585,7 @@ const CreateNotification = () => {
       if (isEditMode) {
         // Look for the configured Change/Update Notification API and use its saved method.
         // The API Settings test uses this same config, so edit-save must not force another method.
-        const changeConfig = findActiveConfig('Change Notification') || findActiveConfig('Update Notification');
+        const changeConfig = findActiveConfig('Change Notification', 'PUT') || findActiveConfig('Update Notification', 'PUT');
         config = changeConfig ? { ...changeConfig, method: (changeConfig.method || 'PUT').toUpperCase() } : undefined;
         if (!config) {
           toast.error('No active "Change Notification" API config found. Please configure it in SAP Integration.');
