@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { mockWorkOrders } from '@/data/mockData';
 import { AlertTriangle, Loader2, Plus, Search, RotateCcw, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
@@ -16,22 +15,10 @@ import {
   buildWorkOrderDisplayFields,
   fetchWorkOrderDisplayData,
   formatWorkOrderDisplayValue,
-  stripWorkOrderLeadingZeros,
   workOrderValueAtPath,
   type SapWorkOrder,
 } from '@/lib/sapWorkOrders';
 import { toast } from 'sonner';
-
-const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
-
-const loadSavedWorkOrders = (): WorkOrder[] => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(SAVED_WORK_ORDERS_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
   AUFNR: 'OrderNumber', AUFART: 'OrderType', AUART: 'OrderType', AUFTEXT: 'Description',
@@ -50,12 +37,10 @@ const displayValueForWorkOrder = (workOrder: SapWorkOrder, path: string): unknow
 const WorkOrders = () => {
   const navigate = useNavigate();
   const { isReadOnly } = useRole();
-  const [savedWorkOrders, setSavedWorkOrders] = useState<WorkOrder[]>(() => loadSavedWorkOrders());
   const [sapWorkOrders, setSapWorkOrders] = useState<SapWorkOrder[]>([]);
   const [displayFieldMappings, setDisplayFieldMappings] = useState<SapFieldMapping[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [usingSap, setUsingSap] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -65,16 +50,6 @@ const WorkOrders = () => {
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
   const [sapOrderNumber, setSapOrderNumber] = useState('1000043');
 
-  useEffect(() => {
-    const refreshSavedWorkOrders = () => setSavedWorkOrders(loadSavedWorkOrders());
-    window.addEventListener('saved-work-orders-change', refreshSavedWorkOrders);
-    window.addEventListener('storage', refreshSavedWorkOrders);
-    return () => {
-      window.removeEventListener('saved-work-orders-change', refreshSavedWorkOrders);
-      window.removeEventListener('storage', refreshSavedWorkOrders);
-    };
-  }, []);
-
   const fetchWorkOrders = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -83,19 +58,16 @@ const WorkOrders = () => {
       setDisplayFieldMappings(displayData.fields);
       setSapWorkOrders(displayData.rows);
       if (displayData.rows.length) {
-        setUsingSap(true);
         toast.success(`Loaded ${displayData.rows.length} work orders from SAP`);
       } else {
-        setUsingSap(false);
-        toast.info('SAP returned no work orders. Showing saved/demo orders.');
+        toast.info('SAP returned no work orders.');
       }
     } catch (err) {
       console.error('Error fetching work orders:', err);
       const message = err instanceof Error ? err.message : 'Failed to fetch work orders from SAP';
       setError(message);
-      toast.error(`${message}. Showing saved/demo orders.`);
+      toast.error(message);
       setSapWorkOrders([]);
-      setUsingSap(false);
     } finally {
       setLoading(false);
     }
@@ -105,32 +77,11 @@ const WorkOrders = () => {
     fetchWorkOrders();
   }, [fetchWorkOrders]);
 
-  const workOrders = useMemo(() => {
-    const baseOrders = usingSap && sapWorkOrders.length ? sapWorkOrders : mockWorkOrders;
-    const savedByNumber = new Map(savedWorkOrders.map(wo => [stripWorkOrderLeadingZeros(wo.OrderNumber), wo]));
-    const merged = baseOrders.map(wo => {
-      const saved = savedByNumber.get(stripWorkOrderLeadingZeros(wo.OrderNumber));
-      return saved ? { ...wo, ...saved, SapResponse: 'SapResponse' in wo ? wo.SapResponse : undefined } : wo;
-    });
-    const newSaved = savedWorkOrders.filter(wo => !baseOrders.some(item => stripWorkOrderLeadingZeros(item.OrderNumber) === stripWorkOrderLeadingZeros(wo.OrderNumber)));
-    return [...merged, ...newSaved] as SapWorkOrder[];
-  }, [savedWorkOrders, sapWorkOrders, usingSap]);
+  const workOrders = sapWorkOrders;
 
   const displayFields = useMemo(() => {
-    if (usingSap) return buildWorkOrderDisplayFields(workOrders, displayFieldMappings);
-    return [
-      { sapParameter: 'AUFNR', uiFieldName: 'Order No.' },
-      { sapParameter: 'AUFTEXT', uiFieldName: 'Description' },
-      { sapParameter: 'AUFART', uiFieldName: 'Type' },
-      { sapParameter: 'PRIOK', uiFieldName: 'Priority' },
-      { sapParameter: 'STATUS', uiFieldName: 'Status' },
-      { sapParameter: 'IWERK', uiFieldName: 'Plant' },
-      { sapParameter: 'EQUNR', uiFieldName: 'Equipment' },
-      { sapParameter: 'TPLNR', uiFieldName: 'Func. Location' },
-      { sapParameter: 'GEWRK', uiFieldName: 'Work Center' },
-      { sapParameter: 'GSTRP', uiFieldName: 'Start Date' },
-    ];
-  }, [displayFieldMappings, usingSap, workOrders]);
+    return buildWorkOrderDisplayFields(workOrders, displayFieldMappings);
+  }, [displayFieldMappings, workOrders]);
 
   const filtered = workOrders.filter(wo => {
     const matchSearch = wo.Description.toLowerCase().includes(search.toLowerCase()) || wo.OrderNumber.includes(search);
@@ -375,7 +326,7 @@ const WorkOrders = () => {
                     <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
-              ) : error && filtered.length === 0 ? (
+              ) : error ? (
                 <TableRow>
                   <TableCell colSpan={displayFields.length} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
@@ -388,7 +339,7 @@ const WorkOrders = () => {
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={displayFields.length} className="text-center text-sm text-muted-foreground py-8">
-                    No work orders match the selected filters.
+                    {workOrders.length ? 'No work orders match the selected filters.' : 'SAP returned no work orders.'}
                   </TableCell>
                 </TableRow>
               ) : (
