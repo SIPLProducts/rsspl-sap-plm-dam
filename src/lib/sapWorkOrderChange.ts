@@ -1,72 +1,162 @@
-import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
+import type { Component, Operation, WorkOrder } from '@/types/sap';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
-export const CHANGE_WORK_ORDER_SAMPLE_PAYLOAD = {
-  CHANGE: {
-    NUMBER: '00000400068',
-    TEXT: 'TESTCHANG',
-    PLNGRP: '910',
-    MWRK_CENT: 'ERM2222',
-    PLANT: '1710',
-    EQUIPMET: '10000051',
-    WEK_CENTR: 'RES-0100',
-    OPRTTEXT: 'TEST',
-    REQ_QUAN: '1',
-    STR_LOC: '171A',
-  },
+type ChangeScreenValues = Partial<WorkOrder> & {
+  MaintenanceActivityType?: unknown;
+  ConfiguredPayload?: unknown;
+  SapResponse?: unknown;
+  Operations?: Operation[];
+  Components?: Component[];
 };
 
-const CHANGE_WORK_ORDER_FIELDS = Object.keys(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD.CHANGE);
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
   try { return JSON.parse(body); } catch { return body; }
 };
 
-const clonePayload = (payload: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(payload || {}));
+const clonePayload = <T>(payload: T): T => JSON.parse(JSON.stringify(payload ?? {})) as T;
 
-export const normalizeChangeWorkOrderPayload = (payload: unknown) => {
-  const next = clonePayload(payload);
-  const source = { ...((next.CHANGE as Record<string, unknown>) || next) } as Record<string, unknown>;
-  if (!source.NUMBER) return clonePayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
-
-  const defaults = CHANGE_WORK_ORDER_SAMPLE_PAYLOAD.CHANGE as Record<string, unknown>;
-  const change = CHANGE_WORK_ORDER_FIELDS.reduce<Record<string, unknown>>((acc, key) => {
-    acc[key] = source[key] ?? defaults[key] ?? '';
-    return acc;
-  }, {});
-  return { CHANGE: change };
+const parseTemplate = (config: Pick<SapApiConfig, 'bodyTemplate'>): unknown => {
+  try { return config.bodyTemplate?.trim() ? JSON.parse(config.bodyTemplate) : {}; } catch { return {}; }
 };
 
-export const getSapWorkOrderBusinessResult = (body: unknown) => {
-  const parsed = parseSapBody(body);
-  const text = typeof parsed === 'string' ? parsed : JSON.stringify(parsed ?? '');
-  const message = text.replace(/^"|"$/g, '').trim();
+const templateTarget = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>) => {
+  const template = parseTemplate(config);
+  const rootKey = String(config.bodyRootKey || '').trim();
+  const root = rootKey ? asRecord(asRecord(template)[rootKey]) : template;
+  const isArray = Array.isArray(root);
+  return { template, rootKey, isArray, row: clonePayload(asRecord(isArray ? root[0] : root)) };
+};
 
+const readCaseInsensitive = (source: Record<string, unknown>, ...keys: string[]) => {
+  const entries = Object.entries(source);
+  for (const key of keys) {
+    const found = entries.find(([candidate]) => candidate.toLowerCase() === key.toLowerCase());
+    if (found && found[1] !== undefined && found[1] !== null) return found[1];
+  }
+  return undefined;
+};
+
+const setConfiguredKey = (target: Record<string, unknown>, aliases: string[], value: unknown) => {
+  if (value === undefined || value === null) return;
+  const key = Object.keys(target).find(candidate => aliases.some(alias => candidate.toLowerCase() === alias.toLowerCase()));
+  if (key) target[key] = typeof value === 'string' ? value.trim() : value;
+};
+
+const sapDate = (value: unknown) => typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
+
+export const getChangeWorkOrderConfig = async (): Promise<SapApiConfig | undefined> => {
+  const [configs] = await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+  const active = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT');
+  return active.find(config => /\/dam\/workorder\/order/i.test(config.endpointPath || ''))
+    || active.find(config => /(change|update).*work\s*order|work\s*order.*(change|update)/i.test(config.name || ''));
+};
+
+/** Build the configured PUT shape and overlay current live/display values without adding keys. */
+export const buildChangeWorkOrderPayload = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  screen: ChangeScreenValues,
+) => {
+  const { template, rootKey, isArray, row } = templateTarget(config);
+  const configured = asRecord(screen.ConfiguredPayload);
+  Object.keys(row).forEach(key => {
+    const value = readCaseInsensitive(configured, key);
+    if (value !== undefined) row[key] = value;
+  });
+
+  const sap = asRecord(screen.SapResponse);
+  const operation = asRecord(Array.isArray(sap.OPERATIONS) ? sap.OPERATIONS[0] : {});
+  const component = asRecord(Array.isArray(sap.COMPONENTS) ? sap.COMPONENTS[0] : {});
+  const firstOperation = screen.Operations?.[0];
+  const firstComponent = screen.Components?.[0];
+
+  setConfiguredKey(row, ['number'], screen.OrderNumber ?? readCaseInsensitive(sap, 'AUFNR'));
+  setConfiguredKey(row, ['text'], screen.Description ?? readCaseInsensitive(sap, 'KTEXT'));
+  setConfiguredKey(row, ['plngrp'], screen.PlannerGroup ?? readCaseInsensitive(sap, 'INGPR'));
+  setConfiguredKey(row, ['mwrk_cent'], screen.WorkCenter ?? readCaseInsensitive(sap, 'VAPLZ', 'GEWRK'));
+  setConfiguredKey(row, ['plant'], screen.PlanningPlant ?? readCaseInsensitive(sap, 'IWERK'));
+  setConfiguredKey(row, ['priok'], screen.Priority ?? readCaseInsensitive(sap, 'PRIOK'));
+  setConfiguredKey(row, ['equipmet'], screen.Equipment ?? readCaseInsensitive(sap, 'EQUNR'));
+  setConfiguredKey(row, ['funct_loc'], screen.FunctionalLocation ?? readCaseInsensitive(sap, 'TPLNR'));
+  setConfiguredKey(row, ['ilart'], screen.MaintenanceActivityType ?? readCaseInsensitive(sap, 'ILART'));
+  setConfiguredKey(row, ['gstrp'], sapDate(screen.StartDate ?? readCaseInsensitive(sap, 'GSTRP')));
+  setConfiguredKey(row, ['gltrp'], sapDate(screen.EndDate ?? readCaseInsensitive(sap, 'GLTRP')));
+  setConfiguredKey(row, ['kostl'], readCaseInsensitive(configured, 'kostl') ?? readCaseInsensitive(sap, 'KOSTL'));
+  setConfiguredKey(row, ['bukrs'], readCaseInsensitive(configured, 'bukrs') ?? readCaseInsensitive(sap, 'BUKRS'));
+
+  setConfiguredKey(row, ['wek_centr'], readCaseInsensitive(configured, 'wek_centr') ?? readCaseInsensitive(operation, 'ARBPL'));
+  setConfiguredKey(row, ['oprttext'], firstOperation?.OperationText ?? readCaseInsensitive(operation, 'LTXA1'));
+  setConfiguredKey(row, ['nmbrper'], firstOperation?.NumberOfPersons ?? readCaseInsensitive(operation, 'ANZZL'));
+  setConfiguredKey(row, ['unit_work'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
+  setConfiguredKey(row, ['arbei'], firstOperation?.WorkHours ?? readCaseInsensitive(operation, 'WORKHOURS'));
+  setConfiguredKey(row, ['arbeh'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
+  setConfiguredKey(row, ['activity'], firstOperation?.OperationNumber ?? readCaseInsensitive(operation, 'ACTIVITY'));
+  setConfiguredKey(row, ['op_werks'], readCaseInsensitive(configured, 'op_werks') ?? readCaseInsensitive(operation, 'WERKS'));
+  ['anzzl', 'indet', 'dauno', 'daune', 'larnt', 'steus', 'vsttxt', 'rueck', 'ofmnw'].forEach(key =>
+    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(operation, key)),
+  );
+
+  setConfiguredKey(row, ['itemno'], firstComponent?.ItemNumber ?? readCaseInsensitive(component, 'ITEMNO'));
+  setConfiguredKey(row, ['material'], firstComponent?.ComponentNumber ?? readCaseInsensitive(component, 'MATNR'));
+  setConfiguredKey(row, ['req_quan'], firstComponent?.Quantity ?? readCaseInsensitive(component, 'MENGE'));
+  setConfiguredKey(row, ['str_loc'], firstComponent?.StorageLocation ?? readCaseInsensitive(component, 'LGORT'));
+  setConfiguredKey(row, ['matxt'], firstComponent?.Description ?? readCaseInsensitive(component, 'MATXT'));
+  setConfiguredKey(row, ['einheit'], firstComponent?.Unit ?? readCaseInsensitive(component, 'EINHEIT'));
+  setConfiguredKey(row, ['producttype'], firstComponent?.ProductType ?? readCaseInsensitive(component, 'PRODUCTTYPE'));
+  ['comp_werks', 'item_cat', 'bdter', 'audisp'].forEach(key =>
+    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(component, key)),
+  );
+
+  const shaped = isArray ? [row] : row;
+  if (!rootKey) return shaped;
+  return { ...asRecord(template), [rootKey]: shaped };
+};
+
+export const normalizeChangeWorkOrderPayload = (payload: unknown) => clonePayload(payload);
+
+export const getSapWorkOrderBusinessResult = (body: unknown) => {
+  let parsed = parseSapBody(body);
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'body' in parsed) {
+    parsed = parseSapBody((parsed as Record<string, unknown>).body);
+  }
+  const rows = (Array.isArray(parsed) ? parsed : [parsed]).filter((row): row is Record<string, unknown> =>
+    Boolean(row) && typeof row === 'object' && !Array.isArray(row),
+  );
+  const failedRow = rows.find(row => String(row.STATUS ?? '').toUpperCase() === 'FALSE' || (String(row.NUMBER ?? '') !== '' && String(row.NUMBER) !== '200'));
+  const selected = failedRow || rows.find(row => String(row.MSGTXT ?? '').trim()) || {};
+  const fallback = typeof parsed === 'string' ? parsed.replace(/^"|"$/g, '').trim() : '';
+  const message = String(selected.MSGTXT ?? fallback).trim();
+  const number = String(selected.NUMBER ?? '').trim();
+  const status = String(selected.STATUS ?? '').toUpperCase();
   return {
     message,
-    failed: /data is not available|no data found|not available|error|failed/i.test(message),
-    success: /order updated successfully|updated successfully/i.test(message),
+    number,
+    status,
+    rows,
+    failed: Boolean(failedRow) || /data is not available|no data found|not available|error|failed/i.test(message),
+    success: !failedRow && (status === 'TRUE' || number === '200'),
   };
 };
 
 export const formatChangeWorkOrderSuccessMessage = (body: unknown, payload: unknown) => {
   const business = getSapWorkOrderBusinessResult(body);
   if (business.message) return business.message;
-
   const normalized = normalizeChangeWorkOrderPayload(payload);
-  const change = normalized.CHANGE as Record<string, unknown>;
-  const orderNumber = String(change.NUMBER || '').replace(/^0+/, '') || String(change.NUMBER || '').trim();
-  return `${orderNumber}   ORDER UPDATED SUCCESSFULLY`.trim();
+  const root = Array.isArray(normalized) ? asRecord(normalized[0]) : asRecord(normalized);
+  const orderNumber = String(readCaseInsensitive(root, 'number') || '').trim();
+  return orderNumber ? `Order ${orderNumber} updated successfully` : 'Work Order updated successfully';
 };
 
 export const callChangeWorkOrder = async (
   config: SapApiConfig,
   payload: unknown,
 ): Promise<SapProxyResult & { business: ReturnType<typeof getSapWorkOrderBusinessResult>; displayMessage: string }> => {
-  const method = (config.method || 'POST').toUpperCase();
-  const writeConfig = { ...config, method } as SapApiConfig;
+  const writeConfig = { ...config, method: 'PUT' } as SapApiConfig;
   const normalizedPayload = normalizeChangeWorkOrderPayload(payload);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return {

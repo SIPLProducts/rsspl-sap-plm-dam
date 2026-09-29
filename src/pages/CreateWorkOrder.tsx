@@ -13,7 +13,7 @@ import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
-import { CHANGE_WORK_ORDER_SAMPLE_PAYLOAD, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
+import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
@@ -59,7 +59,6 @@ const createDefaultComponent = (): Component => ({
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
 const cloneComponents = (components: Component[] = []) => components.map(comp => ({ ...comp }));
-const CHANGE_WORK_ORDER_TEMPLATE_KEY = 'sap_change_work_order_working_payload';
 const SAVED_WORK_ORDERS_KEY = 'saved_work_orders';
 
 const loadSavedWorkOrders = (): WorkOrder[] => {
@@ -78,15 +77,6 @@ const saveUpdatedWorkOrder = (workOrder: WorkOrder) => {
     : [...saved, workOrder];
   localStorage.setItem(SAVED_WORK_ORDERS_KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent('saved-work-orders-change'));
-};
-
-const loadWorkingChangeWorkOrderTemplate = () => {
-  try {
-    const raw = localStorage.getItem(CHANGE_WORK_ORDER_TEMPLATE_KEY);
-    return raw ? normalizeChangeWorkOrderPayload(JSON.parse(raw)) : normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
-  } catch {
-    return normalizeChangeWorkOrderPayload(CHANGE_WORK_ORDER_SAMPLE_PAYLOAD);
-  }
 };
 
 const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrderForm => ({
@@ -251,7 +241,7 @@ const CreateWorkOrder = () => {
     if (!isEditMode || !decodedOrderNumber) return;
     let active = true;
     setLoadingDetails(true);
-    fetchWorkOrderLookupData(decodedOrderNumber).then(({ row, fields }) => {
+    Promise.all([fetchWorkOrderLookupData(decodedOrderNumber), getChangeWorkOrderConfig()]).then(([{ row, fields }, changeConfig]) => {
       if (!active) return;
       const sapRow = row as SapWorkOrder;
       const payload = sapRow.SapResponse || {};
@@ -278,8 +268,29 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(sapRow.Operations);
       setComponents(sapRow.Components);
-      setConfiguredPayload(payload);
-      setDetailFields(fields);
+      const changeTemplate = changeConfig ? buildRequestBody(changeConfig) : undefined;
+      const changeRootKey = String(changeConfig?.bodyRootKey || '').trim();
+      const changeRoot = changeRootKey && changeTemplate && typeof changeTemplate === 'object' && !Array.isArray(changeTemplate)
+        ? (changeTemplate as Record<string, unknown>)[changeRootKey]
+        : changeTemplate;
+      const changePayload = Array.isArray(changeRoot)
+        ? (changeRoot[0] && typeof changeRoot[0] === 'object' ? changeRoot[0] as Record<string, unknown> : {})
+        : (changeRoot && typeof changeRoot === 'object' ? changeRoot as Record<string, unknown> : {});
+      const hydratedChange = changeConfig ? buildChangeWorkOrderPayload(changeConfig, {
+        ...nextForm,
+        ConfiguredPayload: changePayload,
+        SapResponse: payload,
+        Operations: sapRow.Operations,
+        Components: sapRow.Components,
+      }) : payload;
+      const hydratedRoot = changeRootKey && hydratedChange && typeof hydratedChange === 'object' && !Array.isArray(hydratedChange)
+        ? (hydratedChange as Record<string, unknown>)[changeRootKey]
+        : hydratedChange;
+      const hydratedPayload = Array.isArray(hydratedRoot)
+        ? (hydratedRoot[0] && typeof hydratedRoot[0] === 'object' ? hydratedRoot[0] as Record<string, unknown> : {})
+        : (hydratedRoot && typeof hydratedRoot === 'object' ? hydratedRoot as Record<string, unknown> : {});
+      setConfiguredPayload(hydratedPayload);
+      setDetailFields(changeConfig?.fields?.length ? changeConfig.fields : fields);
     }).catch(error => {
       if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
     }).finally(() => {
@@ -396,51 +407,27 @@ const CreateWorkOrder = () => {
       return;
     }
 
-    const postConfig =
-      findActiveConfig('Change Workorder', 'PUT') ||
-      findActiveConfig('Change Work Order', 'PUT') ||
-      findActiveConfig('Update Workorder', 'PUT') ||
-      findActiveConfig('Update Work Order', 'PUT') ||
-      findActiveConfig('workorder', 'PUT') ||
-      findActiveConfig('work order', 'PUT') ||
-      findActiveConfig('Change Work Order', 'POST') ||
-      findActiveConfig('Change WorkOrder', 'POST') ||
-      findActiveConfig('Change Workorder', 'POST') ||
-      findActiveConfig('Update Work Order', 'POST') ||
-      findActiveConfig('workorder', 'POST') ||
-      findActiveConfig('work order', 'POST');
+    const postConfig = await getChangeWorkOrderConfig();
 
     if (!postConfig) {
-      toast.error('No active "Change Work Order" API configured. Open API Settings and add an Active POST config named Change Work Order.');
+      toast.error('No active "Change Work Order" PUT API configured. Open API Settings and add an Active PUT config named Change Work Order.');
       return;
     }
 
-    const templateChange = ((loadWorkingChangeWorkOrderTemplate()?.CHANGE || {}) as Record<string, unknown>);
-    const firstOperation = latestOperations[0];
-    const firstComponent = latestComponents[0];
-    const payload = normalizeChangeWorkOrderPayload({
-      CHANGE: {
-        ...templateChange,
-        NUMBER: String(latestForm.OrderNumber || decodedOrderNumber).padStart(11, '0'),
-        TEXT: latestForm.Description,
-        PLNGRP: latestForm.PlannerGroup,
-        MWRK_CENT: latestForm.WorkCenter,
-        PLANT: latestForm.PlanningPlant,
-        EQUIPMET: latestForm.Equipment,
-        WEK_CENTR: firstOperation?.ActivityType || form.WorkCenter,
-        OPRTTEXT: firstOperation?.OperationText || '',
-        REQ_QUAN: String(firstComponent?.Quantity ?? firstOperation?.NumberOfPersons ?? '1'),
-        STR_LOC: firstComponent?.StorageLocation || '',
-      },
+    const payload = buildChangeWorkOrderPayload(postConfig, {
+      ...latestForm,
+      OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
+      ConfiguredPayload: configuredPayload,
+      SapResponse: configuredPayload,
+      Operations: latestOperations,
+      Components: latestComponents,
     });
 
     setSaving(true);
     try {
       const result = await callChangeWorkOrder(postConfig as any, payload);
       const business = getSapWorkOrderBusinessResult(result.body);
-      if (result.status >= 200 && result.status < 300 && !business.failed) {
-        localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(payload));
-        saveUpdatedWorkOrder({ ...latestForm, Operations: latestOperations, Components: latestComponents });
+      if (result.status >= 200 && result.status < 300 && business.success && !business.failed) {
         toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
@@ -493,6 +480,17 @@ const CreateWorkOrder = () => {
     ILART: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
     GSTRP: { value: form.StartDate, update: value => updateForm('StartDate', value) },
     GLTRP: { value: form.EndDate, update: value => updateForm('EndDate', value) },
+    number: { value: form.OrderNumber, update: value => updateForm('OrderNumber', value) },
+    text: { value: form.Description, update: value => updateForm('Description', value) },
+    plngrp: { value: form.PlannerGroup, update: value => updateForm('PlannerGroup', value) },
+    mwrk_cent: { value: form.WorkCenter, update: value => updateForm('WorkCenter', value) },
+    plant: { value: form.PlanningPlant, update: value => updateForm('PlanningPlant', value) },
+    priok: { value: form.Priority, update: value => updateForm('Priority', value as Priority) },
+    equipmet: { value: form.Equipment, update: value => updateForm('Equipment', value) },
+    funct_loc: { value: form.FunctionalLocation, update: value => updateForm('FunctionalLocation', value) },
+    ilart: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
+    gstrp: { value: form.StartDate, update: value => updateForm('StartDate', value) },
+    gltrp: { value: form.EndDate, update: value => updateForm('EndDate', value) },
   };
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
@@ -540,7 +538,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && (field.key === 'AUFNR' || !headerBindings[field.key])} />
+                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && ['AUFNR', 'number'].includes(field.key)} />
                   )}
                 </div>
               );
