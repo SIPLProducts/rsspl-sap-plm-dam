@@ -51,6 +51,7 @@ describe('Functional Location field generation', () => {
     expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
       TPLNR: 'A-1',
       NEW_SAP_FIELD: 'live value',
+      ACTION: '',
     });
   });
 });
