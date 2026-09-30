@@ -37,6 +37,20 @@ export const DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
+const flattenNestedFields = (target: Record<string, unknown>, value: unknown, path: string) => {
+  if (Array.isArray(value)) {
+    if (value.length === 0) target[path] = value;
+    else value.forEach((item, index) => flattenNestedFields(target, item, `${path}[${index}]`));
+    return;
+  }
+  const record = asRecord(value);
+  if (Object.keys(record).length > 0) {
+    Object.entries(record).forEach(([key, nested]) => flattenNestedFields(target, nested, path ? `${path}.${key}` : key));
+    return;
+  }
+  target[path] = value;
+};
+
 const text = (...values: unknown[]) => {
   for (const value of values) {
     const normalized = String(value ?? '').trim();
@@ -54,7 +68,7 @@ const extractRows = (body: string): unknown[] => {
   if (Array.isArray(d.results)) return d.results;
   if (Array.isArray(root.value)) return root.value;
   if (Array.isArray(root.results)) return root.results;
-  return [];
+  return Object.keys(root).length > 0 ? [root] : [];
 };
 
 export const normalizeFunctionalLocationRows = (body: string): FunctionalLocation[] => {
@@ -62,6 +76,12 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
     const outer = asRecord(row);
     const wrappedLocation = asRecord(outer.FUNCTIONAL_LOCATION);
     const source = Object.keys(wrappedLocation).length > 0 ? wrappedLocation : outer;
+    const sapFields: Record<string, unknown> = { ...source };
+    if (source === wrappedLocation) {
+      Object.entries(outer).forEach(([key, value]) => {
+        if (key !== 'FUNCTIONAL_LOCATION') flattenNestedFields(sapFields, value, key);
+      });
+    }
     return {
       LocationId: text(source.FunctionalLocation, source.FuncLoc, source.FUNCLOC, source.TPLNR, source.LocationId),
       Description: text(source.FunctionalLocationName, source.Description, source.KTX01, source.PLTXT, source.Txtmi),
@@ -94,7 +114,7 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
       Latitude: text(source.Latitude),
       Longitude: text(source.Longitude),
       Altitude: text(source.Altitude),
-      SapFields: source,
+      SapFields: sapFields,
     };
   }).filter(fl => fl.LocationId || fl.Description);
 };
@@ -124,9 +144,13 @@ export const getFunctionalLocationFieldLabels = (
   );
 
   return Object.fromEntries(columns.map(column => {
-    const configuredLabel = configuredLabels.get(column.toUpperCase());
+    const canonicalColumn = column.replace(/\[\d+\]/g, '[]').toUpperCase();
+    const configuredLabel = configuredLabels.get(column.toUpperCase()) || configuredLabels.get(canonicalColumn);
     const fallbackLabel = column
+      .replace(/\[(\d+)\]/g, (_, index: string) => ` Item ${Number(index) + 1} `)
+      .replace(/\./g, ' ')
       .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase()
       .replace(/\b\w/g, character => character.toUpperCase());

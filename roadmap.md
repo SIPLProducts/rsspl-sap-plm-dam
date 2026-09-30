@@ -8,3 +8,4 @@
 - [x] Capture complete middleware request payloads and SAP responses safely in verbose mode.
 - [x] Make `server.js` self-contained so the middleware needs no local helper module.
 - [x] Update Functional Location creation to preserve the configured POST payload and parse the latest SAP response.
+- [x] Display the configured Functional Location GET response, including dynamic nested equipment fields.
