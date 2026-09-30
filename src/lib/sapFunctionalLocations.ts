@@ -1,6 +1,7 @@
 import type { FunctionalLocation } from '@/types/sap';
 import {
   callSapViaProxy,
+  buildRequestBody,
   fetchSapConfigs,
   fetchSapSystems,
   fetchMiddlewareSettings,
@@ -144,6 +145,26 @@ export const getFunctionalLocationColumns = (locations: FunctionalLocation[]): s
   return [...columns];
 };
 
+export const getCreatePayloadLocationColumns = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'> | undefined,
+  locations: FunctionalLocation[] = [],
+): string[] => {
+  const payload = config ? buildRequestBody(config) : undefined;
+  const rootKey = String(config?.bodyRootKey || '').trim();
+  const configured = rootKey ? asRecord(payload?.[rootKey]) : asRecord(payload);
+  const columns = Object.keys(configured).filter(key => {
+    const value = configured[key];
+    return !Array.isArray(value) && !(value && typeof value === 'object');
+  });
+  return columns.length > 0 ? columns : getFunctionalLocationColumns(locations);
+};
+
+export const getSapFieldValue = (fields: Record<string, unknown> | undefined, column: string): unknown => {
+  if (!fields) return undefined;
+  const matching = Object.keys(fields).find(key => key.toLowerCase() === column.toLowerCase());
+  return matching ? fields[matching] : undefined;
+};
+
 const EQUIPMENT_COLUMN_GROUPS = [
   ['POS', 'POSITION'],
   ['EQUIPMENT', 'EQUNR'],
@@ -262,6 +283,11 @@ export const getFunctionalLocationsConfig = async (): Promise<SapApiConfig | und
     || findActiveConfig('FunctionalLocation', 'GET');
 };
 
+export const getCreateFunctionalLocationConfig = (): SapApiConfig | undefined =>
+  findActiveConfig('Create Functional Location', 'POST')
+  || findActiveConfig('functional location', 'POST')
+  || findActiveConfig('FunctionalLocation', 'POST');
+
 export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocation[]> => {
   const result = await fetchFunctionalLocationsDisplayFromSap();
   return result.locations;
@@ -270,17 +296,21 @@ export const fetchFunctionalLocationsFromSap = async (): Promise<FunctionalLocat
 export const fetchFunctionalLocationsDisplayFromSap = async (): Promise<{
   locations: FunctionalLocation[];
   fields: SapFieldMapping[];
+  columns: string[];
 }> => {
   const config = await getFunctionalLocationsConfig();
   if (!config) throw new Error('No active Get Functional Locations API configured in API Settings');
+  const createConfig = getCreateFunctionalLocationConfig();
 
   const result = await callSapViaProxy({ ...config, method: 'GET' });
   if (result.status < 200 || result.status >= 300) {
     throw new Error(result.body || `Get Functional Locations failed — ${result.status}`);
   }
 
+  const locations = normalizeFunctionalLocationRows(result.body);
   return {
-    locations: normalizeFunctionalLocationRows(result.body),
-    fields: config.fields ?? [],
+    locations,
+    fields: createConfig?.fields ?? [],
+    columns: getCreatePayloadLocationColumns(createConfig, locations),
   };
 };

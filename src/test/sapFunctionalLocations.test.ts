@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatSapFieldValue,
+  getCreatePayloadLocationColumns,
   getFunctionalLocationColumns,
   getFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentFieldLabels,
   getFunctionalLocationFieldLabels,
+  getSapFieldValue,
   isSapChecked,
   normalizeFunctionalLocationRows,
 } from '@/lib/sapFunctionalLocations';
@@ -138,5 +140,28 @@ describe('functional location display response', () => {
     ]));
     expect(locations.map(location => location.EquipmentRows?.length)).toEqual([1, 2, 0]);
     expect(locations[1].EquipmentRows?.[1].EQUIPMENT).toBe('201');
+  });
+
+  it('uses only active Create payload fields in payload order', () => {
+    const locations = normalizeFunctionalLocationRows(JSON.stringify([{
+      tplnr: 'FL-100', KTX01: 'Live description', EXTRA_GET_FIELD: 'remove me', BUKRS: '3750',
+    }]));
+    const columns = getCreatePayloadLocationColumns({
+      bodyRootKey: '',
+      bodyTemplate: JSON.stringify({ ACTION: 'CREATE', TPLNR: '', KTX01: '', BUKRS: '', EMPTY_FROM_GET: '' }),
+    }, locations);
+
+    expect(columns).toEqual(['ACTION', 'TPLNR', 'KTX01', 'BUKRS', 'EMPTY_FROM_GET']);
+    expect(columns).not.toContain('EXTRA_GET_FIELD');
+    expect(getSapFieldValue(locations[0].SapFields, 'TPLNR')).toBe('FL-100');
+    expect(getSapFieldValue(locations[0].SapFields, 'EMPTY_FROM_GET')).toBeUndefined();
+  });
+
+  it('derives fields from a configured Create payload root without exposing nested values', () => {
+    const columns = getCreatePayloadLocationColumns({
+      bodyRootKey: 'CREATE',
+      bodyTemplate: JSON.stringify({ CREATE: { TPLNR: '', KTX01: '', NESTED: { IGNORE: '' }, ITEMS: [] } }),
+    });
+    expect(columns).toEqual(['TPLNR', 'KTX01']);
   });
 });

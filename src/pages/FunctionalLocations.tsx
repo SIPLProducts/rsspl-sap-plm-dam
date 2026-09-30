@@ -16,6 +16,7 @@ import {
   getFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentFieldLabels,
   getFunctionalLocationFieldLabels,
+  getSapFieldValue,
   isSapCheckboxField,
   isSapChecked,
 } from '@/lib/sapFunctionalLocations';
@@ -29,6 +30,7 @@ const FunctionalLocations = () => {
   const navigate = useNavigate();
   const [locations, setLocations] = useState<FunctionalLocation[]>([]);
   const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
+  const [configuredColumns, setConfiguredColumns] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -41,9 +43,10 @@ const FunctionalLocations = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const { locations: sapLocations, fields } = await fetchFunctionalLocationsDisplayFromSap();
+      const { locations: sapLocations, fields, columns } = await fetchFunctionalLocationsDisplayFromSap();
       setLocations(sapLocations);
       setFieldMappings(fields);
+      setConfiguredColumns(columns);
       if (sapLocations.length) {
         toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
       }
@@ -51,6 +54,7 @@ const FunctionalLocations = () => {
       const message = error instanceof Error ? error.message : 'Failed to load functional locations from SAP';
       setLocations([]);
       setFieldMappings([]);
+      setConfiguredColumns([]);
       setLoadError(message);
       toast.error(message);
     } finally {
@@ -66,7 +70,10 @@ const FunctionalLocations = () => {
   const plants = useMemo(() => [...new Set(locations.map(fl => fl.MaintenancePlant).filter(Boolean))], [locations]);
   const categories = useMemo(() => [...new Set(locations.map(fl => fl.Category).filter(Boolean))], [locations]);
   const parents = useMemo(() => [...new Set(locations.map(fl => fl.ParentLocation).filter(Boolean))], [locations]);
-  const tableColumns = useMemo(() => getFunctionalLocationColumns(locations), [locations]);
+  const tableColumns = useMemo(
+    () => configuredColumns.length > 0 ? configuredColumns : getFunctionalLocationColumns(locations),
+    [configuredColumns, locations],
+  );
   const tableLabels = useMemo(
     () => getFunctionalLocationFieldLabels(tableColumns, fieldMappings),
     [tableColumns, fieldMappings],
@@ -287,17 +294,17 @@ const FunctionalLocations = () => {
                   <TableRow key={fl.LocationId} className="hover:bg-muted/50">
                     {tableColumns.map(column => (
                       <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
-                        {column === 'TPLNR' && fl.LocationId ? (
+                        {column.toUpperCase() === 'TPLNR' && fl.LocationId ? (
                           <Button
                             type="button"
                             variant="link"
                             className="h-auto gap-1.5 p-0 font-mono text-xs"
                             onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
                           >
-                            <MapPin className="h-3 w-3" />{formatSapFieldValue(fl.SapFields?.[column])}
+                            <MapPin className="h-3 w-3" />{formatSapFieldValue(getSapFieldValue(fl.SapFields, column))}
                           </Button>
                         ) : (
-                          formatSapFieldValue(fl.SapFields?.[column])
+                          formatSapFieldValue(getSapFieldValue(fl.SapFields, column))
                         )}
                       </TableCell>
                     ))}
