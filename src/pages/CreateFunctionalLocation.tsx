@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
+import { Save, X, Upload, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
