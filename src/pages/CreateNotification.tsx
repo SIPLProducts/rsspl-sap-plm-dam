@@ -776,14 +776,21 @@ const CreateNotification = () => {
     }
   };
 
-  const handleTechnicalObjectFetch = async () => {
-    if (!equipment.trim()) {
+  const handleTechnicalObjectFetch = async (lookup: 'equipment' | 'functionalLocation') => {
+    if (lookup === 'equipment' && !equipment.trim()) {
       toast.error('Equipment is required to fetch technical object data');
+      return;
+    }
+    if (lookup === 'functionalLocation' && !funcLocation.trim()) {
+      toast.error('Functional Location is required to fetch technical object data');
       return;
     }
     setFetchingTechnicalObject(true);
     try {
-      const { values, message } = await fetchNotificationTechnicalObject({ EQUNR: equipment, TPLNR: funcLocation });
+      const { values, message } = await fetchNotificationTechnicalObject(
+        { EQUNR: equipment, TPLNR: funcLocation },
+        lookup,
+      );
       if (Object.prototype.hasOwnProperty.call(values, 'EQUNR')) setEquipment(values.EQUNR ?? '');
       if (Object.prototype.hasOwnProperty.call(values, 'TPLNR')) setFuncLocation(values.TPLNR ?? '');
       if (Object.prototype.hasOwnProperty.call(values, 'IWERK')) setPlanningPlant(values.IWERK ?? '');
@@ -801,7 +808,13 @@ const CreateNotification = () => {
   const handleEquipmentKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    void handleTechnicalObjectFetch();
+    void handleTechnicalObjectFetch('equipment');
+  };
+
+  const handleFunctionalLocationKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    void handleTechnicalObjectFetch('functionalLocation');
   };
 
   return (
@@ -847,7 +860,7 @@ const CreateNotification = () => {
               <Label className="text-xs flex items-center gap-1">
                 Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder="Enter functional location" value={funcLocation} onChange={e => setFuncLocation(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Planning Plant (IWERK)</Label>

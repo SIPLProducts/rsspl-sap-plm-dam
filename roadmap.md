@@ -14,3 +14,4 @@
 - [x] Integrate Enter-triggered Functional Location POST FETCH and show its Equipment data on the form.
 - [x] Remove Functional Location FETCH response tables and populate the existing fields directly.
 - [x] Integrate Enter-triggered Notification technical-object POST FETCH and populate related fields from SAP.
+- [x] Integrate Functional Location Enter lookup through its separate configured Notification POST FETCH API.

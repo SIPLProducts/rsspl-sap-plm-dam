@@ -69,16 +69,28 @@ export const normalizeNotificationTechnicalObjectResponse = (body: unknown): {
   return { values, message };
 };
 
-const findFetchConfig = (): SapApiConfig | undefined => {
-  const configs = getActiveConfigs('POST');
+export type NotificationTechnicalObjectLookup = 'equipment' | 'functionalLocation';
+
+export const findNotificationTechnicalObjectFetchConfig = (
+  lookup: NotificationTechnicalObjectLookup,
+  configs = getActiveConfigs('POST'),
+): SapApiConfig | undefined => {
+  if (lookup === 'functionalLocation') {
+    return configs.find(config => /^functional(?:\s+location)?\s+fetch\s+in\s+notification$/i.test(config.name.trim()))
+      || configs.find(config => /notification/i.test(config.name) && /functional(?:\s+location)?/i.test(config.name) && /fetch/i.test(config.name));
+  }
   return configs.find(config => /^equipment\s+fetch\s+in\s+notification$/i.test(config.name.trim()))
     || configs.find(config => /notification/i.test(config.name) && /(equipment|technical object)/i.test(config.name) && /fetch/i.test(config.name));
 };
 
-export const fetchNotificationTechnicalObject = async (values: { EQUNR: string; TPLNR: string }) => {
+export const fetchNotificationTechnicalObject = async (
+  values: { EQUNR: string; TPLNR: string },
+  lookup: NotificationTechnicalObjectLookup = 'equipment',
+) => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  const config = findFetchConfig();
-  if (!config) throw new Error('No active Equipment Fetch in Notification POST API is configured');
+  const config = findNotificationTechnicalObjectFetchConfig(lookup);
+  const label = lookup === 'functionalLocation' ? 'Functional Fetch in Notification' : 'Equipment Fetch in Notification';
+  if (!config) throw new Error(`No active ${label} POST API is configured`);
   const result = await callSapViaProxy(
     { ...config, method: 'POST' },
     buildNotificationTechnicalObjectFetchPayload(config, values),
