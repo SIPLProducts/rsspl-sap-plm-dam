@@ -8,4 +8,4 @@
 - Work Order changes use the active PUT endpoint's complete configured body shape, overlay current live form values without adding hardcoded SAP keys, and interpret SAP status from response rows.
 - Notification creation starts from the active POST endpoint's complete configured body template, overlays screen values case-insensitively, preserves nested array metadata and configured key casing, and reads business status from the live response.
 - Notification changes start from the active PUT endpoint's complete `CHANGE` template, retain configured blanks for untouched display-only SAP values, overlay actual edits case-insensitively, preserve configured casing and nested row metadata, and interpret SAP status from response rows.
-- Functional Location creation overlays screen values on the active POST template, preserving configured fields/casing and interpreting live SAP status.
+- Functional Location create preserves configured POST fields; display flattens live object/array responses into dynamic fields.
