@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
+import { Save, X, Upload, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
@@ -87,19 +87,12 @@ const CreateFunctionalLocation = () => {
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [objectTypeOptions, setObjectTypeOptions] = useState<SapF4Option[]>([]);
-  const [objectTypeOptionsLoading, setObjectTypeOptionsLoading] = useState(true);
-  const [objectTypeOptionsError, setObjectTypeOptionsError] = useState('');
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
   const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
   const [maintenancePlantOptionsLoading, setMaintenancePlantOptionsLoading] = useState(true);
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
-  const [abcIndicatorOptions, setAbcIndicatorOptions] = useState<SapF4Option[]>([]);
-  const [abcIndicatorOptionsLoading, setAbcIndicatorOptionsLoading] = useState(true);
-  const [abcIndicatorOptionsError, setAbcIndicatorOptionsError] = useState('');
   const [functionalLocationCategoryOptions, setFunctionalLocationCategoryOptions] = useState<SapF4Option[]>([]);
   const [functionalLocationCategoryOptionsLoading, setFunctionalLocationCategoryOptionsLoading] = useState(true);
   const [functionalLocationCategoryOptionsError, setFunctionalLocationCategoryOptionsError] = useState('');
@@ -122,18 +115,6 @@ const CreateFunctionalLocation = () => {
   const [workCenterOptionsLoading, setWorkCenterOptionsLoading] = useState(true);
   const [workCenterOptionsError, setWorkCenterOptionsError] = useState('');
 
-  const loadObjectTypeOptions = useCallback(async () => {
-    setObjectTypeOptionsLoading(true);
-    setObjectTypeOptionsError('');
-    try {
-      setObjectTypeOptions(await fetchFunctionalLocationF4Options('eqart'));
-    } catch (error) {
-      setObjectTypeOptionsError(error instanceof Error ? error.message : 'Unable to load EQART values');
-    } finally {
-      setObjectTypeOptionsLoading(false);
-    }
-  }, []);
-
   const loadPlanningPlantOptions = useCallback(async () => {
     setPlanningPlantOptionsLoading(true);
     setPlanningPlantOptionsError('');
@@ -155,18 +136,6 @@ const CreateFunctionalLocation = () => {
       setMaintenancePlantOptionsError(error instanceof Error ? error.message : 'Unable to load SWERK values');
     } finally {
       setMaintenancePlantOptionsLoading(false);
-    }
-  }, []);
-
-  const loadAbcIndicatorOptions = useCallback(async () => {
-    setAbcIndicatorOptionsLoading(true);
-    setAbcIndicatorOptionsError('');
-    try {
-      setAbcIndicatorOptions(await fetchFunctionalLocationF4Options('abckz'));
-    } catch (error) {
-      setAbcIndicatorOptionsError(error instanceof Error ? error.message : 'Unable to load ABCKZ values');
-    } finally {
-      setAbcIndicatorOptionsLoading(false);
     }
   }, []);
 
@@ -255,20 +224,12 @@ const CreateFunctionalLocation = () => {
   }, []);
 
   useEffect(() => {
-    loadObjectTypeOptions();
-  }, [loadObjectTypeOptions]);
-
-  useEffect(() => {
     loadPlanningPlantOptions();
   }, [loadPlanningPlantOptions]);
 
   useEffect(() => {
     loadMaintenancePlantOptions();
   }, [loadMaintenancePlantOptions]);
-
-  useEffect(() => {
-    loadAbcIndicatorOptions();
-  }, [loadAbcIndicatorOptions]);
 
   useEffect(() => {
     loadFunctionalLocationCategoryOptions();
@@ -298,11 +259,6 @@ const CreateFunctionalLocation = () => {
     loadWorkCenterOptions();
   }, [loadWorkCenterOptions]);
 
-  const displayedObjectTypeOptions = useMemo(() => {
-    if (!objectType || objectTypeOptions.some(option => option.value === objectType)) return objectTypeOptions;
-    return [{ value: objectType, text: '' }, ...objectTypeOptions];
-  }, [objectType, objectTypeOptions]);
-
   const displayedPlanningPlantOptions = useMemo(() => {
     if (!maintenancePlant || planningPlantOptions.some(option => option.value === maintenancePlant)) return planningPlantOptions;
     return [{ value: maintenancePlant, text: '' }, ...planningPlantOptions];
@@ -312,11 +268,6 @@ const CreateFunctionalLocation = () => {
     if (!planningPlant || maintenancePlantOptions.some(option => option.value === planningPlant)) return maintenancePlantOptions;
     return [{ value: planningPlant, text: '' }, ...maintenancePlantOptions];
   }, [planningPlant, maintenancePlantOptions]);
-
-  const displayedAbcIndicatorOptions = useMemo(() => {
-    if (!abcIndicator || abcIndicatorOptions.some(option => option.value === abcIndicator)) return abcIndicatorOptions;
-    return [{ value: abcIndicator, text: '' }, ...abcIndicatorOptions];
-  }, [abcIndicator, abcIndicatorOptions]);
 
   const displayedFunctionalLocationCategoryOptions = useMemo(() => {
     if (!functionalLocationCategory || functionalLocationCategoryOptions.some(option => option.value === functionalLocationCategory)) return functionalLocationCategoryOptions;
@@ -477,7 +428,6 @@ const CreateFunctionalLocation = () => {
           }
         : {
             TPLNR: locationId,
-            EQART: objectType,
             START_FROM: formatSapDate(startFrom),
             IWERK: maintenancePlant,
             KTX01: description,
@@ -490,12 +440,8 @@ const CreateFunctionalLocation = () => {
             TPLKZ: category,
             FLTYP: functionalLocationCategory,
             TPLMA: parentLocation,
-            ACQUISVAL: acquisitionValue,
             CURRENCY: '',
-            CONSTYEAR: constructionYear,
             CONSTMONTH: '',
-            ABCINDIC: abcIndicator,
-            SORTFIELD: sortField,
             PLANGROUP: plannerGroup,
             CATPROFILE: catalogProfile,
             READ_CRNAM: '',
@@ -525,30 +471,6 @@ const CreateFunctionalLocation = () => {
     } finally {
       setSaving(false);
     }
-  };
-
-  const fetchCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser');
-      return;
-    }
-    setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLatitude(position.coords.latitude.toFixed(6));
-        setLongitude(position.coords.longitude.toFixed(6));
-        if (position.coords.altitude !== null) {
-          setAltitude(position.coords.altitude.toFixed(2));
-        }
-        setGeoLoading(false);
-        toast.success('GPS coordinates captured');
-      },
-      (error) => {
-        setGeoLoading(false);
-        toast.error(`Location error: ${error.message}`);
-      },
-      { enableHighAccuracy: true }
-    );
   };
 
   return (
@@ -611,8 +533,6 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Acquisition Value (ACQUISVAL)</Label><Input placeholder="0.00" value={acquisitionValue} onChange={e => setAcquisitionValue(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Year of Construction (CONSTYEAR)</Label><Input placeholder="2026" value={constructionYear} onChange={e => setConstructionYear(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label className="text-xs">Maintenance Plant (SWERK)</Label>
             <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={maintenancePlantOptionsLoading}>
@@ -636,30 +556,6 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">ABC Indicator (ABCKZ)</Label>
-            <Select value={abcIndicator} onValueChange={setAbcIndicator} disabled={abcIndicatorOptionsLoading}>
-              <SelectTrigger>
-                <SelectValue placeholder={abcIndicatorOptionsLoading ? 'Loading values...' : 'Select ABC indicator'} />
-              </SelectTrigger>
-              <SelectContent>
-                {displayedAbcIndicatorOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.text ? `${option.value} - ${option.text}` : option.value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {abcIndicatorOptionsError && (
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-destructive">{abcIndicatorOptionsError}</p>
-                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadAbcIndicatorOptions}>
-                  Retry
-                </Button>
-              </div>
-            )}
-          </div>
-          <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label><Input placeholder="Sort field" value={sortField} onChange={e => setSortField(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label className="text-xs">Company Code (BUKRS)</Label>
             <Select value={companyCode} onValueChange={setCompanyCode} disabled={companyCodeOptionsLoading}>
@@ -775,29 +671,6 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Type of Technical Object (EQART)</Label>
-            <Select value={objectType} onValueChange={setObjectType} disabled={objectTypeOptionsLoading}>
-              <SelectTrigger>
-                <SelectValue placeholder={objectTypeOptionsLoading ? 'Loading values...' : 'Select object type'} />
-              </SelectTrigger>
-              <SelectContent>
-                {displayedObjectTypeOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.text ? `${option.value} - ${option.text}` : option.value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {objectTypeOptionsError && (
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-destructive">{objectTypeOptionsError}</p>
-                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadObjectTypeOptions}>
-                  Retry
-                </Button>
-              </div>
-            )}
-          </div>
           <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Position in Superior FL (POSNR)</Label><Input placeholder="0010" value={positionInSuperior} onChange={e => setPositionInSuperior(e.target.value)} /></div>
           <div className="space-y-1.5"><Label className="text-xs">Installation Allowed (IEQUI)</Label>
@@ -836,50 +709,6 @@ const CreateFunctionalLocation = () => {
         </div>
       </CardContent></Card>
 
-      {/* Geo Location */}
-      <Card className="glass-card">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-primary" /> Geo Location
-            </CardTitle>
-            <Button variant="outline" size="sm" className="text-xs" onClick={fetchCurrentLocation} disabled={geoLoading}>
-              <LocateFixed className={`h-3.5 w-3.5 mr-1 ${geoLoading ? 'animate-spin' : ''}`} />
-              {geoLoading ? 'Detecting...' : 'Use Current Location'}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Latitude</Label>
-              <Input placeholder="e.g. 25.276987" value={latitude} onChange={e => setLatitude(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Longitude</Label>
-              <Input placeholder="e.g. 55.296249" value={longitude} onChange={e => setLongitude(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Altitude (m)</Label>
-              <Input placeholder="e.g. 12.50" value={altitude} onChange={e => setAltitude(e.target.value)} />
-            </div>
-          </div>
-          {latitude && longitude && (
-            <div className="mt-4 p-3 rounded-lg bg-muted/50 border border-border">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Map Preview</p>
-              <a
-                href={`https://www.google.com/maps?q=${latitude},${longitude}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                <MapPin className="h-3 w-3" />
-                Open in Google Maps ({latitude}, {longitude})
-              </a>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 };

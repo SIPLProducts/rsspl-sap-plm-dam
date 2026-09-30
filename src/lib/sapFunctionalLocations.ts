@@ -138,9 +138,12 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
 };
 
 export const getFunctionalLocationColumns = (locations: FunctionalLocation[]): string[] => {
+  const hidden = new Set(['ACQUISVAL', 'CONSTYEAR', 'ABCINDIC', 'ABCKZ', 'SORTFIELD', 'EQFNR', 'EQART', 'LATITUDE', 'LONGITUDE', 'ALTITUDE']);
   const columns = new Set<string>();
   locations.forEach(location => {
-    Object.keys(location.SapFields ?? {}).forEach(key => columns.add(key));
+    Object.keys(location.SapFields ?? {}).forEach(key => {
+      if (!hidden.has(key.toUpperCase())) columns.add(key);
+    });
   });
   return [...columns];
 };
@@ -152,9 +155,10 @@ export const getCreatePayloadLocationColumns = (
   const payload = config ? buildRequestBody(config) : undefined;
   const rootKey = String(config?.bodyRootKey || '').trim();
   const configured = rootKey ? asRecord(payload?.[rootKey]) : asRecord(payload);
+  const hidden = new Set(['ACQUISVAL', 'CONSTYEAR', 'ABCINDIC', 'ABCKZ', 'SORTFIELD', 'EQFNR', 'EQART', 'LATITUDE', 'LONGITUDE', 'ALTITUDE']);
   const columns = Object.keys(configured).filter(key => {
     const value = configured[key];
-    return !Array.isArray(value) && !(value && typeof value === 'object');
+    return !hidden.has(key.toUpperCase()) && !Array.isArray(value) && !(value && typeof value === 'object');
   });
   return columns.length > 0 ? columns : getFunctionalLocationColumns(locations);
 };

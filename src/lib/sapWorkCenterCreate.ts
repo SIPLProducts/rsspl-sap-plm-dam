@@ -5,6 +5,7 @@
 
 import {
   callSapViaProxy,
+  buildRequestBody,
   fetchSapConfigs,
   fetchSapSystems,
   fetchMiddlewareSettings,
@@ -114,6 +115,29 @@ export const buildCreateWorkCenterPayload = (
   return { ...head, items: rows };
 };
 
+const HIDDEN_ITEM_KEYS = new Set(['FORK1', 'FORK2', 'FORK3', 'KALID', 'VERSA', 'FORML1', 'LSTAR']);
+
+export const buildConfiguredCreateWorkCenterPayload = (
+  config: SapApiConfig,
+  header: CreateWorkCenterHeader,
+  items: CreateWorkCenterItem[],
+) => {
+  const configured = buildRequestBody(config);
+  const template = configured && typeof configured === 'object' && !Array.isArray(configured)
+    ? configured as Record<string, unknown>
+    : {};
+  const built = buildCreateWorkCenterPayload(header, items);
+  const configuredItems = Array.isArray(template.items) ? template.items : [];
+  const mergedItems = built.items.map((row, index) => {
+    const configuredRow = configuredItems[index] && typeof configuredItems[index] === 'object'
+      ? configuredItems[index] as Record<string, unknown>
+      : {};
+    const visibleRow = Object.fromEntries(Object.entries(row).filter(([key]) => !HIDDEN_ITEM_KEYS.has(key.toUpperCase())));
+    return { ...configuredRow, ...visibleRow };
+  });
+  return { ...template, ...built, items: mergedItems };
+};
+
 export const getCreateWorkCenterResult = (body: unknown) => {
   let parsed: unknown = body;
   if (typeof body === 'string') {
@@ -153,7 +177,7 @@ export const createWorkCenterInSap = async (
   const config = await getCreateWorkCenterConfig();
   if (!config) throw new Error('No active Create WorkCenter API configured in API Settings');
 
-  const payload = buildCreateWorkCenterPayload(header, items);
+  const payload = buildConfiguredCreateWorkCenterPayload(config, header, items);
   const result = await callSapViaProxy({ ...config, method: 'POST' } as SapApiConfig, payload);
 
   if (result.status < 200 || result.status >= 300) {

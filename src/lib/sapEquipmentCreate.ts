@@ -1,4 +1,4 @@
-import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -92,6 +92,25 @@ export const normalizeCreateEquipmentPayload = (payload: unknown): Record<string
   }, {});
 };
 
+export const buildCreateEquipmentPayload = (config: SapApiConfig, payload: unknown): Record<string, string> => {
+  const configured = buildRequestBody(config);
+  const template = configured && typeof configured === 'object' && !Array.isArray(configured)
+    ? configured as Record<string, unknown>
+    : {};
+  const supplied = payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? payload as Record<string, unknown>
+    : {};
+  const hidden = new Set(['WARRANTY_START', 'WARRANTY_END', 'STORT', 'SORTFIELD', 'ASSET_NO']);
+  const merged = { ...template, ...supplied };
+  hidden.forEach(key => {
+    const configuredKey = Object.keys(template).find(candidate => candidate.toUpperCase() === key);
+    const suppliedKey = Object.keys(supplied).find(candidate => candidate.toUpperCase() === key);
+    if (configuredKey) merged[configuredKey] = template[configuredKey];
+    if (suppliedKey && suppliedKey !== configuredKey) delete merged[suppliedKey];
+  });
+  return normalizeCreateEquipmentPayload(merged);
+};
+
 const parseSapBody = (body: unknown): unknown => {
   if (typeof body !== 'string') return body;
   try { return JSON.parse(body); } catch { return body; }
@@ -125,6 +144,6 @@ export const callCreateEquipment = async (
   const writeConfig = { ...config, method: (config.method || 'POST').toUpperCase() } as SapApiConfig;
   // No CSRF preflight: this custom DAM endpoint accepts the payload directly,
   // and a preflight creates a different SAP session than the working request.
-  const result = await callSapViaProxy(writeConfig, normalizeCreateEquipmentPayload(payload));
+  const result = await callSapViaProxy(writeConfig, buildCreateEquipmentPayload(writeConfig, payload));
   return { ...result, business: getCreateEquipmentResult(result.body) };
 };

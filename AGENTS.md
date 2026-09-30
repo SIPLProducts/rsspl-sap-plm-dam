@@ -8,4 +8,4 @@
 - Work Order changes use the active PUT endpoint's complete configured body shape, overlay current live form values without adding hardcoded SAP keys, and interpret SAP status from response rows.
 - Notification creation preserves its configured POST shape; technical-object FETCH selects separate configured POST templates by lookup origin and fills matching fields on Equipment or Functional Location Enter.
 - Notification changes start from the active PUT endpoint's complete `CHANGE` template, retain configured blanks for untouched display-only SAP values, overlay actual edits case-insensitively, preserve configured casing and nested row metadata, and interpret SAP status from response rows.
-- Functional Location create preserves configured POST fields; Enter-triggered POST FETCH hydrates the existing form directly without rendering separate response tables or changing the GET list.
+- Functional Location create preserves configured fields; POST FETCH hydrates the form. Hidden master-data fields retain configured/live values for SAP requests.

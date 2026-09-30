@@ -32,7 +32,7 @@ describe('functional location display response', () => {
     expect(locations[0].EquipmentRows?.[1].DESCRIPTION).toBe('test equipment');
     expect(locations[0].EquipmentRows?.[1].EQMT_TYPE).toBe('DGSET');
     expect(getFunctionalLocationColumns(locations)).toEqual([
-      'TPLNR', 'EQART', 'START_FROM', 'IWERK', 'KTX01', 'ACQUISVAL', 'EQUIPMENT',
+      'TPLNR', 'START_FROM', 'IWERK', 'KTX01', 'EQUIPMENT',
     ]);
     expect(getFunctionalLocationEquipmentColumns(locations)).toEqual([
       'POS', 'EQUIPMENT', 'HEQUI', 'DESCRIPTION', 'EQMT_TYPE',
@@ -63,13 +63,7 @@ describe('functional location display response', () => {
       KTX01: '',
       ACQUISVAL: 0,
     });
-    expect(getFunctionalLocationColumns(locations)).toEqual([
-      'TPLNR',
-      'EQART',
-      'START_FROM',
-      'KTX01',
-      'ACQUISVAL',
-    ]);
+    expect(getFunctionalLocationColumns(locations)).toEqual(['TPLNR', 'START_FROM', 'KTX01']);
   });
 
   it('preserves every response field and its order', () => {
@@ -79,7 +73,7 @@ describe('functional location display response', () => {
     ]);
     const locations = normalizeFunctionalLocationRows(body);
 
-    expect(getFunctionalLocationColumns(locations)).toEqual(['TPLNR', 'EQART', 'ACQUISVAL', 'EXTRA_FIELD']);
+    expect(getFunctionalLocationColumns(locations)).toEqual(['TPLNR', 'EXTRA_FIELD']);
     expect(locations[0].SapFields).toEqual({ TPLNR: 'SIPL-11', EQART: '', ACQUISVAL: 0 });
     expect(locations[1].SapFields?.EXTRA_FIELD).toBe('live');
   });
@@ -161,6 +155,13 @@ describe('functional location display response', () => {
     const columns = getCreatePayloadLocationColumns({
       bodyRootKey: 'CREATE',
       bodyTemplate: JSON.stringify({ CREATE: { TPLNR: '', KTX01: '', NESTED: { IGNORE: '' }, ITEMS: [] } }),
+    });
+    expect(columns).toEqual(['TPLNR', 'KTX01']);
+  });
+
+  it('hides only the selected configured fields from display columns', () => {
+    const columns = getCreatePayloadLocationColumns({
+      bodyTemplate: JSON.stringify({ TPLNR: '', EQART: '', ACQUISVAL: '', CONSTYEAR: '', ABCINDIC: '', SORTFIELD: '', KTX01: '' }),
     });
     expect(columns).toEqual(['TPLNR', 'KTX01']);
   });

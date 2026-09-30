@@ -16,7 +16,7 @@ describe('work center display response', () => {
     ]));
 
     expect(getWorkCenterColumns(rows)).toEqual(['arbpl', 'werks', 'custom', 'later']);
-    expect(getWorkCenterItemColumns(rows)).toEqual(['kapart', 'ngrad', 'pause', 'lstar']);
+    expect(getWorkCenterItemColumns(rows)).toEqual(['kapart', 'ngrad', 'pause']);
     expect(rows[0].SapFields).toEqual({ arbpl: 'AFRF', werks: '3601', custom: '' });
     expect(rows[0].items[0]).toEqual({ kapart: '001', ngrad: 100, pause: 0 });
   });

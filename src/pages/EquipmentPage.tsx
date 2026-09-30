@@ -1,6 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -323,16 +322,13 @@ const EquipmentPage = () => {
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Plant</TableHead>
                 <TableHead className="text-[10px] uppercase hidden md:table-cell">Manufacturer</TableHead>
                 <TableHead className="text-[10px] uppercase hidden lg:table-cell">Func. Location</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty Start</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty End</TableHead>
-                <TableHead className="text-[10px] uppercase hidden lg:table-cell">Warranty</TableHead>
                 <TableHead className="text-[10px] uppercase">QR Code</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
                     {loading ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin" /> Loading equipment from SAP…
@@ -355,14 +351,7 @@ const EquipmentPage = () => {
                 </TableRow>
               ) : (
 
-                filtered.map(e => {
-                  const today = new Date();
-                  const warrantyEnd = parseISO(e.WarrantyEndDate);
-                  const daysLeft = differenceInDays(warrantyEnd, today);
-                  const isExpired = daysLeft < 0;
-                  const isExpiringSoon = !isExpired && daysLeft <= 90;
-
-                  return (
+                filtered.map(e => (
                     <TableRow key={e.EquipmentNumber} className="hover:bg-muted/50">
                       <TableCell>
                         <Button
@@ -384,34 +373,13 @@ const EquipmentPage = () => {
                       <TableCell className="text-xs hidden md:table-cell">{e.MaintenancePlant}</TableCell>
                       <TableCell className="text-xs hidden md:table-cell">{e.Manufacturer}</TableCell>
                       <TableCell className="font-mono text-xs hidden lg:table-cell">{e.FunctionalLocation}</TableCell>
-                      <TableCell className="text-xs hidden lg:table-cell">{e.ManufacturingDate}</TableCell>
-                      <TableCell className="text-xs hidden lg:table-cell">{e.WarrantyEndDate}</TableCell>
-                       <TableCell className="hidden lg:table-cell">
-                         <Badge
-                           variant="outline"
-                           className={
-                             isExpired
-                               ? 'border-destructive/50 text-destructive bg-destructive/5 text-[10px]'
-                               : isExpiringSoon
-                               ? 'border-warning/50 text-warning bg-warning/5 text-[10px]'
-                               : 'border-success/50 text-success bg-success/5 text-[10px]'
-                           }
-                         >
-                           {isExpired
-                             ? `Expired (${Math.abs(daysLeft)}d ago)`
-                             : isExpiringSoon
-                             ? `Expiring (${daysLeft}d)`
-                             : `Valid (${daysLeft}d)`}
-                         </Badge>
-                       </TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); setSelectedQREquipment(e); }}>
                            <QrCode className="h-4 w-4" />
                          </Button>
                        </TableCell>
                     </TableRow>
-                  );
-                })
+                ))
               )}
             </TableBody>
           </Table>

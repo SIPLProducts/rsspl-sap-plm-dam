@@ -5,6 +5,7 @@
 
 import {
   callSapViaProxy,
+  buildRequestBody,
   fetchSapConfigs,
   fetchSapSystems,
   fetchMiddlewareSettings,
@@ -70,6 +71,33 @@ export const buildChangeWorkCenterPayload = (
   return { CHANGE: { ...head, items: rows } };
 };
 
+const HIDDEN_ITEM_KEYS = new Set(['FORK1', 'FORK2', 'FORK3', 'KALID', 'VERSA', 'FORML1', 'LSTAR']);
+
+export const buildConfiguredChangeWorkCenterPayload = (
+  config: SapApiConfig,
+  header: ChangeWorkCenterHeader,
+  items: ChangeWorkCenterItem[],
+) => {
+  const configuredBody = buildRequestBody(config);
+  const configuredRoot = configuredBody && typeof configuredBody === 'object' && !Array.isArray(configuredBody)
+    ? configuredBody as Record<string, unknown>
+    : {};
+  const configuredChange = configuredRoot.CHANGE && typeof configuredRoot.CHANGE === 'object'
+    ? configuredRoot.CHANGE as Record<string, unknown>
+    : configuredRoot;
+  const configuredItems = Array.isArray(configuredChange.items) ? configuredChange.items : [];
+  const built = buildChangeWorkCenterPayload(header, items).CHANGE;
+  const mergedItems = built.items.map((row, index) => {
+    const configuredRow = configuredItems[index] && typeof configuredItems[index] === 'object'
+      ? configuredItems[index] as Record<string, unknown>
+      : {};
+    const visibleRow = Object.fromEntries(Object.entries(row).filter(([key]) => !HIDDEN_ITEM_KEYS.has(key.toUpperCase())));
+    const loadedHidden = Object.fromEntries(Object.entries(row).filter(([key, value]) => HIDDEN_ITEM_KEYS.has(key.toUpperCase()) && value !== ''));
+    return { ...configuredRow, ...visibleRow, ...loadedHidden };
+  });
+  return { CHANGE: { ...configuredChange, ...built, items: mergedItems } };
+};
+
 export const getChangeWorkCenterConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   return findActiveConfig('Change Work Center', 'PUT')
@@ -93,7 +121,7 @@ export const changeWorkCenterInSap = async (
   const config = await getChangeWorkCenterConfig();
   if (!config) throw new Error('No active Change Work Center API configured in API Settings');
 
-  const payload = buildChangeWorkCenterPayload(header, items);
+  const payload = buildConfiguredChangeWorkCenterPayload(config, header, items);
   const result = await callSapViaProxy({ ...config, method: 'PUT' } as SapApiConfig, payload);
 
   if (result.status < 200 || result.status >= 300) {
