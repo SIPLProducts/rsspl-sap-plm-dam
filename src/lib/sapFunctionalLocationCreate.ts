@@ -82,7 +82,7 @@ export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
     return key ? source[key] : undefined;
   };
   return {
-    ACTION: text(read('ACTION')),
+    ACTION: text(read('ACTION')) || CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD.ACTION,
     TPLNR: text(read('TPLNR', 'FUNCLOC')),
     EQART: text(read('EQART')),
     START_FROM: text(read('START_FROM')),
