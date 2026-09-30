@@ -150,6 +150,7 @@ export const getFunctionalLocationFieldLabels = (
       .replace(/\[(\d+)\]/g, (_, index: string) => ` Item ${Number(index) + 1} `)
       .replace(/\./g, ' ')
       .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase()
       .replace(/\b\w/g, character => character.toUpperCase());
