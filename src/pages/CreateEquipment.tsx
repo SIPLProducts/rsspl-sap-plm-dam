@@ -643,9 +643,6 @@ const CreateEquipment = () => {
                     </div>
                   )}
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Location (STORT)</Label>
-                  <Input placeholder="Location" value={form.storageLocation} onChange={e => update('storageLocation', e.target.value)} />
-                </div>
                 <div className="space-y-1.5"><Label className="text-xs">ABC Indicator (ABCKZ)</Label>
                   <Select value={form.abcIndicator} onValueChange={value => update('abcIndicator', value)} disabled={abcIndicatorOptionsLoading}>
                     <SelectTrigger>
@@ -667,9 +664,6 @@ const CreateEquipment = () => {
                       </Button>
                     </div>
                   )}
-                </div>
-                <div className="space-y-1.5"><Label className="text-xs">Sort Field (EQFNR)</Label>
-                  <Input placeholder="Sort Field" value={form.sortField} onChange={e => update('sortField', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Company Code (BUKRS)</Label>
                   <Select value={form.companyCode} onValueChange={value => update('companyCode', value)} disabled={companyCodeOptionsLoading}>
@@ -693,9 +687,6 @@ const CreateEquipment = () => {
                     </div>
                   )}
                 </div>
-                <div className="space-y-1.5"><Label className="text-xs">Business Area (GSBER)</Label>
-                  <Input placeholder="Business Area" value={form.businessArea} onChange={e => update('businessArea', e.target.value)} />
-                </div>
                 <div className="space-y-1.5"><Label className="text-xs">Cost Center (KOSTL)</Label>
                   <Select value={form.costCentre} onValueChange={value => update('costCentre', value)} disabled={costCentreOptionsLoading}>
                     <SelectTrigger>
@@ -717,9 +708,6 @@ const CreateEquipment = () => {
                       </Button>
                     </div>
                   )}
-                </div>
-                <div className="space-y-1.5"><Label className="text-xs">Asset (ANLNR)</Label>
-                  <Input placeholder="Asset" value={form.asset} onChange={e => update('asset', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Planning Plant (IWERK)</Label>
                   <Select value={form.planningPlant} onValueChange={value => update('planningPlant', value)} disabled={planningPlantOptionsLoading}>
@@ -820,12 +808,6 @@ const CreateEquipment = () => {
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Manufacturing Date</Label>
                   <Input type="date" value={form.manufacturingDate} onChange={e => update('manufacturingDate', e.target.value)} />
-                </div>
-                <div className="space-y-1.5"><Label className="text-xs">Warranty Start Date (WARRANTY_START)</Label>
-                  <Input type="date" value={form.warrantyStartDate} onChange={e => update('warrantyStartDate', e.target.value)} />
-                </div>
-                <div className="space-y-1.5"><Label className="text-xs">Warranty End Date (WARRANTY_END)</Label>
-                  <Input type="date" value={form.warrantyEndDate} onChange={e => update('warrantyEndDate', e.target.value)} />
                 </div>
                 <div className="space-y-1.5"><Label className="text-xs">Equipment File (ZEQ_FILE)</Label>
                   <Input placeholder="Equipment File" value={form.equipmentFile} onChange={e => update('equipmentFile', e.target.value)} />

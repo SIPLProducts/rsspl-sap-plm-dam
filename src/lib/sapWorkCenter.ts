@@ -125,8 +125,11 @@ export const getWorkCenterColumns = (rows: SapWorkCenter[]): string[] => {
 };
 
 export const getWorkCenterItemColumns = (rows: SapWorkCenter[]): string[] => {
+  const hidden = new Set(['LSTAR', 'FORML1', 'KALID', 'VERSA', 'FORK1', 'FORK2', 'FORK3']);
   const columns = new Set<string>();
-  rows.forEach(row => row.items.forEach(item => Object.keys(item).forEach(key => columns.add(key))));
+  rows.forEach(row => row.items.forEach(item => Object.keys(item).forEach(key => {
+    if (!hidden.has(key.toUpperCase())) columns.add(key);
+  })));
   return [...columns];
 };
 

@@ -35,23 +35,18 @@ const ITEM_FIELDS: FieldDef[] = [
   { key: 'ngrad', label: 'Capacity Utilization Ratio % (NGRAD)' },
   { key: 'aznor', label: 'No. of Individual Capacities (AZNOR)' },
   { key: 'KAPTER', label: 'Can Be Used in Several Operations (KAPTER)' },
-  { key: 'fork1', label: 'Formula for Capacity Requirements 1 (FORK1)' },
-  { key: 'fork2', label: 'Formula for Capacity Requirements 2 (FORK2)' },
-  { key: 'fork3', label: 'Formula for Capacity Requirements 3 (FORK3)' },
   { key: 'forkn', label: 'Formula for Other Capacity Req. (FORKN)' },
   { key: 'KAPNAME', label: 'Capacity Name (KAPNAME)' },
-  { key: 'KALID', label: 'Factory Calendar (KALID)' },
-  { key: 'VERSA', label: 'Available Capacity Version (VERSA)' },
-  { key: 'FORML1', label: 'Formula for Duration (FORML1)' },
   { key: 'KOKRS', label: 'Controlling Area (KOKRS)' },
   { key: 'kostl', label: 'Cost Center (KOSTL)' },
   { key: 'begda', label: 'Start Date (BEGDA)', type: 'date' },
   { key: 'endda', label: 'End Date (ENDDA)', type: 'date' },
   { key: 'begzt', label: 'Start Time (BEGZT)' },
   { key: 'endzt', label: 'End Time (ENDZT)' },
-  { key: 'lstar', label: 'Activity Type (LSTAR)' },
   { key: 'pause', label: 'Break Duration per Shift (PAUSE)' },
 ];
+
+const HIDDEN_ITEM_KEYS = ['fork1', 'fork2', 'fork3', 'KALID', 'VERSA', 'FORML1', 'lstar'] as const;
 
 const emptyState = (fields: FieldDef[]) =>
   fields.reduce<Record<string, string>>((acc, f) => { acc[f.key] = ''; return acc; }, {});
@@ -134,10 +129,12 @@ const CreateWorkCentre = () => {
       });
       const sourceItem = row.items[0] ?? {};
       const lowerItem = Object.fromEntries(Object.entries(sourceItem).map(([key, value]) => [key.toLowerCase(), value]));
-      setItem(Object.fromEntries(ITEM_FIELDS.map(field => [
-        field.key,
-        String(sourceItem[field.key] ?? lowerItem[field.key.toLowerCase()] ?? ''),
-      ])));
+      setItem(Object.fromEntries(
+        [...ITEM_FIELDS.map(field => field.key), ...HIDDEN_ITEM_KEYS].map(key => [
+          key,
+          String(sourceItem[key] ?? lowerItem[key.toLowerCase()] ?? ''),
+        ]),
+      ));
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load work centre from SAP');
     } finally {
