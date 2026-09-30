@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import {
   fetchFunctionalLocationsDisplayFromSap,
   formatSapFieldValue,
   getFunctionalLocationColumns,
+  getFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentFieldLabels,
   getFunctionalLocationFieldLabels,
   getSapFieldValue,
@@ -30,7 +31,6 @@ const FunctionalLocations = () => {
   const [locations, setLocations] = useState<FunctionalLocation[]>([]);
   const [fieldMappings, setFieldMappings] = useState<SapFieldMapping[]>([]);
   const [configuredColumns, setConfiguredColumns] = useState<string[]>([]);
-  const [configuredEquipmentColumns, setConfiguredEquipmentColumns] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -43,11 +43,10 @@ const FunctionalLocations = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const { locations: sapLocations, fields, columns, equipmentColumns } = await fetchFunctionalLocationsDisplayFromSap();
+      const { locations: sapLocations, fields, columns } = await fetchFunctionalLocationsDisplayFromSap();
       setLocations(sapLocations);
       setFieldMappings(fields);
       setConfiguredColumns(columns);
-      setConfiguredEquipmentColumns(equipmentColumns);
       if (sapLocations.length) {
         toast.success(`Loaded ${sapLocations.length} functional locations from SAP`);
       }
@@ -56,7 +55,6 @@ const FunctionalLocations = () => {
       setLocations([]);
       setFieldMappings([]);
       setConfiguredColumns([]);
-      setConfiguredEquipmentColumns([]);
       setLoadError(message);
       toast.error(message);
     } finally {
@@ -90,7 +88,7 @@ const FunctionalLocations = () => {
     const matchParent = parentFilter === 'all' || fl.ParentLocation === parentFilter;
     return matchSearch && matchPlant && matchType && matchCategory && matchParent;
   });
-  const equipmentColumns = configuredEquipmentColumns;
+  const equipmentColumns = useMemo(() => getFunctionalLocationEquipmentColumns(filtered), [filtered]);
   const equipmentLabels = useMemo(
     () => getFunctionalLocationEquipmentFieldLabels(equipmentColumns, fieldMappings),
     [equipmentColumns, fieldMappings],
@@ -292,76 +290,88 @@ const FunctionalLocations = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(fl => {
-                  const equipmentRows = fl.EquipmentRows ?? [];
-                  return (
-                    <Fragment key={fl.LocationId}>
-                      <TableRow className="hover:bg-muted/50">
-                        {tableColumns.map(column => (
-                          <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
-                            {column.toUpperCase() === 'TPLNR' && fl.LocationId ? (
-                              <Button
-                                type="button"
-                                variant="link"
-                                className="h-auto gap-1.5 p-0 font-mono text-xs"
-                                onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
-                              >
-                                <MapPin className="h-3 w-3" />{formatSapFieldValue(getSapFieldValue(fl.SapFields, column))}
-                              </Button>
-                            ) : (
-                              formatSapFieldValue(getSapFieldValue(fl.SapFields, column))
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                      {equipmentRows.length > 0 && (
-                        <TableRow className="hover:bg-transparent">
-                          <TableCell colSpan={tableColumnCount} className="bg-muted/20 p-3 sm:p-4">
-                            <section className="overflow-hidden rounded border border-border bg-card">
-                              <div className="flex min-h-9 items-center justify-between gap-3 border-b border-border bg-secondary px-3 py-2">
-                                <h3 className="text-xs font-semibold text-secondary-foreground">Equipment</h3>
-                                <span className="truncate font-mono text-[10px] text-muted-foreground">{fl.LocationId}</span>
-                              </div>
-                              <div className="overflow-x-auto">
-                                <Table className="min-w-[680px] table-fixed">
-                                  <TableHeader className="bg-muted/70">
-                                    <TableRow className="hover:bg-transparent">
-                                      {equipmentColumns.map(column => (
-                                        <TableHead key={column} className={column.toUpperCase() === 'POS' ? 'w-14 px-2 text-left text-[11px] font-semibold normal-case' : 'min-w-32 px-2 text-left text-[11px] font-semibold normal-case'}>
-                                          {equipmentLabels[column]}
-                                        </TableHead>
-                                      ))}
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {equipmentRows.map((row, rowIndex) => (
-                                      <TableRow key={`${fl.LocationId}-equipment-${rowIndex}`} className="h-8 hover:bg-muted/40">
-                                        {equipmentColumns.map(column => {
-                                          const value = getSapFieldValue(row, column);
-                                          const positionValue = ['POS', 'POSITION'].includes(column.toUpperCase()) && !formatSapFieldValue(value) ? rowIndex + 1 : value;
-                                          return (
-                                            <TableCell key={column} className="truncate border-r border-border/70 px-2 py-1.5 text-left text-xs last:border-r-0">
-                                              {isSapCheckboxField(column) ? (
-                                                <Checkbox checked={isSapChecked(value)} disabled aria-label={`${equipmentLabels[column]} row ${rowIndex + 1}`} className="mx-auto disabled:cursor-default disabled:opacity-100" />
-                                              ) : formatSapFieldValue(positionValue)}
-                                            </TableCell>
-                                          );
-                                        })}
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            </section>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  );
-                })
+                filtered.map(fl => (
+                  <TableRow key={fl.LocationId} className="hover:bg-muted/50">
+                    {tableColumns.map(column => (
+                      <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
+                        {column.toUpperCase() === 'TPLNR' && fl.LocationId ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto gap-1.5 p-0 font-mono text-xs"
+                            onClick={() => navigate(`/functional-locations/${encodeURIComponent(fl.LocationId)}`, { state: { location: fl } })}
+                          >
+                            <MapPin className="h-3 w-3" />{formatSapFieldValue(getSapFieldValue(fl.SapFields, column))}
+                          </Button>
+                        ) : (
+                          formatSapFieldValue(getSapFieldValue(fl.SapFields, column))
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
               )}
             </TableBody>
           </Table>
+
+          {!loading && filtered.some(location => (location.EquipmentRows?.length ?? 0) > 0) && (
+            <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
+              {filtered.map(location => {
+                const rows = location.EquipmentRows ?? [];
+                if (rows.length === 0) return null;
+                return (
+                  <section key={`equipment-${location.LocationId}`} className="mb-4 last:mb-0 overflow-hidden rounded border border-border bg-card">
+                    <div className="flex min-h-9 items-center justify-between gap-3 border-b border-border bg-secondary px-3 py-2">
+                      <h3 className="text-xs font-semibold text-secondary-foreground">Equipment</h3>
+                      <span className="truncate font-mono text-[10px] text-muted-foreground">{location.LocationId}</span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <Table className="min-w-[680px] table-fixed">
+                        <TableHeader className="bg-muted/70">
+                          <TableRow className="hover:bg-transparent">
+                            {equipmentColumns.map(column => (
+                              <TableHead
+                                key={column}
+                                className={column.toUpperCase() === 'POS' ? 'w-14 px-2 text-left text-[11px] font-semibold normal-case' : 'min-w-32 px-2 text-left text-[11px] font-semibold normal-case'}
+                              >
+                                {equipmentLabels[column]}
+                              </TableHead>
+                            ))}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {rows.map((row, rowIndex) => (
+                            <TableRow key={`${location.LocationId}-equipment-${rowIndex}`} className="h-8 hover:bg-muted/40">
+                              {equipmentColumns.map(column => {
+                                const value = row[column];
+                                const positionValue = ['POS', 'POSITION'].includes(column.toUpperCase()) && !formatSapFieldValue(value)
+                                  ? rowIndex + 1
+                                  : value;
+                                return (
+                                  <TableCell key={column} className="truncate border-r border-border/70 px-2 py-1.5 text-left text-xs last:border-r-0">
+                                    {isSapCheckboxField(column) ? (
+                                      <Checkbox
+                                        checked={isSapChecked(value)}
+                                        disabled
+                                        aria-label={`${equipmentLabels[column]} row ${rowIndex + 1}`}
+                                        className="mx-auto disabled:cursor-default disabled:opacity-100"
+                                      />
+                                    ) : (
+                                      formatSapFieldValue(positionValue)
+                                    )}
+                                  </TableCell>
+                                );
+                              })}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

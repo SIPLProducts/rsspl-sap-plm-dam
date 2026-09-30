@@ -193,31 +193,6 @@ export const getFunctionalLocationEquipmentColumns = (locations: FunctionalLocat
   return [...discovered].sort((left, right) => rank(left) - rank(right));
 };
 
-export const getConfiguredFunctionalLocationEquipmentColumns = (
-  config: Pick<SapApiConfig, 'responsePreview'> | undefined,
-  locations: FunctionalLocation[],
-): string[] => {
-  const preview = String(config?.responsePreview || '').trim();
-  if (preview) {
-    try {
-      const previewRows = extractRows(preview);
-      const configuredLocations = previewRows.map((row, index) => {
-        const outer = asRecord(row);
-        const source = asRecord(outer.FUNCTIONAL_LOCATION);
-        return {
-          LocationId: `configured-${index}`,
-          EquipmentRows: normalizeEquipmentRows(outer, Object.keys(source).length > 0 ? source : outer),
-        } as FunctionalLocation;
-      });
-      const configuredColumns = getFunctionalLocationEquipmentColumns(configuredLocations);
-      if (configuredColumns.length > 0) return configuredColumns;
-    } catch {
-      // A malformed or non-JSON preview must not prevent live SAP data from rendering.
-    }
-  }
-  return getFunctionalLocationEquipmentColumns(locations);
-};
-
 const EQUIPMENT_LABELS: Record<string, string> = {
   POS: 'Pos.',
   POSITION: 'Pos.',
@@ -322,7 +297,6 @@ export const fetchFunctionalLocationsDisplayFromSap = async (): Promise<{
   locations: FunctionalLocation[];
   fields: SapFieldMapping[];
   columns: string[];
-  equipmentColumns: string[];
 }> => {
   const config = await getFunctionalLocationsConfig();
   if (!config) throw new Error('No active Get Functional Locations API configured in API Settings');
@@ -338,6 +312,5 @@ export const fetchFunctionalLocationsDisplayFromSap = async (): Promise<{
     locations,
     fields: createConfig?.fields ?? [],
     columns: getCreatePayloadLocationColumns(createConfig, locations),
-    equipmentColumns: getConfiguredFunctionalLocationEquipmentColumns(config, locations),
   };
 };

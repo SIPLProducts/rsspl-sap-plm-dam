@@ -20,12 +20,11 @@ Make each Functional Location’s live Equipment table visible with its matching
 
 3. **Match the SAP Equipment presentation**
    - Keep the compact SAP-style header, row alignment, borders, and checkbox treatment shown in the reference.
-   - Derive the Equipment column contract from the configured GET response shape and populate every cell from each live nested response array.
-   - Show the supplied API fields `POS`, `EQUIPMENT`, `HEQUI`, `DESCRIPTION`, and `EQMT_TYPE` in response order, with SAP-style labels sourced from API Settings when configured and readable response-key labels otherwise.
-   - Exclude unrelated location fields and any fields outside the configured nested Equipment response contract; never add sample or fixed row values.
+   - Derive Equipment columns and values from each live nested response array.
+   - Use configured labels where available, apply the SAP labels for recognized response keys, and append any additional live Equipment keys dynamically without hardcoded row data.
 
 4. **Regression and visual verification**
-   - Add coverage proving each Equipment array remains attached to the correct Functional Location, all five configured Equipment fields render from live values, and empty arrays do not create tables.
+   - Add coverage proving each Equipment array remains attached to the correct Functional Location and that empty arrays do not create tables.
    - Verify the live Functional Location page at desktop and mobile widths, including a location with equipment, horizontal scrolling, location navigation, filters, and refresh.
    - Run the relevant tests and confirm the preview remains healthy.
 
