@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
 import {
+  fetchFunctionalLocationsFromSap,
   formatSapFieldValue,
   getFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentFieldLabels,
@@ -440,7 +441,19 @@ const CreateFunctionalLocation = () => {
   useEffect(() => {
     if (!isEditMode) return;
     if (passedLocation) applyLocationToForm(passedLocation);
-    else applyLocationToForm({ LocationId: decodedLocationId });
+
+    const loadLocation = async () => {
+      try {
+        const sapLocations = await fetchFunctionalLocationsFromSap();
+        const current = sapLocations.find(fl => fl.LocationId === decodedLocationId);
+        if (current) applyLocationToForm(current);
+      } catch (error) {
+        console.warn('Functional location live load failed, using selected row data:', error);
+        if (!passedLocation) applyLocationToForm({ LocationId: decodedLocationId });
+      }
+    };
+
+    loadLocation();
   }, [isEditMode, passedLocation, decodedLocationId]);
 
   const handleSave = async () => {
