@@ -3,6 +3,7 @@ import {
   formatSapFieldValue,
   getCreatePayloadLocationColumns,
   getFunctionalLocationColumns,
+  getConfiguredFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentColumns,
   getFunctionalLocationEquipmentFieldLabels,
   getFunctionalLocationFieldLabels,
@@ -140,6 +141,30 @@ describe('functional location display response', () => {
     ]));
     expect(locations.map(location => location.EquipmentRows?.length)).toEqual([1, 2, 0]);
     expect(locations[1].EquipmentRows?.[1].EQUIPMENT).toBe('201');
+  });
+
+  it('uses only the configured nested Equipment response fields in response order', () => {
+    const locations = normalizeFunctionalLocationRows(JSON.stringify({
+      FUNCTIONAL_LOCATION: { TPLNR: 'FL-1' },
+      EQUIPMENT: [{ POS: '1', EQUIPMENT: '100', HEQUI: '', DESCRIPTION: 'Pump', EQMT_TYPE: 'PUMP', GET_ONLY: 'remove' }],
+    }));
+    const columns = getConfiguredFunctionalLocationEquipmentColumns({
+      responsePreview: JSON.stringify({
+        FUNCTIONAL_LOCATION: { TPLNR: '' },
+        EQUIPMENT: [{ POS: '', EQUIPMENT: '', HEQUI: '', DESCRIPTION: '', EQMT_TYPE: '' }],
+      }),
+    }, locations);
+
+    expect(columns).toEqual(['POS', 'EQUIPMENT', 'HEQUI', 'DESCRIPTION', 'EQMT_TYPE']);
+    expect(columns).not.toContain('GET_ONLY');
+  });
+
+  it('falls back to live Equipment columns when no configured response contract exists', () => {
+    const locations = normalizeFunctionalLocationRows(JSON.stringify({
+      FUNCTIONAL_LOCATION: { TPLNR: 'FL-1' },
+      EQUIPMENT: [{ POS: '1', EQUIPMENT: '100', DESCRIPTION: 'Pump' }],
+    }));
+    expect(getConfiguredFunctionalLocationEquipmentColumns(undefined, locations)).toEqual(['POS', 'EQUIPMENT', 'DESCRIPTION']);
   });
 
   it('uses only active Create payload fields in payload order', () => {
