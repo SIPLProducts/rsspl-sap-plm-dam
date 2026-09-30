@@ -72,11 +72,6 @@ const FunctionalLocations = () => {
     [tableColumns, fieldMappings],
   );
   const tableColumnCount = Math.max(tableColumns.length, 1);
-  const equipmentColumns = useMemo(() => getFunctionalLocationEquipmentColumns(filtered), [filtered]);
-  const equipmentLabels = useMemo(
-    () => getFunctionalLocationEquipmentFieldLabels(equipmentColumns, fieldMappings),
-    [equipmentColumns, fieldMappings],
-  );
 
   const filtered = locations.filter(fl => {
     const matchSearch = fl.Description.toLowerCase().includes(search.toLowerCase()) || fl.LocationId.toLowerCase().includes(search.toLowerCase());
@@ -86,6 +81,11 @@ const FunctionalLocations = () => {
     const matchParent = parentFilter === 'all' || fl.ParentLocation === parentFilter;
     return matchSearch && matchPlant && matchType && matchCategory && matchParent;
   });
+  const equipmentColumns = useMemo(() => getFunctionalLocationEquipmentColumns(filtered), [filtered]);
+  const equipmentLabels = useMemo(
+    () => getFunctionalLocationEquipmentFieldLabels(equipmentColumns, fieldMappings),
+    [equipmentColumns, fieldMappings],
+  );
 
   const resetFilters = () => {
     setSearch('');
