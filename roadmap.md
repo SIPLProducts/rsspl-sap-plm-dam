@@ -11,3 +11,4 @@
 - [x] Display the configured Functional Location GET response, including dynamic nested equipment fields.
 - [x] Present nested Functional Location equipment as a dynamic SAP-style row table.
 - [x] Align Functional Location Display fields to the active Create API payload.
+- [x] Place each configured SAP-style Equipment table directly with its Functional Location row.

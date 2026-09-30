@@ -29,6 +29,8 @@ export interface SapApiConfig {
   /** Optional wrapper key for the payload (e.g. "report", "CHANGE"). */
   bodyRootKey?: string;
   fields?: SapFieldMapping[];
+  /** Optional expected response JSON used to derive configured display contracts. */
+  responsePreview?: string;
 }
 
 /** A UI ⇄ SAP parameter mapping row defined in the Request tab. */
