@@ -35,7 +35,6 @@ const FunctionalLocations = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [plantFilter, setPlantFilter] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [parentFilter, setParentFilter] = useState<string>('all');
 
@@ -66,7 +65,6 @@ const FunctionalLocations = () => {
     loadFunctionalLocations();
   }, []);
 
-  const objectTypes = useMemo(() => [...new Set(locations.map(fl => fl.ObjectType).filter(Boolean))], [locations]);
   const plants = useMemo(() => [...new Set(locations.map(fl => fl.MaintenancePlant).filter(Boolean))], [locations]);
   const categories = useMemo(() => [...new Set(locations.map(fl => fl.Category).filter(Boolean))], [locations]);
   const parents = useMemo(() => [...new Set(locations.map(fl => fl.ParentLocation).filter(Boolean))], [locations]);
@@ -83,10 +81,9 @@ const FunctionalLocations = () => {
   const filtered = locations.filter(fl => {
     const matchSearch = fl.Description.toLowerCase().includes(search.toLowerCase()) || fl.LocationId.toLowerCase().includes(search.toLowerCase());
     const matchPlant = plantFilter === 'all' || fl.MaintenancePlant === plantFilter;
-    const matchType = typeFilter === 'all' || fl.ObjectType === typeFilter;
     const matchCategory = categoryFilter === 'all' || fl.Category === categoryFilter;
     const matchParent = parentFilter === 'all' || fl.ParentLocation === parentFilter;
-    return matchSearch && matchPlant && matchType && matchCategory && matchParent;
+    return matchSearch && matchPlant && matchCategory && matchParent;
   });
   const equipmentColumns = useMemo(() => getFunctionalLocationEquipmentColumns(filtered), [filtered]);
   const equipmentLabels = useMemo(
@@ -97,18 +94,11 @@ const FunctionalLocations = () => {
   const resetFilters = () => {
     setSearch('');
     setPlantFilter('all');
-    setTypeFilter('all');
     setCategoryFilter('all');
     setParentFilter('all');
   };
 
-  const hasActiveFilters = search || plantFilter !== 'all' || typeFilter !== 'all' || categoryFilter !== 'all' || parentFilter !== 'all';
-
-  const typeData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(fl => { counts[fl.ObjectType] = (counts[fl.ObjectType] || 0) + 1; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
+  const hasActiveFilters = search || plantFilter !== 'all' || categoryFilter !== 'all' || parentFilter !== 'all';
 
   const categoryData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -200,34 +190,10 @@ const FunctionalLocations = () => {
             <p className="text-2xl font-bold text-primary">{filtered.length}</p>
           </CardContent>
         </Card>
-        {typeData.map(t => (
-          <Card key={t.name} className="glass-card">
-            <CardContent className="p-3">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t.name}</p>
-              <p className="text-2xl font-bold" style={{ color: t.fill }}>{t.count}</p>
-            </CardContent>
-          </Card>
-        ))}
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Type ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={typeData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
-                  {typeData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="glass-card">
           <CardHeader className="pb-2"><CardTitle className="text-sm">By Category ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
