@@ -1,6 +1,7 @@
-import { callSapViaProxy, SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
+  ACTION: 'CREATE',
   TPLNR: '',
   EQART: '',
   START_FROM: '',
@@ -31,7 +32,7 @@ export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD = {
 };
 
 export const CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE = [{
-  MSGTXT: 'Functional Location 1100-RD created successfully using Structure Indicator RSPL',
+  MSGTXT: 'Functional Location 1131-15 created successfully using Structure Indicator RSPL',
   NUMBER: '200',
   STATUS: 'SUCCE',
 }];
@@ -41,9 +42,43 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const text = (value: unknown) => String(value ?? '').trim();
 
+const cloneRecord = (value: unknown): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(asRecord(value))) as Record<string, unknown>;
+
+const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
+  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
+
+/** Overlay screen values onto the active endpoint's complete configured template. */
+export const buildCreateFunctionalLocationPayload = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  screenValues: unknown,
+) => {
+  const template = buildRequestBody(config) ?? cloneRecord(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD);
+  const rootKey = String(config.bodyRootKey || '').trim();
+  const root = cloneRecord(template);
+  const configured = rootKey ? cloneRecord(root[rootKey]) : root;
+  const incomingRoot = asRecord(screenValues);
+  const incoming = rootKey && incomingRoot[rootKey] !== undefined
+    ? asRecord(incomingRoot[rootKey])
+    : incomingRoot;
+
+  Object.entries(incoming).forEach(([incomingKey, value]) => {
+    const configuredKey = matchingKey(configured, incomingKey);
+    if (configuredKey && value !== undefined) configured[configuredKey] = value;
+  });
+
+  const normalized = normalizeCreateFunctionalLocationPayload(configured);
+  Object.keys(configured).forEach(key => {
+    const normalizedKey = matchingKey(normalized, key);
+    configured[key] = normalizedKey ? normalized[normalizedKey] : configured[key];
+  });
+  return rootKey ? { ...root, [rootKey]: configured } : configured;
+};
+
 export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
   const source = asRecord(payload);
   return {
+    ACTION: text(source.ACTION),
     TPLNR: text(source.TPLNR || source.FUNCLOC),
     EQART: text(source.EQART),
     START_FROM: text(source.START_FROM),
@@ -76,19 +111,36 @@ export const normalizeCreateFunctionalLocationPayload = (payload: unknown) => {
 
 export const callCreateFunctionalLocation = async (config: SapApiConfig, payload: unknown) => {
   const fetchConfig = { ...config, method: 'POST' } as SapApiConfig;
-  return callSapViaProxy(fetchConfig, normalizeCreateFunctionalLocationPayload(payload));
+  return callSapViaProxy(fetchConfig, buildCreateFunctionalLocationPayload(fetchConfig, payload));
 };
 
-export const getCreateFunctionalLocationBusinessResult = (body: string) => {
+export const getCreateFunctionalLocationBusinessResult = (body: unknown) => {
   try {
-    const parsed = JSON.parse(body);
-    const item = Array.isArray(parsed) ? parsed[0] : parsed;
-    const status = String(item?.STATUS ?? '').toUpperCase();
-    const number = String(item?.NUMBER ?? '').trim();
-    const message = String(item?.MSGTXT ?? '').trim();
-    const success = ['TRUE', 'SUCCE', 'SUCCESS'].includes(status) || number === '200' || /created successfully/i.test(message);
-    return { failed: !success || status === 'FALSE' || /internal error|error|failed/i.test(message), message };
+    const parsed = typeof body === 'string' ? JSON.parse(body) : body;
+    const rows = (Array.isArray(parsed) ? parsed : [parsed])
+      .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object');
+    const failure = rows.find(item => {
+      const status = String(item.STATUS ?? '').toUpperCase();
+      const number = String(item.NUMBER ?? '').trim();
+      const message = String(item.MSGTXT ?? item.MESSAGE ?? '').trim();
+      return ['FALSE', 'FAIL', 'FAILED', 'ERROR'].includes(status)
+        || (number !== '' && number !== '200')
+        || /internal error|error|failed/i.test(message);
+    });
+    const success = rows.find(item => {
+      const status = String(item.STATUS ?? '').toUpperCase();
+      const number = String(item.NUMBER ?? '').trim();
+      const message = String(item.MSGTXT ?? item.MESSAGE ?? '').trim();
+      return ['TRUE', 'SUCCE', 'SUCCESS'].includes(status) || number === '200' || /created successfully/i.test(message);
+    });
+    const selected = failure || success || rows[0] || {};
+    return {
+      failed: Boolean(failure) || !success,
+      message: String(selected.MSGTXT ?? selected.MESSAGE ?? '').trim(),
+      rows,
+    };
   } catch {
-    return { failed: !/created successfully/i.test(body) || /internal error|error|failed/i.test(body), message: body.trim() };
+    const message = String(body ?? '').trim();
+    return { failed: !/created successfully/i.test(message) || /internal error|error|failed/i.test(message), message, rows: [] };
   }
 };

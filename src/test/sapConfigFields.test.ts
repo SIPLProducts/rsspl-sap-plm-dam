@@ -21,7 +21,7 @@ describe('Functional Location field generation', () => {
 
     const reconciled = reconcileFieldsWithBodyTemplate(partial, payload, defaults);
 
-    expect(reconciled).toHaveLength(27);
+    expect(reconciled).toHaveLength(28);
     expect(reconciled.map(field => field.sapParameter)).toEqual(Object.keys(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD));
     expect(reconciled[0]).toMatchObject({
       id: 'fl-1',
@@ -29,7 +29,7 @@ describe('Functional Location field generation', () => {
       sapParameter: 'TPLNR',
       required: false,
     });
-    expect(new Set(reconciled.map(field => field.sapParameter))).toHaveLength(27);
+    expect(new Set(reconciled.map(field => field.sapParameter))).toHaveLength(28);
     expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
       ...CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD,
       TPLNR: '1100-RD',
