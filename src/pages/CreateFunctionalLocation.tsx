@@ -398,6 +398,7 @@ const CreateFunctionalLocation = () => {
         ? {
             CHANGE: {
               TPLNR: locationId,
+              EQART: objectType,
               START_FROM: formatSapDate(startFrom),
               IWERK: maintenancePlant,
               KTX01: description,
@@ -410,8 +411,12 @@ const CreateFunctionalLocation = () => {
               TPLKZ: category,
               FLTYP: functionalLocationCategory,
               TPLMA: parentLocation,
+              ACQUISVAL: acquisitionValue,
               CURRENCY: '',
+              CONSTYEAR: constructionYear,
               CONSTMONTH: '',
+              ABCINDIC: abcIndicator,
+              SORTFIELD: sortField,
               PLANGROUP: plannerGroup,
               CATPROFILE: catalogProfile,
               READ_CRNAM: '',
