@@ -13,7 +13,8 @@ const defaults: SapFieldMapping[] = Object.keys(CREATE_FUNCTIONAL_LOCATION_SAMPL
 describe('Functional Location field generation', () => {
   it('fills missing mappings from every key in the actual payload', () => {
     const partial = defaults.slice(0, 14).map(field => ({ ...field }));
-    partial[0] = { ...partial[0], uiFieldName: 'Saved Functional Location', required: false };
+    const tplnrIndex = partial.findIndex(field => field.sapParameter === 'TPLNR');
+    partial[tplnrIndex] = { ...partial[tplnrIndex], uiFieldName: 'Saved Functional Location', required: false };
     const payload = JSON.stringify({
       ...CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD,
       TPLNR: '1100-RD',
@@ -21,15 +22,15 @@ describe('Functional Location field generation', () => {
 
     const reconciled = reconcileFieldsWithBodyTemplate(partial, payload, defaults);
 
-    expect(reconciled).toHaveLength(27);
+    expect(reconciled).toHaveLength(28);
     expect(reconciled.map(field => field.sapParameter)).toEqual(Object.keys(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD));
-    expect(reconciled[0]).toMatchObject({
-      id: 'fl-1',
+    expect(reconciled.find(field => field.sapParameter === 'TPLNR')).toMatchObject({
+      id: `fl-${tplnrIndex + 1}`,
       uiFieldName: 'Saved Functional Location',
       sapParameter: 'TPLNR',
       required: false,
     });
-    expect(new Set(reconciled.map(field => field.sapParameter))).toHaveLength(27);
+    expect(new Set(reconciled.map(field => field.sapParameter))).toHaveLength(28);
     expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
       ...CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD,
       TPLNR: '1100-RD',
@@ -40,7 +41,7 @@ describe('Functional Location field generation', () => {
     const payload = JSON.stringify({ TPLNR: 'A-1', NEW_SAP_FIELD: 'live value' });
     const reconciled = reconcileFieldsWithBodyTemplate([defaults[0]], payload, defaults);
 
-    expect(reconciled.map(field => field.sapParameter)).toEqual(['TPLNR', 'NEW_SAP_FIELD']);
+    expect(reconciled.map(field => field.sapParameter)).toEqual(['TPLNR', 'NEW_SAP_FIELD', 'ACTION']);
     expect(reconciled[1]).toMatchObject({
       uiFieldName: 'NEW_SAP_FIELD',
       sapParameter: 'NEW_SAP_FIELD',
@@ -50,6 +51,7 @@ describe('Functional Location field generation', () => {
     expect(JSON.parse(buildBodyTemplateJson(reconciled, '', payload))).toEqual({
       TPLNR: 'A-1',
       NEW_SAP_FIELD: 'live value',
+      ACTION: '',
     });
   });
 });

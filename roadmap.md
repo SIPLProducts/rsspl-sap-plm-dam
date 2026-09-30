@@ -7,3 +7,4 @@
 - [x] Fix the Notification Change payload mismatch by retaining configured blanks for untouched SAP display values.
 - [x] Capture complete middleware request payloads and SAP responses safely in verbose mode.
 - [x] Make `server.js` self-contained so the middleware needs no local helper module.
+- [x] Update Functional Location creation to preserve the configured POST payload and parse the latest SAP response.
