@@ -1,39 +1,43 @@
-# Integrate Functional Location POST FETCH and Equipment Display
+# Integrate Functional Location POST FETCH on Enter
 
 ## Goal
-Use the configured Functional Location `POST` API with `ACTION: "FETCH"` to load a selected Functional Location and display its live master data plus SAP-style Equipment table, without changing unrelated APIs or behavior.
+On the existing Functional Location form, use the configured `POST` API with `ACTION: "FETCH"` when the user enters the required lookup values and presses Enter, then populate the same screen with the live response and its SAP-style Equipment table.
 
 ## Confirmed current state
-- The existing list screen calls the configured Functional Location `GET` API and currently places all nested Equipment sections after the complete location list.
-- The new API uses the same configured endpoint with `POST` and a request containing `ACTION`, `TPLNR`, and `TPLKZ`.
-- The supplied response is a single Functional Location object containing the Create payload fields; its `EQUIPMENT` value is empty for the supplied location.
-- The user selected the **POST FETCH response** as the only source for the Equipment table. Therefore, the app will not substitute rows from the existing GET response when FETCH returns no equipment.
+- The existing form already provides Functional Location Label (`TPLNR`) and Structure Indicator (`TPLKZ`) controls.
+- The new API uses the configured Functional Location endpoint with `POST` and requires `ACTION`, `TPLNR`, and `TPLKZ`.
+- The supplied response is a single Functional Location object containing the Create payload fields; its `EQUIPMENT` value is empty for that example.
+- The user selected the **POST FETCH response** as the only source for Equipment rows.
 
 ## Changes
-1. **Add a configuration-driven FETCH call**
+1. **Trigger FETCH from the existing form**
+   - Listen for Enter on the Functional Location Label field without changing the form layout.
+   - When both `TPLNR` and `TPLKZ` are available, call the API using current field values; if either required value is missing, retain the screen and show the existing validation style instead of sending an incomplete request.
+   - Prevent the Enter key from accidentally invoking Create or Change Save.
+
+2. **Build the configured FETCH request**
    - Resolve the active Functional Location POST setting through the existing global SAP system and middleware configuration.
-   - Build the request from the configured payload template, overriding only `ACTION` with `FETCH` and supplying the selected live `TPLNR` and `TPLKZ` values case-insensitively.
-   - Preserve configured URL, credentials, headers, field casing, and any configured fields; do not hardcode host details or SAP records.
+   - Start from its configured request template and overlay `ACTION: "FETCH"`, the entered `TPLNR`, and selected `TPLKZ` case-insensitively.
+   - Preserve configured URL, credentials, headers, field casing, and configured fields; do not hardcode host details or SAP records.
 
-2. **Load selected Functional Location details from FETCH**
-   - When a location is opened, call POST FETCH and hydrate the existing Functional Location screen from its response.
-   - Display all fields defined by the active Create API payload, in configured order, using matching live FETCH response values.
-   - Remove response-only fields not present in the Create payload and never fill cells with sample data.
+3. **Populate the existing screen dynamically**
+   - Normalize the returned object or supported response wrapper and fill the current Functional Location controls from the live response.
+   - Display all fields represented by the active Create API payload and remove response-only fields not included in that configured payload.
+   - Preserve existing field behavior, selectors, validation, Save/Cancel actions, Create/Change flows, and navigation.
 
-3. **Render the SAP-style Equipment table from FETCH only**
-   - Normalize Equipment data when the FETCH response returns it as a nested array or supported response collection.
-   - Place the Equipment table directly with the selected Functional Location details.
-   - Derive all returned Equipment columns dynamically, with SAP-style labels and ordering for recognized fields such as Pos., Equipment, Sb-Eq, Description, EqmtType, Mfr, and Model; append additional returned keys automatically.
-   - Render subordinate-equipment values as checkbox states and preserve compact alignment, borders, and horizontal scrolling from the SAP reference.
-   - If FETCH returns an empty Equipment value, show the Equipment section with an explicit no-equipment result rather than inventing rows or falling back to GET data.
+4. **Render Equipment from POST FETCH only**
+   - Add the SAP-style Equipment section to this same form and populate it only from Equipment data returned by POST FETCH.
+   - Derive returned Equipment columns and cell values dynamically. Apply SAP labels/order for recognized keys such as Pos., Equipment, Sb-Eq, Description, EqmtType, Mfr, and Model, then append additional returned keys automatically.
+   - Render subordinate-equipment values as checkbox states and preserve compact alignment, borders, and horizontal scrolling from the reference.
+   - If FETCH returns an empty `EQUIPMENT` value, keep the Equipment section visible with a clear empty result; do not invent rows or fall back to the existing GET list.
 
-4. **Preserve the existing list and flows**
-   - Keep the current GET list, filters, charts, refresh, Create/Change actions, navigation, F4 selectors, and other APIs unchanged.
-   - Remove the detached Equipment blocks from the bottom of the list so equipment is shown only in the selected location’s FETCH-driven view.
+5. **Keep the list behavior stable**
+   - Leave the current GET list, filters, charts, refresh, links, and all unrelated APIs unchanged.
+   - Remove the detached Equipment blocks from the bottom of the list because Equipment will be shown with the selected FETCH result on the existing form.
 
-5. **Verification**
-   - Add tests for the exact `ACTION: FETCH`, `TPLNR`, and `TPLKZ` request overlay; flat and nested response handling; Create-field filtering; dynamic Equipment columns; and empty-equipment behavior.
-   - Verify the list-to-location flow at desktop and mobile widths, including POST URL/body, live field values, SAP-style Equipment layout, empty results, navigation, and unchanged list behavior.
+6. **Verification**
+   - Add tests for the exact FETCH overlay, Enter behavior, required-value validation, flat and wrapped responses, Create-field filtering, dynamic Equipment columns, and empty-equipment handling.
+   - Verify the form flow at desktop and mobile widths: enter `TPLNR`, select `TPLKZ`, press Enter, confirm the POST URL/body, live field population, Equipment display, Save protection, and unchanged list navigation.
    - Run the relevant tests and confirm the preview remains healthy.
 
 ## Scope protection
