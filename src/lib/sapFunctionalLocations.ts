@@ -200,7 +200,16 @@ export const getConfiguredFunctionalLocationEquipmentColumns = (
   const preview = String(config?.responsePreview || '').trim();
   if (preview) {
     try {
-      const configuredColumns = getFunctionalLocationEquipmentColumns(normalizeFunctionalLocationRows(preview));
+      const previewRows = extractRows(preview);
+      const configuredLocations = previewRows.map((row, index) => {
+        const outer = asRecord(row);
+        const source = asRecord(outer.FUNCTIONAL_LOCATION);
+        return {
+          LocationId: `configured-${index}`,
+          EquipmentRows: normalizeEquipmentRows(outer, Object.keys(source).length > 0 ? source : outer),
+        } as FunctionalLocation;
+      });
+      const configuredColumns = getFunctionalLocationEquipmentColumns(configuredLocations);
       if (configuredColumns.length > 0) return configuredColumns;
     } catch {
       // A malformed or non-JSON preview must not prevent live SAP data from rendering.
