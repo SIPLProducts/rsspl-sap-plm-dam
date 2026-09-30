@@ -13,3 +13,4 @@
 - [x] Align Functional Location Display fields to the active Create API payload.
 - [x] Integrate Enter-triggered Functional Location POST FETCH and show its Equipment data on the form.
 - [x] Remove Functional Location FETCH response tables and populate the existing fields directly.
+- [x] Integrate Enter-triggered Notification technical-object POST FETCH and populate related fields from SAP.

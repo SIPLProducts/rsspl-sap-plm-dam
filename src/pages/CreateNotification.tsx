@@ -17,6 +17,7 @@ import { buildChangeNotificationPayload, callChangeNotification, extractSapRows,
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
+import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -179,6 +180,7 @@ const CreateNotification = () => {
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [fetchingTechnicalObject, setFetchingTechnicalObject] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
@@ -774,6 +776,34 @@ const CreateNotification = () => {
     }
   };
 
+  const handleTechnicalObjectFetch = async () => {
+    if (!equipment.trim()) {
+      toast.error('Equipment is required to fetch technical object data');
+      return;
+    }
+    setFetchingTechnicalObject(true);
+    try {
+      const { values, message } = await fetchNotificationTechnicalObject({ EQUNR: equipment, TPLNR: funcLocation });
+      if (Object.prototype.hasOwnProperty.call(values, 'EQUNR')) setEquipment(values.EQUNR ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'TPLNR')) setFuncLocation(values.TPLNR ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'IWERK')) setPlanningPlant(values.IWERK ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'SWERK')) setMaintPlant(values.SWERK ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'INGRP')) setPlannerGroup(values.INGRP ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'GEWRK')) setWorkCentre(values.GEWRK ?? '');
+      toast.success(message || 'Technical object data loaded from SAP');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to fetch technical object data from SAP');
+    } finally {
+      setFetchingTechnicalObject(false);
+    }
+  };
+
+  const handleEquipmentKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    void handleTechnicalObjectFetch();
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
@@ -811,7 +841,7 @@ const CreateNotification = () => {
               <Label className="text-xs flex items-center gap-1">
                 Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder="Enter equipment number" value={equipment} onChange={e => setEquipment(e.target.value)} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <Input placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs flex items-center gap-1">
