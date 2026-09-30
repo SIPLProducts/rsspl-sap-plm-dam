@@ -59,6 +59,17 @@ const text = (...values: unknown[]) => {
   return '';
 };
 
+const equipmentArray = (record: Record<string, unknown>): unknown[] => {
+  const entry = Object.entries(record).find(([key, value]) =>
+    key.toUpperCase() === 'EQUIPMENT' && Array.isArray(value));
+  return entry && Array.isArray(entry[1]) ? entry[1] : [];
+};
+
+const normalizeEquipmentRows = (outer: Record<string, unknown>, source: Record<string, unknown>) => {
+  const rows = equipmentArray(outer).length > 0 ? equipmentArray(outer) : equipmentArray(source);
+  return rows.map(asRecord).filter(row => Object.keys(row).length > 0);
+};
+
 const extractRows = (body: string): unknown[] => {
   const parsed = JSON.parse(body);
   if (Array.isArray(parsed)) return parsed;
@@ -76,10 +87,15 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
     const outer = asRecord(row);
     const wrappedLocation = asRecord(outer.FUNCTIONAL_LOCATION);
     const source = Object.keys(wrappedLocation).length > 0 ? wrappedLocation : outer;
-    const sapFields: Record<string, unknown> = { ...source };
+    const sapFields = Object.fromEntries(
+      Object.entries(source).filter(([key, value]) => key.toUpperCase() !== 'EQUIPMENT' || !Array.isArray(value)),
+    );
+    const equipmentRows = normalizeEquipmentRows(outer, source);
     if (source === wrappedLocation) {
       Object.entries(outer).forEach(([key, value]) => {
-        if (key !== 'FUNCTIONAL_LOCATION') flattenNestedFields(sapFields, value, key);
+        if (key !== 'FUNCTIONAL_LOCATION' && key.toUpperCase() !== 'EQUIPMENT') {
+          flattenNestedFields(sapFields, value, key);
+        }
       });
     }
     return {
@@ -115,6 +131,7 @@ export const normalizeFunctionalLocationRows = (body: string): FunctionalLocatio
       Longitude: text(source.Longitude),
       Altitude: text(source.Altitude),
       SapFields: sapFields,
+      EquipmentRows: equipmentRows,
     };
   }).filter(fl => fl.LocationId || fl.Description);
 };
@@ -126,6 +143,82 @@ export const getFunctionalLocationColumns = (locations: FunctionalLocation[]): s
   });
   return [...columns];
 };
+
+const EQUIPMENT_COLUMN_GROUPS = [
+  ['POS', 'POSITION'],
+  ['EQUIPMENT', 'EQUNR'],
+  ['HEQUI', 'SUB_EQUIPMENT', 'SUBEQUIPMENT'],
+  ['DESCRIPTION', 'EQKTX'],
+  ['EQMT_TYPE', 'EQUIPMENT_TYPE', 'EQTYP'],
+  ['MFR', 'MANUFACTURER', 'HERST'],
+  ['MODEL', 'MODEL_NUMBER', 'TYPBZ'],
+];
+
+export const getFunctionalLocationEquipmentColumns = (locations: FunctionalLocation[]): string[] => {
+  const discovered: string[] = [];
+  locations.forEach(location => {
+    location.EquipmentRows?.forEach(row => {
+      Object.keys(row).forEach(key => {
+        if (!discovered.includes(key)) discovered.push(key);
+      });
+    });
+  });
+
+  const rank = (column: string) => {
+    const normalized = column.toUpperCase();
+    const groupIndex = EQUIPMENT_COLUMN_GROUPS.findIndex(group => group.includes(normalized));
+    return groupIndex < 0 ? EQUIPMENT_COLUMN_GROUPS.length : groupIndex;
+  };
+  return [...discovered].sort((left, right) => rank(left) - rank(right));
+};
+
+const EQUIPMENT_LABELS: Record<string, string> = {
+  POS: 'Pos.',
+  POSITION: 'Pos.',
+  EQUIPMENT: 'Equipment',
+  EQUNR: 'Equipment',
+  HEQUI: 'Sb-Eq',
+  SUB_EQUIPMENT: 'Sb-Eq',
+  SUBEQUIPMENT: 'Sb-Eq',
+  DESCRIPTION: 'Description',
+  EQKTX: 'Description',
+  EQMT_TYPE: 'EqmtType',
+  EQUIPMENT_TYPE: 'EqmtType',
+  EQTYP: 'EqmtType',
+  MFR: 'Mfr',
+  MANUFACTURER: 'Mfr',
+  HERST: 'Mfr',
+  MODEL: 'Model',
+  MODEL_NUMBER: 'Model',
+  TYPBZ: 'Model',
+};
+
+export const getFunctionalLocationEquipmentFieldLabels = (
+  columns: string[],
+  fields: SapFieldMapping[] = [],
+): Record<string, string> => {
+  const configuredLabels = new Map(
+    fields
+      .filter(field => field.sapParameter && field.uiFieldName)
+      .map(field => [field.sapParameter?.trim().toUpperCase(), field.uiFieldName?.trim()]),
+  );
+  return Object.fromEntries(columns.map(column => {
+    const normalized = column.toUpperCase();
+    const configured = configuredLabels.get(`EQUIPMENT[].${normalized}`)
+      || configuredLabels.get(`EQUIPMENT.${normalized}`);
+    const fallback = normalized
+      .replace(/[_-]+/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, character => character.toUpperCase());
+    return [column, configured || EQUIPMENT_LABELS[normalized] || fallback || column];
+  }));
+};
+
+export const isSapCheckboxField = (column: string): boolean =>
+  ['HEQUI', 'SUB_EQUIPMENT', 'SUBEQUIPMENT'].includes(column.toUpperCase());
+
+export const isSapChecked = (value: unknown): boolean =>
+  ['X', 'TRUE', '1', 'YES'].includes(String(value ?? '').trim().toUpperCase());
 
 export const formatSapFieldValue = (value: unknown): string => {
   if (value === null || value === undefined) return '';

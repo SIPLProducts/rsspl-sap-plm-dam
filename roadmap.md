@@ -9,3 +9,4 @@
 - [x] Make `server.js` self-contained so the middleware needs no local helper module.
 - [x] Update Functional Location creation to preserve the configured POST payload and parse the latest SAP response.
 - [x] Display the configured Functional Location GET response, including dynamic nested equipment fields.
+- [x] Present nested Functional Location equipment as a dynamic SAP-style row table.
