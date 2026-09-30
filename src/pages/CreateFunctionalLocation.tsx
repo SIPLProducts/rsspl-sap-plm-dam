@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Save, X, Upload, MapPin, LocateFixed, Loader2 } from 'lucide-react';
@@ -15,17 +14,10 @@ import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
 import {
   fetchFunctionalLocationsFromSap,
-  formatSapFieldValue,
-  getFunctionalLocationEquipmentColumns,
-  getFunctionalLocationEquipmentFieldLabels,
-  getFunctionalLocationFieldLabels,
-  getSapFieldValue,
-  isSapCheckboxField,
-  isSapChecked,
 } from '@/lib/sapFunctionalLocations';
 import { fetchFunctionalLocation } from '@/lib/sapFunctionalLocationFetch';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
-import { fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import type { FunctionalLocation } from '@/types/sap';
 
 
@@ -92,10 +84,6 @@ const CreateFunctionalLocation = () => {
   const [plannerGroup, setPlannerGroup] = useState('');
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
-  const [fetchAttempted, setFetchAttempted] = useState(false);
-  const [fetchedLocation, setFetchedLocation] = useState<FunctionalLocation | null>(null);
-  const [fetchedFields, setFetchedFields] = useState<SapFieldMapping[]>([]);
-  const [fetchedColumns, setFetchedColumns] = useState<string[]>([]);
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [altitude, setAltitude] = useState('');
@@ -401,18 +389,11 @@ const CreateFunctionalLocation = () => {
       return;
     }
     setFetching(true);
-    setFetchAttempted(true);
     try {
       const result = await fetchFunctionalLocation({ TPLNR: locationId.trim(), TPLKZ: category.trim() });
-      setFetchedLocation(result.location);
-      setFetchedFields(result.fields);
-      setFetchedColumns(result.columns);
       applyLocationToForm(result.location);
       toast.success(`Loaded Functional Location ${result.location.LocationId || locationId} from SAP`);
     } catch (error) {
-      setFetchedLocation(null);
-      setFetchedFields([]);
-      setFetchedColumns([]);
       toast.error(error instanceof Error ? error.message : 'Failed to fetch Functional Location from SAP');
     } finally {
       setFetching(false);
@@ -424,19 +405,6 @@ const CreateFunctionalLocation = () => {
     event.preventDefault();
     void handleFetchLocation();
   };
-
-  const fetchedLabels = useMemo(
-    () => getFunctionalLocationFieldLabels(fetchedColumns, fetchedFields),
-    [fetchedColumns, fetchedFields],
-  );
-  const equipmentColumns = useMemo(
-    () => fetchedLocation ? getFunctionalLocationEquipmentColumns([fetchedLocation]) : [],
-    [fetchedLocation],
-  );
-  const equipmentLabels = useMemo(
-    () => getFunctionalLocationEquipmentFieldLabels(equipmentColumns, fetchedFields),
-    [equipmentColumns, fetchedFields],
-  );
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -867,43 +835,6 @@ const CreateFunctionalLocation = () => {
           </div>
         </div>
       </CardContent></Card>
-
-      {fetchAttempted && (
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-base">SAP Functional Location Data</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            {fetching ? (
-              <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Fetching from SAP...</div>
-            ) : fetchedLocation ? (
-              <>
-                <div className="overflow-x-auto rounded border border-border">
-                  <Table className="min-w-max">
-                    <TableHeader className="bg-muted/70"><TableRow>{fetchedColumns.map(column => <TableHead key={column} className="whitespace-nowrap px-2 text-[10px] uppercase">{fetchedLabels[column]}</TableHead>)}</TableRow></TableHeader>
-                    <TableBody><TableRow>{fetchedColumns.map(column => <TableCell key={column} className="whitespace-nowrap px-2 py-2 text-xs">{formatSapFieldValue(getSapFieldValue(fetchedLocation.SapFields, column))}</TableCell>)}</TableRow></TableBody>
-                  </Table>
-                </div>
-                <section className="overflow-hidden rounded border border-border bg-card">
-                  <div className="border-b border-border bg-secondary px-3 py-2"><h3 className="text-xs font-semibold text-secondary-foreground">Equipment</h3></div>
-                  <div className="overflow-x-auto">
-                    {equipmentColumns.length > 0 ? (
-                      <Table className="min-w-[680px] table-fixed">
-                        <TableHeader className="bg-muted/70"><TableRow className="hover:bg-transparent">{equipmentColumns.map(column => <TableHead key={column} className={column.toUpperCase() === 'POS' ? 'w-14 px-2 text-left text-[11px] font-semibold normal-case' : 'min-w-32 px-2 text-left text-[11px] font-semibold normal-case'}>{equipmentLabels[column]}</TableHead>)}</TableRow></TableHeader>
-                        <TableBody>{(fetchedLocation.EquipmentRows ?? []).map((row, rowIndex) => <TableRow key={`fetched-equipment-${rowIndex}`} className="h-8 hover:bg-muted/40">{equipmentColumns.map(column => {
-                          const value = getSapFieldValue(row, column);
-                          const shown = ['POS', 'POSITION'].includes(column.toUpperCase()) && !formatSapFieldValue(value) ? rowIndex + 1 : value;
-                          return <TableCell key={column} className="truncate border-r border-border/70 px-2 py-1.5 text-left text-xs last:border-r-0">{isSapCheckboxField(column) ? <Checkbox checked={isSapChecked(value)} disabled aria-label={`${equipmentLabels[column]} row ${rowIndex + 1}`} className="mx-auto disabled:cursor-default disabled:opacity-100" /> : formatSapFieldValue(shown)}</TableCell>;
-                        })}</TableRow>)}</TableBody>
-                      </Table>
-                    ) : (
-                      <p className="px-3 py-6 text-center text-xs text-muted-foreground">SAP returned no equipment for this Functional Location.</p>
-                    )}
-                  </div>
-                </section>
-              </>
-            ) : null}
-          </CardContent>
-        </Card>
-      )}
 
       {/* Geo Location */}
       <Card className="glass-card">
