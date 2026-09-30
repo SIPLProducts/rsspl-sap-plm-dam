@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   formatSapFieldValue,
   getFunctionalLocationColumns,
+  getFunctionalLocationEquipmentColumns,
+  getFunctionalLocationEquipmentFieldLabels,
   getFunctionalLocationFieldLabels,
+  isSapChecked,
   normalizeFunctionalLocationRows,
 } from '@/lib/sapFunctionalLocations';
 
@@ -23,15 +26,14 @@ describe('functional location display response', () => {
     expect(locations).toHaveLength(1);
     expect(locations[0].LocationId).toBe('7000-ZHD1-TEST-0001');
     expect(locations[0].MaintenancePlant).toBe('ZHD1');
-    expect(locations[0].SapFields?.['EQUIPMENT[0].EQUIPMENT']).toBe('200062');
-    expect(locations[0].SapFields?.['EQUIPMENT[1].DESCRIPTION']).toBe('test equipment');
-    expect(locations[0].SapFields?.['EQUIPMENT[1].EQMT_TYPE']).toBe('DGSET');
+    expect(locations[0].EquipmentRows?.[0].EQUIPMENT).toBe('200062');
+    expect(locations[0].EquipmentRows?.[1].DESCRIPTION).toBe('test equipment');
+    expect(locations[0].EquipmentRows?.[1].EQMT_TYPE).toBe('DGSET');
     expect(getFunctionalLocationColumns(locations)).toEqual([
       'TPLNR', 'EQART', 'START_FROM', 'IWERK', 'KTX01', 'ACQUISVAL', 'EQUIPMENT',
-      'EQUIPMENT[0].POS', 'EQUIPMENT[0].EQUIPMENT', 'EQUIPMENT[0].HEQUI',
-      'EQUIPMENT[0].DESCRIPTION', 'EQUIPMENT[0].EQMT_TYPE', 'EQUIPMENT[1].POS',
-      'EQUIPMENT[1].EQUIPMENT', 'EQUIPMENT[1].HEQUI', 'EQUIPMENT[1].DESCRIPTION',
-      'EQUIPMENT[1].EQMT_TYPE',
+    ]);
+    expect(getFunctionalLocationEquipmentColumns(locations)).toEqual([
+      'POS', 'EQUIPMENT', 'HEQUI', 'DESCRIPTION', 'EQMT_TYPE',
     ]);
   });
 
@@ -112,5 +114,29 @@ describe('functional location display response', () => {
       'EQUIPMENT[0].EQUIPMENT': 'Installed Equipment',
       'EQUIPMENT[1].EQMT_TYPE': 'Equipment Item 2 Eqmt Type',
     });
+  });
+
+  it('orders SAP equipment columns, applies SAP labels, and appends live extra fields', () => {
+    const locations = normalizeFunctionalLocationRows(JSON.stringify({
+      FUNCTIONAL_LOCATION: { TPLNR: '3750-RDFPIT', KTX01: 'RDF PIT AREA' },
+      EQUIPMENT: [{ DESCRIPTION: 'RDF CRANE1', CUSTOM_FIELD: 'live', MFR: 'KONE CRANES', HEQUI: 'X', EQUIPMENT: '100000000', POS: '' }],
+    }));
+    const columns = getFunctionalLocationEquipmentColumns(locations);
+    expect(columns).toEqual(['POS', 'EQUIPMENT', 'HEQUI', 'DESCRIPTION', 'MFR', 'CUSTOM_FIELD']);
+    expect(getFunctionalLocationEquipmentFieldLabels(columns)).toEqual({
+      POS: 'Pos.', EQUIPMENT: 'Equipment', HEQUI: 'Sb-Eq', DESCRIPTION: 'Description', MFR: 'Mfr', CUSTOM_FIELD: 'Custom Field',
+    });
+    expect(isSapChecked('X')).toBe(true);
+    expect(isSapChecked('')).toBe(false);
+  });
+
+  it('keeps equipment rows separate for each functional location', () => {
+    const locations = normalizeFunctionalLocationRows(JSON.stringify([
+      { FUNCTIONAL_LOCATION: { TPLNR: 'FL-1' }, EQUIPMENT: [{ EQUIPMENT: '100' }] },
+      { FUNCTIONAL_LOCATION: { TPLNR: 'FL-2' }, EQUIPMENT: [{ EQUIPMENT: '200' }, { EQUIPMENT: '201' }] },
+      { FUNCTIONAL_LOCATION: { TPLNR: 'FL-3' }, EQUIPMENT: [] },
+    ]));
+    expect(locations.map(location => location.EquipmentRows?.length)).toEqual([1, 2, 0]);
+    expect(locations[1].EquipmentRows?.[1].EQUIPMENT).toBe('201');
   });
 });
