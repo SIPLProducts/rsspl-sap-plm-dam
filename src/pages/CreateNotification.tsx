@@ -176,11 +176,7 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
 
-  const [items, setItems] = useState<SapNotificationItem[]>(() => {
-    if (isEditMode) return [];
-    const configured = getConfiguredRows(findCreateNotificationConfigFromCache(), 'ITEMS');
-    return configured.length ? configured as unknown as SapNotificationItem[] : [{ QLFDPOS: '1', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }];
-  });
+  const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
@@ -195,10 +191,10 @@ const CreateNotification = () => {
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
   const initialFormConfig = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
   const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => initialFormConfig);
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(() => parseConfiguredCreatePayload(initialFormConfig));
-  const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'CAUSE'));
-  const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'TASK'));
-  const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'ACTIVITY'));
+  const [apiFieldValues, setApiFieldValues] = useState<Record<string, unknown>>({});
+  const [causes, setCauses] = useState<DynamicRow[]>([]);
+  const [tasks, setTasks] = useState<DynamicRow[]>([]);
+  const [activities, setActivities] = useState<DynamicRow[]>([]);
   type F4Section = 'CAUSE' | 'TASK';
   const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null });
   const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false });
@@ -216,8 +212,8 @@ const CreateNotification = () => {
   const [maintPlant, setMaintPlant] = useState('');
   const [reportedBy, setReportedBy] = useState('');
   const [priority, setPriority] = useState('');
-  const [notifDate, setNotifDate] = useState(isEditMode ? '' : new Date().toISOString().slice(0, 10));
-  const [notifTime, setNotifTime] = useState(isEditMode ? '' : new Date().toTimeString().slice(0, 8));
+  const [notifDate, setNotifDate] = useState('');
+  const [notifTime, setNotifTime] = useState('');
   const [reqStartDate, setReqStartDate] = useState('');
   const [reqEndDate, setReqEndDate] = useState('');
   const [malfuncStartDate, setMalfuncStartDate] = useState('');
@@ -325,12 +321,7 @@ const CreateNotification = () => {
       if (cancelled) return;
       const synced = findCreateNotificationConfigFromCache();
       if (!synced) return;
-      const payload = parseConfiguredCreatePayload(synced);
       setCreateConfig(synced);
-      setConfiguredPayload(previous => ({ ...payload, ...previous }));
-      setCauses(previous => previous.length ? previous : getConfiguredRows(synced, 'CAUSE'));
-      setTasks(previous => previous.length ? previous : getConfiguredRows(synced, 'TASK'));
-      setActivities(previous => previous.length ? previous : getConfiguredRows(synced, 'ACTIVITY'));
     });
     return () => { cancelled = true; };
   }, [isEditMode]);
@@ -368,24 +359,19 @@ const CreateNotification = () => {
     setPlannerGroup(String(sap.INGRP || ''));
     setPlanningPlant(String(sap.IWERK || ''));
     setWorkCentre(String(sap.GEWRK || ''));
-    setMaintPlant(String(sap.SWERK || sap.IWERK || ''));
+    setMaintPlant(String(sap.SWERK || ''));
     setReportedBy(String(sap.QMNAM || ''));
     setPriority(String(sap.PRIOK || ''));
-    setNotifDate(sapCleanDate(String(sap.QMDAT || '')) || new Date().toISOString().slice(0, 10));
-    setNotifTime(sapCleanTime(String(sap.MZEIT || '')) || '00:00:00');
+    setNotifDate(sapCleanDate(String(sap.QMDAT || '')));
+    setNotifTime(sapCleanTime(String(sap.MZEIT || '')));
     setReqStartDate(sapCleanDate(String(sap.STRMN || '')));
     setReqEndDate(sapCleanDate(String(sap.LTRMN || '')));
     setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
     setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
-    setConfiguredPayload(previous => {
+    setApiFieldValues(previous => {
       const next = { ...previous };
       const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
-      Object.keys(next).forEach(key => {
-        const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase())
-          || Object.keys(sap).find(candidate => normalizeSapKey(candidate) === normalizeSapKey(key));
-        if (liveKey && !EXISTING_HEADER_KEYS.has(key.toUpperCase()) && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
-      });
       // Capture live scalar fields the configured payload predates (e.g. newly
       // added API fields) so they flow into Create/Change payloads dynamically.
       // Prefer the Create contract's casing (e.g. LONG_TEXT) when the live GET
@@ -437,10 +423,6 @@ const CreateNotification = () => {
       const changeConfig = findChangeNotificationConfigFromCache();
       if (changeConfig) {
         setCreateConfig(changeConfig);
-        setConfiguredPayload(parseConfiguredCreatePayload(changeConfig));
-        setCauses(getConfiguredRows(changeConfig, 'CAUSE'));
-        setTasks(getConfiguredRows(changeConfig, 'TASK'));
-        setActivities(getConfiguredRows(changeConfig, 'ACTIVITY'));
       }
       const live = await findSapNotificationRow(editNotifNumber);
       if (cancelled) return;
@@ -464,7 +446,7 @@ const CreateNotification = () => {
 
   const addItem = () => {
     setItems(current => [...current, {
-      QLFDPOS: String(current.length + 1).padStart(4, '0'),
+      QLFDPOS: '',
       FETXT: '',
       OTGRP: '',
       OTEIL: '',
@@ -552,7 +534,7 @@ const CreateNotification = () => {
   const buildSapPayload = (config: SapApiConfig, snapshot: NotificationFormSnapshot) => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     const finalPayload = buildCreateNotificationPayload(config, {
-      ...configuredPayload,
+      ...apiFieldValues,
       ACTION: 'CREATE',
       QMART: snapshot.notifType,
       QMTXT: snapshot.description,
@@ -643,8 +625,8 @@ const CreateNotification = () => {
     return buildChangeNotificationPayload(config, {
       CHANGE: {
         ...templateChange,
-        ...configuredPayload,
         ...screenEdits,
+        ...apiFieldValues,
         ITEMS: payloadItems,
         CAUSE: causes,
         TASK: tasks,
@@ -1006,15 +988,7 @@ const CreateNotification = () => {
 
             <div className="space-y-1.5">
               <Label className="text-xs">Priority (PRIOK)</Label>
-              <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1 - Very High</SelectItem>
-                  <SelectItem value="2">2 - High</SelectItem>
-                  <SelectItem value="3">3 - Medium</SelectItem>
-                  <SelectItem value="4">4 - Low</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input placeholder="Enter priority" value={priority} onChange={e => setPriority(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Reported By (QMNAM)</Label>
@@ -1048,7 +1022,7 @@ const CreateNotification = () => {
               <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
               <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
             </div>
-            {getDynamicHeaderFields(createConfig, configuredPayload).map(field => (
+            {getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => (
               <div key={field.key} className="space-y-1.5">
                 <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
                 <Input
@@ -1056,8 +1030,8 @@ const CreateNotification = () => {
                   type={field.type}
                   step={field.type === 'time' ? '1' : undefined}
                   required={field.required}
-                  value={formatConfiguredInputValue(field.key, configuredPayload[field.key])}
-                  onChange={event => setConfiguredPayload(previous => ({ ...previous, [field.key]: event.target.value }))}
+                  value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])}
+                  onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))}
                   placeholder={field.label}
                 />
               </div>
@@ -1083,13 +1057,14 @@ const CreateNotification = () => {
       {(['CAUSE', 'TASK', 'ACTIVITY'] as const).map(section => {
         const rows = section === 'CAUSE' ? causes : section === 'TASK' ? tasks : activities;
         const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
-        const columns = getConfiguredArrayColumns(createConfig, configuredPayload, section);
+        const configuredTemplate = parseConfiguredCreatePayload(createConfig);
+        const columns = getConfiguredArrayColumns(createConfig, configuredTemplate, section);
         return (
           <Card key={section} className="glass-card">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
-                <Button size="sm" variant="outline" onClick={() => setRows(current => [...current, blankConfiguredRow(configuredPayload, section)])}>
+                <Button size="sm" variant="outline" onClick={() => setRows(current => [...current, blankConfiguredRow(configuredTemplate, section)])}>
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
