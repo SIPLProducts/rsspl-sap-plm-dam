@@ -18,6 +18,7 @@ import { buildCreateNotificationPayload, callCreateNotification, extractCreatedN
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
+import { fetchNotificationCauseF4, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 
 interface SapNotificationItem {
   QLFDPOS: string;
@@ -108,6 +109,10 @@ const blankConfiguredRow = (payload: Record<string, unknown>, section: typeof CR
   return Object.fromEntries(Object.keys(first).map(key => [key, '']));
 };
 
+const normalizedSapKey = (value: string) => value.replace(/[_\s-]/g, '').toLowerCase();
+const matchingRowKey = (row: DynamicRow, wanted: string) =>
+  Object.keys(row).find(key => normalizedSapKey(key) === normalizedSapKey(wanted)) || wanted;
+
 const getDynamicHeaderFields = (config: SapApiConfig | undefined, payload: Record<string, unknown>) =>
   Object.keys(payload)
     .filter(key => !CREATE_ARRAY_KEYS.includes(key.toUpperCase() as typeof CREATE_ARRAY_KEYS[number]) && !EXISTING_HEADER_KEYS.has(key.toUpperCase()))
@@ -194,6 +199,10 @@ const CreateNotification = () => {
   const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'CAUSE'));
   const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'TASK'));
   const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'ACTIVITY'));
+  const [causeLookup, setCauseLookup] = useState<NotificationCauseF4Result | null>(null);
+  const [causeLookupLoading, setCauseLookupLoading] = useState(false);
+  const [causeLookupError, setCauseLookupError] = useState('');
+  const causeLookupCache = useRef<Map<string, NotificationCauseF4Result>>(new Map());
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -217,6 +226,61 @@ const CreateNotification = () => {
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
+
+  const loadCauseLookup = useCallback(async (notificationType: string, refresh = false) => {
+    const qmart = notificationType.trim();
+    if (!qmart) {
+      setCauseLookup(null);
+      setCauseLookupError('');
+      return;
+    }
+    const cached = causeLookupCache.current.get(qmart);
+    if (cached && !refresh) {
+      setCauseLookup(cached);
+      setCauseLookupError('');
+      return;
+    }
+    setCauseLookupLoading(true);
+    setCauseLookupError('');
+    try {
+      const result = await fetchNotificationCauseF4(qmart);
+      causeLookupCache.current.set(qmart, result);
+      setCauseLookup(result);
+    } catch (error) {
+      setCauseLookup(null);
+      setCauseLookupError(error instanceof Error ? error.message : 'Unable to load Cause values from SAP');
+    } finally {
+      setCauseLookupLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCauseLookup(notifType);
+  }, [notifType, loadCauseLookup]);
+
+  const updateCauseGroup = (rowIndex: number, value: string) => {
+    setCauses(current => current.map((row, index) => {
+      if (index !== rowIndex) return row;
+      const targets = causeLookup?.targetFields;
+      const groupKey = matchingRowKey(row, targets?.groupField || 'CAUSE_CODEGRP');
+      const codeKey = matchingRowKey(row, targets?.codeField || 'CAUSE_CODE');
+      const textKey = matchingRowKey(row, targets?.codeTextField || 'CAUSE_CODE_TEXT');
+      return { ...row, [groupKey]: value, [codeKey]: '', [textKey]: '' };
+    }));
+  };
+
+  const updateCauseCode = (rowIndex: number, value: string) => {
+    setCauses(current => current.map((row, index) => {
+      if (index !== rowIndex) return row;
+      const targets = causeLookup?.targetFields;
+      const groupKey = matchingRowKey(row, targets?.groupField || 'CAUSE_CODEGRP');
+      const codeKey = matchingRowKey(row, targets?.codeField || 'CAUSE_CODE');
+      const textKey = matchingRowKey(row, targets?.codeTextField || 'CAUSE_CODE_TEXT');
+      const selectedGroup = causeLookup?.groups.find(group => group.value === String(row[groupKey] ?? ''));
+      const selectedCode = selectedGroup?.codes.find(code => code.code === value);
+      return { ...row, [codeKey]: value, [textKey]: selectedCode?.text || '' };
+    }));
+  };
 
   const loadPlanningPlantOptions = useCallback(async () => {
     setPlanningPlantOptionsLoading(true);
@@ -1022,6 +1086,12 @@ const CreateNotification = () => {
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
+              {section === 'CAUSE' && causeLookupError && (
+                <div className="flex items-center gap-2 text-xs text-destructive">
+                  <span>{causeLookupError}</span>
+                  <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadCauseLookup(notifType, true)}>Retry</Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               <Table>
@@ -1033,7 +1103,35 @@ const CreateNotification = () => {
                     <TableRow key={rowIndex}>
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          <Input className="h-8 min-w-32 text-sm" value={String(row[column.key] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
+                          {section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey(causeLookup?.targetFields.groupField || 'CAUSE_CODEGRP') ? (() => {
+                            const currentValue = String(row[column.key] ?? '');
+                            const options = causeLookup?.groups || [];
+                            return (
+                              <Select value={currentValue} onValueChange={value => updateCauseGroup(rowIndex, value)} disabled={!notifType || causeLookupLoading}>
+                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={causeLookupLoading ? 'Loading…' : 'Select group'} /></SelectTrigger>
+                                <SelectContent>
+                                  {currentValue && !options.some(option => option.value === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
+                                  {options.map(option => <SelectItem key={option.value} value={option.value}>{option.text ? `${option.value} — ${option.text}` : option.value}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            );
+                          })() : section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey(causeLookup?.targetFields.codeField || 'CAUSE_CODE') ? (() => {
+                            const groupKey = matchingRowKey(row, causeLookup?.targetFields.groupField || 'CAUSE_CODEGRP');
+                            const groupValue = String(row[groupKey] ?? '');
+                            const options = causeLookup?.groups.find(group => group.value === groupValue)?.codes || [];
+                            const currentValue = String(row[column.key] ?? '');
+                            return (
+                              <Select value={currentValue} onValueChange={value => updateCauseCode(rowIndex, value)} disabled={!groupValue || causeLookupLoading}>
+                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={groupValue ? 'Select code' : 'Select group first'} /></SelectTrigger>
+                                <SelectContent>
+                                  {currentValue && !options.some(option => option.code === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
+                                  {options.map(option => <SelectItem key={option.code} value={option.code}>{option.text ? `${option.code} — ${option.text}` : option.code}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            );
+                          })() : (
+                            <Input className="h-8 min-w-32 text-sm" value={String(row[column.key] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
+                          )}
                         </TableCell>
                       ))}
                       <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>

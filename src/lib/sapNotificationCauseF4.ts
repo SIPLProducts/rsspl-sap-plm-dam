@@ -1,0 +1,140 @@
+import {
+  buildRequestBody,
+  callSapViaProxy,
+  fetchMiddlewareSettings,
+  fetchSapConfigs,
+  fetchSapSystems,
+  getActiveConfigs,
+  type SapApiConfig,
+} from '@/lib/sapConfig';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const normalizedKey = (value: string) => value.replace(/[_\s-]/g, '').toLowerCase();
+const matchingKey = (record: Record<string, unknown>, wanted: string) =>
+  Object.keys(record).find(key => normalizedKey(key) === normalizedKey(wanted));
+const valueFor = (record: Record<string, unknown>, wanted: string) => {
+  const key = matchingKey(record, wanted);
+  return key ? record[key] : undefined;
+};
+const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
+export interface NotificationCauseCodeOption {
+  code: string;
+  text: string;
+}
+
+export interface NotificationCauseGroupOption {
+  value: string;
+  text: string;
+  codes: NotificationCauseCodeOption[];
+}
+
+export interface NotificationCauseF4Result {
+  groups: NotificationCauseGroupOption[];
+  targetFields: {
+    groupField: string;
+    codeField: string;
+    codeTextField: string;
+  };
+  message: string;
+}
+
+export const buildNotificationCauseF4Payload = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  notificationType: string,
+) => {
+  const template = buildRequestBody(config);
+  const rootKey = String(config.bodyRootKey || '').trim();
+  const root = isRecord(template) ? clone(template) : {};
+  const configured = rootKey && isRecord(root[rootKey]) ? clone(root[rootKey]) : clone(root);
+  const overlays: Record<string, string> = {
+    ACTION: 'FETCH',
+    FETCH_TYPE: 'F4',
+    FIELD: 'CAUSE',
+    QMART: notificationType.trim(),
+  };
+
+  Object.entries(overlays).forEach(([key, value]) => {
+    const configuredKey = matchingKey(configured, key);
+    configured[configuredKey || key] = value;
+  });
+
+  return rootKey ? { ...root, [rootKey]: configured } : configured;
+};
+
+export const normalizeNotificationCauseF4Response = (body: unknown): NotificationCauseF4Result => {
+  let parsed = body;
+  if (typeof body === 'string') {
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      throw new Error('Notification Cause F4 API returned invalid JSON');
+    }
+  }
+  if (!isRecord(parsed)) throw new Error('Notification Cause F4 API returned no data');
+
+  const status = String(valueFor(parsed, 'status') ?? '').trim().toUpperCase();
+  const message = String(valueFor(parsed, 'message') ?? '').trim();
+  if (status === 'FALSE') throw new Error(message || 'SAP could not fetch Cause values');
+
+  const target = isRecord(valueFor(parsed, 'targetFields'))
+    ? valueFor(parsed, 'targetFields') as Record<string, unknown>
+    : {};
+  const targetFields = {
+    groupField: String(valueFor(target, 'groupField') || 'CAUSE_CODEGRP').trim(),
+    codeField: String(valueFor(target, 'codeField') || 'CAUSE_CODE').trim(),
+    codeTextField: String(valueFor(target, 'codeTextField') || 'CAUSE_CODE_TEXT').trim(),
+  };
+
+  const rawGroups = valueFor(parsed, 'groups');
+  const groups: NotificationCauseGroupOption[] = [];
+  if (Array.isArray(rawGroups)) {
+    rawGroups.forEach(item => {
+      if (!isRecord(item)) return;
+      const value = String(valueFor(item, 'codeGroup') ?? '').trim();
+      if (!value || groups.some(group => group.value === value)) return;
+      const rawCodes = valueFor(item, 'codes');
+      const codes: NotificationCauseCodeOption[] = [];
+      if (Array.isArray(rawCodes)) {
+        rawCodes.forEach(rawCode => {
+          if (!isRecord(rawCode)) return;
+          const code = String(valueFor(rawCode, 'code') ?? '').trim();
+          if (!code || codes.some(option => option.code === code)) return;
+          codes.push({ code, text: String(valueFor(rawCode, 'codeText') ?? '').trim() });
+        });
+      }
+      groups.push({ value, text: String(valueFor(item, 'codeGroupText') ?? '').trim(), codes });
+    });
+  }
+
+  return { groups, targetFields, message };
+};
+
+export const findNotificationCauseF4Config = (
+  configs = getActiveConfigs('POST'),
+): SapApiConfig | undefined =>
+  configs.find(config => /notification/i.test(config.name) && /cause/i.test(config.name) && /f4|fetch|lookup/i.test(config.name))
+  || configs.find(config => {
+    const template = String(config.bodyTemplate || '');
+    return /notification/i.test(`${config.name} ${config.endpointPath}`)
+      && /FETCH_TYPE/i.test(template)
+      && /CAUSE/i.test(template);
+  })
+  || configs.find(config => /create\s+notification/i.test(config.name))
+  || configs.find(config => /\/dam\/notification\/notification/i.test(config.endpointPath));
+
+export const fetchNotificationCauseF4 = async (notificationType: string) => {
+  await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+  const config = findNotificationCauseF4Config();
+  if (!config) throw new Error('No active Notification Cause F4 POST API is configured');
+  const result = await callSapViaProxy(
+    { ...config, method: 'POST' },
+    buildNotificationCauseF4Payload(config, notificationType),
+  );
+  if (result.status < 200 || result.status >= 300) {
+    throw new Error(result.body || `Notification Cause F4 failed — ${result.status}`);
+  }
+  return normalizeNotificationCauseF4Response(result.body);
+};

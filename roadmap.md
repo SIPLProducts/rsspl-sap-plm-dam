@@ -16,3 +16,4 @@
 - [x] Integrate Enter-triggered Notification technical-object POST FETCH and populate related fields from SAP.
 - [x] Integrate Functional Location Enter lookup through its separate configured Notification POST FETCH API.
 - [x] Hide the selected Equipment, Functional Location, and Work Centre fields while preserving SAP values.
+- [x] Integrate Notification Cause F4 group/code selection from the configured SAP POST response.
