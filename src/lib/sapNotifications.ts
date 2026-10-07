@@ -29,6 +29,11 @@ export type SapNotification = Notification & {
   Causes?: Record<string, unknown>[];
   Tasks?: Record<string, unknown>[];
   Activities?: Record<string, unknown>[];
+  LongText?: string;
+  Effect?: string;
+  UserResponsible?: string;
+  MalfunctionFunctionalLocation?: string;
+  MalfunctionEquipment?: string;
   /** Complete response row retained for configuration-driven display. */
   SapResponse?: Record<string, unknown>;
 };
@@ -183,7 +188,9 @@ type NotifStatus = typeof NOTIF_STATUSES[number];
 
 const mapStatus = (row: Record<string, unknown>): NotifStatus => {
   const raw = text(valueByKey(row, 'notificationStatus', 'TXT04', 'STATUS')).toUpperCase();
-  if ((NOTIF_STATUSES as readonly string[]).includes(raw)) return raw as NotifStatus;
+  // SAP may return comma-separated statuses (e.g. "OSNO, OSTS") — use the first known token.
+  const token = raw.split(/[,\s]+/).find(part => (NOTIF_STATUSES as readonly string[]).includes(part));
+  if (token) return token as NotifStatus;
   // An assigned order means the notification is order-assigned.
   if (stripLeadingZeros(row.AUFNR)) return 'ORNO';
   return 'OSNO';
