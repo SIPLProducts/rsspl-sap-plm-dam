@@ -5,13 +5,14 @@ export type SapProxyResult = { status: number; headers: Record<string, string>; 
 export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working_payload';
 
 export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
-  QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
-  MSAUS: '', DOWNTIME: '', QMNAM: '', PRIOK: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
-  DESSTTIME: '', DESENDTM: '', AUSVN: '', ENDMLFNDATE: '', STRMLFNTIME: '', ENDMLFNTIME: '',
-  ITEMS: [{ QLFDPOS: '', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '' }],
-  CAUSE: [{ CAUSETEXT: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', ITEM_SORT_NO: '' }],
-  TASK: [{ TASK_SORT_NO: '', TASK_TEXT: '', TASK_CODEGRP: '', TASK_CODE: '' }],
-  ACTIVITY: [{ ITEM_SORT_NO: '', ACTTEXT: '', ACT_CODEGRP: '', ACT_CODE: '' }],
+  ACTION: '', QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
+  MSAUS: '', DOWNTIME: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
+  DESSTTIME: '', DESENDTM: '', AUSVN: '', ENDMLFNDATE: '', ENDMLFENDATE: '', STRMLFNTIME: '', ENDMLFNTIME: '',
+  LONG_TEXT: '', EFFECT: '',
+  ITEMS: [{ QLFDPOS: '', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '', ITEM_CODE_TEXT: '', DAMAGE_CODE_TEXT: '' }],
+  CAUSE: [{ CAUSETEXT: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '', ITEM_SORT_NO: '' }],
+  TASK: [{ TASK_SORT_NO: '', TASK_TEXT: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
+  ACTIVITY: [{ ITEM_SORT_NO: '', ACTTEXT: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>

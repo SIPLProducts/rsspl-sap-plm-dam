@@ -467,6 +467,7 @@ const CreateNotification = () => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     const finalPayload = buildCreateNotificationPayload(config, {
       ...configuredPayload,
+      ACTION: 'CREATE',
       QMART: snapshot.notifType,
       QMTXT: snapshot.description,
       TPLNR: snapshot.funcLocation,
