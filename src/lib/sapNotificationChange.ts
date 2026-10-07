@@ -123,7 +123,15 @@ export const buildChangeNotificationPayload = (
   const incomingRoot = asRecord(payload);
   const incomingKey = Object.keys(incomingRoot).find(key => key.toLowerCase() === changeKey.toLowerCase());
   const incoming = incomingKey ? incomingRoot[incomingKey] : payload;
-  return { [changeKey]: overlayConfigured(configured, incoming) };
+  const merged = asRecord(overlayConfigured(configured, incoming));
+  // Include incoming fields the configured template predates (e.g. newly added
+  // API request fields), keeping the incoming casing and leaf formatting.
+  Object.entries(asRecord(incoming)).forEach(([incomingFieldKey, value]) => {
+    if (matchingKey(merged, incomingFieldKey)) return;
+    if (value && typeof value === 'object') return; // arrays/objects keep template behavior
+    merged[incomingFieldKey] = formatLeaf(incomingFieldKey, value);
+  });
+  return { [changeKey]: merged };
 };
 
 /** Compatibility normalizer for API Settings; preserves the supplied contract. */

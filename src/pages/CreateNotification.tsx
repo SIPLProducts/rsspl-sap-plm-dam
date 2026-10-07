@@ -313,6 +313,14 @@ const CreateNotification = () => {
         const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
         if (liveKey && !EXISTING_HEADER_KEYS.has(key.toUpperCase()) && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
       });
+      // Capture live scalar fields the configured payload predates (e.g. newly
+      // added API fields) so they flow into Create/Change payloads dynamically.
+      Object.entries(sap).forEach(([liveKey, liveValue]) => {
+        if (Array.isArray(liveValue) || (liveValue && typeof liveValue === 'object')) return;
+        if (EXISTING_HEADER_KEYS.has(liveKey.toUpperCase())) return;
+        if (Object.keys(next).some(key => key.toLowerCase() === liveKey.toLowerCase())) return;
+        next[liveKey] = liveValue;
+      });
       return next;
     });
     const liveArray = (key: string) => {
