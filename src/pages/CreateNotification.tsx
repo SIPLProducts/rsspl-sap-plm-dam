@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
-import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber } from '@/lib/sapNotificationCreate';
+import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
@@ -309,9 +309,24 @@ const CreateNotification = () => {
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
     setConfiguredPayload(previous => {
       const next = { ...previous };
+      const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
       Object.keys(next).forEach(key => {
-        const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+        const liveKey = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase())
+          || Object.keys(sap).find(candidate => normalizeSapKey(candidate) === normalizeSapKey(key));
         if (liveKey && !EXISTING_HEADER_KEYS.has(key.toUpperCase()) && !Array.isArray(sap[liveKey])) next[key] = sap[liveKey];
+      });
+      // Capture live scalar fields the configured payload predates (e.g. newly
+      // added API fields) so they flow into Create/Change payloads dynamically.
+      // Prefer the Create contract's casing (e.g. LONG_TEXT) when the live GET
+      // key only differs by underscores (e.g. LONGTEXT).
+      Object.entries(sap).forEach(([liveKey, liveValue]) => {
+        if (Array.isArray(liveValue) || (liveValue && typeof liveValue === 'object')) return;
+        if (EXISTING_HEADER_KEYS.has(liveKey.toUpperCase())) return;
+        if (Object.keys(next).some(key => normalizeSapKey(key) === normalizeSapKey(liveKey))) return;
+        const contractKey = Object.keys(CREATE_NOTIFICATION_SAMPLE_PAYLOAD).find(
+          key => normalizeSapKey(key) === normalizeSapKey(liveKey),
+        );
+        next[contractKey || liveKey] = liveValue;
       });
       return next;
     });

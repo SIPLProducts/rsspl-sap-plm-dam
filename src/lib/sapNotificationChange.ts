@@ -64,8 +64,10 @@ const formatLeaf = (key: string, value: unknown) => {
   if (TIME_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').padEnd(6, '0').slice(0, 6);
   return typeof value === 'string' ? value.trim() : value;
 };
+const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
 const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
-  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
+  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase())
+  || Object.keys(target).find(key => normalizeSapKey(key) === normalizeSapKey(incomingKey));
 
 const comparableSapValue = (value: unknown) => String(value ?? '').trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
 
@@ -123,7 +125,15 @@ export const buildChangeNotificationPayload = (
   const incomingRoot = asRecord(payload);
   const incomingKey = Object.keys(incomingRoot).find(key => key.toLowerCase() === changeKey.toLowerCase());
   const incoming = incomingKey ? incomingRoot[incomingKey] : payload;
-  return { [changeKey]: overlayConfigured(configured, incoming) };
+  const merged = asRecord(overlayConfigured(configured, incoming));
+  // Include incoming fields the configured template predates (e.g. newly added
+  // API request fields), keeping the incoming casing and leaf formatting.
+  Object.entries(asRecord(incoming)).forEach(([incomingFieldKey, value]) => {
+    if (matchingKey(merged, incomingFieldKey)) return;
+    if (value && typeof value === 'object') return; // arrays/objects keep template behavior
+    merged[incomingFieldKey] = formatLeaf(incomingFieldKey, value);
+  });
+  return { [changeKey]: merged };
 };
 
 /** Compatibility normalizer for API Settings; preserves the supplied contract. */
