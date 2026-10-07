@@ -481,12 +481,31 @@ const Notifications = () => {
                       }
                       const displayed = formatNotificationDisplayValue(value);
                       const complex = value !== null && typeof value === 'object';
+                      if (complex) {
+                        const arr = Array.isArray(value) ? value : [value];
+                        const isEmpty = arr.length === 0 || (arr.length === 1 && (arr[0] === null || arr[0] === undefined));
+                        return (
+                          <TableCell key={path} className="text-xs whitespace-nowrap">
+                            {isEmpty ? (
+                              <span className="text-muted-foreground">—</span>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-[11px]"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr });
+                                }}
+                              >
+                                <Eye className="h-3 w-3 mr-1" /> View
+                              </Button>
+                            )}
+                          </TableCell>
+                        );
+                      }
                       return (
-                        <TableCell
-                          key={path}
-                          className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-pre-line break-words align-top' : 'text-xs whitespace-nowrap'}
-                          title={displayed}
-                        >
+                        <TableCell key={path} className="text-xs whitespace-nowrap">
                           {displayed}
                         </TableCell>
                       );
