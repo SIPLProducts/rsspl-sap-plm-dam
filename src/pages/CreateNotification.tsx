@@ -200,6 +200,7 @@ const CreateNotification = () => {
   const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false });
   const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '' });
   const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map() });
+  const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0 });
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -226,6 +227,7 @@ const CreateNotification = () => {
 
   const loadF4Lookup = useCallback(async (section: F4Section, notificationType: string, refresh = false) => {
     const qmart = notificationType.trim();
+    const requestId = ++f4RequestId.current[section];
     const setFor = <T,>(setter: React.Dispatch<React.SetStateAction<Record<F4Section, T>>>, value: T) =>
       setter(current => ({ ...current, [section]: value }));
     if (!qmart) {
@@ -243,19 +245,30 @@ const CreateNotification = () => {
     setFor(setF4Error, '');
     try {
       const result = await fetchNotificationCauseF4(qmart, section);
+      if (requestId !== f4RequestId.current[section]) return;
       f4Cache.current[section].set(qmart, result);
       setFor(setF4Lookup, result);
     } catch (error) {
+      if (requestId !== f4RequestId.current[section]) return;
       setFor(setF4Lookup, null);
       setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'TASK' ? 'Task' : 'Cause'} values from SAP`);
     } finally {
-      setFor(setF4Loading, false);
+      if (requestId === f4RequestId.current[section]) setFor(setF4Loading, false);
     }
   }, []);
 
   useEffect(() => {
-    void loadF4Lookup('CAUSE', notifType);
-    void loadF4Lookup('TASK', notifType);
+    f4RequestId.current.CAUSE += 1;
+    f4RequestId.current.TASK += 1;
+    setF4Lookup({ CAUSE: null, TASK: null });
+    setF4Error({ CAUSE: '', TASK: '' });
+    setF4Loading({ CAUSE: false, TASK: false });
+    if (!notifType.trim()) return;
+    const timer = window.setTimeout(() => {
+      void loadF4Lookup('CAUSE', notifType);
+      void loadF4Lookup('TASK', notifType);
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [notifType, loadF4Lookup]);
 
   const f4Targets = (section: F4Section) => ({
