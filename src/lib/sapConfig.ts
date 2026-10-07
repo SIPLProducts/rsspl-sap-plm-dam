@@ -799,12 +799,11 @@ export const callSapViaProxy = async (
     console.log('🔌 Proxy Raw Response:', {
       status: res.status,
       statusText: res.statusText,
-      headers: Object.fromEntries(res.headers.entries())
     });
 
     if (!res.ok) {
       const errorText = await res.text();
-      console.error('🔌 Proxy HTTP Error:', errorText);
+      console.error('🔌 Proxy HTTP Error status:', res.status);
       return {
         status: res.status,
         headers: {},

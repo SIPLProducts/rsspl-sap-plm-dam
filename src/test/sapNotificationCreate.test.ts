@@ -48,7 +48,7 @@ describe('Create Notification SAP contract', () => {
 });
 
 describe('Create confirmation and request safety', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
   const requestConfig = {
     id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', bodyRootKey: '',
     bodyTemplate: JSON.stringify({ ACTION: 'CREATE', QMNUM: '', QMART: '', QMTXT: '', MZEIT: '' }),
@@ -112,6 +112,23 @@ describe('Create confirmation and request safety', () => {
     expect((await callCreateNotification(requestConfig, {})).business).toMatchObject({ success: true, number: '123' });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...reply, status: true }))));
     expect((await callSapViaProxy(requestConfig, {})).status).toBe(200);
+  });
+
+  it('bounds browser waiting and reports uncertain timeout without replaying', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_url, options: RequestInit) => new Promise((_resolve, reject) => {
+      options.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = callCreateNotification(requestConfig, {});
+    await vi.advanceTimersByTimeAsync(5300);
+    expect(await pending).toMatchObject({ status: 504, business: { success: false } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces middleware authentication rejection without confirming creation', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Invalid proxy authorization', { status: 401 })));
+    expect(await callCreateNotification(requestConfig, {})).toMatchObject({ status: 401, business: { success: false } });
   });
 });
 describe('Create Notification new request fields', () => {
