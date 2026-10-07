@@ -586,15 +586,8 @@ const CreateNotification = () => {
     const templateChange = workingTemplate?.CHANGE && typeof workingTemplate.CHANGE === 'object'
       ? { ...configuredTemplate, ...workingTemplate.CHANGE as Record<string, unknown> }
       : configuredTemplate;
-    const payloadItems = (items.length > 0 ? items : [{
-      QLFDPOS: firstNonEmpty(liveRow.QLFDPOS, '0001'),
-      FETXT: String(liveRow.FETXT ?? ''),
-      OTGRP: String(liveRow.OTGRP ?? ''),
-      OTEIL: String(liveRow.OTEIL ?? ''),
-      FEGRP: String(liveRow.FEGRP ?? ''),
-      FECOD: String(liveRow.FECOD ?? ''),
-    }]).map((item, idx) => ({
-      QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS, String(idx + 1).padStart(4, '0')).padStart(4, '0'),
+    const payloadItems = items.map((item) => ({
+      QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS),
       FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
       OTGRP: firstNonEmpty(item.OTGRP, liveRow.OTGRP),
       OTEIL: firstNonEmpty(item.OTEIL, liveRow.OTEIL),
