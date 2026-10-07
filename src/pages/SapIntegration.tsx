@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
@@ -687,7 +686,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
-  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, buildBodyTemplateJson, reconcileFieldsWithBodyTemplate,
+  getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
 
@@ -960,21 +959,8 @@ export default function SapIntegration() {
     }
   };
 
-  /* ---- Edit helpers ---- */
+  /* ---- Edit helper ---- */
   const update = (patch: Partial<ApiConfig>) => setEditingConfig(prev => prev ? { ...prev, ...patch } : prev);
-
-  const addField = () => {
-    if (!editingConfig) return;
-    update({ fields: [...editingConfig.fields, { id: createId(), uiFieldName: '', sapParameter: '', dataType: 'String', required: true }] });
-  };
-  const removeField = (fid: string) => {
-    if (!editingConfig) return;
-    update({ fields: editingConfig.fields.filter(f => f.id !== fid) });
-  };
-  const updateField = (fid: string, patch: Partial<FieldMapping>) => {
-    if (!editingConfig) return;
-    update({ fields: editingConfig.fields.map(f => f.id === fid ? { ...f, ...patch } : f) });
-  };
 
   /* ---- Test API ---- */
   const runTest = async () => {
@@ -1394,92 +1380,12 @@ export default function SapIntegration() {
           </div>
         </TabsContent>
 
-        {/* ---- Request (field mappings) ---- */}
+        {/* ---- Request body template ---- */}
         <TabsContent value="request" className="mt-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Map UI fields to SAP request parameters.</p>
-            <Button type="button" className="gap-2" onClick={addField}><Plus className="h-4 w-4" /> Add Field</Button>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>UI Field Name</TableHead>
-                <TableHead>SAP Parameter</TableHead>
-                <TableHead className="w-40">Data Type</TableHead>
-                <TableHead className="w-24">Required</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {editingConfig.fields.map(f => (
-                <TableRow key={f.id}>
-                  <TableCell><Input value={f.uiFieldName} onChange={e => updateField(f.id, { uiFieldName: e.target.value })} placeholder="Field name" /></TableCell>
-                  <TableCell><Input value={f.sapParameter} onChange={e => updateField(f.id, { sapParameter: e.target.value })} placeholder="SAP parameter" /></TableCell>
-                  <TableCell>
-                    <Select value={f.dataType} onValueChange={v => updateField(f.id, { dataType: v })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {['String', 'Integer', 'Decimal', 'Boolean', 'Date', 'DateTime'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell><Switch checked={f.required} onCheckedChange={v => updateField(f.id, { required: v })} /></TableCell>
-                  <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeField(f.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
-                </TableRow>
-              ))}
-              {editingConfig.fields.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">No fields mapped yet. Click "Add Field" to start.</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-
-          <Separator className="my-6" />
-
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Payload root key <span className="text-[11px] font-normal text-muted-foreground">(optional)</span></Label>
-              <Input
-                value={editingConfig.bodyRootKey ?? ''}
-                onChange={e => update({ bodyRootKey: e.target.value })}
-                placeholder="report / CHANGE / IS_INPUT"
-              />
-              <p className="text-[11px] text-muted-foreground">All mapped parameters are wrapped in this single object. Leave blank for a flat payload.</p>
-            </div>
-          </div>
-
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label>Body template (JSON)</Label>
               <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => {
-                    const bodyTemplate = editingConfig.bodyTemplate || (
-                      isCreateFunctionalLocationConfig(editingConfig)
-                        ? JSON.stringify(CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD)
-                        : ''
-                    );
-                    const parsed = parseRequestJson(bodyTemplate);
-                    if (parsed.ok === false) {
-                      toast.error(`Invalid JSON: ${parsed.message}`);
-                      return;
-                    }
-                    const fields = reconcileFieldsWithBodyTemplate(
-                      editingConfig.fields,
-                      JSON.stringify(parsed.value),
-                      isCreateFunctionalLocationConfig(editingConfig) ? CREATE_FUNCTIONAL_LOCATION_FIELDS : [],
-                      editingConfig.bodyRootKey,
-                    ) as FieldMapping[];
-                    const next = buildBodyTemplateJson(fields, editingConfig.bodyRootKey, editingConfig.bodyTemplate);
-                    update({ fields, bodyTemplate: next });
-                    toast.success('Body template generated from mapped fields');
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" /> Generate from fields
-                </Button>
                 <Button
                   type="button"
                   variant="ghost"
