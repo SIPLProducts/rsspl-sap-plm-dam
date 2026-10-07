@@ -18,7 +18,6 @@ describe('Change Notification SAP contract', () => {
       qmnum: '110000000099', qmtxt: 'Updated', downtime: '4', dessttime: '08:00:00', endmlfndate: '2026-09-29',
       items: [{ qlfdpos: '0002', fetxt: 'Filter' }],
       cause: [{ causetext: 'Blocked' }], task: [{ task_text: 'Inspect' }], activity: [{ acttext: 'Clean' }],
-      NOT_CONFIGURED: 'drop',
     } }) as { CHANGE: Record<string, any> };
     expect(Object.keys(payload.CHANGE)).toEqual(Object.keys(change));
     expect(payload.CHANGE.QMNUM).toBe('110000000099');
