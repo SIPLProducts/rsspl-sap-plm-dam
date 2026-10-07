@@ -45,3 +45,35 @@ describe('Create Notification SAP contract', () => {
     expect(getSapCreateNotificationBusinessResult(response)).toMatchObject({ success: true, failed: false, number: '10000447' });
   });
 });
+describe('Create Notification new request fields', () => {
+  it('sends ACTION CREATE, preserves configured new fields, and keeps new row keys', () => {
+    const newTemplate = {
+      ACTION: '', QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
+      MSAUS: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: 'CONFIGURED_USER', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
+      DESSTTIME: '', DESENDTM: '', AUSVN: '', ENDMLFENDATE: '', STRMLFNTIME: '', ENDMLFNTIME: '',
+      LONG_TEXT: 'CONFIGURED LONG TEXT', EFFECT: '2',
+      ITEMS: [{ QLFDPOS: '', OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FEGRP: '', FECOD: '', DAMAGE_CODE_TEXT: '', FETXT: '' }],
+      CAUSE: [{ ITEM_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '' }],
+      TASK: [{ TASK_SORT_NO: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
+      ACTIVITY: [{ ITEM_SORT_NO: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
+    };
+    const newConfig = { bodyTemplate: JSON.stringify(newTemplate), bodyRootKey: '' };
+    const payload = buildCreateNotificationPayload(newConfig, {
+      ACTION: 'CREATE', QMART: 'R1', QMTXT: 'Testing notification creation', EQUNR: '100000004', MSAUS: 'X', PRIOK: '2',
+      ITEMS: [{ QLFDPOS: '1', OTGRP: 'COMPRESR', OTEIL: '0001', FEGRP: 'COMPRESR', FECOD: '0001' }],
+      CAUSE: [{ ITEM_SORT_NO: '1', CAUSE_CODEGRP: 'COMPRESR', CAUSE_CODE: '0001' }],
+      TASK: [{ TASK_SORT_NO: '1', TASK_CODEGRP: 'COMPRESR', TASK_CODE: '0001' }],
+      ACTIVITY: [{ ITEM_SORT_NO: '1', ACT_CODEGRP: 'COMPRESR', ACT_CODE: '0001' }],
+    }) as Record<string, any>;
+
+    expect(Object.keys(payload)).toEqual(Object.keys(newTemplate));
+    expect(payload.ACTION).toBe('CREATE');
+    expect(payload.LONG_TEXT).toBe('CONFIGURED LONG TEXT');
+    expect(payload.EFFECT).toBe('2');
+    expect(payload.USER_RESPONSIBLE).toBe('CONFIGURED_USER');
+    expect(payload.ITEMS[0]).toMatchObject({ QLFDPOS: '1', OTGRP: 'COMPRESR', ITEM_CODE_TEXT: '', DAMAGE_CODE_TEXT: '' });
+    expect(payload.CAUSE[0]).toMatchObject({ CAUSE_CODE: '0001', CAUSE_CODE_TEXT: '' });
+    expect(payload.TASK[0]).toMatchObject({ TASK_CODE: '0001', TASK_CODE_TEXT: '', TASK_STATUS: '' });
+    expect(payload.ACTIVITY[0]).toMatchObject({ ACT_CODE: '0001', ACT_CODE_TEXT: '' });
+  });
+});
