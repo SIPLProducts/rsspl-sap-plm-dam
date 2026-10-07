@@ -112,7 +112,7 @@ const blankConfiguredRow = (payload: Record<string, unknown>, section: typeof CR
 };
 
 const normalizedSapKey = (value: string) => value.replace(/[_\s-]/g, '').toLowerCase();
-const matchingRowKey = (row: DynamicRow, wanted: string) =>
+const matchingRowKey = (row: Record<string, unknown>, wanted: string) =>
   Object.keys(row).find(key => normalizedSapKey(key) === normalizedSapKey(wanted)) || wanted;
 
 const getDynamicHeaderFields = (config: SapApiConfig | undefined, payload: Record<string, unknown>) =>
