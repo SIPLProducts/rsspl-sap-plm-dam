@@ -148,9 +148,25 @@ export const buildNotificationDisplayFields = (
   return fields;
 };
 
+/** Render an array-of-objects response column as a readable, fully dynamic summary. */
+export const formatNotificationArrayValue = (value: unknown[]): string => {
+  const rows = value.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return text(entry);
+    const parts = Object.entries(entry as Record<string, unknown>)
+      .map(([key, child]) => {
+        const childText = text(child);
+        return childText ? `${notificationFieldLabel(key)}: ${childText}` : '';
+      })
+      .filter(Boolean);
+    return parts.join(', ');
+  }).filter(Boolean);
+  return rows.join('\n');
+};
+
 export const formatNotificationDisplayValue = (value: unknown): string => {
   if (value === undefined || value === null || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return formatNotificationArrayValue(value) || '—';
   if (typeof value === 'object') {
     try { return JSON.stringify(value); } catch { return String(value); }
   }
@@ -285,6 +301,11 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       Tasks: arrayByKey(s, 'task').map(asRecord),
       Activities: arrayByKey(s, 'activity').map(asRecord),
       OrderNumber: stripLeadingZeros(text(valueByKey(s, 'AUFNR', 'OrderNumber'))),
+      LongText: text(valueByKey(s, 'longText', 'LONG_TEXT')),
+      Effect: text(valueByKey(s, 'effect', 'EFFECT')),
+      UserResponsible: text(valueByKey(s, 'userResponsible', 'USER_RESPONSIBLE')),
+      MalfunctionFunctionalLocation: text(valueByKey(s, 'malfunctionTplnr', 'MALFUNCTION_TPLNR')),
+      MalfunctionEquipment: stripLeadingZeros(text(valueByKey(s, 'malfunctionEquipment', 'MALFUNCTION_EQUIPMENT'))),
       SapResponse: wrapper,
     } as SapNotification;
   }).filter(n => n.NotificationNumber || n.Description);
