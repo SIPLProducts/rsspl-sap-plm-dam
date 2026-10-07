@@ -460,7 +460,17 @@ const Notifications = () => {
                         );
                       }
                       if (pathKey === 'notificationstatus' || pathKey === 'txt04') {
-                        return <TableCell key={path}><NotifStatusBadge status={n.Status} /></TableCell>;
+                        const rawStatus = formatNotificationDisplayValue(value);
+                        return (
+                          <TableCell key={path} className="text-xs whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <NotifStatusBadge status={n.Status} />
+                              {rawStatus !== '—' && rawStatus.toUpperCase() !== n.Status && (
+                                <span className="text-muted-foreground">{rawStatus}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                        );
                       }
                       if (pathKey === 'notification.priok' || pathKey === 'priok') {
                         return <TableCell key={path}><PriorityBadge priority={n.Priority} /></TableCell>;
@@ -470,7 +480,7 @@ const Notifications = () => {
                       return (
                         <TableCell
                           key={path}
-                          className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-normal break-words' : 'text-xs whitespace-nowrap'}
+                          className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-pre-line break-words align-top' : 'text-xs whitespace-nowrap'}
                           title={displayed}
                         >
                           {displayed}
