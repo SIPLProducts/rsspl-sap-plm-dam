@@ -43,7 +43,7 @@ const Notifications = () => {
   const location = useLocation();
   const { isReadOnly } = useRole();
   const [searchParams, setSearchParams] = useSearchParams();
-  const routeState = (location.state as { newNotification?: Notification; creationMessage?: string } | null) ?? null;
+  const routeState = (location.state as { newNotification?: Notification; creationMessage?: string; createdNotificationNumber?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
 
   const [notifications, setNotifications] = useState<SapNotification[]>([]);
@@ -52,6 +52,8 @@ const Notifications = () => {
   const [error, setError] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
+  const [createdNotificationNumber] = useState(routeState?.createdNotificationNumber || '');
+  const [creationReadbackMessage, setCreationReadbackMessage] = useState('');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
   const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[] } | null>(null);
 
@@ -88,17 +90,22 @@ const Notifications = () => {
       }
 
       setNotifications(rows);
+      if (createdNotificationNumber) {
+        const found = rows.some(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(createdNotificationNumber));
+        setCreationReadbackMessage(found ? '' : `SAP confirmed notification ${createdNotificationNumber}, but it is not yet visible in the SAP list. Refresh to check again.`);
+      }
       if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
       setNotifications(pendingNewNotification ? [pendingNewNotification as SapNotification] : []);
       setError(message);
+      if (createdNotificationNumber) setCreationReadbackMessage(`SAP confirmed notification ${createdNotificationNumber}, but its list readback failed. Refresh to check again.`);
       toast.error(message);
     } finally {
       setLoading(false);
     }
-  }, [newNotifNumber, pendingNewNotification]);
+  }, [newNotifNumber, pendingNewNotification, createdNotificationNumber]);
 
 
   useEffect(() => {
