@@ -53,6 +53,7 @@ const Notifications = () => {
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
+  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[] } | null>(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
