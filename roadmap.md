@@ -18,4 +18,4 @@
 - [x] Hide the selected Equipment, Functional Location, and Work Centre fields while preserving SAP values.
 - [x] Integrate Notification Cause F4 group/code selection from the configured SAP POST response.
 - [x] Remove static Notification form values while preserving configured SAP request templates.
-- [ ] Integrate and verify live Notification Damage F4 selectors while preserving configured requests.
+- [x] Integrate Notification Damage F4 and verify Create/Change using the supplied response; private live SAP connection remains unverified.

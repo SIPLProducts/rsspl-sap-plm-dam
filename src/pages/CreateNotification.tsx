@@ -1152,7 +1152,7 @@ const CreateNotification = () => {
         );
       })}
 
-      {/* Items - Damage & Cause */}
+      {/* Items - Object Parts & Damage */}
       <Card className="glass-card">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
@@ -1166,7 +1166,7 @@ const CreateNotification = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-16">Item (QLFDPOS)</TableHead>
-                <TableHead>Item Text (FETXT)</TableHead>
+                <TableHead className="min-w-48">Item Text (FETXT)</TableHead>
                 <TableHead className="w-24">Object Part Grp (OTGRP)</TableHead>
                 <TableHead className="w-24">Object Part Code (OTEIL)</TableHead>
                 <TableHead className="w-24">Damage Grp (FEGRP)</TableHead>
@@ -1181,9 +1181,9 @@ const CreateNotification = () => {
               ) : items.map((item, idx) => (
                 <TableRow key={idx}>
                   <TableCell><Input className="h-8 w-20 font-mono text-xs" value={item.QLFDPOS} onChange={e => updateItem(idx, 'QLFDPOS', e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Enter code group" value={item.OTGRP} onChange={e => updateItem(idx, 'OTGRP', e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-8 text-sm" placeholder="Enter code" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 min-w-32 text-sm" placeholder="Enter code group" value={item.OTGRP} onChange={e => updateItem(idx, 'OTGRP', e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-8 min-w-32 text-sm" placeholder="Enter code" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
                   <TableCell>{renderDamageSelector(item, idx, 'group')}</TableCell>
                   <TableCell>{renderDamageSelector(item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
