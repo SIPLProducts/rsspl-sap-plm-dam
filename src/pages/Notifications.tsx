@@ -253,6 +253,13 @@ const Notifications = () => {
         </Card>
       )}
 
+      {createdNotificationNumber && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Notification {createdNotificationNumber}
+          {creationReadbackMessage ? ` — ${creationReadbackMessage}` : ''}
+        </p>
+      )}
+
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
