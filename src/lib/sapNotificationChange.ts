@@ -64,8 +64,10 @@ const formatLeaf = (key: string, value: unknown) => {
   if (TIME_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').padEnd(6, '0').slice(0, 6);
   return typeof value === 'string' ? value.trim() : value;
 };
+const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
 const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
-  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
+  Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase())
+  || Object.keys(target).find(key => normalizeSapKey(key) === normalizeSapKey(incomingKey));
 
 const comparableSapValue = (value: unknown) => String(value ?? '').trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
 
