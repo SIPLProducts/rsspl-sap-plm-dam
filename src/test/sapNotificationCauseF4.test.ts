@@ -56,7 +56,7 @@ describe('Notification Task F4', () => {
     const payload = buildNotificationCauseF4Payload({ bodyTemplate: '{"ACTION":"","QMART":""}', bodyRootKey: '' } as never, 'M1', 'TASK') as Record<string, unknown>;
     expect(payload).toMatchObject({ ACTION: 'FETCH', FETCH_TYPE: 'F4', FIELD: 'TASK', QMART: 'M1' });
     const fs = await import('fs');
-    const body = fs.readFileSync('/mnt/user-uploads/status_message_field_pasted-2.json', 'utf8');
+    const body = fs.readFileSync('src/test/fixtures-notification-task-f4.json', 'utf8');
     const result = normalizeNotificationCauseF4Response(body, 'TASK');
     expect(result.targetFields).toEqual({ groupField: 'TASK_CODEGRP', codeField: 'TASK_CODE', codeTextField: 'TASK_CODE_TEXT' });
     expect(result.groups[0].value).toBe('$$OSS001');
