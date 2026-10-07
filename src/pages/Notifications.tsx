@@ -5,16 +5,19 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle, Eye } from 'lucide-react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
 import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   buildNotificationDisplayFields,
   fetchNotificationDisplayData,
   formatNotificationDisplayValue,
+  notificationFieldLabel,
   notificationValueAtPath,
   stripLeadingZeros,
   type SapNotification,
@@ -50,6 +53,7 @@ const Notifications = () => {
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
+  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[] } | null>(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -477,12 +481,31 @@ const Notifications = () => {
                       }
                       const displayed = formatNotificationDisplayValue(value);
                       const complex = value !== null && typeof value === 'object';
+                      if (complex) {
+                        const arr = Array.isArray(value) ? value : [value];
+                        const isEmpty = arr.length === 0 || (arr.length === 1 && (arr[0] === null || arr[0] === undefined));
+                        return (
+                          <TableCell key={path} className="text-xs whitespace-nowrap">
+                            {isEmpty ? (
+                              <span className="text-muted-foreground">—</span>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-[11px]"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr });
+                                }}
+                              >
+                                <Eye className="h-3 w-3 mr-1" /> View
+                              </Button>
+                            )}
+                          </TableCell>
+                        );
+                      }
                       return (
-                        <TableCell
-                          key={path}
-                          className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-pre-line break-words align-top' : 'text-xs whitespace-nowrap'}
-                          title={displayed}
-                        >
+                        <TableCell key={path} className="text-xs whitespace-nowrap">
                           {displayed}
                         </TableCell>
                       );
@@ -540,6 +563,49 @@ const Notifications = () => {
           )}
         </CardContent>
       </Card>
+
+      {arrayViewer && (
+        <Dialog open onOpenChange={(open) => { if (!open) setArrayViewer(null); }}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
+            </DialogHeader>
+            <ScrollArea className="max-h-[60vh] pr-3">
+              <div className="space-y-3">
+                {arrayViewer.value.map((entry, idx) => {
+                  const isObject = !!entry && typeof entry === 'object' && !Array.isArray(entry);
+                  const entries = isObject ? Object.entries(entry as Record<string, unknown>) : null;
+                  return (
+                    <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
+                      {arrayViewer.value.length > 1 && (
+                        <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
+                      )}
+                      {entries ? (
+                        entries.length === 0 ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          entries.map(([key, child]) => {
+                            const label = notificationFieldLabel(key);
+                            const childText = formatNotificationDisplayValue(child);
+                            return (
+                              <div key={key} className="flex gap-2 text-xs">
+                                <span className="text-muted-foreground shrink-0">{label}:</span>
+                                <span className="font-medium break-words whitespace-pre-line">{childText}</span>
+                              </div>
+                            );
+                          })
+                        )
+                      ) : (
+                        <span className="text-xs break-words">{formatNotificationDisplayValue(entry)}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
