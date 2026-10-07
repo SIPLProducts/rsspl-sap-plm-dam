@@ -553,10 +553,10 @@ const CreateNotification = () => {
       LTRMN: snapshot.reqEndDate,
       AUSVN: snapshot.malfuncStartDate,
       AUZTV: snapshot.malfuncStartTime,
-      ITEMS: payloadItems,
-      CAUSE: causes,
-      TASK: tasks,
-      ACTIVITY: activities,
+      ...(payloadItems.length ? { ITEMS: payloadItems } : {}),
+      ...(causes.length ? { CAUSE: causes } : {}),
+      ...(tasks.length ? { TASK: tasks } : {}),
+      ...(activities.length ? { ACTIVITY: activities } : {}),
     });
     console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
     return finalPayload;
@@ -620,10 +620,10 @@ const CreateNotification = () => {
         ...templateChange,
         ...screenEdits,
         ...apiFieldValues,
-        ITEMS: payloadItems,
-        CAUSE: causes,
-        TASK: tasks,
-        ACTIVITY: activities,
+        ...(payloadItems.length ? { ITEMS: payloadItems } : {}),
+        ...(causes.length ? { CAUSE: causes } : {}),
+        ...(tasks.length ? { TASK: tasks } : {}),
+        ...(activities.length ? { ACTIVITY: activities } : {}),
       },
     });
   };
@@ -1145,7 +1145,7 @@ const CreateNotification = () => {
                 <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : items.map((item, idx) => (
                 <TableRow key={idx}>
-                  <TableCell className="font-mono text-xs">{item.QLFDPOS}</TableCell>
+                  <TableCell><Input className="h-8 w-20 font-mono text-xs" value={item.QLFDPOS} onChange={e => updateItem(idx, 'QLFDPOS', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 text-sm" placeholder="Enter code group" value={item.OTGRP} onChange={e => updateItem(idx, 'OTGRP', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 text-sm" placeholder="Enter code" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
