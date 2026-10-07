@@ -199,10 +199,11 @@ const CreateNotification = () => {
   const [causes, setCauses] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'CAUSE'));
   const [tasks, setTasks] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'TASK'));
   const [activities, setActivities] = useState<DynamicRow[]>(() => getConfiguredRows(initialFormConfig, 'ACTIVITY'));
-  const [causeLookup, setCauseLookup] = useState<NotificationCauseF4Result | null>(null);
-  const [causeLookupLoading, setCauseLookupLoading] = useState(false);
-  const [causeLookupError, setCauseLookupError] = useState('');
-  const causeLookupCache = useRef<Map<string, NotificationCauseF4Result>>(new Map());
+  type F4Section = 'CAUSE' | 'TASK';
+  const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null });
+  const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false });
+  const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '' });
+  const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map() });
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -227,58 +228,64 @@ const CreateNotification = () => {
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
 
-  const loadCauseLookup = useCallback(async (notificationType: string, refresh = false) => {
+  const loadF4Lookup = useCallback(async (section: F4Section, notificationType: string, refresh = false) => {
     const qmart = notificationType.trim();
+    const setFor = <T,>(setter: React.Dispatch<React.SetStateAction<Record<F4Section, T>>>, value: T) =>
+      setter(current => ({ ...current, [section]: value }));
     if (!qmart) {
-      setCauseLookup(null);
-      setCauseLookupError('');
+      setFor(setF4Lookup, null);
+      setFor(setF4Error, '');
       return;
     }
-    const cached = causeLookupCache.current.get(qmart);
+    const cached = f4Cache.current[section].get(qmart);
     if (cached && !refresh) {
-      setCauseLookup(cached);
-      setCauseLookupError('');
+      setFor(setF4Lookup, cached);
+      setFor(setF4Error, '');
       return;
     }
-    setCauseLookupLoading(true);
-    setCauseLookupError('');
+    setFor(setF4Loading, true);
+    setFor(setF4Error, '');
     try {
-      const result = await fetchNotificationCauseF4(qmart);
-      causeLookupCache.current.set(qmart, result);
-      setCauseLookup(result);
+      const result = await fetchNotificationCauseF4(qmart, section);
+      f4Cache.current[section].set(qmart, result);
+      setFor(setF4Lookup, result);
     } catch (error) {
-      setCauseLookup(null);
-      setCauseLookupError(error instanceof Error ? error.message : 'Unable to load Cause values from SAP');
+      setFor(setF4Lookup, null);
+      setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'TASK' ? 'Task' : 'Cause'} values from SAP`);
     } finally {
-      setCauseLookupLoading(false);
+      setFor(setF4Loading, false);
     }
   }, []);
 
   useEffect(() => {
-    void loadCauseLookup(notifType);
-  }, [notifType, loadCauseLookup]);
+    void loadF4Lookup('CAUSE', notifType);
+    void loadF4Lookup('TASK', notifType);
+  }, [notifType, loadF4Lookup]);
 
-  const updateCauseGroup = (rowIndex: number, value: string) => {
-    setCauses(current => current.map((row, index) => {
+  const f4Targets = (section: F4Section) => ({
+    groupField: f4Lookup[section]?.targetFields.groupField || `${section}_CODEGRP`,
+    codeField: f4Lookup[section]?.targetFields.codeField || `${section}_CODE`,
+    codeTextField: f4Lookup[section]?.targetFields.codeTextField || `${section}_CODE_TEXT`,
+  });
+
+  const updateF4Group = (section: F4Section, rowIndex: number, value: string) => {
+    const setRows = section === 'CAUSE' ? setCauses : setTasks;
+    const targets = f4Targets(section);
+    setRows(current => current.map((row, index) => {
       if (index !== rowIndex) return row;
-      const targets = causeLookup?.targetFields;
-      const groupKey = matchingRowKey(row, targets?.groupField || 'CAUSE_CODEGRP');
-      const codeKey = matchingRowKey(row, targets?.codeField || 'CAUSE_CODE');
-      const textKey = matchingRowKey(row, targets?.codeTextField || 'CAUSE_CODE_TEXT');
-      return { ...row, [groupKey]: value, [codeKey]: '', [textKey]: '' };
+      return { ...row, [matchingRowKey(row, targets.groupField)]: value, [matchingRowKey(row, targets.codeField)]: '', [matchingRowKey(row, targets.codeTextField)]: '' };
     }));
   };
 
-  const updateCauseCode = (rowIndex: number, value: string) => {
-    setCauses(current => current.map((row, index) => {
+  const updateF4Code = (section: F4Section, rowIndex: number, value: string) => {
+    const setRows = section === 'CAUSE' ? setCauses : setTasks;
+    const targets = f4Targets(section);
+    setRows(current => current.map((row, index) => {
       if (index !== rowIndex) return row;
-      const targets = causeLookup?.targetFields;
-      const groupKey = matchingRowKey(row, targets?.groupField || 'CAUSE_CODEGRP');
-      const codeKey = matchingRowKey(row, targets?.codeField || 'CAUSE_CODE');
-      const textKey = matchingRowKey(row, targets?.codeTextField || 'CAUSE_CODE_TEXT');
-      const selectedGroup = causeLookup?.groups.find(group => group.value === String(row[groupKey] ?? ''));
+      const groupKey = matchingRowKey(row, targets.groupField);
+      const selectedGroup = f4Lookup[section]?.groups.find(group => group.value === String(row[groupKey] ?? ''));
       const selectedCode = selectedGroup?.codes.find(code => code.code === value);
-      return { ...row, [codeKey]: value, [textKey]: selectedCode?.text || '' };
+      return { ...row, [matchingRowKey(row, targets.codeField)]: value, [matchingRowKey(row, targets.codeTextField)]: selectedCode?.text || '' };
     }));
   };
 
@@ -1086,10 +1093,10 @@ const CreateNotification = () => {
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
-              {section === 'CAUSE' && causeLookupError && (
+              {section !== 'ACTIVITY' && f4Error[section] && (
                 <div className="flex items-center gap-2 text-xs text-destructive">
-                  <span>{causeLookupError}</span>
-                  <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadCauseLookup(notifType, true)}>Retry</Button>
+                  <span>{f4Error[section]}</span>
+                  <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup(section, notifType, true)}>Retry</Button>
                 </div>
               )}
             </CardHeader>
@@ -1103,25 +1110,25 @@ const CreateNotification = () => {
                     <TableRow key={rowIndex}>
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          {section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey(causeLookup?.targetFields.groupField || 'CAUSE_CODEGRP') ? (() => {
+                          {section !== 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
                             const currentValue = String(row[column.key] ?? '');
-                            const options = causeLookup?.groups || [];
+                            const options = f4Lookup[section]?.groups || [];
                             return (
-                              <Select value={currentValue} onValueChange={value => updateCauseGroup(rowIndex, value)} disabled={!notifType || causeLookupLoading}>
-                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={causeLookupLoading ? 'Loading…' : 'Select group'} /></SelectTrigger>
+                              <Select value={currentValue} onValueChange={value => updateF4Group(section, rowIndex, value)} disabled={!notifType || f4Loading[section]}>
+                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={f4Loading[section] ? 'Loading…' : 'Select group'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.value === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
                                   {options.map(option => <SelectItem key={option.value} value={option.value}>{option.text ? `${option.value} — ${option.text}` : option.value}</SelectItem>)}
                                 </SelectContent>
                               </Select>
                             );
-                          })() : section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey(causeLookup?.targetFields.codeField || 'CAUSE_CODE') ? (() => {
-                            const groupKey = matchingRowKey(row, causeLookup?.targetFields.groupField || 'CAUSE_CODEGRP');
+                          })() : section !== 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).codeField) ? (() => {
+                            const groupKey = matchingRowKey(row, f4Targets(section).groupField);
                             const groupValue = String(row[groupKey] ?? '');
-                            const options = causeLookup?.groups.find(group => group.value === groupValue)?.codes || [];
+                            const options = f4Lookup[section]?.groups.find(group => group.value === groupValue)?.codes || [];
                             const currentValue = String(row[column.key] ?? '');
                             return (
-                              <Select value={currentValue} onValueChange={value => updateCauseCode(rowIndex, value)} disabled={!groupValue || causeLookupLoading}>
+                              <Select value={currentValue} onValueChange={value => updateF4Code(section, rowIndex, value)} disabled={!groupValue || f4Loading[section]}>
                                 <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={groupValue ? 'Select code' : 'Select group first'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.code === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
