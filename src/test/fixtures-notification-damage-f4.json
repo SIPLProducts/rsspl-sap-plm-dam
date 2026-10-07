@@ -1,0 +1,229 @@
+{
+    "status": "TRUE",
+    "message": "F4 data fetched successfully.",
+    "field": "DAMAGE",
+    "notificationType": "M1",
+    "catalogProfile": "000000001",
+    "catalogType": "C",
+    "targetFields": {
+        "groupField": "FEGRP",
+        "codeField": "FECOD",
+        "codeTextField": "DAMAGE_CODE_TEXT"
+    },
+    "groups": [
+        {
+            "codeGroup": "COMPRESR",
+            "codeGroupText": "Compressor Overview of Damage",
+            "codes": [
+                {
+                    "code": "0004",
+                    "codeText": "Air Leakage"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Excessive Noise"
+                },
+                {
+                    "code": "0001",
+                    "codeText": "Filter Choked"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Filter Damaged"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Low Air Output"
+                }
+            ]
+        },
+        {
+            "codeGroup": "INS/DISM",
+            "codeGroupText": "Installation/Dismantling Codes",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Puncture"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Scrap"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Retreading"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM01",
+            "codeGroupText": "Damage Related to Equipment",
+            "codes": [
+                {
+                    "code": "10",
+                    "codeText": "RPM low"
+                },
+                {
+                    "code": "100",
+                    "codeText": "Pressure does not raise"
+                },
+                {
+                    "code": "110",
+                    "codeText": "Cracked"
+                },
+                {
+                    "code": "120",
+                    "codeText": "Broken"
+                },
+                {
+                    "code": "130",
+                    "codeText": "Travel not smooth"
+                },
+                {
+                    "code": "20",
+                    "codeText": "High Temperature"
+                },
+                {
+                    "code": "30",
+                    "codeText": "Poor oil Delivery"
+                },
+                {
+                    "code": "40",
+                    "codeText": "Fails to bear load"
+                },
+                {
+                    "code": "50",
+                    "codeText": "Load drops"
+                },
+                {
+                    "code": "60",
+                    "codeText": "Spool Sticking"
+                },
+                {
+                    "code": "70",
+                    "codeText": "Leaky oil seal"
+                },
+                {
+                    "code": "80",
+                    "codeText": "Spool does not move"
+                },
+                {
+                    "code": "90",
+                    "codeText": "Pressure unstable"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM02",
+            "codeGroupText": "Damage Related to Plant",
+            "codes": [
+                {
+                    "code": "10",
+                    "codeText": "High Temperature"
+                },
+                {
+                    "code": "100",
+                    "codeText": "Broken"
+                },
+                {
+                    "code": "20",
+                    "codeText": "Poor oil Delivery"
+                },
+                {
+                    "code": "30",
+                    "codeText": "Fails to bear load"
+                },
+                {
+                    "code": "40",
+                    "codeText": "Load drops"
+                },
+                {
+                    "code": "50",
+                    "codeText": "Leaky oil seal"
+                },
+                {
+                    "code": "60",
+                    "codeText": "Spool does not move"
+                },
+                {
+                    "code": "70",
+                    "codeText": "Pressure unstable"
+                },
+                {
+                    "code": "80",
+                    "codeText": "Pressure does not raise"
+                },
+                {
+                    "code": "90",
+                    "codeText": "Cracked"
+                }
+            ]
+        },
+        {
+            "codeGroup": "ZPMD",
+            "codeGroupText": "PM Damages",
+            "codes": [
+                {
+                    "code": "001",
+                    "codeText": "Bending"
+                },
+                {
+                    "code": "002",
+                    "codeText": "Unbalanced"
+                },
+                {
+                    "code": "003",
+                    "codeText": "Wear & Tear"
+                },
+                {
+                    "code": "004",
+                    "codeText": "Misalignment"
+                },
+                {
+                    "code": "005",
+                    "codeText": "Leakage"
+                },
+                {
+                    "code": "006",
+                    "codeText": "Sheared"
+                },
+                {
+                    "code": "007",
+                    "codeText": "Choked"
+                },
+                {
+                    "code": "008",
+                    "codeText": "Not Proper"
+                },
+                {
+                    "code": "009",
+                    "codeText": "Burnout"
+                },
+                {
+                    "code": "010",
+                    "codeText": "Ruptured"
+                },
+                {
+                    "code": "011",
+                    "codeText": "Looseness"
+                },
+                {
+                    "code": "012",
+                    "codeText": "Mechanical Overloading"
+                },
+                {
+                    "code": "013",
+                    "codeText": "Play high"
+                },
+                {
+                    "code": "014",
+                    "codeText": "Frequent start/stop"
+                },
+                {
+                    "code": "015",
+                    "codeText": "Miscelleneous"
+                }
+            ]
+        }
+    ]
+}
