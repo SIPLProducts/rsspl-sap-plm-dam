@@ -50,3 +50,22 @@ describe('Notification Cause F4', () => {
     expect(findNotificationCauseF4Config(configs)?.name).toBe('Notification Cause F4');
   });
 });
+describe('Notification Task F4', () => {
+  it('builds TASK payload and normalizes the live TASK response', async () => {
+    const { buildNotificationCauseF4Payload, normalizeNotificationCauseF4Response, findNotificationCauseF4Config } = await import('@/lib/sapNotificationCauseF4');
+    const payload = buildNotificationCauseF4Payload({ bodyTemplate: '{"ACTION":"","QMART":""}', bodyRootKey: '' } as never, 'M1', 'TASK') as Record<string, unknown>;
+    expect(payload).toMatchObject({ ACTION: 'FETCH', FETCH_TYPE: 'F4', FIELD: 'TASK', QMART: 'M1' });
+    const fs = await import('fs');
+    const body = fs.readFileSync('src/test/fixtures-notification-task-f4.json', 'utf8');
+    const result = normalizeNotificationCauseF4Response(body, 'TASK');
+    expect(result.targetFields).toEqual({ groupField: 'TASK_CODEGRP', codeField: 'TASK_CODE', codeTextField: 'TASK_CODE_TEXT' });
+    expect(result.groups[0].value).toBe('$$OSS001');
+    expect(result.groups[0].codes[0]).toEqual({ code: '$$01', text: 'Additional info for SAP' });
+    expect(normalizeNotificationCauseF4Response('{"groups":[]}', 'TASK').targetFields.codeField).toBe('TASK_CODE');
+    const configs = [
+      { name: 'Create Notification', endpointPath: '/x', bodyTemplate: '{}' },
+      { name: 'Notification Task F4', endpointPath: '/x', bodyTemplate: '{}' },
+    ] as never;
+    expect(findNotificationCauseF4Config(configs, 'TASK')?.name).toBe('Notification Task F4');
+  });
+});

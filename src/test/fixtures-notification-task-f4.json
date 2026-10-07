@@ -1,0 +1,789 @@
+{
+    "status": "TRUE",
+    "message": "F4 data fetched successfully.",
+    "field": "TASK",
+    "notificationType": "M1",
+    "catalogProfile": "000000001",
+    "catalogType": "2",
+    "targetFields": {
+        "groupField": "TASK_CODEGRP",
+        "codeField": "TASK_CODE",
+        "codeTextField": "TASK_CODE_TEXT"
+    },
+    "groups": [
+        {
+            "codeGroup": "$$OSS001",
+            "codeGroupText": "To Be Sent: &",
+            "codes": [
+                {
+                    "code": "$$01",
+                    "codeText": "Additional info for SAP"
+                },
+                {
+                    "code": "$$02",
+                    "codeText": "R/3 notification"
+                },
+                {
+                    "code": "$$03",
+                    "codeText": "Comparison with SAP"
+                }
+            ]
+        },
+        {
+            "codeGroup": "$$OSS002",
+            "codeGroupText": "Sent: &",
+            "codes": [
+                {
+                    "code": "$$01",
+                    "codeText": "Additional info for SAP"
+                },
+                {
+                    "code": "$$02",
+                    "codeText": "R/3 notification"
+                },
+                {
+                    "code": "$$03",
+                    "codeText": "Comparison with SAP"
+                },
+                {
+                    "code": "$$05",
+                    "codeText": "Confirm notification"
+                }
+            ]
+        },
+        {
+            "codeGroup": "$$OSS003",
+            "codeGroupText": "Not To Be Sent: &",
+            "codes": [
+                {
+                    "code": "$$04",
+                    "codeText": "Assign note"
+                },
+                {
+                    "code": "$$10",
+                    "codeText": "Create note"
+                },
+                {
+                    "code": "$$11",
+                    "codeText": "Telephone contact"
+                }
+            ]
+        },
+        {
+            "codeGroup": "$$OSS004",
+            "codeGroupText": "By SAP: &",
+            "codes": [
+                {
+                    "code": "$$04",
+                    "codeText": "Note"
+                },
+                {
+                    "code": "$$20",
+                    "codeText": "Reply"
+                },
+                {
+                    "code": "$$21",
+                    "codeText": "Info for customer"
+                },
+                {
+                    "code": "$$22",
+                    "codeText": "Telephone call from customer logged"
+                },
+                {
+                    "code": "$$23",
+                    "codeText": "Processing delay"
+                },
+                {
+                    "code": "$$24",
+                    "codeText": "Telephone call to customer logged"
+                },
+                {
+                    "code": "$$25",
+                    "codeText": "Refresh from OSS"
+                },
+                {
+                    "code": "$$26",
+                    "codeText": "Refresh from OSS"
+                }
+            ]
+        },
+        {
+            "codeGroup": "CLM-01",
+            "codeGroupText": "Tasks for Claim",
+            "codes": [
+                {
+                    "code": "0010",
+                    "codeText": "E-mail, fax"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Create claim"
+                },
+                {
+                    "code": "0030",
+                    "codeText": "Simulation version"
+                },
+                {
+                    "code": "0011",
+                    "codeText": "E-mail, fax with attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "COMPRESR",
+            "codeGroupText": "Compressor Tasks",
+            "codes": [
+                {
+                    "code": "0003",
+                    "codeText": "Check Element Condition"
+                },
+                {
+                    "code": "0001",
+                    "codeText": "Inspect Filter"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Check Rotor Clearance"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Replace Filter"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Inspect Seals"
+                }
+            ]
+        },
+        {
+            "codeGroup": "GN-00001",
+            "codeGroupText": "Tasks for General Notification",
+            "codes": [
+                {
+                    "code": "0010",
+                    "codeText": "Internal note"
+                },
+                {
+                    "code": "0030",
+                    "codeText": "Telephone call"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Confirmation of receipt"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM1",
+            "codeGroupText": "Maintenance Tasks",
+            "codes": [
+                {
+                    "code": "1",
+                    "codeText": "Task 1"
+                },
+                {
+                    "code": "2",
+                    "codeText": "Task 2"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PMDMCM",
+            "codeGroupText": "PM Decommissioning - Commissioning",
+            "codes": [
+                {
+                    "code": "D10",
+                    "codeText": "DC-Dispatch Condition"
+                },
+                {
+                    "code": "D20",
+                    "codeText": "DC-Dispatched Manuals?"
+                },
+                {
+                    "code": "D30",
+                    "codeText": "DC-Statutory Reqts fulfilled?"
+                },
+                {
+                    "code": "D40",
+                    "codeText": "DC-Performing upto Std. norms"
+                },
+                {
+                    "code": "D50",
+                    "codeText": "DC-Fuel Level"
+                },
+                {
+                    "code": "D60",
+                    "codeText": "DC-Remark"
+                },
+                {
+                    "code": "E10",
+                    "codeText": "C-Receipt Condition"
+                },
+                {
+                    "code": "E20",
+                    "codeText": "C-Received Manuals?"
+                },
+                {
+                    "code": "E30",
+                    "codeText": "C-Statutory Reqts fulfilled?"
+                },
+                {
+                    "code": "E40",
+                    "codeText": "C-Performing upto Std. norms"
+                },
+                {
+                    "code": "E50",
+                    "codeText": "C-Fuel Level"
+                },
+                {
+                    "code": "E60",
+                    "codeText": "C-Remark"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-G1",
+            "codeGroupText": "General Task for Customer Complaint",
+            "codes": [
+                {
+                    "code": "0002",
+                    "codeText": "Reset"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Substitute delivery"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Selection"
+                },
+                {
+                    "code": "0008",
+                    "codeText": "Repair"
+                },
+                {
+                    "code": "0009",
+                    "codeText": "Block delivery to customer"
+                },
+                {
+                    "code": "0011",
+                    "codeText": "Interim notice"
+                },
+                {
+                    "code": "0012",
+                    "codeText": "Final notice"
+                },
+                {
+                    "code": "0013",
+                    "codeText": "Create quality notification"
+                },
+                {
+                    "code": "0014",
+                    "codeText": "Create repair order"
+                },
+                {
+                    "code": "0015",
+                    "codeText": "Create goods movements for repair order"
+                },
+                {
+                    "code": "0018",
+                    "codeText": "Confirm usage decision in repair order"
+                },
+                {
+                    "code": "0001",
+                    "codeText": "Subsequent delivery"
+                },
+                {
+                    "code": "0007",
+                    "codeText": "Cost reimbursement"
+                },
+                {
+                    "code": "0010",
+                    "codeText": "Confirmation of receipt"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Price reduction"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Rework"
+                },
+                {
+                    "code": "0019",
+                    "codeText": "Send Mail with Attachments"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Create repair order"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-G2",
+            "codeGroupText": "General Task for Complaint to Vendor",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Subsequent delivery"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Substitute delivery"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Price reduction"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Selection"
+                },
+                {
+                    "code": "0007",
+                    "codeText": "Cost reimbursement"
+                },
+                {
+                    "code": "0016",
+                    "codeText": "Tighten quality level"
+                },
+                {
+                    "code": "0017",
+                    "codeText": "Request 8D report"
+                },
+                {
+                    "code": "0019",
+                    "codeText": "Reset quality level"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Transfer posting unrestr. -> insp. stock"
+                },
+                {
+                    "code": "0021",
+                    "codeText": "Transfer posting unrestr. -> blocked"
+                },
+                {
+                    "code": "0022",
+                    "codeText": "Record usage decision"
+                },
+                {
+                    "code": "0023",
+                    "codeText": "Create return delivery"
+                },
+                {
+                    "code": "0024",
+                    "codeText": "Change outbound delivery"
+                },
+                {
+                    "code": "0025",
+                    "codeText": "Assign purchasing document"
+                },
+                {
+                    "code": "0027",
+                    "codeText": "Assign vendor"
+                },
+                {
+                    "code": "0028",
+                    "codeText": "Create transfer order"
+                },
+                {
+                    "code": "0029",
+                    "codeText": "Scrapping"
+                },
+                {
+                    "code": "0030",
+                    "codeText": "Transfer posting blocked -> unrestr."
+                },
+                {
+                    "code": "0031",
+                    "codeText": "Response"
+                },
+                {
+                    "code": "0032",
+                    "codeText": "Permission to deviate from specification"
+                },
+                {
+                    "code": "0033",
+                    "codeText": "Create 8D report"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Return Delivery"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Rework"
+                },
+                {
+                    "code": "0034",
+                    "codeText": "Send Mail with Attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-G3",
+            "codeGroupText": "General Task for Internal Notification",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Subsequent delivery"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Return"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Substitute delivery"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Selection"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Rework"
+                },
+                {
+                    "code": "0007",
+                    "codeText": "Cost reimbursement"
+                },
+                {
+                    "code": "0013",
+                    "codeText": "Create quality notification"
+                },
+                {
+                    "code": "0016",
+                    "codeText": "Tighten quality level"
+                },
+                {
+                    "code": "0019",
+                    "codeText": "Reset quality level"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Send Mail with Attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-G4",
+            "codeGroupText": "General Tasks for Stability Study",
+            "codes": [
+                {
+                    "code": "0010",
+                    "codeText": "Initial Sample Created"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Initial Sample Changed"
+                },
+                {
+                    "code": "0030",
+                    "codeText": "Initial Sample Confirmed"
+                },
+                {
+                    "code": "0040",
+                    "codeText": "Storage Conditions Specified"
+                },
+                {
+                    "code": "0050",
+                    "codeText": "Storage List Printed"
+                },
+                {
+                    "code": "0060",
+                    "codeText": "Inspection Lot for Initial Test Created"
+                },
+                {
+                    "code": "0070",
+                    "codeText": "Stability Samples Stored; Print Labels"
+                },
+                {
+                    "code": "0080",
+                    "codeText": "Initial Test Completed"
+                },
+                {
+                    "code": "0090",
+                    "codeText": "Testing Schedule Created"
+                },
+                {
+                    "code": "0100",
+                    "codeText": "Labels for Storage Conditions Printed"
+                },
+                {
+                    "code": "0110",
+                    "codeText": "Stability Study Deactivated"
+                },
+                {
+                    "code": "0120",
+                    "codeText": "Test Scheduling Completed"
+                },
+                {
+                    "code": "0130",
+                    "codeText": "Stability Study Cancelled"
+                },
+                {
+                    "code": "0140",
+                    "codeText": "Stability Study Completed"
+                },
+                {
+                    "code": "0150",
+                    "codeText": "Testing Schedule Changed"
+                },
+                {
+                    "code": "0160",
+                    "codeText": "Stability Study Activated"
+                },
+                {
+                    "code": "0170",
+                    "codeText": "Start of Study Determined"
+                },
+                {
+                    "code": "0180",
+                    "codeText": "Stability Samples Removed"
+                },
+                {
+                    "code": "0190",
+                    "codeText": "BOM Maintained"
+                },
+                {
+                    "code": "0200",
+                    "codeText": "BOM Assigned"
+                },
+                {
+                    "code": "0210",
+                    "codeText": "Insp. Lot for Storage Condition Created"
+                },
+                {
+                    "code": "0220",
+                    "codeText": "Stability Samples Changed"
+                },
+                {
+                    "code": "0230",
+                    "codeText": "Storage Condition Locked"
+                },
+                {
+                    "code": "0240",
+                    "codeText": "Storage Condition Deleted"
+                },
+                {
+                    "code": "0250",
+                    "codeText": "Start Study, Print Labels + Storage List"
+                },
+                {
+                    "code": "0260",
+                    "codeText": "Planning Data Changed"
+                },
+                {
+                    "code": "0270",
+                    "codeText": "Initial Sample Created and Confirmed"
+                },
+                {
+                    "code": "0280",
+                    "codeText": "Test Scheduling Executed"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-S1",
+            "codeGroupText": "Corrective Task for Customer Problem",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Correction in development, construction"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Correction in production"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Correction in inventory management"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Correction in SD, shipping"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Correction in costing"
+                },
+                {
+                    "code": "0007",
+                    "codeText": "Block shipping of a material"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Correction in procurement"
+                },
+                {
+                    "code": "0008",
+                    "codeText": "Send Mail with Attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-S2",
+            "codeGroupText": "Corr. Task for Probl. with Vendor Goods",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Correction in development, construction"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Correction in procurement"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Correction in manufacturing"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Correction in distribution"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Correction in the warehouse"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Correction in production planning"
+                },
+                {
+                    "code": "0008",
+                    "codeText": "Send Mail with Attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "QM-S3",
+            "codeGroupText": "Corrective Task for Internal Problem",
+            "codes": [
+                {
+                    "code": "0001",
+                    "codeText": "Correction in development, construction"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Correction in procurement"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Correction in production planning"
+                },
+                {
+                    "code": "0004",
+                    "codeText": "Correction in production"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Correction in quality inspection"
+                },
+                {
+                    "code": "0006",
+                    "codeText": "Correction in inventory management"
+                },
+                {
+                    "code": "0008",
+                    "codeText": "Send Mail with Attachments"
+                }
+            ]
+        },
+        {
+            "codeGroup": "SAPISR",
+            "codeGroupText": "Tasks for ISR",
+            "codes": [
+                {
+                    "code": "5401",
+                    "codeText": "E-mail, fax"
+                },
+                {
+                    "code": "5402",
+                    "codeText": "Create engineering change request"
+                },
+                {
+                    "code": "5403",
+                    "codeText": "Assign engineering change request"
+                },
+                {
+                    "code": "5404",
+                    "codeText": "Create change notification"
+                },
+                {
+                    "code": "ACHA",
+                    "codeText": "Change Asset"
+                },
+                {
+                    "code": "ACHE",
+                    "codeText": "Check Asset"
+                },
+                {
+                    "code": "BUDG",
+                    "codeText": "Change budget"
+                },
+                {
+                    "code": "CORR",
+                    "codeText": "Enter adjustment posting"
+                },
+                {
+                    "code": "ECHE",
+                    "codeText": "Check Equipment"
+                },
+                {
+                    "code": "FIAP",
+                    "codeText": "Change vendors"
+                },
+                {
+                    "code": "FIAR",
+                    "codeText": "Change customers"
+                },
+                {
+                    "code": "GLC1",
+                    "codeText": "Create G/L account"
+                },
+                {
+                    "code": "GLM1",
+                    "codeText": "Change G/L account"
+                },
+                {
+                    "code": "KSCG",
+                    "codeText": "Change cost center"
+                },
+                {
+                    "code": "KSCR",
+                    "codeText": "Create cost center"
+                },
+                {
+                    "code": "LCHE",
+                    "codeText": "Check Object on Loan"
+                },
+                {
+                    "code": "ORD1",
+                    "codeText": "Change internal order"
+                },
+                {
+                    "code": "PDCH",
+                    "codeText": "Change Project Definition"
+                },
+                {
+                    "code": "PSCH",
+                    "codeText": "Change WBS element"
+                },
+                {
+                    "code": "SHUT",
+                    "codeText": "Drive shuttle"
+                },
+                {
+                    "code": "SRMV",
+                    "codeText": "Move office"
+                },
+                {
+                    "code": "SRPC",
+                    "codeText": "PC service"
+                }
+            ]
+        }
+    ]
+}
