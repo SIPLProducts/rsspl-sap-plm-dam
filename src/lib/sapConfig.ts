@@ -781,6 +781,10 @@ export const callSapViaProxy = async (
     proxyPayload.body = body;
   }
 
+  const controller = new AbortController();
+  // A write can include a middleware CSRF GET followed by the SAP write itself.
+  const requestTimeout = (parseInt(config.timeout) || 30000) * (['POST', 'PUT', 'PATCH', 'DELETE'].includes(config.method.toUpperCase()) ? 2 : 1) + 5000;
+  const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
   try {
     const res = await fetch(proxyUrl, {
       method: 'POST',
@@ -789,17 +793,17 @@ export const callSapViaProxy = async (
         'x-proxy-secret': config.connectionModePassword || '',
       },
       body: JSON.stringify(proxyPayload),
+      signal: controller.signal,
     });
 
     console.log('🔌 Proxy Raw Response:', {
       status: res.status,
       statusText: res.statusText,
-      headers: Object.fromEntries(res.headers.entries())
     });
 
     if (!res.ok) {
       const errorText = await res.text();
-      console.error('🔌 Proxy HTTP Error:', errorText);
+      console.error('🔌 Proxy HTTP Error status:', res.status);
       return {
         status: res.status,
         headers: {},
@@ -808,14 +812,15 @@ export const callSapViaProxy = async (
     }
 
     const jsonResponse = await res.json();
-    console.log('🔌 Proxy JSON Response:', jsonResponse);
-
     // Ensure the response has the expected structure
     if (typeof jsonResponse === 'object' && jsonResponse !== null) {
+      const isEnvelope = Object.prototype.hasOwnProperty.call(jsonResponse, 'body') && typeof jsonResponse.status === 'number';
       return {
-        status: jsonResponse.status || res.status,
-        headers: jsonResponse.headers || {},
-        body: typeof jsonResponse.body === 'string' ? jsonResponse.body : JSON.stringify(jsonResponse)
+        status: isEnvelope ? jsonResponse.status : res.status,
+        headers: isEnvelope ? jsonResponse.headers || {} : {},
+        body: isEnvelope
+          ? typeof jsonResponse.body === 'string' ? jsonResponse.body : jsonResponse.body == null ? '' : JSON.stringify(jsonResponse.body)
+          : JSON.stringify(jsonResponse)
       };
     } else {
       return {
@@ -827,9 +832,11 @@ export const callSapViaProxy = async (
   } catch (error) {
     console.error('🔌 Proxy Request Failed:', error);
     return {
-      status: 500,
+      status: controller.signal.aborted ? 504 : 500,
       headers: {},
-      body: `Network Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      body: controller.signal.aborted ? 'Middleware/SAP request timed out. The write outcome may be unconfirmed.' : `Network Error: ${error instanceof Error ? error.message : 'Unknown error'}`
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 };

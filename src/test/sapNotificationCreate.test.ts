@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { buildCreateNotificationPayload, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult } from '@/lib/sapNotificationCreate';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult, selectCreateNotificationConfig, validateCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 const template = {
   QMART: 'R1', QMTXT: '', DOWNTIME: '', DESSTTIME: '', ENDMLFNDATE: '',
@@ -43,6 +44,91 @@ describe('Create Notification SAP contract', () => {
   it('keeps compatibility with the existing array response', () => {
     const response = [{ MSGTXT: 'Notification 10000447 created successfully', NUMBER: '200', STATUS: 'TRUE' }];
     expect(getSapCreateNotificationBusinessResult(response)).toMatchObject({ success: true, failed: false, number: '10000447' });
+  });
+});
+
+describe('Create confirmation and request safety', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+  const requestConfig = {
+    id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', bodyRootKey: '',
+    bodyTemplate: JSON.stringify({ ACTION: 'CREATE', QMNUM: '', QMART: '', QMTXT: '', MZEIT: '' }),
+    baseUrl: 'https://sap.example.test', endpointPath: '/notification', connectionModeUrl: 'https://proxy.example.test',
+    timeout: '100', authType: 'None', fields: [],
+  } as SapApiConfig;
+
+  it('permits a configured blank QMNUM but blocks an existing number and Change wrappers', () => {
+    expect(validateCreateNotificationPayload(requestConfig, { ACTION: 'CREATE', QMNUM: '' })).toBe('');
+    expect(validateCreateNotificationPayload(requestConfig, { qmnum: '123' })).not.toBe('');
+    expect(validateCreateNotificationPayload(requestConfig, { change: {} })).not.toBe('');
+    expect(validateCreateNotificationPayload(requestConfig, { ACTION: 'FETCH' })).not.toBe('');
+  });
+
+  it('never selects an F4/technical lookup in place of Create', () => {
+    const lookup = { ...requestConfig, name: 'Notification_DAMAGE_F4' };
+    expect(selectCreateNotificationConfig([lookup])).toBeUndefined();
+    expect(selectCreateNotificationConfig([lookup, requestConfig])).toBe(requestConfig);
+  });
+
+  it('keeps blank times blank and formats configured date/time aliases', () => {
+    const config = { bodyRootKey: '', bodyTemplate: JSON.stringify({ MZEIT: '', ENDMLFENDATE: '', DESSENDTM: '' }) };
+    expect(buildCreateNotificationPayload(config, { MZEIT: '', ENDMLFENDATE: '2026-10-07', DESSENDTM: '13:45' }))
+      .toEqual({ MZEIT: '', ENDMLFENDATE: '20261007', DESSENDTM: '134500' });
+  });
+
+  it.each(['', 'not json', '{}', 'null', '[]', '{"STATUS":"TRUE"}', '{"STATUS":"TRUE","groups":[]}'])('does not confirm ambiguous reply %s', body => {
+    expect(getSapCreateNotificationBusinessResult(body).success).toBe(false);
+  });
+
+  it('rejects SAP failure even alongside a positive result and rejects Change success', () => {
+    expect(getSapCreateNotificationBusinessResult([
+      { STATUS: 'TRUE', NOTIFICATION_NUMBER: '123' }, { STATUS: 'FALSE', MESSAGE: 'Work center not found.' },
+    ])).toMatchObject({ success: false, failed: true, message: 'Work center not found.' });
+    expect(getSapCreateNotificationBusinessResult({ STATUS: 'TRUE', MSGTXT: 'Notification 123 updated successfully.' }).success).toBe(false);
+    expect(getSapCreateNotificationBusinessResult({ STATUS: 'TRUE', NOTIFICATION_NUMBER: '000000' }).success).toBe(false);
+  });
+
+  it('accepts real boolean status and case-insensitive SAP response keys', () => {
+    expect(getSapCreateNotificationBusinessResult({ status: true, notification_number: '123', message: 'Created.' }))
+      .toMatchObject({ success: true, number: '123', message: 'Created.' });
+  });
+
+  it('unwraps object middleware bodies and submits exactly once on an uncertain failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      status: 504, headers: {}, body: { error: 'SAP request timed out' },
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await callCreateNotification(requestConfig, { ACTION: 'CREATE', QMART: 'M1', QMTXT: 'User input' });
+    expect(result.status).toBe(504);
+    expect(JSON.parse(result.body)).toEqual({ error: 'SAP request timed out' });
+    expect(result.business.success).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const envelope = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(envelope.body).toMatchObject({ ACTION: 'CREATE', QMNUM: '', QMART: 'M1', QMTXT: 'User input', MZEIT: '' });
+  });
+
+  it('unwraps JSON object business replies, but does not confuse a business status with HTTP status', async () => {
+    const reply = { STATUS: 'TRUE', NOTIFICATION_NUMBER: '123', MESSAGE: 'Created.' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 201, headers: {}, body: reply }))));
+    expect((await callCreateNotification(requestConfig, {})).business).toMatchObject({ success: true, number: '123' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...reply, status: true }))));
+    expect((await callSapViaProxy(requestConfig, {})).status).toBe(200);
+  });
+
+  it('bounds browser waiting and reports uncertain timeout without replaying', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_url, options: RequestInit) => new Promise((_resolve, reject) => {
+      options.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = callCreateNotification(requestConfig, {});
+    await vi.advanceTimersByTimeAsync(5300);
+    expect(await pending).toMatchObject({ status: 504, business: { success: false } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces middleware authentication rejection without confirming creation', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Invalid proxy authorization', { status: 401 })));
+    expect(await callCreateNotification(requestConfig, {})).toMatchObject({ status: 401, business: { success: false } });
   });
 });
 describe('Create Notification new request fields', () => {

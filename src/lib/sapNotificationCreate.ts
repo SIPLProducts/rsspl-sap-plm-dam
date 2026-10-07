@@ -20,9 +20,12 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const compactDate = (value: unknown) => String(value ?? '').trim().replace(/[^0-9]/g, '').slice(0, 8);
-const compactTime = (value: unknown) => String(value ?? '').trim().replace(/[^0-9]/g, '').padEnd(6, '0').slice(0, 6);
-const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
-const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
+const compactTime = (value: unknown) => {
+  const digits = String(value ?? '').trim().replace(/[^0-9]/g, '');
+  return digits ? digits.padEnd(6, '0').slice(0, 6) : '';
+};
+const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE', 'ENDMLFENDATE']);
+const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'DESSENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
 
 export const toSapDate = compactDate;
 export const toSapTime = compactTime;
@@ -86,6 +89,24 @@ export const loadCreateNotificationTemplate = (): Record<string, unknown> => {
   }
 };
 
+/** Never choose a FETCH/F4 endpoint just because it shares the Create URL. */
+export const selectCreateNotificationConfig = (configs: SapApiConfig[]) => configs.find(config =>
+  config.status === 'Active' && config.method.toUpperCase() === 'POST' && /^create\s+notification$/i.test(config.name.trim()),
+);
+
+export const validateCreateNotificationPayload = (config: Pick<SapApiConfig, 'method' | 'bodyRootKey'>, payload: unknown) => {
+  const root = asRecord(payload);
+  const body = config.bodyRootKey ? asRecord(root[config.bodyRootKey]) : root;
+  const value = (key: string) => body[matchingKey(body, key) || key];
+  if (config.method.toUpperCase() !== 'POST' || matchingKey(root, 'CHANGE') || matchingKey(body, 'CHANGE') || String(value('QMNUM') ?? '').trim()) {
+    return 'Create Notification must use POST without a CHANGE wrapper or an existing notification number.';
+  }
+  if (value('ACTION') !== undefined && String(value('ACTION')).toUpperCase() !== 'CREATE') {
+    return 'The selected request is a lookup, not a notification creation request.';
+  }
+  return '';
+};
+
 const getRows = (body: unknown): Record<string, unknown>[] => {
   const parsed = parseSapBody(body);
   const rows = Array.isArray(parsed) ? parsed : [parsed];
@@ -94,18 +115,27 @@ const getRows = (body: unknown): Record<string, unknown>[] => {
 
 export const getSapCreateNotificationBusinessResult = (body: unknown) => {
   const rows = getRows(body);
-  const failure = rows.find(row => String(row.STATUS || '').toUpperCase() === 'FALSE' || String(row.NUMBER || '') !== '' && String(row.NUMBER) !== '200');
-  const success = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '') === '200');
+  const read = (row: Record<string, unknown>, key: string) => row[matchingKey(row, key) || key];
+  const messageOf = (row: Record<string, unknown>) => String(read(row, 'MESSAGE') || read(row, 'MSGTXT') || '').trim();
+  const failure = rows.find(row => String(read(row, 'STATUS') ?? '').toUpperCase() === 'FALSE'
+    || String(read(row, 'NUMBER') ?? '') !== '' && String(read(row, 'NUMBER')) !== '200'
+    || /updated successfully|\berror\b|\bfailed\b|not found|not available|rejected/i.test(messageOf(row))
+    || Boolean(read(row, 'error')));
+  const success = rows.find(row => (String(read(row, 'STATUS') ?? '').toUpperCase() === 'TRUE' || String(read(row, 'NUMBER') ?? '') === '200')
+    && !read(row, 'FETCH_TYPE') && !read(row, 'groups')
+    && (String(read(row, 'NOTIFICATION_NUMBER') ?? '').trim() || /Notification\s+\d+.*created successfully/i.test(messageOf(row))));
   const selected = failure || success || rows[0] || {};
-  const message = String(selected.MESSAGE || selected.MSGTXT || '').trim();
-  const number = String(selected.NOTIFICATION_NUMBER || '').trim() || message.match(/Notification\s+(\d+)/i)?.[1] || '';
+  const message = messageOf(selected) || String(read(selected, 'error') || '').trim();
+  const number = String(read(selected, 'NOTIFICATION_NUMBER') ?? '').trim() || message.match(/Notification\s+(\d+)/i)?.[1] || '';
+  const confirmed = Boolean(success) && !failure && /^\d+$/.test(number) && /[1-9]/.test(number);
   return {
     message,
     number,
-    notificationStatus: String(selected.NOTIFICATION_STATUS || '').trim(),
-    createdBy: String(selected.CREATED_BY || '').trim(),
-    failed: Boolean(failure) || (!success && rows.length > 0),
-    success: Boolean(success) && !failure,
+    notificationStatus: String(read(selected, 'NOTIFICATION_STATUS') || '').trim(),
+    createdBy: String(read(selected, 'CREATED_BY') || '').trim(),
+    failed: Boolean(failure),
+    success: confirmed,
+    unconfirmed: !confirmed && !failure,
     rows,
   };
 };
@@ -115,6 +145,8 @@ export const extractCreatedNotificationNumber = (body: unknown) => getSapCreateN
 export const callCreateNotification = async (config: SapApiConfig, payload: unknown): Promise<SapProxyResult & { business: ReturnType<typeof getSapCreateNotificationBusinessResult> }> => {
   const writeConfig = { ...config, method: 'POST' } as SapApiConfig;
   const normalizedPayload = buildCreateNotificationPayload(writeConfig, payload);
+  const validation = validateCreateNotificationPayload(config, normalizedPayload);
+  if (validation) throw new Error(validation);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return { ...result, business: getSapCreateNotificationBusinessResult(result.body) };
 };

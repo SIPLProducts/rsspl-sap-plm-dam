@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
-import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
+import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
@@ -38,8 +38,8 @@ const EXISTING_HEADER_KEYS = new Set([
   'QMNUM', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM',
   'PRIOK', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'AUSVN', 'AUZTV',
 ]);
-const DATE_HEADER_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
-const TIME_HEADER_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
+const DATE_HEADER_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE', 'ENDMLFENDATE']);
+const TIME_HEADER_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'DESSENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
 
 const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unknown> => {
   try {
@@ -74,10 +74,7 @@ const REQUEST_FIELD_LABELS: Record<string, string> = {
 };
 
 const findCreateNotificationConfigFromCache = (): SapApiConfig | undefined => {
-  const configs = loadSapConfigs();
-  return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && cfg.name.toLowerCase().trim() === 'create notification')
-    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /create\s+notification/i.test(cfg.name))
-    || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'POST' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
+  return selectCreateNotificationConfig(loadSapConfigs());
 };
 
 const findChangeNotificationConfigFromCache = (): SapApiConfig | undefined => {
@@ -588,20 +585,7 @@ const CreateNotification = () => {
       ...(tasks.length ? { TASK: tasks } : {}),
       ...(activities.length ? { ACTIVITY: activities } : {}),
     });
-    console.log('📋 Create Notification final payload:', JSON.stringify(finalPayload, null, 2));
     return finalPayload;
-  };
-
-
-  const callCreateNotificationWithRetry = async (config: SapApiConfig, payload: unknown) => {
-    let lastResult: Awaited<ReturnType<typeof callCreateNotification>> | null = null;
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      const result = await callCreateNotification(config, payload);
-      lastResult = result;
-      const retryable = result.status === 0 || result.status === 408 || result.status === 429 || result.status >= 500;
-      if ((result.status >= 200 && result.status < 300) || !retryable || attempt === 3) return result;
-    }
-    return lastResult!;
   };
 
   const firstNonEmpty = (...values: unknown[]) => {
@@ -662,6 +646,7 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    if (saving) return;
     const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
@@ -710,32 +695,21 @@ const CreateNotification = () => {
         }
         finalPayload = buildSapPayload(config, snapshot);
 
-        if ((config.method || '').toUpperCase() !== 'POST' || (finalPayload as Record<string, unknown>).CHANGE || (finalPayload as Record<string, unknown>).QMNUM) {
-          toast.error('Create Notification is configured like a Change API. Use POST without CHANGE/QMNUM for new notifications.');
+        const validation = validateCreateNotificationPayload(config, finalPayload);
+        if (validation) {
+          toast.error(validation);
           setSaving(false);
           return;
         }
 
-        // Pre-fetch CSRF token (SAP requires this for write operations)
-        try {
-          const csrfConfig = { ...config, method: 'GET' };
-          const csrfResult = await callSapViaProxy(csrfConfig);
-          const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
-          const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
-          console.log('🔑 CSRF Token (create):', csrfToken ? 'Yes' : 'No', 'Cookie:', csrfCookie ? 'Yes' : 'No');
-          if (csrfToken) (config as any)._csrfToken = csrfToken;
-          if (csrfCookie) (config as any)._csrfCookie = csrfCookie;
-        } catch (e) {
-          console.warn('⚠️ Could not fetch CSRF token for create:', e);
-        }
+        // The middleware owns the token/cookie handshake and keeps the SAP session together.
       }
 
-      console.log('📤 SAP Payload:', JSON.stringify(finalPayload, null, 2));
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
-        : await callCreateNotificationWithRetry(config, finalPayload);
-      console.log('📥 SAP Proxy Response:', { status: result.status, body: result.body, headers: result.headers });
+        : await callCreateNotification(config, finalPayload);
+      console.log('📥 Notification response status:', result.status);
 
       if (result.status >= 200 && result.status < 300) {
         let parsed: any = {};
@@ -769,85 +743,24 @@ const CreateNotification = () => {
             },
           });
         } else {
-          const createBusiness = ('business' in result ? result.business : undefined) as { message?: string; failed?: boolean } | undefined;
-          const responseData = Array.isArray(parsed) ? parsed[0] : parsed;
-          const msgText: string = responseData?.MESSAGE || responseData?.MSGTXT || '';
-          const status: string = String(responseData?.STATUS || '').toUpperCase();
-
-          // SAP returned an explicit failure
-          if (createBusiness?.failed || status === 'FALSE' || /updated successfully/i.test(msgText)) {
-            toast.error(createBusiness?.message || msgText || 'SAP rejected the notification creation.');
+          const business = 'business' in result ? result.business : undefined;
+          if (!business?.success || !business.number) {
+            toast.error(business?.failed ? business.message || 'SAP rejected the notification creation.'
+              : 'Creation is unconfirmed: SAP did not return a successful creation result and notification number.', {
+              description: business?.failed ? undefined : 'Your values are retained. Check SAP before submitting again to avoid duplicates.',
+              duration: 12000,
+            });
             return;
           }
-
-          // Extract notification number from MSGTXT (e.g. "Notification 10000447 created successfully")
-          let notifNum = String(responseData?.NOTIFICATION_NUMBER || '') || extractCreatedNotificationNumber(result.body);
-          const match = msgText.match(/Notification\s+(\d+)/i);
-          if (!notifNum && match && /created successfully/i.test(msgText)) notifNum = match[1];
-
-          // Fallback: SAP often returns 200 with EMPTY body on success.
-          // Recover the new notification number by calling the GET list and picking the highest QMNUM.
-          if (!notifNum) {
-            try {
-              const getCfg = findActiveConfig('notification', 'GET');
-              if (getCfg) {
-                console.log('🔄 Empty/no number in response — fetching GET list to recover notification number');
-                const listResult = await callSapViaProxy(getCfg);
-                if (listResult.status >= 200 && listResult.status < 300 && listResult.body) {
-                  const list = JSON.parse(listResult.body);
-                  const arr: any[] = Array.isArray(list) ? list : (list?.d?.results || list?.data || []);
-                  const nums = arr
-                    .map(x => String(x?.QMNUM || x?.NotificationNumber || ''))
-                    .filter(n => /^\d+$/.test(n));
-                  if (nums.length) {
-                    nums.sort((a, b) => Number(b) - Number(a));
-                    notifNum = nums[0].replace(/^0+/, '') || nums[0];
-                    console.log('✅ Recovered notification number from list:', notifNum);
-                  }
-                }
-              }
-            } catch (e) {
-              console.warn('⚠️ Could not recover notification number from GET:', e);
-            }
-          }
-
-          const successMessage = msgText || (notifNum ? `Notification ${notifNum} created successfully` : `Notification created successfully`);
-
-          toast.success(
-            notifNum
-              ? `Notification #${notifNum} created successfully!`
-              : successMessage,
-            { duration: 8000 }
-          );
-
-          // Pass new notification details and SAP success message so the list can show both immediately
-          navigate(`/notifications${notifNum ? `?new=${notifNum}` : ''}`, {
-            state: {
-              creationMessage: successMessage,
-              newNotification: notifNum ? {
-                NotificationNumber: notifNum,
-                NotificationType: snapshot.notifType,
-                Description: snapshot.description,
-                Priority: snapshot.priority as '1' | '2' | '3' | '4',
-                 Status: String(responseData?.NOTIFICATION_STATUS || 'OSNO') as 'OSNO',
-                FunctionalLocation: snapshot.funcLocation,
-                Equipment: snapshot.equipment,
-                Plant: snapshot.maintPlant,
-                WorkCenter: snapshot.workCentre,
-                PlannerGroup: snapshot.plannerGroup,
-                ReportedBy: snapshot.reportedBy,
-                ReportedDate: snapshot.notifDate,
-                RequiredStartDate: snapshot.reqStartDate,
-                RequiredEndDate: snapshot.reqEndDate,
-                BreakdownIndicator: snapshot.breakdown,
-                Notes: snapshot.additionalNotes,
-                Items: [],
-              } : undefined,
-            },
+          navigate(`/notifications?new=${encodeURIComponent(business.number)}`, {
+            state: { creationMessage: business.message, createdNotificationNumber: business.number },
           });
         }
       } else {
-        toast.error(`SAP API error ${result.status}: ${result.body}`);
+        toast.error(`SAP API error ${result.status}: ${result.body}`, {
+          description: !isEditMode && result.status >= 500 ? 'Creation may be unconfirmed. Check SAP before submitting again.' : undefined,
+          duration: 12000,
+        });
       }
     } catch (err: any) {
       toast.error(`Failed to ${isEditMode ? 'update' : 'create'} notification: ${err.message}`);
