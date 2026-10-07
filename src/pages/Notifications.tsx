@@ -563,6 +563,49 @@ const Notifications = () => {
           )}
         </CardContent>
       </Card>
+
+      {arrayViewer && (
+        <Dialog open onOpenChange={(open) => { if (!open) setArrayViewer(null); }}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
+            </DialogHeader>
+            <ScrollArea className="max-h-[60vh] pr-3">
+              <div className="space-y-3">
+                {arrayViewer.value.map((entry, idx) => {
+                  const isObject = !!entry && typeof entry === 'object' && !Array.isArray(entry);
+                  const entries = isObject ? Object.entries(entry as Record<string, unknown>) : null;
+                  return (
+                    <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
+                      {arrayViewer.value.length > 1 && (
+                        <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
+                      )}
+                      {entries ? (
+                        entries.length === 0 ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          entries.map(([key, child]) => {
+                            const label = notificationFieldLabel(key);
+                            const childText = formatNotificationDisplayValue(child);
+                            return (
+                              <div key={key} className="flex gap-2 text-xs">
+                                <span className="text-muted-foreground shrink-0">{label}:</span>
+                                <span className="font-medium break-words whitespace-pre-line">{childText}</span>
+                              </div>
+                            );
+                          })
+                        )
+                      ) : (
+                        <span className="text-xs break-words">{formatNotificationDisplayValue(entry)}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
