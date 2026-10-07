@@ -81,7 +81,60 @@ describe('normalizeNotificationRows', () => {
     ]));
     expect(notificationValueAtPath(rows[0].SapResponse || {}, 'notification.CUSTOMFIELD')).toBe('Dynamic');
     expect(formatNotificationDisplayValue(notificationValueAtPath(rows[0].SapResponse || {}, 'notification.items[]')))
-      .toBe('[{"fetxt":"Seal"}]');
+      .toBe('Fetxt: Seal');
+  });
+
+  it('maps the full create/display response payload with comma-separated status and all collections', () => {
+    const rows = normalizeNotificationRows(JSON.stringify([{
+      notificationNumber: '110000000424',
+      notificationStatus: 'OSNO, OSTS',
+      notification: {
+        qmart: 'R1', qmtxt: 'Testing notification creation', tplnr: '1100-RDFPIT',
+        equnr: '100000004', ingrp: 'OPR', iwerk: '3750', gewrk: '3750EL', swerk: '3750',
+        msaus: 'X', downtime: 0, qmnam: '', priok: '2', userResponsible: '',
+        qmdat: '2026-10-04', mzeit: '23:51:57', strmn: '2026-10-04', ltrmn: '2026-10-06',
+        dessttime: '23:51:57', desendtm: '23:51:57', ausvn: '2026-10-04',
+        endmlfndate: '0000-00-00', strmlfntime: '23:51:57', endmlfntime: '00:00:00',
+        longText: '* 04.10.2026 23:51:57 INDIA  SARVIINFO4 (SARVIINFO4) * COMPRESSOR ISSUE',
+        malfunctionTplnr: '1100-RDFPIT', malfunctionEquipment: '100000004', effect: '2',
+        items: [{ qlfdpos: 1, otgrp: 'COMPRESR', oteil: '0001', itemCodeText: 'Air Filter', fegrp: 'COMPRESR', fecod: '0001', damageCodeText: 'Filter Choked', fetxt: '' }],
+        cause: [{ itemSortNo: 1, causeCodegrp: 'COMPRESR', causeCode: '0001', causeCodeText: 'Excessive Dust Ingress' }],
+        task: [{ taskSortNo: 1, taskCodegrp: 'COMPRESR', taskCode: '0001', taskCodeText: 'Inspect Filter' }],
+        activity: [{ itemSortNo: 1, actCodegrp: 'COMPRESR', actCode: '0001', actCodeText: 'Clean Filter' }],
+      },
+    }]));
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      NotificationNumber: '110000000424', Status: 'OSNO', NotificationType: 'R1',
+      Priority: '2', WorkCenter: '3750EL', BreakdownIndicator: true,
+      RequiredEndDate: '2026-10-06', MalfunctionStartDate: '2026-10-04',
+      MalfunctionStartTime: '23:51:57', MalfunctionEndDate: '', MalfunctionEndTime: '',
+      Effect: '2', MalfunctionFunctionalLocation: '1100-RDFPIT', MalfunctionEquipment: '100000004',
+    });
+    expect(rows[0].LongText).toContain('COMPRESSOR ISSUE');
+    expect(rows[0].Causes[0]).toMatchObject({ causeCodeText: 'Excessive Dust Ingress' });
+    expect(rows[0].Tasks[0]).toMatchObject({ taskCodeText: 'Inspect Filter' });
+    expect(rows[0].Activities[0]).toMatchObject({ actCodeText: 'Clean Filter' });
+
+    // Every new response field surfaces as a dynamic display column.
+    const fields = buildNotificationDisplayFields(rows, []);
+    expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining([
+      'notificationNumber', 'notificationStatus', 'notification.qmart', 'notification.longText',
+      'notification.effect', 'notification.malfunctionTplnr', 'notification.malfunctionEquipment',
+      'notification.items[]', 'notification.cause[]', 'notification.task[]', 'notification.activity[]',
+    ]));
+
+    // Array columns render as readable dynamic summaries, not raw JSON.
+    const itemsSummary = formatNotificationDisplayValue(
+      notificationValueAtPath(rows[0].SapResponse || {}, 'notification.items[]'),
+    );
+    expect(itemsSummary).toContain('Damage Code Text: Filter Choked');
+    expect(itemsSummary).not.toContain('[{');
+    const causeSummary = formatNotificationDisplayValue(
+      notificationValueAtPath(rows[0].SapResponse || {}, 'notification.cause[]'),
+    );
+    expect(causeSummary).toContain('Cause Code Text: Excessive Dust Ingress');
   });
 
   it('keeps all nested collections when duplicate notification rows are merged', () => {
