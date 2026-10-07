@@ -41,7 +41,29 @@ export interface NotificationCauseF4Result {
   message: string;
 }
 
-export type NotificationF4Field = 'CAUSE' | 'TASK';
+export type NotificationF4Field = 'CAUSE' | 'TASK' | 'DAMAGE';
+
+export const notificationF4Targets = (field: NotificationF4Field) => ({
+  groupField: field === 'DAMAGE' ? 'FEGRP' : `${field}_CODEGRP`,
+  codeField: field === 'DAMAGE' ? 'FECOD' : `${field}_CODE`,
+  codeTextField: `${field}_CODE_TEXT`,
+});
+
+/** Update only the selected row's SAP target fields, retaining all other metadata. */
+export const updateNotificationF4Row = <T extends Record<string, string | number>>(
+  row: T,
+  lookup: NotificationCauseF4Result,
+  selection: 'group' | 'code',
+  value: string,
+): T => {
+  const targets = lookup.targetFields;
+  const groupKey = matchingKey(row, targets.groupField) || targets.groupField;
+  const codeKey = matchingKey(row, targets.codeField) || targets.codeField;
+  const textKey = matchingKey(row, targets.codeTextField) || targets.codeTextField;
+  if (selection === 'group') return { ...row, [groupKey]: value, [codeKey]: '', [textKey]: '' };
+  const code = lookup.groups.find(group => group.value === String(row[groupKey] ?? ''))?.codes.find(option => option.code === value);
+  return { ...row, [codeKey]: value, [textKey]: code?.text || '' };
+};
 
 export const buildNotificationCauseF4Payload = (
   config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
@@ -68,7 +90,7 @@ export const buildNotificationCauseF4Payload = (
 };
 
 export const normalizeNotificationCauseF4Response = (body: unknown, field: NotificationF4Field = 'CAUSE'): NotificationCauseF4Result => {
-  const label = field === 'TASK' ? 'Task' : 'Cause';
+  const label = field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : 'Cause';
   let parsed = body;
   if (typeof body === 'string') {
     try {
@@ -86,10 +108,11 @@ export const normalizeNotificationCauseF4Response = (body: unknown, field: Notif
   const target = isRecord(valueFor(parsed, 'targetFields'))
     ? valueFor(parsed, 'targetFields') as Record<string, unknown>
     : {};
+  const defaults = notificationF4Targets(field);
   const targetFields = {
-    groupField: String(valueFor(target, 'groupField') || `${field}_CODEGRP`).trim(),
-    codeField: String(valueFor(target, 'codeField') || `${field}_CODE`).trim(),
-    codeTextField: String(valueFor(target, 'codeTextField') || `${field}_CODE_TEXT`).trim(),
+    groupField: String(valueFor(target, 'groupField') || defaults.groupField).trim(),
+    codeField: String(valueFor(target, 'codeField') || defaults.codeField).trim(),
+    codeTextField: String(valueFor(target, 'codeTextField') || defaults.codeTextField).trim(),
   };
 
   const rawGroups = valueFor(parsed, 'groups');
@@ -133,7 +156,7 @@ export const findNotificationCauseF4Config = (
 export const fetchNotificationCauseF4 = async (notificationType: string, field: NotificationF4Field = 'CAUSE') => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = findNotificationCauseF4Config(getActiveConfigs('POST'), field);
-  if (!config) throw new Error(`No active Notification ${field === 'TASK' ? 'Task' : 'Cause'} F4 POST API is configured`);
+  if (!config) throw new Error(`No active Notification ${field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : 'Cause'} F4 POST API is configured`);
   const result = await callSapViaProxy(
     { ...config, method: 'POST' },
     buildNotificationCauseF4Payload(config, notificationType, field),

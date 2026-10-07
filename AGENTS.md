@@ -6,7 +6,7 @@
 - SAP middleware forwards explicitly configured payloads for every HTTP method, including GET, because DAM detail endpoints can require JSON GET bodies; requests without a payload remain bodyless.
 - SAP middleware verbose capture logs complete request/response data with credential-like fields redacted, while normal mode retains concise URL/status logs to avoid exposing production business data.
 - Work Order changes use the active PUT endpoint's complete configured body shape, overlay current live form values without adding hardcoded SAP keys, and interpret SAP status from response rows.
-- Notification creation preserves its configured POST shape; technical-object FETCH selects configured templates by lookup origin, while Cause and Task F4 use the configured Notification POST template and SAP target-field metadata for dependent group/code selection.
+- Notification creation preserves its configured POST shape; technical-object FETCH selects configured templates by lookup origin, while Cause, Task, and Damage F4 use the configured Notification POST template and SAP target-field metadata for dependent group/code selection.
 - Notification forms keep visible values separate from configured SAP templates, so fields show only API/user values while hidden configured values remain in requests.
 - Notification changes start from the active PUT endpoint's complete `CHANGE` template, retain configured blanks for untouched display-only SAP values, overlay actual edits case-insensitively, preserve configured casing and nested row metadata, and interpret SAP status from response rows.
 - Functional Location create preserves configured fields; POST FETCH hydrates the form. Hidden master-data fields retain configured/live values for SAP requests.
