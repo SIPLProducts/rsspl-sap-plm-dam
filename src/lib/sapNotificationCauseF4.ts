@@ -60,9 +60,17 @@ export const updateNotificationF4Row = <T extends Record<string, string | number
   const groupKey = matchingKey(row, targets.groupField) || targets.groupField;
   const codeKey = matchingKey(row, targets.codeField) || targets.codeField;
   const textKey = matchingKey(row, targets.codeTextField) || targets.codeTextField;
-  if (selection === 'group') return { ...row, [groupKey]: value, [codeKey]: '', [textKey]: '' };
+  const overlay = (values: Record<string, string>): T => {
+    const next = { ...row, ...values };
+    Object.keys(row).forEach(key => {
+      const selectedKey = matchingKey(values, key);
+      if (selectedKey) next[key as keyof T] = values[selectedKey] as T[keyof T];
+    });
+    return next;
+  };
+  if (selection === 'group') return overlay({ [groupKey]: value, [codeKey]: '', [textKey]: '' });
   const code = lookup.groups.find(group => group.value === String(row[groupKey] ?? ''))?.codes.find(option => option.code === value);
-  return { ...row, [codeKey]: value, [textKey]: code?.text || '' };
+  return overlay({ [codeKey]: value, [textKey]: code?.text || '' });
 };
 
 export const buildNotificationCauseF4Payload = (
