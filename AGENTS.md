@@ -1,5 +1,7 @@
 # Project Architecture Rules
 
+- Selected Notification and task action toolbars are presentation-only and isolated from Create/Change builders; execution remains disabled until an action transport is explicitly connected, preventing unintended SAP writes.
+
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
 
 - Notification tab presentation reuses the authoritative form state and existing handlers; unmapped reference fields and unsupported SAP status actions stay read-only/disabled to avoid altering request contracts.
