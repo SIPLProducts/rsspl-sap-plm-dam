@@ -421,7 +421,7 @@ const Notifications = () => {
         <NotificationActionToolbar
           notificationNumber={selectedNotification?.NotificationNumber}
           description={selectedNotification?.Description}
-          status={selectedNotification?.SystemStatus || selectedNotification?.Status}
+          status={selectedNotification?.Status}
           disabled={isReadOnly || loading || Boolean(error)}
           onClear={() => setSelectedId(null)}
         />
