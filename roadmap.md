@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Connect selected Notification Reset Deletion Flag with configured PUT settings, dynamic selected ID, CSRF validation, SAP response display, and GET readback; verify controlled browser flows and Notification regression tests.
-- [ ] Verify Reset Deletion Flag against live SAP — requires working connectivity and a user-approved test record; the supplied example ID is not write authorization.
+- [x] Connect selected Notification Reset Deletion Flag with configured PUT settings, dynamic selected ID, CSRF validation, SAP response display, and GET readback; controlled success and failed-refresh browser flows passed, 220 regression tests passed, and preview build is clean.
+- [ ] Verify Reset Deletion Flag against live SAP — blocked by private endpoint connectivity (read-only probe returned HTTP 000) and requires a user-approved test record; the supplied example ID is not write authorization.
 
 - [x] Connect selected Notification Set Deletion Flag using configured PUT settings, dynamic selected ID, verified CSRF, SAP result display and GET readback; controlled browser checks passed for success and failed readback, 205 regression tests passed, and preview build is clean; Postpone and deferred actions are preserved.
 - [ ] Verify Set Deletion Flag against live SAP — requires working private endpoint connectivity and a user-approved test record; no live write authorized.
