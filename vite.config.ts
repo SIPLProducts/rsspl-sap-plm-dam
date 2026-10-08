@@ -48,6 +48,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        // The main application bundle exceeds Workbox's default 2 MiB limit.
+        // Keep a bounded allowance so service-worker generation can finish.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/~oauth/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
       },
