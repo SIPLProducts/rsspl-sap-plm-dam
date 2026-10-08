@@ -1,0 +1,203 @@
+{
+    "status": "TRUE",
+    "message": "F4 data fetched successfully.",
+    "field": "OBJECT_PART",
+    "notificationType": "M1",
+    "catalogProfile": "000000001",
+    "catalogType": "B",
+    "targetFields": {
+        "groupField": "OTGRP",
+        "codeField": "OTEIL",
+        "codeTextField": "ITEM_CODE_TEXT"
+    },
+    "groups": [
+        {
+            "codeGroup": "COMPRESR",
+            "codeGroupText": "Compressor",
+            "codes": [
+                {
+                    "code": "0004",
+                    "codeText": "Motor"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Coupling"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Compressor Element"
+                },
+                {
+                    "code": "0001",
+                    "codeText": "Air Filter"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Bearing"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM01",
+            "codeGroupText": "Equipment-Assemblies",
+            "codes": [
+                {
+                    "code": "10",
+                    "codeText": "Engine"
+                },
+                {
+                    "code": "110",
+                    "codeText": "Transmission"
+                },
+                {
+                    "code": "120",
+                    "codeText": "Axles"
+                },
+                {
+                    "code": "130",
+                    "codeText": "Brakes"
+                },
+                {
+                    "code": "140",
+                    "codeText": "Steering"
+                },
+                {
+                    "code": "150",
+                    "codeText": "Electricals"
+                },
+                {
+                    "code": "160",
+                    "codeText": "Hydraulics"
+                },
+                {
+                    "code": "20",
+                    "codeText": "Pneumatics"
+                },
+                {
+                    "code": "30",
+                    "codeText": "Frame"
+                },
+                {
+                    "code": "40",
+                    "codeText": "Undercarriage"
+                },
+                {
+                    "code": "50",
+                    "codeText": "Suspension"
+                },
+                {
+                    "code": "60",
+                    "codeText": "Tracks"
+                },
+                {
+                    "code": "70",
+                    "codeText": "Compaction"
+                },
+                {
+                    "code": "80",
+                    "codeText": "Screed System"
+                },
+                {
+                    "code": "90",
+                    "codeText": "Hoist Mechanism"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM02",
+            "codeGroupText": "Plant-Assemblies",
+            "codes": [
+                {
+                    "code": "0010",
+                    "codeText": "Hydraulics"
+                },
+                {
+                    "code": "0020",
+                    "codeText": "Pneumatics"
+                },
+                {
+                    "code": "0030",
+                    "codeText": "Frame"
+                },
+                {
+                    "code": "0040",
+                    "codeText": "Cold Bins"
+                },
+                {
+                    "code": "0050",
+                    "codeText": "Belt Conveyors"
+                },
+                {
+                    "code": "0060",
+                    "codeText": "Dryer Drum"
+                },
+                {
+                    "code": "0070",
+                    "codeText": "Burner"
+                },
+                {
+                    "code": "0080",
+                    "codeText": "Hot Bins"
+                },
+                {
+                    "code": "0090",
+                    "codeText": "Bitumen Tanks"
+                },
+                {
+                    "code": "0100",
+                    "codeText": "Screening unit"
+                },
+                {
+                    "code": "0110",
+                    "codeText": "Mixer Unit"
+                },
+                {
+                    "code": "0120",
+                    "codeText": "Electricals"
+                }
+            ]
+        },
+        {
+            "codeGroup": "ZPMO",
+            "codeGroupText": "PM Object Parts",
+            "codes": [
+                {
+                    "code": "002",
+                    "codeText": "Impeller"
+                },
+                {
+                    "code": "003",
+                    "codeText": "Relay"
+                },
+                {
+                    "code": "004",
+                    "codeText": "Booster"
+                },
+                {
+                    "code": "005",
+                    "codeText": "Casing"
+                },
+                {
+                    "code": "006",
+                    "codeText": "Rotor"
+                },
+                {
+                    "code": "007",
+                    "codeText": "Beasring housing"
+                },
+                {
+                    "code": "008",
+                    "codeText": "Gearx"
+                },
+                {
+                    "code": "009",
+                    "codeText": "Miscelleneous Parts"
+                },
+                {
+                    "code": "001",
+                    "codeText": "Shaft"
+                }
+            ]
+        }
+    ]
+}
