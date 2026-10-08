@@ -851,6 +851,8 @@ export default function SapIntegration() {
     // otherwise fall back to the built-in sample payloads.
     if ((cfg.bodyTemplate || '').trim()) {
       setTestRequestBody(cfg.bodyTemplate as string);
+    } else if (selectNotificationDisplayConfig([{ ...cfg, status: 'Active' } as SapApiConfig])) {
+      setTestRequestBody('');
     } else if (isChangeNotificationConfig(cfg)) {
       setTestRequestBody(JSON.stringify({
         CHANGE: {
