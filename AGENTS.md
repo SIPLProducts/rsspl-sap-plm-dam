@@ -2,7 +2,7 @@
 
 - PWA precaching uses an explicit bounded asset-size limit that accommodates the application bundle, preventing Workbox packaging failures without changing SAP runtime behavior.
 
-- Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results, while unconnected actions remain presentation-only to prevent unintended writes.
+- Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results, while unconnected actions remain presentation-only to prevent unintended writes.
 
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
 
