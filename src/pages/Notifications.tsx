@@ -30,6 +30,7 @@ import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig }
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 import { callPutNotificationInProcess, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
+import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
 
 
 const statusColors: Record<string, string> = {
@@ -63,7 +64,8 @@ const Notifications = () => {
   const [createdNotificationNumber] = useState(routeState?.createdNotificationNumber || '');
   const [creationReadbackMessage, setCreationReadbackMessage] = useState('');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
-  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[]; notificationNumber: string; taskMode: boolean } | null>(null);
+  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[]; notificationNumber: string; taskMode: boolean; path: string } | null>(null);
+  const [taskCompleting, setTaskCompleting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<string | undefined>();
 
@@ -105,7 +107,7 @@ const Notifications = () => {
         setCreationReadbackMessage(found ? '' : `SAP confirmed notification ${createdNotificationNumber}, but it is not yet visible in the SAP list. Refresh to check again.`);
       }
       if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
-      return { success: true, message: '' };
+      return { success: true, message: '', rows };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
@@ -113,7 +115,7 @@ const Notifications = () => {
       setError(message);
       if (createdNotificationNumber) setCreationReadbackMessage(`SAP confirmed notification ${createdNotificationNumber}, but its list readback failed. Refresh to check again.`);
       toast.error(message);
-      return { success: false, message };
+      return { success: false, message, rows: [] as SapNotification[] };
     } finally {
       setLoading(false);
     }
@@ -603,7 +605,7 @@ const Notifications = () => {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setSelectedTask(undefined);
-                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr, notificationNumber: n.NotificationNumber, taskMode: /(^|\.)(task|tasks)$/i.test(path.replace(/\[\]$/g, '')) });
+                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr, notificationNumber: n.NotificationNumber, taskMode: /(^|\.)(task|tasks)$/i.test(path.replace(/\[\]$/g, '')), path });
                                 }}
                               >
                                 <Eye className="h-3 w-3 mr-1" /> View
@@ -673,22 +675,44 @@ const Notifications = () => {
       </Card>
 
       {arrayViewer && (
-        <Dialog open onOpenChange={(open) => { if (!open) setArrayViewer(null); }}>
+        <Dialog open onOpenChange={(open) => { if (!open && !taskCompleting) setArrayViewer(null); }}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
             </DialogHeader>
-            {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask} disabled={isReadOnly} />}
+            {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask} disabled={isReadOnly || loading || Boolean(error) || taskCompleting}
+              onTaskComplete={async (number, taskNumber) => {
+                const viewer = arrayViewer;
+                const liveRow = notifications.find(row => row.NotificationNumber === number && row.SapResponse);
+                const liveTasks = liveRow ? notificationValueAtPath(liveRow, viewer.path) : undefined;
+                if (isReadOnly || loading || error || taskCompleting || number !== viewer.notificationNumber || taskNumber !== selectedTask || !Array.isArray(liveTasks) || !liveTasks.some(task => notificationTaskSortNumber(task) === taskNumber)) {
+                  throw new Error('Select an available live SAP task first.');
+                }
+                const config = selectNotificationTaskCompleteConfig();
+                if (!config) throw new Error('Configure an active Notification PUT API for Task Complete in API Settings.');
+                setTaskCompleting(true);
+                try {
+                  const result = await callCompleteNotificationTask(config, number, taskNumber);
+                  if (!result.success) { toast.error(result.message); return result; }
+                  toast.success(result.message);
+                  const refresh = await fetchNotifications();
+                  const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
+                  const tasks = refreshedRow ? notificationValueAtPath(refreshedRow, viewer.path) : undefined;
+                  const refreshed = refresh.success && Array.isArray(tasks);
+                  setArrayViewer(current => current?.notificationNumber === number && current.path === viewer.path ? { ...current, value: Array.isArray(tasks) ? tasks : [] } : current);
+                  if (!Array.isArray(tasks) || !tasks.some(task => notificationTaskSortNumber(task) === taskNumber)) setSelectedTask(undefined);
+                  return { ...result, refreshMessage: refreshed ? undefined : `SAP confirmed task completion, but the Tasks popup could not be refreshed: ${refresh.message || 'The notification or task collection was not returned by SAP.'}` };
+                } finally { setTaskCompleting(false); }
+              }} />}
             <ScrollArea className="max-h-[60vh] pr-3">
               <div className="space-y-3">
                 {arrayViewer.value.map((entry, idx) => {
                   const isObject = !!entry && typeof entry === 'object' && !Array.isArray(entry);
                   const entries = isObject ? Object.entries(entry as Record<string, unknown>) : null;
-                  const sortValue = entries?.find(([key]) => key.replace(/_/g, '').toLowerCase() === 'tasksortno')?.[1];
-                  const taskSortNumber = typeof sortValue === 'string' || typeof sortValue === 'number' ? String(sortValue).trim() : undefined;
+                  const taskSortNumber = notificationTaskSortNumber(entry);
                   return (
                     <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
-                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
+                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || loading || Boolean(error) || taskCompleting || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
                       {arrayViewer.value.length > 1 && (
                         <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
                       )}
