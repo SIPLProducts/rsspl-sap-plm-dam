@@ -61,12 +61,12 @@ export const updateNotificationF4Row = <T extends Record<string, string | number
   const codeKey = matchingKey(row, targets.codeField) || targets.codeField;
   const textKey = matchingKey(row, targets.codeTextField) || targets.codeTextField;
   const overlay = (values: Record<string, string>): T => {
-    const next = { ...row, ...values };
+    const next: Record<string, string | number> = { ...row, ...values };
     Object.keys(row).forEach(key => {
       const selectedKey = matchingKey(values, key);
-      if (selectedKey) next[key as keyof T] = values[selectedKey] as T[keyof T];
+      if (selectedKey) next[key] = values[selectedKey];
     });
-    return next;
+    return next as T;
   };
   if (selection === 'group') return overlay({ [groupKey]: value, [codeKey]: '', [textKey]: '' });
   const code = lookup.groups.find(group => group.value === String(row[groupKey] ?? ''))?.codes.find(option => option.code === value);
