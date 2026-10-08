@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Connect selected live Notification Task Complete with dynamic notification/task IDs, CSRF validation, matching SAP result, confirmation and refreshed task collection; verify regression and controlled browser flows.
-- [ ] Verify Task Complete against live SAP — requires connectivity and a user-approved notification/task; supplied example IDs are not write authorization.
+- [x] Connect selected live Notification Task Complete with dynamic notification/task IDs, CSRF validation, matching SAP result, confirmation and refreshed task collection; 270 regression tests and controlled browser checks passed for cancellation, exact single PUT, successful task readback and failed-refresh warning; preview diagnostics are clean.
+- [ ] Verify Task Complete against live SAP — read-only connectivity probe returned HTTP 000; requires connectivity and a user-approved notification/task; supplied example IDs are not write authorization.
 
 - [x] Connect selected Notification Complete using configured PUT settings, dynamic selected ID, validated CSRF, matching SAP confirmation, response display and GET readback; controlled browser checks passed for cancellation, exact single PUT, successful readback and failed-refresh warning; 251 regression tests passed and preview build is clean.
 - [ ] Verify Complete against live SAP — requires reachable SAP and a user-approved test record; the supplied example ID is not write authorization.
