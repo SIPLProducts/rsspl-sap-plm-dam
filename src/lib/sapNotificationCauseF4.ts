@@ -41,12 +41,12 @@ export interface NotificationCauseF4Result {
   message: string;
 }
 
-export type NotificationF4Field = 'CAUSE' | 'TASK' | 'DAMAGE';
+export type NotificationF4Field = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY';
 
 export const notificationF4Targets = (field: NotificationF4Field) => ({
-  groupField: field === 'DAMAGE' ? 'FEGRP' : `${field}_CODEGRP`,
-  codeField: field === 'DAMAGE' ? 'FECOD' : `${field}_CODE`,
-  codeTextField: `${field}_CODE_TEXT`,
+  groupField: field === 'DAMAGE' ? 'FEGRP' : field === 'ACTIVITY' ? 'ACT_CODEGRP' : `${field}_CODEGRP`,
+  codeField: field === 'DAMAGE' ? 'FECOD' : field === 'ACTIVITY' ? 'ACT_CODE' : `${field}_CODE`,
+  codeTextField: field === 'ACTIVITY' ? 'ACT_CODE_TEXT' : `${field}_CODE_TEXT`,
 });
 
 /** Update only the selected row's SAP target fields, retaining all other metadata. */
@@ -90,7 +90,7 @@ export const buildNotificationCauseF4Payload = (
 };
 
 export const normalizeNotificationCauseF4Response = (body: unknown, field: NotificationF4Field = 'CAUSE'): NotificationCauseF4Result => {
-  const label = field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : 'Cause';
+  const label = field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause';
   let parsed = body;
   if (typeof body === 'string') {
     try {
@@ -156,7 +156,7 @@ export const findNotificationCauseF4Config = (
 export const fetchNotificationCauseF4 = async (notificationType: string, field: NotificationF4Field = 'CAUSE') => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = findNotificationCauseF4Config(getActiveConfigs('POST'), field);
-  if (!config) throw new Error(`No active Notification ${field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : 'Cause'} F4 POST API is configured`);
+  if (!config) throw new Error(`No active Notification ${field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause'} F4 POST API is configured`);
   const result = await callSapViaProxy(
     { ...config, method: 'POST' },
     buildNotificationCauseF4Payload(config, notificationType, field),
@@ -165,4 +165,22 @@ export const fetchNotificationCauseF4 = async (notificationType: string, field: 
     throw new Error(result.body || `Notification ${field} F4 failed — ${result.status}`);
   }
   return normalizeNotificationCauseF4Response(result.body, field);
+};
+/** Prevent Activity selections from being silently omitted by a configured save contract. */
+export const validateNotificationActivityContract = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  rows: Record<string, string | number>[],
+  targets = notificationF4Targets('ACTIVITY'),
+): string => {
+  if (!rows.length) return '';
+  const root = buildRequestBody(config);
+  if (!isRecord(root)) return 'The configured save body must include the ACTIVITY collection and its target fields.';
+  const rootKey = config.bodyRootKey || matchingKey(root, 'CHANGE');
+  const body = rootKey && isRecord(root[rootKey]) ? root[rootKey] : root;
+  const activityKey = matchingKey(body, 'ACTIVITY');
+  const configuredRows = activityKey ? body[activityKey] : undefined;
+  const rowTemplate = Array.isArray(configuredRows) ? configuredRows[0] : undefined;
+  if (!isRecord(rowTemplate)) return 'The configured save body must include an ACTIVITY row template before saving Activity values.';
+  const missing = Object.values(targets).filter(key => !matchingKey(rowTemplate, key));
+  return missing.length ? `The configured ACTIVITY row is missing target fields: ${missing.join(', ')}. Update the save body template before saving.` : '';
 };

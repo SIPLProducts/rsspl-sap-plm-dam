@@ -1,0 +1,81 @@
+{
+    "status": "TRUE",
+    "message": "F4 data fetched successfully.",
+    "field": "ACTIVITY",
+    "notificationType": "M1",
+    "catalogProfile": "000000001",
+    "catalogType": "A",
+    "targetFields": {
+        "groupField": "ACT_CODEGRP",
+        "codeField": "ACT_CODE",
+        "codeTextField": "ACT_CODE_TEXT"
+    },
+    "groups": [
+        {
+            "codeGroup": "COMPRESR",
+            "codeGroupText": "Compressor Activities",
+            "codes": [
+                {
+                    "code": "0004",
+                    "codeText": "Seal Replaced"
+                },
+                {
+                    "code": "0002",
+                    "codeText": "Filter Replaced"
+                },
+                {
+                    "code": "0003",
+                    "codeText": "Element Overhauled"
+                },
+                {
+                    "code": "0001",
+                    "codeText": "Clean Filter"
+                },
+                {
+                    "code": "0005",
+                    "codeText": "Rotor Repaired"
+                }
+            ]
+        },
+        {
+            "codeGroup": "INS01",
+            "codeGroupText": "Insurance Activities",
+            "codes": [
+                {
+                    "code": "10",
+                    "codeText": "Intimation to Insurer"
+                },
+                {
+                    "code": "20",
+                    "codeText": "Insurance Servey Details"
+                },
+                {
+                    "code": "30",
+                    "codeText": "Survey Report"
+                },
+                {
+                    "code": "40",
+                    "codeText": "Survey Approvel Details"
+                },
+                {
+                    "code": "50",
+                    "codeText": "P&M Receipt Date"
+                }
+            ]
+        },
+        {
+            "codeGroup": "PM1",
+            "codeGroupText": "Maintenance Activities",
+            "codes": [
+                {
+                    "code": "2",
+                    "codeText": "Activity 2"
+                },
+                {
+                    "code": "1",
+                    "codeText": "Activity 1"
+                }
+            ]
+        }
+    ]
+}
