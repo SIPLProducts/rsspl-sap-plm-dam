@@ -18,7 +18,7 @@ type Props = {
 const tabs = ['Notification', 'Malfunction Effect', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities'];
 const groupFor = (field: Field) => {
   const name = `${field.key} ${field.label}`.toLowerCase();
-  if (/effect|affected|availability|avail\.|condition|cond\./.test(name)) return 'effect';
+  if (/effect|affected|availability|avail\.|condition|cond\.|malfunctiontplnr|malfunctionequipment/.test(name)) return 'effect';
   if (/malfunction|malfn|endmlf|strmlf|downtime|breakdown/.test(name)) return 'malfunction';
   if (/date|time|dessttime|desendtm|dessendtm/.test(name)) return 'dates';
   if (/location|address|company|cost.?cent|plant.?section/.test(name)) return 'location';
@@ -38,7 +38,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases: Record<string, string[]> = {
-      malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endmlfendate', 'endofmalfunctiondate'],
+      malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endofmalfunctiondate'],
       malfunctionendtime: ['endmlfntime', 'endofmalfunctiontime'],
       breakdownduration: ['downtime'],
       functionallocationaffected: ['malfunctiontplnr'],
