@@ -28,6 +28,7 @@ import type { SapFieldMapping } from '@/lib/sapConfig';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
 import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
+import { callPutNotificationInProcess, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 
 
 const statusColors: Record<string, string> = {
@@ -431,6 +432,19 @@ const Notifications = () => {
           status={selectedNotification?.Status}
           disabled={isReadOnly || loading || Boolean(error)}
           onClear={() => setSelectedId(null)}
+          onPutInProcess={async number => {
+            if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
+            const config = selectNotificationPutInProcessConfig();
+            if (!config) throw new Error('Configure an active Notification PUT API for Put in Process in API Settings.');
+            const result = await callPutNotificationInProcess(config, number);
+            if (!result.success) {
+              toast.error(result.message);
+              return result;
+            }
+            toast.success(result.message);
+            const refresh = await fetchNotifications();
+            return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed Put in Process, but the table could not be refreshed: ${refresh.message}` };
+          }}
           onPostpone={async number => {
             if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
             const config = selectNotificationPostponeConfig();
