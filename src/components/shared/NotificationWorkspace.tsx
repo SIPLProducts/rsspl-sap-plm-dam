@@ -37,7 +37,13 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const renderDynamic = (group: string) => dynamicFields.filter(field => groupFor(field) === group).map(field => <div key={field.key}>{field.node}</div>);
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const exists = dynamicFields.some(field => [field.key, field.label].some(value => value.toLowerCase().replace(/[^a-z0-9]/g, '') === words));
+    const aliases: Record<string, string[]> = {
+      malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endofmalfunctiondate'],
+      malfunctionendtime: ['endmlfntime', 'endofmalfunctiontime'],
+      breakdownDuration: ['downtime'],
+    };
+    const accepted = [words, ...(aliases[words] || []), ...(words === 'breakdownduration' ? ['downtime'] : [])];
+    const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value="" readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
   return <Tabs value={activeTab} onValueChange={onTabChange} className="min-w-0 border-t">

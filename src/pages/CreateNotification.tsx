@@ -1073,10 +1073,10 @@ const CreateNotification = () => {
         <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <div className="flex flex-wrap gap-x-8 gap-y-3 pb-1 text-sm">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 pb-1 text-sm sm:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]">
         <div><span className="text-xs text-muted-foreground">Notification</span><p className="font-medium">{editNotifNumber || '—'}</p></div>
         <div><span className="text-xs text-muted-foreground">Type</span><p className="font-medium">{notifType || '—'}</p></div>
-        <div className="min-w-0 flex-1"><span className="text-xs text-muted-foreground">Description</span><p className="break-words font-medium">{description || '—'}</p></div>
+        <div className="min-w-0 col-span-2 sm:col-span-1"><span className="text-xs text-muted-foreground">Description</span><p className="break-words font-medium">{description || '—'}</p></div>
         <div><span className="text-xs text-muted-foreground">Notification Status</span><p className="font-medium">{String(apiFieldValues.NOTIFICATIONSTATUS ?? apiFieldValues.NOTIFICATION_STATUS ?? apiFieldValues.STATUS ?? '—')}</p></div>
         <div><span className="text-xs text-muted-foreground">Order</span><p className="font-medium">{String(apiFieldValues.AUFNR ?? apiFieldValues.ORDERNUMBER ?? '—')}</p></div>
       </div>
