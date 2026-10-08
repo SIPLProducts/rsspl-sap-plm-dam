@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Fix Notification Display request parity, timeout wording, API test timing and reference-field duplicates; controlled list/dialog/Create/Change/8-tab checks passed with preserved row metadata, accurate delayed-response timing, 175 passing tests and clean preview build.
+- [ ] Confirm the production Notification Display timeout cause and live readback — blocked by private SAP connectivity (read-only probe returned HTTP 000); request differences are reproduced and corrected, but no live SAP success is claimed.
+
 - [x] Redesign Notification Create/Change to match SAP reference tabs and field groups; controlled Create/Change saves, F4 selections, tab retention, narrow layouts, and 167 tests verified; unsupported actions remain disabled.
 
 - [x] Fix Notification Create false success, response parsing, payload validation, and duplicate retries; verify success/failure UI and Notification regressions with controlled responses.

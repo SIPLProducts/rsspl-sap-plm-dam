@@ -20,6 +20,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
+import { callNotificationDisplay, selectNotificationDisplayConfig } from '@/lib/sapNotifications';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
@@ -850,6 +851,8 @@ export default function SapIntegration() {
     // otherwise fall back to the built-in sample payloads.
     if ((cfg.bodyTemplate || '').trim()) {
       setTestRequestBody(cfg.bodyTemplate as string);
+    } else if (selectNotificationDisplayConfig([{ ...cfg, status: 'Active' } as SapApiConfig])) {
+      setTestRequestBody('');
     } else if (isChangeNotificationConfig(cfg)) {
       setTestRequestBody(JSON.stringify({
         CHANGE: {
@@ -1038,9 +1041,22 @@ export default function SapIntegration() {
         }
       }
 
-      const elapsed = Math.round(performance.now() - start);
       const sapConfig = resolved as unknown as SapApiConfig;
-      const result = isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+      const notificationRead = method === 'GET' && Boolean(selectNotificationDisplayConfig([{ ...sapConfig, status: 'Active' }]));
+      if (notificationRead && testRequestBody.trim()) {
+        const parsedRequest = parseRequestJson(testRequestBody);
+        if (parsedRequest.ok === false) {
+          setTestStatus(0);
+          setTestTime(Math.round(performance.now() - start));
+          setTestResponse(`Request Body is not valid JSON: ${parsedRequest.message}`);
+          toast.error('Request Body is not valid JSON');
+          return;
+        }
+        proxyPayload.body = parsedRequest.value;
+      }
+      const result = notificationRead
+        ? await callNotificationDisplay(sapConfig, proxyPayload.body)
+        : isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateNotification(sapConfig, proxyPayload.body)
@@ -1086,7 +1102,7 @@ export default function SapIntegration() {
         ? String(('displayMessage' in result ? result.displayMessage : '') || '')
         : '';
       setTestStatus(statusCode);
-      setTestTime(elapsed);
+      setTestTime(Math.round(performance.now() - start));
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
         const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
