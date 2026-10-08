@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Redesign Notification Create/Change to match SAP reference tabs and field groups; controlled Create/Change saves, F4 selections, tab retention, narrow layouts, and 167 tests verified; unsupported actions remain disabled.
+
 - [x] Fix Notification Create false success, response parsing, payload validation, and duplicate retries; verify success/failure UI and Notification regressions with controlled responses.
 - [ ] Verify one live SAP creation and exact-number UI readback — blocked by unavailable signed-in configuration access and missing agreed valid input for a safe SAP write; middleware health is reachable.
 

@@ -1,3 +1,6 @@
+import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2 } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -175,6 +178,8 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
 
+  const [activeTab, setActiveTab] = useState('Notification');
+  const [formError, setFormError] = useState('');
   const [items, setItems] = useState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
@@ -658,10 +663,13 @@ const CreateNotification = () => {
     }
 
     if (!snapshot.notifType || !snapshot.description) {
+      setActiveTab('Notification');
+      setFormError('Notification Type and Description are required.');
       toast.error('Notification Type and Description are required.');
       return;
     }
 
+    setFormError('');
     setSaving(true);
 
     try {
@@ -711,12 +719,16 @@ const CreateNotification = () => {
 
       const objectPartContractError = validateNotificationObjectPartContract(config, items, f4Targets('OBJECT_PART'));
       if (objectPartContractError) {
+        setActiveTab('Items');
+        setFormError(objectPartContractError);
         toast.error(objectPartContractError, { duration: 10000 });
         return;
       }
 
       const activityContractError = validateNotificationActivityContract(config, activities, f4Targets('ACTIVITY'));
       if (activityContractError) {
+        setActiveTab('Activities');
+        setFormError(activityContractError);
         toast.error(activityContractError, { duration: 10000 });
         return;
       }
@@ -841,182 +853,15 @@ const CreateNotification = () => {
     void handleTechnicalObjectFetch('functionalLocation');
   };
 
-  return (
-    <div className="space-y-6">
-      <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
-        <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
-          <ScanLine className="h-4 w-4 mr-1" /> Scan QR
-        </Button>
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
-          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
-          {saving ? 'Saving...' : 'Save'}
-        </Button>
-        <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-      </PageHeader>
 
-      {scannedFrom && (
-        <Card className="glass-card border-l-4 border-l-success">
-          <CardContent className="p-3 flex items-center gap-2">
-            <CheckCircle className="h-4 w-4 text-success shrink-0" />
-            <p className="text-xs text-success font-medium">
-              Equipment details auto-filled from QR code: <span className="font-bold">{equipment}</span> | {funcLocation} | Plant {planningPlant}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Notification Details */}
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Notification Details</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Notification Type (QMART) *</Label>
-              <Input placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
-              </Label>
-              <Input placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
-              </Label>
-              <Input placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Planning Plant (IWERK)</Label>
-              <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
-                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
-                  <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {displayedPlanningPlantOptions.map(option => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.text ? `${option.value} - ${option.text}` : option.value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {planningPlantOptionsError && (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>
-                    Retry
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Maintenance Plant (SWERK)</Label>
-              <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
-                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
-                  <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {displayedMaintenancePlantOptions.map(option => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.text ? `${option.value} - ${option.text}` : option.value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {maintenancePlantOptionsError && (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>
-                    Retry
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Work Centre (GEWRK)</Label>
-              <Input placeholder="Enter work centre" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Planner Group (INGRP)</Label>
-              <Input placeholder="Enter planner group" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs">Priority (PRIOK)</Label>
-              <Input placeholder="Enter priority" value={priority} onChange={e => setPriority(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Reported By (QMNAM)</Label>
-              <Input placeholder="Enter reporter name" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Notification Date (QMDAT)</Label>
-              <Input type="date" value={notifDate} onChange={e => setNotifDate(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Notification Time (MZEIT)</Label>
-              <Input type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
-            </div>
-            <div className="flex items-center gap-2 pt-6">
-              <Checkbox id="breakdown" checked={breakdown} onCheckedChange={(v) => setBreakdown(!!v)} />
-              <Label htmlFor="breakdown" className="text-xs">Breakdown Indicator (MSAUS)</Label>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Required Start Date (STRMN)</Label>
-              <Input type="date" value={reqStartDate} onChange={e => setReqStartDate(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Required End Date (LTRMN)</Label>
-              <Input type="date" value={reqEndDate} onChange={e => setReqEndDate(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
-              <Input type="date" value={malfuncStartDate} onChange={e => setMalfuncStartDate(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
-              <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
-            </div>
-            {getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => (
-              <div key={field.key} className="space-y-1.5">
-                <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-                <Input
-                  id={`notification-${field.key}`}
-                  type={field.type}
-                  step={field.type === 'time' ? '1' : undefined}
-                  required={field.required}
-                  value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])}
-                  onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))}
-                  placeholder={field.label}
-                />
-              </div>
-            ))}
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label className="text-xs">Description (QMTXT) *</Label>
-              <Textarea placeholder="Describe the issue" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label className="text-xs">Additional Notes</Label>
-              <Textarea placeholder="Additional notes" rows={2} value={additionalNotes} onChange={e => setAdditionalNotes(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">File Attachment</Label>
-              <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground">
-                <Upload className="h-4 w-4" /><span className="text-xs">Drop files here or click to upload</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {(['CAUSE', 'TASK', 'ACTIVITY'] as const).map(section => {
+  const renderArraySection = (section: 'CAUSE' | 'TASK' | 'ACTIVITY') => {
         const rows = section === 'CAUSE' ? causes : section === 'TASK' ? tasks : activities;
         const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
         const configuredTemplate = parseConfiguredCreatePayload(createConfig);
         const columns = getConfiguredArrayColumns(createConfig, configuredTemplate, section);
         return (
-          <Card key={section} className="glass-card">
-            <CardHeader className="pb-2">
+          <section key={section} className="min-w-0">
+            <div className="mb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
                 <Button size="sm" variant="outline" onClick={() => setRows(current => [...current, blankConfiguredRow(configuredTemplate, section)])}>
@@ -1029,8 +874,8 @@ const CreateNotification = () => {
                   <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup(section, notifType, true)}>Retry</Button>
                 </div>
               )}
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
+            </div>
+            <div className="overflow-x-auto border rounded-md">
               <Table>
                 <TableHeader><TableRow>{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
@@ -1076,22 +921,188 @@ const CreateNotification = () => {
                   ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         );
-      })}
+      };
+  const workspaceFields = {
+    type: (<div className="space-y-1.5">
+              <Label className="text-xs">Notification Type (QMART) *</Label>
+              <Input placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} />
+            </div>),
+    equipment: (<div className="space-y-1.5">
+              <Label className="text-xs flex items-center gap-1">
+                Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+              </Label>
+              <Input placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+            </div>),
+    functionalLocation: (<div className="space-y-1.5">
+              <Label className="text-xs flex items-center gap-1">
+                Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+              </Label>
+              <Input placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+            </div>),
+    planningPlant: (<div className="space-y-1.5">
+              <Label className="text-xs">Planning Plant (IWERK)</Label>
+              <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
+                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
+                  <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {displayedPlanningPlantOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.text ? `${option.value} - ${option.text}` : option.value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {planningPlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>
+                    Retry
+                  </Button>
+                </div>
+              )}
+            </div>),
+    maintenancePlant: (<div className="space-y-1.5">
+              <Label className="text-xs">Maintenance Plant (SWERK)</Label>
+              <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
+                <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
+                  <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {displayedMaintenancePlantOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.text ? `${option.value} - ${option.text}` : option.value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {maintenancePlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>
+                    Retry
+                  </Button>
+                </div>
+              )}
+            </div>),
+    workCentre: (<div className="space-y-1.5">
+              <Label className="text-xs">Work Centre (GEWRK)</Label>
+              <Input placeholder="Enter work centre" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+            </div>),
+    plannerGroup: (<div className="space-y-1.5">
+              <Label className="text-xs">Planner Group (INGRP)</Label>
+              <Input placeholder="Enter planner group" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
+            </div>),
+    priority: (<div className="space-y-1.5">
+              <Label className="text-xs">Priority (PRIOK)</Label>
+              <Input placeholder="Enter priority" value={priority} onChange={e => setPriority(e.target.value)} />
+            </div>),
+    reportedBy: (<div className="space-y-1.5">
+              <Label className="text-xs">Reported By (QMNAM)</Label>
+              <Input placeholder="Enter reporter name" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
+            </div>),
+    notificationDate: (<div className="space-y-1.5">
+              <Label className="text-xs">Notification Date (QMDAT)</Label>
+              <Input type="date" value={notifDate} onChange={e => setNotifDate(e.target.value)} />
+            </div>),
+    notificationTime: (<div className="space-y-1.5">
+              <Label className="text-xs">Notification Time (MZEIT)</Label>
+              <Input type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
+            </div>),
+    breakdown: (<div className="flex items-center gap-2 pt-6">
+              <Checkbox id="breakdown" checked={breakdown} onCheckedChange={(v) => setBreakdown(!!v)} />
+              <Label htmlFor="breakdown" className="text-xs">Breakdown Indicator (MSAUS)</Label>
+            </div>),
+    requiredStart: (<div className="space-y-1.5">
+              <Label className="text-xs">Required Start Date (STRMN)</Label>
+              <Input type="date" value={reqStartDate} onChange={e => setReqStartDate(e.target.value)} />
+            </div>),
+    requiredEnd: (<div className="space-y-1.5">
+              <Label className="text-xs">Required End Date (LTRMN)</Label>
+              <Input type="date" value={reqEndDate} onChange={e => setReqEndDate(e.target.value)} />
+            </div>),
+    malfunctionStartDate: (<div className="space-y-1.5">
+              <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
+              <Input type="date" value={malfuncStartDate} onChange={e => setMalfuncStartDate(e.target.value)} />
+            </div>),
+    malfunctionStartTime: (<div className="space-y-1.5">
+              <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
+              <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
+            </div>),
+    description: (<div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+              <Label className="text-xs">Description (QMTXT) *</Label>
+              <Textarea placeholder="Describe the issue" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
+            </div>),
+    notes: (<div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+              <Label className="text-xs">Additional Notes</Label>
+              <Textarea placeholder="Additional notes" rows={2} value={additionalNotes} onChange={e => setAdditionalNotes(e.target.value)} />
+            </div>),
+    attachment: (<div className="space-y-1.5">
+              <Label className="text-xs">File Attachment</Label>
+              <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground">
+                <Upload className="h-4 w-4" /><span className="text-xs">Drop files here or click to upload</span>
+              </div>
+            </div>),
+  };
+  const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => ({
+    key: field.key, label: field.label, node: <div className="space-y-1.5">
+      <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+      <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />
+    </div>
+  }));
+  return (
+    <div className="space-y-5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
+        <div className="flex items-center gap-2">
+          {['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
+          <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+        </div>
+      </div>
+      <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
+        <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
+          <ScanLine className="h-4 w-4 mr-1" /> Scan QR
+        </Button>
+        <Button onClick={handleSave} disabled={saving} className="bg-primary text-primary-foreground">
+          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+          {saving ? 'Saving...' : 'Save'}
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      </PageHeader>
 
-      {/* Items - Object Parts & Damage */}
-      <Card className="glass-card">
-        <CardHeader className="pb-2">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 pb-1 text-sm sm:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]">
+        <div><span className="text-xs text-muted-foreground">Notification</span><p className="font-medium">{editNotifNumber || '—'}</p></div>
+        <div><span className="text-xs text-muted-foreground">Type</span><p className="font-medium">{notifType || '—'}</p></div>
+        <div className="min-w-0 col-span-2 sm:col-span-1"><span className="text-xs text-muted-foreground">Description</span><p className="break-words font-medium">{description || '—'}</p></div>
+        <div><span className="text-xs text-muted-foreground">Notification Status</span><p className="font-medium">{String(apiFieldValues.NOTIFICATIONSTATUS ?? apiFieldValues.NOTIFICATION_STATUS ?? apiFieldValues.STATUS ?? '—')}</p></div>
+        <div><span className="text-xs text-muted-foreground">Order</span><p className="font-medium">{String(apiFieldValues.AUFNR ?? apiFieldValues.ORDERNUMBER ?? '—')}</p></div>
+      </div>
+      {scannedFrom && (
+        <Card className="glass-card border-l-4 border-l-success">
+          <CardContent className="p-3 flex items-center gap-2">
+            <CheckCircle className="h-4 w-4 text-success shrink-0" />
+            <p className="text-xs text-success font-medium">
+              Equipment details auto-filled from QR code: <span className="font-bold">{equipment}</span> | {funcLocation} | Plant {planningPlant}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {formError && <p role="alert" className="border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-sm text-destructive">{formError}</p>}
+      <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
+        items={(<section className="min-w-0">
+        <div className="mb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base">Items – Object Parts & Damage Codes</CardTitle>
             <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
           {f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
           {f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
-        </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        </div>
+        <div className="overflow-x-auto border rounded-md">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1124,8 +1135,8 @@ const CreateNotification = () => {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </section>)} causes={renderArraySection('CAUSE')} tasks={renderArraySection('TASK')} activities={renderArraySection('ACTIVITY')} />
 
       {/* QR Scan Dialog */}
       <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>
@@ -1157,7 +1168,7 @@ const CreateNotification = () => {
               />
             </div>
             <div className="flex gap-2">
-              <Button className="flex-1 gradient-primary border-0 text-white" onClick={handleQrScan} disabled={!qrInput.trim()}>
+              <Button className="flex-1 bg-primary text-primary-foreground" onClick={handleQrScan} disabled={!qrInput.trim()}>
                 <CheckCircle className="h-4 w-4 mr-1" /> Apply
               </Button>
               <Button variant="outline" onClick={() => { setShowQrDialog(false); setQrInput(''); }}>
