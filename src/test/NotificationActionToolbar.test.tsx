@@ -90,4 +90,48 @@ describe('Notification action presentation', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' })).toBeDisabled();
     expect(flag).not.toHaveBeenCalled();
   });
+  it('connects reset only to its selected-record handler and retains the response after selection clears', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
+    const reset = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
+    const flag = vi.fn();
+    const postpone = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onResetDeletionFlag={reset} onSetDeletionFlag={flag} onPostpone={postpone} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Deletion Flag' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('does not delete or recreate');
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Deletion Flag' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(reset).toHaveBeenCalledExactlyOnceWith('987654321');
+    expect(flag).not.toHaveBeenCalled();
+    expect(postpone).not.toHaveBeenCalled();
+    rerender(<NotificationActionToolbar onResetDeletionFlag={reset} />);
+    finish?.({ success: true, message: 'SAP confirmed reset', data: { notificationStatus: 'ATCO, NOPR' }, refreshMessage: 'Table refresh failed' });
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP confirmed reset'));
+    expect(screen.getByLabelText('SAP Reset Deletion Flag response')).toHaveTextContent('ATCO, NOPR');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Table refresh failed');
+    expect(confirm).toBeDisabled();
+  });
+  it('blocks reset without selection, in read-only mode, after cancellation or changed selection', () => {
+    const reset = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar onResetDeletionFlag={reset} />);
+    expect(screen.getByRole('button', { name: 'Reset Deletion Flag' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" onResetDeletionFlag={reset} disabled />);
+    expect(screen.getByRole('button', { name: 'Reset Deletion Flag' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" onResetDeletionFlag={reset} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Deletion Flag' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Deletion Flag' }));
+    rerender(<NotificationActionToolbar notificationNumber="456" onResetDeletionFlag={reset} />);
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Deletion Flag' });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(reset).not.toHaveBeenCalled();
+  });
+  it('never executes reset for task-mode actions', () => {
+    const reset = vi.fn();
+    render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="0001" onResetDeletionFlag={reset} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' })).toBeDisabled();
+    expect(reset).not.toHaveBeenCalled();
+  });
 });
