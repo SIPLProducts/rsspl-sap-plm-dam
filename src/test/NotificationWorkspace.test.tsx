@@ -30,4 +30,11 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction End Time')).toHaveAttribute('readonly');
   });
+  it('does not duplicate supplied malformed-name aliases or affected-object bindings', () => {
+    render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}}
+      fields={{}} dynamicFields={[{ key: 'ENDMLFENDATE', label: 'End of Malfunction Date', node: <input aria-label="SAP end date" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    expect(screen.getByLabelText('SAP end date')).toBeVisible();
+    expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
+  });
 });
