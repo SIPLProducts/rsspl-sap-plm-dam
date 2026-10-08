@@ -18,7 +18,7 @@ import { buildCreateNotificationPayload, callCreateNotification, selectCreateNot
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
-import { fetchNotificationCauseF4, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
+import { fetchNotificationCauseF4, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -194,12 +194,12 @@ const CreateNotification = () => {
   const [causes, setCauses] = useState<DynamicRow[]>([]);
   const [tasks, setTasks] = useState<DynamicRow[]>([]);
   const [activities, setActivities] = useState<DynamicRow[]>([]);
-  type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE';
-  const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null });
-  const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false, DAMAGE: false });
-  const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '', DAMAGE: '' });
-  const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map(), DAMAGE: new Map() });
-  const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0, DAMAGE: 0 });
+  type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY';
+  const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null });
+  const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false });
+  const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '' });
+  const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map(), DAMAGE: new Map(), ACTIVITY: new Map() });
+  const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0, DAMAGE: 0, ACTIVITY: 0 });
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -250,7 +250,7 @@ const CreateNotification = () => {
     } catch (error) {
       if (requestId !== f4RequestId.current[section]) return;
       setFor(setF4Lookup, null);
-      setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'DAMAGE' ? 'Damage' : section === 'TASK' ? 'Task' : 'Cause'} values from SAP`);
+      setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'DAMAGE' ? 'Damage' : section === 'TASK' ? 'Task' : section === 'ACTIVITY' ? 'Activity' : 'Cause'} values from SAP`);
     } finally {
       if (requestId === f4RequestId.current[section]) setFor(setF4Loading, false);
     }
@@ -260,14 +260,16 @@ const CreateNotification = () => {
     f4RequestId.current.CAUSE += 1;
     f4RequestId.current.TASK += 1;
     f4RequestId.current.DAMAGE += 1;
-    setF4Lookup({ CAUSE: null, TASK: null, DAMAGE: null });
-    setF4Error({ CAUSE: '', TASK: '', DAMAGE: '' });
-    setF4Loading({ CAUSE: false, TASK: false, DAMAGE: false });
+    f4RequestId.current.ACTIVITY += 1;
+    setF4Lookup({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null });
+    setF4Error({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '' });
+    setF4Loading({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false });
     if (!notifType.trim()) return;
     const timer = window.setTimeout(() => {
       void loadF4Lookup('CAUSE', notifType);
       void loadF4Lookup('TASK', notifType);
       void loadF4Lookup('DAMAGE', notifType);
+      void loadF4Lookup('ACTIVITY', notifType);
     }, 350);
     return () => window.clearTimeout(timer);
   }, [notifType, loadF4Lookup]);
@@ -280,7 +282,7 @@ const CreateNotification = () => {
       setItems(current => current.map((row, index) => index === rowIndex ? updateNotificationF4Row(row, lookup, selection, value) : row));
       return;
     }
-    const setRows = section === 'CAUSE' ? setCauses : setTasks;
+    const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
     setRows(current => current.map((row, index) => index === rowIndex ? updateNotificationF4Row(row, lookup, selection, value) : row));
   };
   const updateF4Group = (section: F4Section, rowIndex: number, value: string) => updateF4Selection(section, rowIndex, 'group', value);
@@ -705,6 +707,12 @@ const CreateNotification = () => {
         // The middleware owns the token/cookie handshake and keeps the SAP session together.
       }
 
+      const activityContractError = validateNotificationActivityContract(config, activities, f4Targets('ACTIVITY'));
+      if (activityContractError) {
+        toast.error(activityContractError, { duration: 10000 });
+        return;
+      }
+
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
@@ -1007,7 +1015,7 @@ const CreateNotification = () => {
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
-              {section !== 'ACTIVITY' && f4Error[section] && (
+              {f4Error[section] && (
                 <div className="flex items-center gap-2 text-xs text-destructive">
                   <span>{f4Error[section]}</span>
                   <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup(section, notifType, true)}>Retry</Button>
@@ -1024,26 +1032,26 @@ const CreateNotification = () => {
                     <TableRow key={rowIndex}>
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          {section !== 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
-                            const currentValue = String(row[column.key] ?? '');
+                          {normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
+                            const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             const options = f4Lookup[section]?.groups || [];
                             return (
                               <Select value={currentValue} onValueChange={value => updateF4Group(section, rowIndex, value)} disabled={!notifType || f4Loading[section]}>
-                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={f4Loading[section] ? 'Loading…' : 'Select group'} /></SelectTrigger>
+                                <SelectTrigger aria-label={`${section} group ${rowIndex + 1}`} className="h-8 min-w-48 text-sm"><SelectValue placeholder={f4Loading[section] ? 'Loading…' : options.length ? 'Select group' : 'No groups available'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.value === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
                                   {options.map(option => <SelectItem key={option.value} value={option.value}>{option.text ? `${option.value} — ${option.text}` : option.value}</SelectItem>)}
                                 </SelectContent>
                               </Select>
                             );
-                          })() : section !== 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).codeField) ? (() => {
+                          })() : normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).codeField) ? (() => {
                             const groupKey = matchingRowKey(row, f4Targets(section).groupField);
                             const groupValue = String(row[groupKey] ?? '');
                             const options = f4Lookup[section]?.groups.find(group => group.value === groupValue)?.codes || [];
-                            const currentValue = String(row[column.key] ?? '');
+                            const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             return (
                               <Select value={currentValue} onValueChange={value => updateF4Code(section, rowIndex, value)} disabled={!groupValue || f4Loading[section]}>
-                                <SelectTrigger className="h-8 min-w-48 text-sm"><SelectValue placeholder={groupValue ? 'Select code' : 'Select group first'} /></SelectTrigger>
+                                <SelectTrigger aria-label={`${section} code ${rowIndex + 1}`} className="h-8 min-w-48 text-sm"><SelectValue placeholder={groupValue ? options.length ? 'Select code' : 'No codes available' : 'Select group first'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.code === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
                                   {options.map(option => <SelectItem key={option.code} value={option.code}>{option.text ? `${option.code} — ${option.text}` : option.code}</SelectItem>)}
@@ -1051,7 +1059,7 @@ const CreateNotification = () => {
                               </Select>
                             );
                           })() : (
-                            <Input className="h-8 min-w-32 text-sm" value={String(row[column.key] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
+                            <Input className="h-8 min-w-32 text-sm" value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
                           )}
                         </TableCell>
                       ))}
