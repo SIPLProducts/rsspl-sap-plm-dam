@@ -33,6 +33,7 @@ const statusColors: Record<string, string> = {
   OSNO: 'hsl(var(--warning, 38 92% 50%))',
   NOCO: 'hsl(var(--success, 142 71% 45%))',
   NOPR: 'hsl(var(--info, 217 91% 60%))',
+  NOPO: 'hsl(var(--muted-foreground))',
 };
 const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Outstanding', NOCO: 'Completed', NOPR: 'In Process', NOPO: 'Postponed' };
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
@@ -293,6 +294,7 @@ const Notifications = () => {
                 <SelectItem value="OSNO">Outstanding</SelectItem>
                 <SelectItem value="NOCO">Completed</SelectItem>
                 <SelectItem value="NOPR">In Process</SelectItem>
+                <SelectItem value="NOPO">Postponed</SelectItem>
               </SelectContent>
             </Select>
             <Select value={priorityFilter} onValueChange={setPriorityFilter}>
@@ -355,7 +357,7 @@ const Notifications = () => {
             <p className="text-2xl font-bold text-primary">{filtered.length}</p>
           </CardContent>
         </Card>
-        {(['OSNO', 'NOPR', 'NOCO', 'ORNO'] as const).map(code => {
+        {(['OSNO', 'NOPR', 'NOCO', 'ORNO', 'NOPO'] as const).map(code => {
           const count = filtered.filter(n => n.Status === code).length;
           return (
             <Card key={code} className="glass-card">

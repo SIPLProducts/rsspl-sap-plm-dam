@@ -7,6 +7,11 @@ import {
 } from '@/lib/sapNotifications';
 
 describe('normalizeNotificationRows', () => {
+  it('preserves live postponed status instead of treating it as outstanding', () => {
+    const rows = normalizeNotificationRows(JSON.stringify([{ notificationNumber: '160000001186', notificationStatus: 'NOPO', notification: { qmtxt: 'Live postponed notification' } }]));
+    expect(rows[0].Status).toBe('NOPO');
+    expect(rows[0].SapResponse?.notificationStatus).toBe('NOPO');
+  });
   it('maps the nested Notification GET response into the existing list model', () => {
     const rows = normalizeNotificationRows(JSON.stringify([{
       notificationNumber: '160000000000',
