@@ -41,7 +41,8 @@ export async function callSetNotificationDeletionFlag(config: SapApiConfig, noti
   const cookies = field(csrf.headers, 'set-cookie');
   const cookie = (Array.isArray(cookies) ? cookies : cookies ? [cookies] : [])
     .map(value => String(value).split(';')[0]).join('; ');
-  const response = await callSapViaProxy({ ...config, method: 'PUT', _csrfToken: token, _csrfCookie: cookie }, body);
+  const writeConfig = { ...config, method: 'PUT', _csrfToken: token, _csrfCookie: cookie };
+  const response = await callSapViaProxy(writeConfig, body);
   let parsed: unknown = response.body;
   try { parsed = JSON.parse(response.body); } catch { /* Keep SAP non-JSON errors visible. */ }
   const data = record(parsed);
