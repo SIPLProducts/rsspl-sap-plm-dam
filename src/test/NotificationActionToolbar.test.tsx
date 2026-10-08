@@ -4,6 +4,44 @@ import { NotificationActionToolbar } from '@/components/shared/NotificationActio
 import { NotifStatusBadge } from '@/components/shared/StatusBadges';
 
 describe('Notification action presentation', () => {
+  it('completes only the captured task once and retains the result when task selection clears', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown }) => void) | undefined;
+    const taskComplete = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown }>(resolve => { finish = resolve; }));
+    const complete = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskComplete={taskComplete} onComplete={complete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Task' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Complete task 1 of notification 123 in SAP?');
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete Task' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(taskComplete).toHaveBeenCalledExactlyOnceWith('123', '1');
+    expect(complete).not.toHaveBeenCalled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode onTaskComplete={taskComplete} />);
+    finish?.({ success: true, message: 'Task confirmed', data: { taskSortNo: '0001', taskStatus: 'TSCO' } });
+    await waitFor(() => expect(screen.getByLabelText('SAP Complete Task response')).toHaveTextContent('TSCO'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Task 1');
+  });
+  it('blocks Task Complete with missing/changed task selection, cancellation and read-only access', () => {
+    const handler = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode onTaskComplete={handler} />);
+    expect(screen.getByRole('button', { name: 'Complete Task' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskComplete={handler} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Task' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Task' }));
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="2" onTaskComplete={handler} />);
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete Task' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="2" onTaskComplete={handler} disabled />);
+    expect(screen.getByRole('button', { name: 'Complete Task' })).toBeDisabled();
+    expect(handler).not.toHaveBeenCalled();
+  });
+  it.each(['Release Task', 'Mark Successful'])('does not connect %s to Task Complete', label => {
+    const handler = vi.fn();
+    render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskComplete={handler} />);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: label })).toBeDisabled();
+    expect(handler).not.toHaveBeenCalled();
+  });
   it('connects Complete only to its handler and retains SAP confirmation after readback clears selection', async () => {
     let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
     const complete = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
