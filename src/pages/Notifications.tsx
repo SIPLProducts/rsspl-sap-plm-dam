@@ -684,7 +684,7 @@ const Notifications = () => {
               onTaskComplete={async (number, taskNumber) => {
                 const viewer = arrayViewer;
                 const liveRow = notifications.find(row => row.NotificationNumber === number && row.SapResponse);
-                const liveTasks = liveRow ? notificationValueAtPath({ ...liveRow }, viewer.path) : undefined;
+                const liveTasks = liveRow ? notificationValueAtPath(liveRow.SapResponse || {}, viewer.path) : undefined;
                 if (isReadOnly || loading || error || taskCompleting || number !== viewer.notificationNumber || taskNumber !== selectedTask || !Array.isArray(liveTasks) || !liveTasks.some(task => notificationTaskSortNumber(task) === taskNumber)) {
                   throw new Error('Select an available live SAP task first.');
                 }
@@ -697,7 +697,7 @@ const Notifications = () => {
                   toast.success(result.message);
                   const refresh = await fetchNotifications();
                   const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
-                  const tasks = refreshedRow ? notificationValueAtPath({ ...refreshedRow }, viewer.path) : undefined;
+                  const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
                   const refreshed = refresh.success && Array.isArray(tasks);
                   setArrayViewer(current => current?.notificationNumber === number && current.path === viewer.path ? { ...current, value: Array.isArray(tasks) ? tasks : [] } : current);
                   if (!Array.isArray(tasks) || !tasks.some(task => notificationTaskSortNumber(task) === taskNumber)) setSelectedTask(undefined);

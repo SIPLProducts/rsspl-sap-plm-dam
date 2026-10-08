@@ -13,7 +13,7 @@ const csrf = { status: 200, headers: { 'X-CSRF-Token': 'test-token', 'set-cookie
 const data = { status: 'TRUE', message: 'SAP completed the selected notification.', action: 'TASK_COMPLETE', notificationNumber: '987654321', notificationStatus: 'ATCO, NOCO', systemStatus: 'TSCO', taskSortNo: '0001', taskStatus: 'TSCO', userStatus: '' };
 afterEach(() => vi.resetAllMocks());
 
-describe('Notification Complete', () => {
+describe('Notification Task Complete', () => {
   it('uses the selected ID with only the top-level action contract', () => {
     expect(buildNotificationTaskCompletePayload('987654321', '1')).toEqual({ ACTION: 'TASK_COMPLETE', QMNUM: '000987654321', TASK_SORT_NO: '1' });
     for (const id of ['', '000', 'abc', '1234567890123']) expect(() => buildNotificationTaskCompletePayload(id, '1')).toThrow();
@@ -23,7 +23,7 @@ describe('Notification Complete', () => {
     for (const task of ['', '0', 'abc', '10000']) expect(() => buildNotificationTaskCompletePayload('123', task)).toThrow('task number');
   });
   it('prefers its dedicated API without borrowing another action or changing templates', () => {
-    const dedicated = { ...config, id: 'flag', bodyTemplate: '{"ACTION":"COMPLETE","QMNUM":""}' };
+    const dedicated = { ...config, id: 'task', bodyTemplate: '{"ACTION":"TASK_COMPLETE","QMNUM":"","TASK_SORT_NO":""}' };
     const postpone = { ...config, id: 'postpone', bodyTemplate: '{"ACTION":"POSTPONE"}' };
     const setFlag = { ...config, id: 'set', bodyTemplate: '{"ACTION":"SET_DELETE_FLAG"}' };
     expect(selectNotificationTaskCompleteConfig([setFlag])).toBeUndefined();
