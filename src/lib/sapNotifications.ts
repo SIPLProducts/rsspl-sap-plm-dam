@@ -201,7 +201,7 @@ export const stripLeadingZeros = (value: unknown): string => {
   return noZeros;
 };
 
-const NOTIF_STATUSES = ['OSNO', 'ORNO', 'NOPR', 'NOCO'] as const;
+const NOTIF_STATUSES = ['OSNO', 'ORNO', 'NOPR', 'NOCO', 'NOPO'] as const;
 type NotifStatus = typeof NOTIF_STATUSES[number];
 
 const mapStatus = (row: Record<string, unknown>): NotifStatus => {

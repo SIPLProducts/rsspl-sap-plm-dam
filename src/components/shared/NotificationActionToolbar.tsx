@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Play, CircleCheck, Clock, Trash2, RotateCcw, X, CheckCheck, Unplug } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Play, CircleCheck, Clock, Trash2, RotateCcw, X, CheckCheck, Unplug, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
@@ -24,14 +24,28 @@ type Props = {
   taskSortNumber?: string;
   disabled?: boolean;
   onClear?: () => void;
+  onPostpone?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown }>;
 };
 
-/** Presentation only: execution intentionally stays unavailable until SAP actions are connected. */
-export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, onClear }: Props) {
+/** Only explicitly connected actions can execute; other actions remain presentation-only. */
+export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, onClear, onPostpone }: Props) {
   const [actionKey, setActionKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ success: boolean; message: string; data: unknown } | null>(null);
+  const [actionNumber, setActionNumber] = useState('');
+  const submitting = useRef(false);
   const actions = taskMode ? taskActions : notificationActions;
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
+  const connected = !taskMode && action?.key === 'POSTPONE' && Boolean(onPostpone);
+  const execute = async () => {
+    if (!connected || !onPostpone || unavailable || busy || submitting.current || result || actionNumber !== notificationNumber) return;
+    submitting.current = true;
+    setBusy(true);
+    try { setResult(await onPostpone(actionNumber)); }
+    catch (error) { setResult({ success: false, message: error instanceof Error ? error.message : 'Postpone could not be confirmed. Check SAP before submitting again.', data: null }); }
+    finally { submitting.current = false; setBusy(false); }
+  };
 
   return <>
     <section aria-label={taskMode ? 'Selected task actions' : 'Selected notification actions'} className="min-w-0 border-y border-border bg-muted/30 px-4 py-4 space-y-3">
@@ -44,19 +58,26 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
           </div>
           {description && <p className="text-xs text-muted-foreground break-words">{description}</p>}
         </div>
-        {notificationNumber && onClear && <Button aria-label="Clear notification selection" title="Clear selection" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClear}><X className="h-4 w-4" /></Button>}
+        {notificationNumber && onClear && <Button aria-label="Clear notification selection" title="Clear selection" variant="ghost" size="icon" className="h-8 w-8 shrink-0" disabled={busy} onClick={onClear}><X className="h-4 w-4" /></Button>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable)} title={item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={() => setActionKey(item.key)}><item.icon className="h-3.5 w-3.5 mr-2" />{item.label}</Button>)}
+        {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={() => { setResult(null); setActionNumber(notificationNumber || ''); setActionKey(item.key); }}><item.icon className="h-3.5 w-3.5 mr-2" />{item.label}</Button>)}
       </div>
     </section>
-    <Dialog open={Boolean(action && !unavailable)} onOpenChange={open => { if (!open) setActionKey(null); }}>
+    <Dialog open={Boolean(action && (!unavailable || busy || result))} onOpenChange={open => { if (!open && !busy) setActionKey(null); }}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>{action?.detail}</DialogTitle><DialogDescription>Notification {notificationNumber}{taskSortNumber ? ` · Task ${taskSortNumber}` : ''}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{action?.detail}</DialogTitle><DialogDescription>Notification {actionNumber}{taskSortNumber ? ` · Task ${taskSortNumber}` : ''}</DialogDescription></DialogHeader>
         {description && <p className="text-sm break-words">{description}</p>}
         {action?.key === 'SET_DELETE_FLAG' && <p className="text-sm text-muted-foreground">This marks the notification for deletion in SAP; it does not permanently delete the record.</p>}
-        <div role="status" className="flex items-start gap-3 border border-border rounded-md bg-muted/30 p-3"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" /><p className="text-sm text-muted-foreground">SAP action is not connected yet. No changes will be sent.</p></div>
-        <DialogFooter><Button variant="outline" onClick={() => setActionKey(null)}>Close</Button><Button disabled>{action?.label}</Button></DialogFooter>
+        {connected ? <>
+          {!result && <p className="text-sm text-muted-foreground">Postpone notification {actionNumber} in SAP?</p>}
+          {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Waiting for SAP…</p>}
+          {result && <div role={result.success ? 'status' : 'alert'} className="space-y-3">
+            <p className={result.success ? 'text-sm text-success' : 'text-sm text-destructive'}>{result.message}</p>
+            {result.data !== null && <pre aria-label="SAP Postpone response" className="max-h-64 overflow-auto rounded-md border border-border bg-muted/30 p-3 text-xs whitespace-pre-wrap break-all">{JSON.stringify(result.data, null, 2)}</pre>}
+          </div>}
+        </> : <div role="status" className="flex items-start gap-3 border border-border rounded-md bg-muted/30 p-3"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" /><p className="text-sm text-muted-foreground">SAP action is not connected yet. No changes will be sent.</p></div>}
+        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button disabled={!connected || Boolean(unavailable) || busy || Boolean(result) || actionNumber !== notificationNumber} onClick={execute}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{action?.label}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </>;

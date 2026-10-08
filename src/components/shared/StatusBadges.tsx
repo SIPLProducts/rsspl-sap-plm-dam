@@ -25,6 +25,7 @@ export function NotifStatusBadge({ status }: { status: NotificationStatus }) {
     ORNO: 'bg-amber-100 text-amber-700 border-amber-200',
     NOPR: 'bg-green-100 text-green-700 border-green-200',
     NOCO: 'bg-gray-100 text-gray-600 border-gray-200',
+    NOPO: 'bg-muted text-muted-foreground border-border',
   };
   return (
     <Badge variant="outline" className={cn('text-[11px] font-medium', colorMap[status])}>
