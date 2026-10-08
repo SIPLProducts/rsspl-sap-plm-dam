@@ -4,6 +4,45 @@ import { NotificationActionToolbar } from '@/components/shared/NotificationActio
 import { NotifStatusBadge } from '@/components/shared/StatusBadges';
 
 describe('Notification action presentation', () => {
+  it('releases only the captured task once and retains SAP results when selection clears', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
+    const release = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
+    const complete = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskRelease={release} onTaskComplete={complete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Release task 1 of notification 123 in SAP?');
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(release).toHaveBeenCalledExactlyOnceWith('123', '1');
+    expect(complete).not.toHaveBeenCalled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode onTaskRelease={release} />);
+    finish?.({ success: true, message: 'Task released', data: { taskSortNo: '0001', taskStatus: 'TSRL' }, refreshMessage: 'Readback failed' });
+    await waitFor(() => expect(screen.getByLabelText('SAP Release Task response')).toHaveTextContent('TSRL'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+    expect(confirm).toBeDisabled();
+  });
+  it('blocks Task Release with missing or changed selection, cancellation and read-only access', () => {
+    const handler = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode onTaskRelease={handler} />);
+    expect(screen.getByRole('button', { name: 'Release Task' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskRelease={handler} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="2" onTaskRelease={handler} />);
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="456" taskMode taskSortNumber="2" onTaskRelease={handler} disabled />);
+    expect(screen.getByRole('button', { name: 'Release Task' })).toBeDisabled();
+    expect(handler).not.toHaveBeenCalled();
+  });
+  it.each(['Complete Task', 'Mark Successful'])('never connects %s to Task Release', label => {
+    const handler = vi.fn();
+    render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskRelease={handler} />);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: label })).toBeDisabled();
+    expect(handler).not.toHaveBeenCalled();
+  });
   it('completes only the captured task once and retains the result when task selection clears', async () => {
     let finish: ((value: { success: boolean; message: string; data: unknown }) => void) | undefined;
     const taskComplete = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown }>(resolve => { finish = resolve; }));
