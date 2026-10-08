@@ -41,12 +41,12 @@ export interface NotificationCauseF4Result {
   message: string;
 }
 
-export type NotificationF4Field = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY';
+export type NotificationF4Field = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY' | 'OBJECT_PART';
 
 export const notificationF4Targets = (field: NotificationF4Field) => ({
-  groupField: field === 'DAMAGE' ? 'FEGRP' : field === 'ACTIVITY' ? 'ACT_CODEGRP' : `${field}_CODEGRP`,
-  codeField: field === 'DAMAGE' ? 'FECOD' : field === 'ACTIVITY' ? 'ACT_CODE' : `${field}_CODE`,
-  codeTextField: field === 'ACTIVITY' ? 'ACT_CODE_TEXT' : `${field}_CODE_TEXT`,
+  groupField: field === 'OBJECT_PART' ? 'OTGRP' : field === 'DAMAGE' ? 'FEGRP' : field === 'ACTIVITY' ? 'ACT_CODEGRP' : `${field}_CODEGRP`,
+  codeField: field === 'OBJECT_PART' ? 'OTEIL' : field === 'DAMAGE' ? 'FECOD' : field === 'ACTIVITY' ? 'ACT_CODE' : `${field}_CODE`,
+  codeTextField: field === 'OBJECT_PART' ? 'ITEM_CODE_TEXT' : field === 'ACTIVITY' ? 'ACT_CODE_TEXT' : `${field}_CODE_TEXT`,
 });
 
 /** Update only the selected row's SAP target fields, retaining all other metadata. */
@@ -90,7 +90,7 @@ export const buildNotificationCauseF4Payload = (
 };
 
 export const normalizeNotificationCauseF4Response = (body: unknown, field: NotificationF4Field = 'CAUSE'): NotificationCauseF4Result => {
-  const label = field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause';
+  const label = field === 'OBJECT_PART' ? 'Object Part' : field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause';
   let parsed = body;
   if (typeof body === 'string') {
     try {
@@ -156,7 +156,7 @@ export const findNotificationCauseF4Config = (
 export const fetchNotificationCauseF4 = async (notificationType: string, field: NotificationF4Field = 'CAUSE') => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = findNotificationCauseF4Config(getActiveConfigs('POST'), field);
-  if (!config) throw new Error(`No active Notification ${field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause'} F4 POST API is configured`);
+  if (!config) throw new Error(`No active Notification ${field === 'OBJECT_PART' ? 'Object Part' : field === 'DAMAGE' ? 'Damage' : field === 'TASK' ? 'Task' : field === 'ACTIVITY' ? 'Activity' : 'Cause'} F4 POST API is configured`);
   const result = await callSapViaProxy(
     { ...config, method: 'POST' },
     buildNotificationCauseF4Payload(config, notificationType, field),
@@ -183,4 +183,24 @@ export const validateNotificationActivityContract = (
   if (!isRecord(rowTemplate)) return 'The configured save body must include an ACTIVITY row template before saving Activity values.';
   const missing = Object.values(targets).filter(key => !matchingKey(rowTemplate, key));
   return missing.length ? `The configured ACTIVITY row is missing target fields: ${missing.join(', ')}. Update the save body template before saving.` : '';
+};
+
+/** Block silently dropping selected Object Part values from a configured Items contract. */
+export const validateNotificationObjectPartContract = (
+  config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
+  rows: Record<string, string | number>[],
+  targets = notificationF4Targets('OBJECT_PART'),
+): string => {
+  const selected = rows.some(row => Object.values(targets).some(key => String(valueFor(row, key) ?? '').trim()));
+  if (!selected) return '';
+  const root = buildRequestBody(config);
+  if (!isRecord(root)) return 'The configured save body must include ITEMS and its Object Part target fields.';
+  const rootKey = config.bodyRootKey || matchingKey(root, 'CHANGE');
+  const body = rootKey && isRecord(root[rootKey]) ? root[rootKey] : root;
+  const itemsKey = matchingKey(body, 'ITEMS');
+  const configuredRows = itemsKey ? body[itemsKey] : undefined;
+  const rowTemplate = Array.isArray(configuredRows) ? configuredRows[0] : undefined;
+  if (!isRecord(rowTemplate)) return 'The configured save body must include an ITEMS row template before saving Object Part values.';
+  const missing = Object.values(targets).filter(key => !matchingKey(rowTemplate, key));
+  return missing.length ? `The configured ITEMS row is missing Object Part target fields: ${missing.join(', ')}. Update the save body template before saving.` : '';
 };

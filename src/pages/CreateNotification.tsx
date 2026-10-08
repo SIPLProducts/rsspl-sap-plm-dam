@@ -18,7 +18,7 @@ import { buildCreateNotificationPayload, callCreateNotification, selectCreateNot
 import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
-import { fetchNotificationCauseF4, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
+import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -194,12 +194,12 @@ const CreateNotification = () => {
   const [causes, setCauses] = useState<DynamicRow[]>([]);
   const [tasks, setTasks] = useState<DynamicRow[]>([]);
   const [activities, setActivities] = useState<DynamicRow[]>([]);
-  type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY';
-  const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null });
-  const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false });
-  const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '' });
-  const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map(), DAMAGE: new Map(), ACTIVITY: new Map() });
-  const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0, DAMAGE: 0, ACTIVITY: 0 });
+  type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY' | 'OBJECT_PART';
+  const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null, OBJECT_PART: null });
+  const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false, OBJECT_PART: false });
+  const [f4Error, setF4Error] = useState<Record<F4Section, string>>({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '', OBJECT_PART: '' });
+  const f4Cache = useRef<Record<F4Section, Map<string, NotificationCauseF4Result>>>({ CAUSE: new Map(), TASK: new Map(), DAMAGE: new Map(), ACTIVITY: new Map(), OBJECT_PART: new Map() });
+  const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0, DAMAGE: 0, ACTIVITY: 0, OBJECT_PART: 0 });
 
   // SAP fields
   const [notifType, setNotifType] = useState('');
@@ -250,7 +250,7 @@ const CreateNotification = () => {
     } catch (error) {
       if (requestId !== f4RequestId.current[section]) return;
       setFor(setF4Lookup, null);
-      setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'DAMAGE' ? 'Damage' : section === 'TASK' ? 'Task' : section === 'ACTIVITY' ? 'Activity' : 'Cause'} values from SAP`);
+      setFor(setF4Error, error instanceof Error ? error.message : `Unable to load ${section === 'OBJECT_PART' ? 'Object Part' : section === 'DAMAGE' ? 'Damage' : section === 'TASK' ? 'Task' : section === 'ACTIVITY' ? 'Activity' : 'Cause'} values from SAP`);
     } finally {
       if (requestId === f4RequestId.current[section]) setFor(setF4Loading, false);
     }
@@ -261,15 +261,17 @@ const CreateNotification = () => {
     f4RequestId.current.TASK += 1;
     f4RequestId.current.DAMAGE += 1;
     f4RequestId.current.ACTIVITY += 1;
-    setF4Lookup({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null });
-    setF4Error({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '' });
-    setF4Loading({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false });
+    f4RequestId.current.OBJECT_PART += 1;
+    setF4Lookup({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null, OBJECT_PART: null });
+    setF4Error({ CAUSE: '', TASK: '', DAMAGE: '', ACTIVITY: '', OBJECT_PART: '' });
+    setF4Loading({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false, OBJECT_PART: false });
     if (!notifType.trim()) return;
     const timer = window.setTimeout(() => {
       void loadF4Lookup('CAUSE', notifType);
       void loadF4Lookup('TASK', notifType);
       void loadF4Lookup('DAMAGE', notifType);
       void loadF4Lookup('ACTIVITY', notifType);
+      void loadF4Lookup('OBJECT_PART', notifType);
     }, 350);
     return () => window.clearTimeout(timer);
   }, [notifType, loadF4Lookup]);
@@ -278,7 +280,7 @@ const CreateNotification = () => {
 
   const updateF4Selection = (section: F4Section, rowIndex: number, selection: 'group' | 'code', value: string) => {
     const lookup = f4Lookup[section] || { groups: [], targetFields: f4Targets(section), message: '' };
-    if (section === 'DAMAGE') {
+    if (section === 'DAMAGE' || section === 'OBJECT_PART') {
       setItems(current => current.map((row, index) => index === rowIndex ? updateNotificationF4Row(row, lookup, selection, value) : row));
       return;
     }
@@ -288,18 +290,18 @@ const CreateNotification = () => {
   const updateF4Group = (section: F4Section, rowIndex: number, value: string) => updateF4Selection(section, rowIndex, 'group', value);
   const updateF4Code = (section: F4Section, rowIndex: number, value: string) => updateF4Selection(section, rowIndex, 'code', value);
 
-  const renderDamageSelector = (row: SapNotificationItem, rowIndex: number, selection: 'group' | 'code') => {
-    const targets = f4Targets('DAMAGE');
+  const renderItemSelector = (section: 'DAMAGE' | 'OBJECT_PART', row: SapNotificationItem, rowIndex: number, selection: 'group' | 'code') => {
+    const targets = f4Targets(section);
     const groupValue = String(row[matchingRowKey(row, targets.groupField)] ?? '');
     const currentValue = String(row[matchingRowKey(row, selection === 'group' ? targets.groupField : targets.codeField)] ?? '');
-    const groups = f4Lookup.DAMAGE?.groups || [];
+    const groups = f4Lookup[section]?.groups || [];
     const options = selection === 'group'
       ? groups.map(group => ({ value: group.value, text: group.text }))
       : (groups.find(group => group.value === groupValue)?.codes || []).map(code => ({ value: code.code, text: code.text }));
     return (
-      <Select value={currentValue} onValueChange={value => updateF4Selection('DAMAGE', rowIndex, selection, value)} disabled={f4Loading.DAMAGE || (selection === 'group' ? !notifType.trim() : !groupValue)}>
-        <SelectTrigger aria-label={`Damage ${selection} ${rowIndex + 1}`} className="h-8 min-w-48 text-sm">
-          <SelectValue placeholder={f4Loading.DAMAGE ? 'Loading…' : selection === 'code' && !groupValue ? 'Select group first' : options.length ? `Select ${selection}` : `No ${selection === 'group' ? 'groups' : 'codes'} available`} />
+      <Select value={currentValue} onValueChange={value => updateF4Selection(section, rowIndex, selection, value)} disabled={f4Loading[section] || (selection === 'group' ? !notifType.trim() : !groupValue)}>
+        <SelectTrigger aria-label={`${section === 'OBJECT_PART' ? 'Object Part' : 'Damage'} ${selection} ${rowIndex + 1}`} className="h-8 min-w-48 text-sm">
+          <SelectValue placeholder={f4Loading[section] ? 'Loading…' : selection === 'code' && !groupValue ? 'Select group first' : options.length ? `Select ${selection}` : `No ${selection === 'group' ? 'groups' : 'codes'} available`} />
         </SelectTrigger>
         <SelectContent>
           {currentValue && !options.some(option => option.value === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
@@ -429,10 +431,10 @@ const CreateNotification = () => {
         ...r,
         QLFDPOS: String(stripSapLeadingZeros(r.QLFDPOS) || ''),
         FETXT: String(r.FETXT || ''),
-        OTGRP: String(r.OTGRP || ''),
-        OTEIL: String(r.OTEIL || ''),
-        FEGRP: String(r.FEGRP || ''),
-        FECOD: String(r.FECOD || ''),
+        OTGRP: String(r[matchingRowKey(r, 'OTGRP')] ?? ''),
+        OTEIL: String(r[matchingRowKey(r, 'OTEIL')] ?? ''),
+        FEGRP: String(r[matchingRowKey(r, 'FEGRP')] ?? ''),
+        FECOD: String(r[matchingRowKey(r, 'FECOD')] ?? ''),
         ITEM_CODE_TEXT: String(r[matchingRowKey(r, 'ITEM_CODE_TEXT')] ?? ''),
         DAMAGE_CODE_TEXT: String(r[matchingRowKey(r, 'DAMAGE_CODE_TEXT')] ?? ''),
       }));
@@ -606,8 +608,8 @@ const CreateNotification = () => {
       ...item,
       QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS),
       FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
-      OTGRP: firstNonEmpty(item.OTGRP, liveRow.OTGRP),
-      OTEIL: firstNonEmpty(item.OTEIL, liveRow.OTEIL),
+      OTGRP: item.OTGRP,
+      OTEIL: item.OTEIL,
       FEGRP: item.FEGRP,
       FECOD: item.FECOD,
       ITEM_CODE_TEXT: item.ITEM_CODE_TEXT,
@@ -705,6 +707,12 @@ const CreateNotification = () => {
         }
 
         // The middleware owns the token/cookie handshake and keeps the SAP session together.
+      }
+
+      const objectPartContractError = validateNotificationObjectPartContract(config, items, f4Targets('OBJECT_PART'));
+      if (objectPartContractError) {
+        toast.error(objectPartContractError, { duration: 10000 });
+        return;
       }
 
       const activityContractError = validateNotificationActivityContract(config, activities, f4Targets('ACTIVITY'));
@@ -1080,6 +1088,7 @@ const CreateNotification = () => {
             <CardTitle className="text-base">Items – Object Parts & Damage Codes</CardTitle>
             <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
+          {f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
           {f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
@@ -1090,6 +1099,7 @@ const CreateNotification = () => {
                 <TableHead className="min-w-48">Item Text (FETXT)</TableHead>
                 <TableHead className="w-24">Object Part Grp (OTGRP)</TableHead>
                 <TableHead className="w-24">Object Part Code (OTEIL)</TableHead>
+                <TableHead>Object Part Code Text</TableHead>
                 <TableHead className="w-24">Damage Grp (FEGRP)</TableHead>
                 <TableHead className="w-24">Damage Code (FECOD)</TableHead>
                 <TableHead>Damage Code Text</TableHead>
@@ -1098,15 +1108,16 @@ const CreateNotification = () => {
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : items.map((item, idx) => (
                 <TableRow key={idx}>
                   <TableCell><Input className="h-8 w-20 font-mono text-xs" value={item.QLFDPOS} onChange={e => updateItem(idx, 'QLFDPOS', e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-8 min-w-32 text-sm" placeholder="Enter code group" value={item.OTGRP} onChange={e => updateItem(idx, 'OTGRP', e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-8 min-w-32 text-sm" placeholder="Enter code" value={item.OTEIL} onChange={e => updateItem(idx, 'OTEIL', e.target.value)} /></TableCell>
-                  <TableCell>{renderDamageSelector(item, idx, 'group')}</TableCell>
-                  <TableCell>{renderDamageSelector(item, idx, 'code')}</TableCell>
+                  <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
+                  <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
+                  <TableCell><Input aria-label={`Object Part code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField), e.target.value)} /></TableCell>
+                  <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
+                  <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
                   <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
                 </TableRow>

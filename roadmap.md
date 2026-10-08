@@ -25,3 +25,5 @@
 
 - [x] Integrate Activity F4 selectors and Create/Change contract validation; supplied-response browser checks and all 160 regression tests pass.
 - [ ] Verify Activity F4 against live SAP — blocked by private SAP endpoint reachability from the verification environment.
+
+- [ ] Integrate Object Part F4 selectors and verify selected Items values in Create/Change without altering Damage.
