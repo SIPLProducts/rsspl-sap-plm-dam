@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Connect selected Notification Complete using configured PUT settings, dynamic selected ID, validated CSRF, matching SAP confirmation, response display and GET readback; verify controlled browser flows and regressions.
+- [ ] Verify Complete against live SAP — requires reachable SAP and a user-approved test record; the supplied example ID is not write authorization.
+
 - [x] Connect selected Notification Put in Process to configured PUT settings with dynamic ID, CSRF validation, SAP response and table refresh; controlled confirmation/cancellation, exact single PUT, successful readback and failed-refresh warning verified; correct status badge labels to match SAP statuses and list filters.
 - [ ] Verify Put in Process against live SAP — private endpoint probe returned HTTP 000; requires working connectivity and a user-approved test record; supplied sample ID is not write authorization.
 
