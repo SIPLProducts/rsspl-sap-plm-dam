@@ -1,7 +1,8 @@
 # Roadmap
 
 - [x] Add UI-only selected Notification/task action toolbars; controlled browser checks verified selection, dialogs, filter clearing and zero SAP writes; 179 tests passed and preview build clean.
-- [ ] Connect Notification/task status actions later — deferred by user; action endpoint and HTTP method remain unconfirmed.
+- [ ] Connect and verify selected Notification Postpone using the supplied PUT contract; preserve other actions and Create/Change workflows.
+- [ ] Connect other Notification/task status actions later — deferred by user; their action methods remain unconfirmed.
 
 - [x] Fix Notification Display request parity, timeout wording, API test timing and reference-field duplicates; controlled list/dialog/Create/Change/8-tab checks passed with preserved row metadata, accurate delayed-response timing, 175 passing tests and clean preview build.
 - [ ] Confirm the production Notification Display timeout cause and live readback — blocked by private SAP connectivity (read-only probe returned HTTP 000); request differences are reproduced and corrected, but no live SAP success is claimed.
