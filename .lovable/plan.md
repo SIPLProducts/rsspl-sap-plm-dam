@@ -5,6 +5,7 @@ Connect the supplied Activity F4 response to Notification Create and Change, usi
 
 ## Confirmed behavior
 - The uploaded response identifies Activity Group as `ACT_CODEGRP`, Activity Code as `ACT_CODE`, and Activity Code Text as `ACT_CODE_TEXT`.
+- The screenshots confirm these controls belong in the existing Activities grid. The SAP specification maps `ITEM_SORT_NO` to `QLFDPOS`, `ACT_CODEGRP` to `MFGRP`, `ACT_CODE` to `MFCOD`, and `ACT_CODE_TEXT` to `TXTCDMA`; retain the API request keys rather than replacing them with internal SAP names.
 - Activities currently use manual inputs and are excluded from the shared Cause/Task/Damage F4 controls.
 - Activity rows already flow into Create and Change requests; the payload builders retain the configured request shape and only overlay supported nested keys.
 
