@@ -29,6 +29,7 @@ import { callPostponeNotification, selectNotificationPostponeConfig } from '@/li
 import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 import { callPutNotificationInProcess, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
+import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
 
 
 const statusColors: Record<string, string> = {
@@ -432,6 +433,19 @@ const Notifications = () => {
           status={selectedNotification?.Status}
           disabled={isReadOnly || loading || Boolean(error)}
           onClear={() => setSelectedId(null)}
+          onComplete={async number => {
+            if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
+            const config = selectNotificationCompleteConfig();
+            if (!config) throw new Error('Configure an active Notification PUT API for Complete in API Settings.');
+            const result = await callCompleteNotification(config, number);
+            if (!result.success) {
+              toast.error(result.message);
+              return result;
+            }
+            toast.success(result.message);
+            const refresh = await fetchNotifications();
+            return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed completion, but the table could not be refreshed: ${refresh.message}` };
+          }}
           onPutInProcess={async number => {
             if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
             const config = selectNotificationPutInProcessConfig();

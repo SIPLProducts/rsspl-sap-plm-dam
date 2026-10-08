@@ -4,6 +4,49 @@ import { NotificationActionToolbar } from '@/components/shared/NotificationActio
 import { NotifStatusBadge } from '@/components/shared/StatusBadges';
 
 describe('Notification action presentation', () => {
+  it('connects Complete only to its handler and retains SAP confirmation after readback clears selection', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
+    const complete = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
+    const release = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onComplete={complete} onPutInProcess={release} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Complete notification 987654321 in SAP?');
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(complete).toHaveBeenCalledExactlyOnceWith('987654321');
+    expect(release).not.toHaveBeenCalled();
+    expect(confirm).toBeDisabled();
+    rerender(<NotificationActionToolbar onComplete={complete} />);
+    finish?.({ success: true, message: 'SAP confirmed completion', data: { notificationStatus: 'ATCO, NOCO', systemStatus: 'ATCO NOCO' }, refreshMessage: 'Readback failed' });
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP confirmed completion'));
+    expect(screen.getByLabelText('SAP Complete Notification response')).toHaveTextContent('ATCO NOCO');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+  });
+  it('blocks Complete without selection, on cancellation, changed selection, and read-only mode', () => {
+    const complete = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar onComplete={complete} />);
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" onComplete={complete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    expect(complete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    rerender(<NotificationActionToolbar notificationNumber="456" onComplete={complete} />);
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    rerender(<NotificationActionToolbar notificationNumber="456" onComplete={complete} disabled />);
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
+    expect(complete).not.toHaveBeenCalled();
+  });
+  it('never connects task completion to notification Complete', () => {
+    const complete = vi.fn();
+    render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="0001" onComplete={complete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Task' }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete Task' })).toBeDisabled();
+    expect(complete).not.toHaveBeenCalled();
+  });
   it('labels SAP NOPR as In Process after release', () => {
     render(<NotifStatusBadge status="NOPR" />);
     expect(screen.getByText('In Process')).toBeInTheDocument();
