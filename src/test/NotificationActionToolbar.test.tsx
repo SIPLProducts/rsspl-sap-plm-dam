@@ -1,8 +1,58 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
+import { NotifStatusBadge } from '@/components/shared/StatusBadges';
 
 describe('Notification action presentation', () => {
+  it('labels SAP NOPR as In Process after release', () => {
+    render(<NotifStatusBadge status="NOPR" />);
+    expect(screen.getByText('In Process')).toBeInTheDocument();
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+  });
+  it('connects Release only to Put in Process, locks submissions and preserves the live SAP result', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
+    const release = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
+    const reset = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onPutInProcess={release} onResetDeletionFlag={reset} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Put notification 987654321 in process in SAP?');
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Release' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(release).toHaveBeenCalledExactlyOnceWith('987654321');
+    expect(reset).not.toHaveBeenCalled();
+    expect(confirm).toBeDisabled();
+    rerender(<NotificationActionToolbar onPutInProcess={release} />);
+    finish?.({ success: true, message: 'Live SAP confirmation', data: { notificationStatus: 'OSTS, NOPR', systemStatus: 'NOPR OSTS' }, refreshMessage: 'Readback failed' });
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('Live SAP confirmation'));
+    expect(screen.getByLabelText('SAP Put in Process response')).toHaveTextContent('NOPR OSTS');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+  });
+  it('blocks Release without selection, on cancellation, changed selection and read-only mode', () => {
+    const release = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar onPutInProcess={release} />);
+    expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" onPutInProcess={release} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    expect(release).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    rerender(<NotificationActionToolbar notificationNumber="456" onPutInProcess={release} />);
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="456" onPutInProcess={release} disabled />);
+    expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
+    expect(release).not.toHaveBeenCalled();
+  });
+  it('does not connect Complete or task actions to Put in Process', () => {
+    const release = vi.fn();
+    const { rerender } = render(<NotificationActionToolbar notificationNumber="123" onPutInProcess={release} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' })).toBeDisabled();
+    rerender(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="0001" onPutInProcess={release} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' })).toBeDisabled();
+    expect(release).not.toHaveBeenCalled();
+  });
   it('disables all actions without selection', () => {
     render(<NotificationActionToolbar />);
     expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
