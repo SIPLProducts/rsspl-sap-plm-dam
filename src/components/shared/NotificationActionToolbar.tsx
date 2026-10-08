@@ -26,10 +26,11 @@ type Props = {
   onClear?: () => void;
   onPostpone?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown }>;
   onSetDeletionFlag?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
+  onResetDeletionFlag?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
 };
 
 /** Only explicitly connected actions can execute; other actions remain presentation-only. */
-export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, onClear, onPostpone, onSetDeletionFlag }: Props) {
+export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, onClear, onPostpone, onSetDeletionFlag, onResetDeletionFlag }: Props) {
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string; data: unknown; refreshMessage?: string } | null>(null);
@@ -38,7 +39,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const actions = taskMode ? taskActions : notificationActions;
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
-  const handler = taskMode ? undefined : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : undefined;
+  const handler = taskMode ? undefined : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : action?.key === 'RESET_DELETE_FLAG' ? onResetDeletionFlag : undefined;
   const connected = Boolean(handler);
   const execute = async () => {
     if (!handler || unavailable || busy || submitting.current || result || actionNumber !== notificationNumber) return;
@@ -71,13 +72,14 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
         <DialogHeader><DialogTitle>{action?.detail}</DialogTitle><DialogDescription>Notification {actionNumber}{taskSortNumber ? ` · Task ${taskSortNumber}` : ''}</DialogDescription></DialogHeader>
         {description && <p className="text-sm break-words">{description}</p>}
         {action?.key === 'SET_DELETE_FLAG' && <p className="text-sm text-muted-foreground">This marks the notification for deletion in SAP; it does not permanently delete the record.</p>}
+        {action?.key === 'RESET_DELETE_FLAG' && <p className="text-sm text-muted-foreground">This clears the deletion flag in SAP; it does not delete or recreate the notification.</p>}
         {connected ? <>
-          {!result && <p className="text-sm text-muted-foreground">{action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : 'Postpone'} notification {actionNumber} in SAP?</p>}
+          {!result && <p className="text-sm text-muted-foreground">{action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : action?.key === 'RESET_DELETE_FLAG' ? 'Reset deletion flag for' : 'Postpone'} notification {actionNumber} in SAP?</p>}
           {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Waiting for SAP…</p>}
           {result && <div role={result.success ? 'status' : 'alert'} className="space-y-3">
             <p className={result.success ? 'text-sm text-success' : 'text-sm text-destructive'}>{result.message}</p>
             {result.refreshMessage && <p role="alert" className="text-sm text-muted-foreground">{result.refreshMessage}</p>}
-            {result.data !== null && <pre aria-label={`SAP ${action?.key === 'SET_DELETE_FLAG' ? 'Set Deletion Flag' : 'Postpone'} response`} className="max-h-64 overflow-auto rounded-md border border-border bg-muted/30 p-3 text-xs whitespace-pre-wrap break-all">{JSON.stringify(result.data, null, 2)}</pre>}
+            {result.data !== null && <pre aria-label={`SAP ${action?.detail === 'Postpone Notification' ? 'Postpone' : action?.detail} response`} className="max-h-64 overflow-auto rounded-md border border-border bg-muted/30 p-3 text-xs whitespace-pre-wrap break-all">{JSON.stringify(result.data, null, 2)}</pre>}
           </div>}
         </> : <div role="status" className="flex items-start gap-3 border border-border rounded-md bg-muted/30 p-3"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" /><p className="text-sm text-muted-foreground">SAP action is not connected yet. No changes will be sent.</p></div>}
         <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button disabled={!connected || Boolean(unavailable) || busy || Boolean(result) || actionNumber !== notificationNumber} onClick={execute}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{action?.label}</Button></DialogFooter>

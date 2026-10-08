@@ -27,6 +27,7 @@ import {
 import type { SapFieldMapping } from '@/lib/sapConfig';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
 import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
+import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 
 
 const statusColors: Record<string, string> = {
@@ -453,6 +454,19 @@ const Notifications = () => {
             toast.success(result.message);
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag, but the table could not be refreshed: ${refresh.message}` };
+          }}
+          onResetDeletionFlag={async number => {
+            if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
+            const config = selectNotificationResetDeletionFlagConfig();
+            if (!config) throw new Error('Configure an active Notification PUT API for Reset Deletion Flag in API Settings.');
+            const result = await callResetNotificationDeletionFlag(config, number);
+            if (!result.success) {
+              toast.error(result.message);
+              return result;
+            }
+            toast.success(result.message);
+            const refresh = await fetchNotifications();
+            return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag reset, but the table could not be refreshed: ${refresh.message}` };
           }}
         />
         <CardContent className="p-0 overflow-x-auto">
