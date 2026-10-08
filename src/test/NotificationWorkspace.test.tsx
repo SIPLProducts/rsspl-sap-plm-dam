@@ -18,14 +18,14 @@ describe('Notification SAP tab presentation', () => {
     render(<Harness />);
     expect(screen.getAllByRole('tab')).toHaveLength(8);
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tasks', exact: true }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Notification', exact: true }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Malfunction data', exact: true }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Live end date')).toHaveValue('2026-10-08');
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction End Time')).toHaveAttribute('readonly');
