@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Connect selected Notification Set Deletion Flag using configured PUT settings, dynamic selected ID, verified CSRF, SAP result display and GET readback; preserve Postpone and deferred actions.
+- [x] Connect selected Notification Set Deletion Flag using configured PUT settings, dynamic selected ID, verified CSRF, SAP result display and GET readback; controlled browser checks passed for success and failed readback, 205 regression tests passed, and preview build is clean; Postpone and deferred actions are preserved.
 - [ ] Verify Set Deletion Flag against live SAP — requires working private endpoint connectivity and a user-approved test record; no live write authorized.
 
 - [x] Add UI-only selected Notification/task action toolbars; controlled browser checks verified selection, dialogs, filter clearing and zero SAP writes; 179 tests passed and preview build clean.
