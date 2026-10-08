@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Add UI-only selected Notification and task action toolbars, preserve list navigation, and verify selection/dialog behavior without SAP writes.
+- [x] Add UI-only selected Notification/task action toolbars; controlled browser checks verified selection, dialogs, filter clearing and zero SAP writes; 179 tests passed and preview build clean.
 - [ ] Connect Notification/task status actions later — deferred by user; action endpoint and HTTP method remain unconfirmed.
 
 - [x] Fix Notification Display request parity, timeout wording, API test timing and reference-field duplicates; controlled list/dialog/Create/Change/8-tab checks passed with preserved row metadata, accurate delayed-response timing, 175 passing tests and clean preview build.
