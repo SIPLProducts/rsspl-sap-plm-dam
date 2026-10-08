@@ -13,6 +13,8 @@ import { useRole } from '@/lib/roles';
 import type { Notification } from '@/types/sap';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Checkbox } from '@/components/ui/checkbox';
+import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import {
   buildNotificationDisplayFields,
   fetchNotificationDisplayData,
@@ -55,7 +57,9 @@ const Notifications = () => {
   const [createdNotificationNumber] = useState(routeState?.createdNotificationNumber || '');
   const [creationReadbackMessage, setCreationReadbackMessage] = useState('');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
-  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[] } | null>(null);
+  const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[]; notificationNumber: string; taskMode: boolean } | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<string | undefined>();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -178,7 +182,12 @@ const Notifications = () => {
     () => buildNotificationDisplayFields(notifications, displayFieldMappings),
     [notifications, displayFieldMappings],
   );
-  const tableColumnCount = displayFields.length + 1;
+  const tableColumnCount = displayFields.length + 2;
+  const selectedNotification = !loading && !error ? paginatedData.find(row => row.NotificationNumber === selectedId && row.SapResponse) : undefined;
+  const visibleSelectionId = selectedNotification?.NotificationNumber;
+  useEffect(() => {
+    if (!visibleSelectionId) setSelectedId(null);
+  }, [visibleSelectionId]);
 
   const resetFilters = () => {
     setSearch('');
@@ -409,10 +418,18 @@ const Notifications = () => {
 
       {/* Grid */}
       <Card className="glass-card">
+        <NotificationActionToolbar
+          notificationNumber={selectedNotification?.NotificationNumber}
+          description={selectedNotification?.Description}
+          status={selectedNotification?.Status}
+          disabled={isReadOnly || loading || Boolean(error)}
+          onClear={() => setSelectedId(null)}
+        />
         <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
                     {field.uiFieldName || field.sapParameter}
@@ -456,9 +473,13 @@ const Notifications = () => {
                   return (
                     <TableRow
                       key={n.NotificationNumber}
-                      className={`cursor-pointer hover:bg-muted/50 ${isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
+                      aria-selected={n.NotificationNumber === visibleSelectionId}
+                      className={`cursor-pointer hover:bg-muted/50 ${n.NotificationNumber === visibleSelectionId ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
                       onClick={() => !isReadOnly && navigate(`/notifications/${displayNum}`, { state: { notification: n } })}
                     >
+                    <TableCell onClick={event => event.stopPropagation()}>
+                      <Checkbox aria-label={`Select notification ${n.NotificationNumber}`} checked={n.NotificationNumber === visibleSelectionId} disabled={isReadOnly || !n.SapResponse} onCheckedChange={checked => setSelectedId(checked === true ? n.NotificationNumber : null)} />
+                    </TableCell>
                     {displayFields.map(field => {
                       const path = String(field.sapParameter || '');
                       const pathKey = path.replace(/\[\]$/g, '').toLowerCase();
@@ -509,7 +530,8 @@ const Notifications = () => {
                                 className="h-6 px-2 text-[11px]"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr });
+                                  setSelectedTask(undefined);
+                                  setArrayViewer({ title: field.uiFieldName || notificationFieldLabel(path), value: arr, notificationNumber: n.NotificationNumber, taskMode: /(^|\.)(task|tasks)$/i.test(path.replace(/\[\]$/g, '')) });
                                 }}
                               >
                                 <Eye className="h-3 w-3 mr-1" /> View
@@ -584,13 +606,17 @@ const Notifications = () => {
             <DialogHeader>
               <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
             </DialogHeader>
+            {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask} disabled={isReadOnly} />}
             <ScrollArea className="max-h-[60vh] pr-3">
               <div className="space-y-3">
                 {arrayViewer.value.map((entry, idx) => {
                   const isObject = !!entry && typeof entry === 'object' && !Array.isArray(entry);
                   const entries = isObject ? Object.entries(entry as Record<string, unknown>) : null;
+                  const sortValue = entries?.find(([key]) => key.replace(/_/g, '').toLowerCase() === 'tasksortno')?.[1];
+                  const taskSortNumber = typeof sortValue === 'string' || typeof sortValue === 'number' ? String(sortValue).trim() : undefined;
                   return (
                     <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
+                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
                       {arrayViewer.value.length > 1 && (
                         <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
                       )}
