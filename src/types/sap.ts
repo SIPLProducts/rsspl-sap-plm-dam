@@ -11,7 +11,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   CNF: 'Confirmed', TECO: 'Technically Completed', CLSD: 'Closed',
 };
 export const NOTIF_STATUS_LABELS: Record<NotificationStatus, string> = {
-  OSNO: 'Outstanding', ORNO: 'In Process', NOPR: 'Completed', NOCO: 'Closed',
+  OSNO: 'Outstanding', ORNO: 'Order Assigned', NOPR: 'In Process', NOCO: 'Completed',
   NOPO: 'Postponed',
 };
 export const PRIORITY_LABELS: Record<Priority, string> = {

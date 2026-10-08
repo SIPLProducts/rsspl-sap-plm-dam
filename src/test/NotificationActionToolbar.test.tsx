@@ -1,8 +1,14 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
+import { NotifStatusBadge } from '@/components/shared/StatusBadges';
 
 describe('Notification action presentation', () => {
+  it('labels SAP NOPR as In Process after release', () => {
+    render(<NotifStatusBadge status="NOPR" />);
+    expect(screen.getByText('In Process')).toBeInTheDocument();
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+  });
   it('connects Release only to Put in Process, locks submissions and preserves the live SAP result', async () => {
     let finish: ((value: { success: boolean; message: string; data: unknown; refreshMessage?: string }) => void) | undefined;
     const release = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));

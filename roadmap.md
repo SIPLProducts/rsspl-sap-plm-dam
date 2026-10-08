@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Connect selected Notification Put in Process to configured PUT settings with dynamic ID, CSRF validation, SAP response and table refresh; verify controlled flows and regressions.
-- [ ] Verify Put in Process against live SAP — requires reachable private SAP and a user-approved test record; supplied sample ID is not write authorization.
+- [x] Connect selected Notification Put in Process to configured PUT settings with dynamic ID, CSRF validation, SAP response and table refresh; controlled confirmation/cancellation, exact single PUT, successful readback and failed-refresh warning verified; correct status badge labels to match SAP statuses and list filters.
+- [ ] Verify Put in Process against live SAP — private endpoint probe returned HTTP 000; requires working connectivity and a user-approved test record; supplied sample ID is not write authorization.
 
 - [x] Connect selected Notification Reset Deletion Flag with configured PUT settings, dynamic selected ID, CSRF validation, SAP response display, and GET readback; controlled success and failed-refresh browser flows passed, 220 regression tests passed, and preview build is clean.
 - [ ] Verify Reset Deletion Flag against live SAP — blocked by private endpoint connectivity (read-only probe returned HTTP 000) and requires a user-approved test record; the supplied example ID is not write authorization.
