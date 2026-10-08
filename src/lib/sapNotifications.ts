@@ -344,8 +344,14 @@ export const selectNotificationDisplayConfig = (configs: SapApiConfig[]): SapApi
 };
 
 /** Shared by API Settings and Display: same headers, body, timeout and envelope handling. */
-export const callNotificationDisplay = (config: SapApiConfig, body?: unknown) =>
-  callSapViaProxy({ ...config, method: 'GET' }, body, { fetchCsrfOnRead: false });
+export const callNotificationDisplay = async (config: SapApiConfig, body?: unknown) => {
+  let requestBody = body;
+  if (requestBody === undefined && config.bodyTemplate?.trim()) {
+    try { requestBody = JSON.parse(config.bodyTemplate); }
+    catch { throw new Error('Get Notifications request body is not valid JSON. Correct the saved body template in API Settings.'); }
+  }
+  return callSapViaProxy({ ...config, method: 'GET' }, requestBody, { fetchCsrfOnRead: false });
+};
 
 export const getNotificationConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
@@ -365,12 +371,7 @@ export const fetchNotificationDisplayData = async (): Promise<NotificationDispla
   const config = await getNotificationConfig();
   if (!config) throw new Error('No active Get Notifications API configured in API Settings');
 
-  let body: unknown;
-  if (config.bodyTemplate?.trim()) {
-    try { body = JSON.parse(config.bodyTemplate); }
-    catch { throw new Error('Get Notifications request body is not valid JSON. Correct the saved body template in API Settings.'); }
-  }
-  const result = await callNotificationDisplay(config, body);
+  const result = await callNotificationDisplay(config);
   if (result.status < 200 || result.status >= 300) {
     let message = result.body || `Get Notifications failed — ${result.status}`;
     try {

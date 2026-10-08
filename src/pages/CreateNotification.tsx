@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
-import { getNotificationConfig, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
+import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
@@ -510,7 +510,7 @@ const CreateNotification = () => {
   const findSapNotificationRow = async (notificationNo: string) => {
     const getConfig = await getNotificationConfig();
     if (!getConfig) return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: 'No active GET Notifications API is configured.' };
-    const result = await callSapViaProxy({ ...getConfig, method: 'GET' });
+    const result = await callNotificationDisplay(getConfig);
     if (result.status < 200 || result.status >= 300) {
       return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: `GET Notifications returned ${result.status}.` };
     }
@@ -537,7 +537,7 @@ const CreateNotification = () => {
     const getConfig = await getNotificationConfig();
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
-    const verifyResult = await callSapViaProxy({ ...getConfig, method: 'GET' });
+    const verifyResult = await callNotificationDisplay(getConfig);
     if (verifyResult.status < 200 || verifyResult.status >= 300) {
       return { verified: false, reason: `GET Notifications returned ${verifyResult.status}.` };
     }
