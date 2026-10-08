@@ -2,7 +2,7 @@
 // Structured to mirror SAP OData entities for seamless future API integration
 
 export type OrderStatus = 'CRTD' | 'REL' | 'PCNF' | 'CNF' | 'TECO' | 'CLSD';
-export type NotificationStatus = 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO';
+export type NotificationStatus = 'OSNO' | 'ORNO' | 'NOPR' | 'NOCO' | 'NOPO';
 export type Priority = '1' | '2' | '3' | '4';
 export type EquipmentStatus = 'ACTIVE' | 'INACTIVE' | 'DECOMMISSIONED';
 
@@ -12,6 +12,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 };
 export const NOTIF_STATUS_LABELS: Record<NotificationStatus, string> = {
   OSNO: 'Outstanding', ORNO: 'In Process', NOPR: 'Completed', NOCO: 'Closed',
+  NOPO: 'Postponed',
 };
 export const PRIORITY_LABELS: Record<Priority, string> = {
   '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low',

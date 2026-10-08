@@ -25,6 +25,7 @@ import {
   type SapNotification,
 } from '@/lib/sapNotifications';
 import type { SapFieldMapping } from '@/lib/sapConfig';
+import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
 
 
 const statusColors: Record<string, string> = {
@@ -33,7 +34,7 @@ const statusColors: Record<string, string> = {
   NOCO: 'hsl(var(--success, 142 71% 45%))',
   NOPR: 'hsl(var(--info, 217 91% 60%))',
 };
-const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Outstanding', NOCO: 'Completed', NOPR: 'In Process' };
+const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Outstanding', NOCO: 'Completed', NOPR: 'In Process', NOPO: 'Postponed' };
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
@@ -424,6 +425,17 @@ const Notifications = () => {
           status={selectedNotification?.Status}
           disabled={isReadOnly || loading || Boolean(error)}
           onClear={() => setSelectedId(null)}
+          onPostpone={async number => {
+            if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
+            const config = selectNotificationPostponeConfig();
+            if (!config) throw new Error('Configure an active Notification PUT API in API Settings before postponing.');
+            const result = await callPostponeNotification(config, number);
+            if (result.success) {
+              toast.success(result.message);
+              await fetchNotifications();
+            } else toast.error(result.message);
+            return result;
+          }}
         />
         <CardContent className="p-0 overflow-x-auto">
           <Table>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 
@@ -29,5 +29,20 @@ describe('Notification action presentation', () => {
     expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Clear notification selection' }));
     expect(clear).toHaveBeenCalledOnce();
+  });
+  it('confirms only connected Postpone, locks duplicate submissions and displays SAP response', async () => {
+    let finish: ((value: { success: boolean; message: string; data: unknown }) => void) | undefined;
+    const postpone = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown }>(resolve => { finish = resolve; }));
+    render(<NotificationActionToolbar notificationNumber="160000001186" onPostpone={postpone} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Postpone' }));
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Postpone' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(postpone).toHaveBeenCalledExactlyOnceWith('160000001186');
+    expect(confirm).toBeDisabled();
+    finish?.({ success: true, message: 'SAP postponed the selected record', data: { notificationStatus: 'NOPO' } });
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP postponed the selected record'));
+    expect(screen.getByLabelText('SAP Postpone response')).toHaveTextContent('NOPO');
+    expect(confirm).toBeDisabled();
   });
 });
