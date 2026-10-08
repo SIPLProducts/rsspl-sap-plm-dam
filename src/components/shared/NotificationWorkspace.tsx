@@ -38,9 +38,11 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases: Record<string, string[]> = {
-      malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endofmalfunctiondate'],
+      malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endmlfendate', 'endofmalfunctiondate'],
       malfunctionendtime: ['endmlfntime', 'endofmalfunctiontime'],
       breakdownduration: ['downtime'],
+      functionallocationaffected: ['malfunctiontplnr'],
+      equipmentaffected: ['malfunctionequipment'],
     };
     const accepted = [words, ...(aliases[words] || [])];
     const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));

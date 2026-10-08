@@ -752,11 +752,17 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
  */
 export const callSapViaProxy = async (
   rawConfig: SapApiConfig,
-  body?: unknown
+  body?: unknown,
+  options: { fetchCsrfOnRead?: boolean } = {},
 ): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
   const config = resolveConfig(rawConfig);
   const sapUrl = buildSapUrl(config);
   const sapHeaders = buildSapHeaders(config);
+  // Ordinary DAM list reads must match the working API Settings request.
+  // Keep the legacy token-fetch behavior for other callers and write handshakes.
+  if (config.method.toUpperCase() === 'GET' && options.fetchCsrfOnRead === false) {
+    delete sapHeaders['X-CSRF-Token'];
+  }
 
   const proxyUrl = config.connectionModeUrl
     ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
@@ -834,7 +840,11 @@ export const callSapViaProxy = async (
     return {
       status: controller.signal.aborted ? 504 : 500,
       headers: {},
-      body: controller.signal.aborted ? 'Middleware/SAP request timed out. The write outcome may be unconfirmed.' : `Network Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      body: controller.signal.aborted
+        ? ['POST', 'PUT', 'PATCH', 'DELETE'].includes(config.method.toUpperCase())
+          ? 'Middleware/SAP request timed out. The write outcome may be unconfirmed.'
+          : 'Middleware/SAP read request timed out. No data was returned; retry to reload.'
+        : `Network Error: ${error instanceof Error ? error.message : 'Unknown error'}`
     };
   } finally {
     clearTimeout(timeoutId);

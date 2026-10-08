@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix Notification Display request parity, timeout wording, API test timing and reference-field duplicates; verify Notification workspace and payload regressions.
+
 - [x] Redesign Notification Create/Change to match SAP reference tabs and field groups; controlled Create/Change saves, F4 selections, tab retention, narrow layouts, and 167 tests verified; unsupported actions remain disabled.
 
 - [x] Fix Notification Create false success, response parsing, payload validation, and duplicate retries; verify success/failure UI and Notification regressions with controlled responses.

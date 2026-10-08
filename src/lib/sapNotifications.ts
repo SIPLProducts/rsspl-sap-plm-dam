@@ -9,6 +9,8 @@ import {
   fetchSapSystems,
   fetchMiddlewareSettings,
   findActiveConfig,
+  getActiveConfigs,
+  resolveConfig,
   type SapApiConfig,
   type SapFieldMapping,
 } from '@/lib/sapConfig';
@@ -331,9 +333,24 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
   );
 };
 
+/** Exact list names take precedence over generic Notification/detail matches. */
+export const selectNotificationDisplayConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const active = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'GET');
+  for (const name of ['Get Notifications', 'Display Notification', 'Get Notification']) {
+    const exact = active.find(config => config.name.trim().toLowerCase() === name.toLowerCase());
+    if (exact) return exact;
+  }
+  return undefined;
+};
+
+/** Shared by API Settings and Display: same headers, body, timeout and envelope handling. */
+export const callNotificationDisplay = (config: SapApiConfig, body?: unknown) =>
+  callSapViaProxy({ ...config, method: 'GET' }, body, { fetchCsrfOnRead: false });
+
 export const getNotificationConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  return findActiveConfig('Display Notification', 'GET')
+  const exact = selectNotificationDisplayConfig(getActiveConfigs('GET'));
+  return exact ? resolveConfig(exact) : findActiveConfig('Display Notification', 'GET')
     || findActiveConfig('Get Notifications', 'GET')
     || findActiveConfig('Get Notification', 'GET')
     || findActiveConfig('notification', 'GET');
@@ -348,7 +365,12 @@ export const fetchNotificationDisplayData = async (): Promise<NotificationDispla
   const config = await getNotificationConfig();
   if (!config) throw new Error('No active Get Notifications API configured in API Settings');
 
-  const result = await callSapViaProxy({ ...config, method: 'GET' });
+  let body: unknown;
+  if (config.bodyTemplate?.trim()) {
+    try { body = JSON.parse(config.bodyTemplate); }
+    catch { throw new Error('Get Notifications request body is not valid JSON. Correct the saved body template in API Settings.'); }
+  }
+  const result = await callNotificationDisplay(config, body);
   if (result.status < 200 || result.status >= 300) {
     let message = result.body || `Get Notifications failed — ${result.status}`;
     try {
