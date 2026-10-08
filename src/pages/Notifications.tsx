@@ -26,6 +26,7 @@ import {
 } from '@/lib/sapNotifications';
 import type { SapFieldMapping } from '@/lib/sapConfig';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
+import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
 
 
 const statusColors: Record<string, string> = {
@@ -101,6 +102,7 @@ const Notifications = () => {
         setCreationReadbackMessage(found ? '' : `SAP confirmed notification ${createdNotificationNumber}, but it is not yet visible in the SAP list. Refresh to check again.`);
       }
       if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
+      return { success: true, message: '' };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
       console.error('Error fetching notifications:', err);
@@ -108,6 +110,7 @@ const Notifications = () => {
       setError(message);
       if (createdNotificationNumber) setCreationReadbackMessage(`SAP confirmed notification ${createdNotificationNumber}, but its list readback failed. Refresh to check again.`);
       toast.error(message);
+      return { success: false, message };
     } finally {
       setLoading(false);
     }
@@ -437,6 +440,19 @@ const Notifications = () => {
               await fetchNotifications();
             } else toast.error(result.message);
             return result;
+          }}
+          onSetDeletionFlag={async number => {
+            if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
+            const config = selectNotificationDeletionFlagConfig();
+            if (!config) throw new Error('Configure an active Notification PUT API for Set Deletion Flag in API Settings.');
+            const result = await callSetNotificationDeletionFlag(config, number);
+            if (!result.success) {
+              toast.error(result.message);
+              return result;
+            }
+            toast.success(result.message);
+            const refresh = await fetchNotifications();
+            return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag, but the table could not be refreshed: ${refresh.message}` };
           }}
         />
         <CardContent className="p-0 overflow-x-auto">
