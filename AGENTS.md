@@ -1,5 +1,7 @@
 # Project Architecture Rules
 
+- PWA precaching uses an explicit bounded asset-size limit that accommodates the application bundle, preventing Workbox packaging failures without changing SAP runtime behavior.
+
 - Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Postpone uses the configured Notification PUT endpoint with a top-level action/selected-ID body, verified CSRF handshake and matching affirmative SAP result, while unconnected actions remain presentation-only to prevent unintended writes.
 
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
