@@ -55,7 +55,7 @@ function redactLogText(value) {
     .replace(/https?:\/\/[^\s<>"']+/gi, (url) => redactLogUrl(url))
     .replace(/(<(?:[\w.-]+:)?([\w.-]*(?:authorization|cookie|secret|password|passwd|token|api[-_]?key|credential)[\w.-]*)\b[^>]*>)[\s\S]*?(<\/(?:[\w.-]+:)?\2\s*>)/gi, `$1${REDACTED}$3`)
     .replace(/\b(Basic|Bearer)\s+[A-Za-z0-9+/=._~-]+/gi, `$1 ${REDACTED}`)
-    .replace(/((?:authorization|(?:set-)?cookie|[\w.-]*(?:secret|password|passwd|token|api[-_ ]?key|credential)[\w.-]*)\s*[:=]\s*)("[^"\r\n]*"|'[^'\r\n]*'|[^\r\n<,;]+)/gi, `$1${REDACTED}`);
+    .replace(/((?:authorization|(?:set-)?cookie|[\w.-]*(?:secret|password|passwd|token|api[-_ ]?key|credential)[\w.-]*)\s*[:=]\s*)("[^"\r\n]*"|'[^'\r\n]*'|[^\r\n<,;&]+)/gi, `$1${REDACTED}`);
 }
 
 function sanitizeLogValue(value, ancestors = new WeakSet()) {
