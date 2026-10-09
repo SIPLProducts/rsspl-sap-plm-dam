@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Optimize Notification Display → Edit: immediate matching SAP preview, one settings hydration, background refresh with edit/selection guards, failure-safe Save protection, regression and browser checks.
+- [x] Optimize Notification Display → Edit: immediate matching SAP preview, one settings hydration, original multi-item rows retained, background refresh with synchronous edit/selection guards and failure-safe Save protection. All 341 tests passed; controlled browser checks showed selected data in under 100 ms before delayed SAP read, edits retained across headers/dynamic fields/Items/Causes/Tasks/Activities, and early Save blocked. No live SAP writes performed.
 
 - [x] Fix separate Notification/Task Release API selection: action-scoped current/shared-system candidates, explicit duplicate choice and stale-choice protection; 331 tests passed and controlled browser checks verified exact separate dynamic PUT payloads, CSRF, one write per action and task readback. Live SAP writes were not performed.
 
