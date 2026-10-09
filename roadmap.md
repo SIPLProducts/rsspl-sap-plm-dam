@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Replace Notification action result cards with dynamic message-only SweetAlert popups; preserve confirmations, selection, transport and refresh guards, and verify record/task flows.
+- [x] Replace Notification action result cards with dynamic message-only SweetAlert popups; confirmations, API choice, selected IDs, transport and refresh guards preserved. All 351 tests passed; controlled browser record/task flows verified single exact PUTs, message-only results, dismissal and task status readback. No live SAP writes performed.
 
 - [x] Optimize Notification Display → Edit: immediate matching SAP preview, one settings hydration, original multi-item rows retained, background refresh with synchronous edit/selection guards and failure-safe Save protection. All 341 tests passed; controlled browser checks showed selected data in under 100 ms before delayed SAP read, edits retained across headers/dynamic fields/Items/Causes/Tasks/Activities, and early Save blocked. No live SAP writes performed.
 

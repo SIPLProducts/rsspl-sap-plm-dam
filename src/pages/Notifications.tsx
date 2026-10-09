@@ -704,7 +704,7 @@ const Notifications = () => {
                 try {
                   const result = await callReleaseNotificationTask(config, number, taskNumber);
                   if (!result.success) return result;
-                        const refresh = await fetchNotifications();
+                  const refresh = await fetchNotifications();
                   const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
                   const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
                   const refreshed = refresh.success && Array.isArray(tasks);
@@ -726,7 +726,7 @@ const Notifications = () => {
                 try {
                   const result = await callCompleteNotificationTask(config, number, taskNumber);
                   if (!result.success) return result;
-                        const refresh = await fetchNotifications();
+                  const refresh = await fetchNotifications();
                   const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
                   const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
                   const refreshed = refresh.success && Array.isArray(tasks);
