@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix Create confirmation recognition and persistent redacted result presentation; verify supplied request/response shapes, strict failure checks and single-submission behavior without changing SAP contracts.
+
 - [x] Audit recurring Notification Display failure: deployed bundle already shares Settings/Display GET transport and bounded deadlines; add safe boundary diagnostics, unsaved-test-settings warning and overlapping-read protection; controlled Retry/table/task-dialog/request-parity checks passed, all 296 tests passed and preview build is clean. No SAP payloads or deadlines changed.
 
 - [x] Connect selected live Task Release with configured PUT, dynamic notification/task IDs, CSRF checks, matching SAP results, confirmation and refreshed Tasks popup; 289 regression tests and controlled Release/Complete browser checks passed, including cancellation, exact single PUT, successful task readback and failed-refresh warning.

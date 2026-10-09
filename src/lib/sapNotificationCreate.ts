@@ -109,25 +109,60 @@ export const validateCreateNotificationPayload = (config: Pick<SapApiConfig, 'me
 
 const getRows = (body: unknown): Record<string, unknown>[] => {
   const parsed = parseSapBody(body);
-  const rows = Array.isArray(parsed) ? parsed : [parsed];
-  return rows.filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object');
+  const unwrap = (value: unknown, depth = 0): Record<string, unknown>[] => {
+    if (depth > 5) return [];
+    if (Array.isArray(value)) return value.flatMap(row => unwrap(row, depth + 1));
+    const record = asRecord(value);
+    if (!Object.keys(record).length) return [];
+    // Only known envelopes, never recurse through notification/item/task collections.
+    const businessKeys = ['status', 'number', 'message', 'msgtxt', 'notificationnumber', 'error'];
+    if (Object.keys(record).some(key => businessKeys.includes(key.replace(/[_\s]/g, '').toLowerCase()))) return [record];
+    for (const key of ['d', 'results', 'value', 'data']) {
+      if (record[key] !== undefined) return unwrap(parseSapBody(record[key]), depth + 1);
+    }
+    return [record];
+  };
+  return unwrap(parsed);
 };
 
 export const getSapCreateNotificationBusinessResult = (body: unknown) => {
   const rows = getRows(body);
-  const read = (row: Record<string, unknown>, key: string) => row[matchingKey(row, key) || key];
+  // Response aliases are separate from request overlay rules: do not change POST keys.
+  const normalizeKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
+  const read = (row: Record<string, unknown>, key: string) => row[Object.keys(row).find(candidate => normalizeKey(candidate) === normalizeKey(key)) || key];
   const messageOf = (row: Record<string, unknown>) => String(read(row, 'MESSAGE') || read(row, 'MSGTXT') || '').trim();
+  const idOf = (row: Record<string, unknown>) => String(read(row, 'NOTIFICATION_NUMBER') ?? '').trim()
+    || messageOf(row).match(/Notification\s+(\d+)/i)?.[1] || '';
+  const validId = (id: string) => /^\d+$/.test(id) && /[1-9]/.test(id);
+  const wrongAction = (row: Record<string, unknown>) => {
+    const action = String(read(row, 'ACTION') ?? '').trim().toUpperCase();
+    return Boolean(action && action !== 'CREATE') || read(row, 'FETCH_TYPE') !== undefined || read(row, 'groups') !== undefined;
+  };
   const failure = rows.find(row => String(read(row, 'STATUS') ?? '').toUpperCase() === 'FALSE'
     || String(read(row, 'NUMBER') ?? '') !== '' && String(read(row, 'NUMBER')) !== '200'
     || /updated successfully|\berror\b|\bfailed\b|not found|not available|rejected/i.test(messageOf(row))
     || Boolean(read(row, 'error')));
-  const success = rows.find(row => (String(read(row, 'STATUS') ?? '').toUpperCase() === 'TRUE' || String(read(row, 'NUMBER') ?? '') === '200')
-    && !read(row, 'FETCH_TYPE') && !read(row, 'groups')
+  const successes = rows.filter(row => (String(read(row, 'STATUS') ?? '').toUpperCase() === 'TRUE' || String(read(row, 'NUMBER') ?? '') === '200')
+    && !wrongAction(row)
     && (String(read(row, 'NOTIFICATION_NUMBER') ?? '').trim() || /Notification\s+\d+.*created successfully/i.test(messageOf(row))));
+  const success = successes[0];
   const selected = failure || success || rows[0] || {};
   const message = messageOf(selected) || String(read(selected, 'error') || '').trim();
-  const number = String(read(selected, 'NOTIFICATION_NUMBER') ?? '').trim() || message.match(/Notification\s+(\d+)/i)?.[1] || '';
-  const confirmed = Boolean(success) && !failure && /^\d+$/.test(number) && /[1-9]/.test(number);
+  const number = idOf(selected);
+  const conflicting = successes.some(row => idOf(row).replace(/^0+/, '') !== number.replace(/^0+/, ''))
+    || rows.some(row => {
+      const ids = Object.entries(row).filter(([key]) => normalizeKey(key) === 'notificationnumber').map(([, value]) => String(value ?? '').trim());
+      const messageId = messageOf(row).match(/Notification\s+(\d+)/i)?.[1];
+      if (messageId) ids.push(messageId);
+      return new Set(ids.filter(Boolean).map(id => id.replace(/^0+/, ''))).size > 1;
+    });
+  const unsupportedAction = rows.some(wrongAction);
+  const confirmed = Boolean(success) && !failure && !conflicting && !unsupportedAction && validId(number);
+  const reason = failure ? 'SAP reported a business failure.'
+    : unsupportedAction ? 'SAP returned a lookup or a non-Create action result.'
+    : conflicting ? 'SAP returned conflicting notification numbers.'
+    : !validId(number) ? 'SAP did not return a valid nonzero notification number.'
+    : !success ? 'SAP did not return an affirmative creation result.' : '';
   return {
     message,
     number,
@@ -136,8 +171,26 @@ export const getSapCreateNotificationBusinessResult = (body: unknown) => {
     failed: Boolean(failure),
     success: confirmed,
     unconfirmed: !confirmed && !failure,
+    reason,
     rows,
   };
+};
+
+/** Response view only: never include transport headers or unparseable raw text. */
+export const redactNotificationCreateResponse = (body: unknown): string => {
+  const parsed = parseSapBody(body);
+  if (parsed === null || typeof parsed !== 'object') return '[Empty or non-JSON SAP response; inspect sanitized middleware evidence.]';
+  const redact = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(redact);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key, /authorization|cookie|secret|password|token|api[_-]?key|credential/i.test(key) ? '[redacted]' : redact(item),
+    ]));
+    if (typeof value === 'string') return value
+      .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=_\-.]+/gi, '[redacted]')
+      .replace(/\b(?:password|secret|token|authorization|cookie)\s*[:=]\s*[^\s,;]+/gi, '[redacted]');
+    return value;
+  };
+  return JSON.stringify(redact(parsed), null, 2);
 };
 
 export const extractCreatedNotificationNumber = (body: unknown) => getSapCreateNotificationBusinessResult(body).number;
