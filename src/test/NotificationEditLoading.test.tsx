@@ -1,0 +1,94 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import CreateNotification from '@/pages/CreateNotification';
+import { getNotificationConfig, callNotificationDisplay } from '@/lib/sapNotifications';
+import { fetchSapConfigs } from '@/lib/sapConfig';
+import { TooltipProvider } from '@/components/ui/tooltip';
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/sapConfig', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/sapConfig')>();
+  return { ...actual, fetchSapConfigs: vi.fn().mockResolvedValue([]), loadSapConfigs: () => [], findActiveConfig: () => undefined };
+});
+vi.mock('@/lib/sapNotifications', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/sapNotifications')>(), getNotificationConfig: vi.fn(), callNotificationDisplay: vi.fn(),
+}));
+vi.mock('@/lib/sapFunctionalLocationF4', () => ({ fetchFunctionalLocationF4Options: vi.fn().mockResolvedValue([]) }));
+vi.mock('@/lib/sapNotificationCauseF4', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/sapNotificationCauseF4')>(), fetchNotificationCauseF4: vi.fn().mockResolvedValue({ groups: [] }),
+}));
+const selected = (id: string, description: string) => ({ NotificationNumber: id, SapResponse: { QMNUM: id, QMTXT: description, QMART: '', EQUNR: '000123', TASK: [], CAUSE: [], ACTIVITY: [], ITEMS: [] } });
+const response = (description: string, id = '456') => ({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: id, QMTXT: description, QMART: '', TASK: [], CAUSE: [], ACTIVITY: [], ITEMS: [] }]) });
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+function SwitchRecord() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate('/notifications/789', { state: { notification: selected('789', 'Second record') } })}>Switch record</button>;
+}
+function open(state?: unknown) {
+  return render(<TooltipProvider><MemoryRouter initialEntries={[{ pathname: '/notifications/456', state }]}><SwitchRecord /><Routes><Route path="/notifications/:notificationNumber" element={<CreateNotification />} /></Routes></MemoryRouter></TooltipProvider>);
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getNotificationConfig).mockResolvedValue({ id: 'get', method: 'GET' } as Awaited<ReturnType<typeof getNotificationConfig>>);
+});
+
+describe('Notification Edit background hydration', () => {
+  it('previews matching SAP immediately and refreshes once without duplicate settings fetching', async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    open({ notification: selected('456', 'Selected preview') });
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Selected preview');
+    await waitFor(() => expect(callNotificationDisplay).toHaveBeenCalledTimes(1));
+    expect(getNotificationConfig).toHaveBeenCalledTimes(1);
+    expect(fetchSapConfigs).not.toHaveBeenCalled();
+    await act(async () => pending.resolve(response('Fresh SAP')));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh SAP');
+  });
+  it('preserves edits to the header and notes when a delayed read completes', async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    open({ notification: selected('456', 'Selected preview') });
+    fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'My edit' } });
+    fireEvent.change(screen.getByPlaceholderText('Additional notes'), { target: { value: 'My notes' } });
+    await act(async () => pending.resolve(response('Fresh SAP')));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('My edit');
+    expect(screen.getByPlaceholderText('Additional notes')).toHaveValue('My notes');
+  });
+  it('never applies an old response to a newly selected record', async () => {
+    const first = deferred<ReturnType<typeof response>>();
+    const second = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    open({ notification: selected('456', 'First record') });
+    await waitFor(() => expect(callNotificationDisplay).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText('Switch record'));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Second record');
+    expect(screen.getByPlaceholderText('Additional notes')).toHaveValue('');
+    await act(async () => first.resolve(response('Late first record')));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Second record');
+    await act(async () => second.resolve(response('Fresh second record', '789')));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh second record');
+  });
+  it.each([undefined, { notification: selected('999', 'Wrong preview') }])('direct or mismatched entry waits for the matching live row', async state => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    open(state);
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('');
+    await act(async () => pending.resolve(response('Fresh direct record')));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh direct record');
+  });
+  it('retains preview on failed refresh, cleans up loading, and blocks Save', async () => {
+    vi.mocked(callNotificationDisplay).mockRejectedValue(new Error('Read timed out'));
+    const { toast } = await import('sonner');
+    open({ notification: selected('456', 'Selected preview') });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Notification could not be refreshed from SAP.', expect.anything()));
+    expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Selected preview');
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+    expect(toast.error).toHaveBeenLastCalledWith('This notification could not be verified in SAP. Reopen it to refresh before saving.');
+    expect(callNotificationDisplay).toHaveBeenCalledTimes(1);
+  });
+});

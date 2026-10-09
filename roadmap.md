@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Optimize Notification Display → Edit: immediate matching SAP preview, one settings hydration, background refresh with edit/selection guards, failure-safe Save protection, regression and browser checks.
+
 - [x] Fix separate Notification/Task Release API selection: action-scoped current/shared-system candidates, explicit duplicate choice and stale-choice protection; 331 tests passed and controlled browser checks verified exact separate dynamic PUT payloads, CSRF, one write per action and task readback. Live SAP writes were not performed.
 
 - [x] Enable complete redacted middleware logging by default with explicit opt-out; correlated requests, SAP responses, CSRF and errors verified with 322 passing regression tests, syntax check and real HTTP route checks against controlled SAP replies. Transport contracts unchanged.

@@ -39,6 +39,8 @@ export type SapNotification = Notification & {
   MalfunctionEquipment?: string;
   /** Complete response row retained for configuration-driven display. */
   SapResponse?: Record<string, unknown>;
+  /** Original rows for immediate Edit hydration; not table columns or request fields. */
+  SapEditResponses?: Record<string, unknown>[];
 };
 
 export type NotificationDisplayData = {
@@ -310,6 +312,7 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       MalfunctionFunctionalLocation: text(valueByKey(s, 'malfunctionTplnr', 'MALFUNCTION_TPLNR')),
       MalfunctionEquipment: stripLeadingZeros(text(valueByKey(s, 'malfunctionEquipment', 'MALFUNCTION_EQUIPMENT'))),
       SapResponse: wrapper,
+      SapEditResponses: [wrapper],
     } as SapNotification;
   }).filter(n => n.NotificationNumber || n.Description);
 
@@ -327,6 +330,7 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
     existing.Tasks = [...(existing.Tasks || []), ...(n.Tasks || [])];
     existing.Activities = [...(existing.Activities || []), ...(n.Activities || [])];
     existing.SapResponse = mergeResponseRecords(existing.SapResponse || {}, n.SapResponse || {});
+    existing.SapEditResponses = [...(existing.SapEditResponses || []), ...(n.SapEditResponses || [])];
   });
 
   return [...byNumber.values()].sort(

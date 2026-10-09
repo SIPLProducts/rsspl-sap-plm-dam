@@ -23,6 +23,7 @@ import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDa
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
+import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -178,11 +179,23 @@ const CreateNotification = () => {
   const location = useLocation();
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
+  const hydratingEdit = useRef(false);
+  const editChanged = useRef(false);
+  const verifiedEditNumber = useRef('');
+  // Track setter calls synchronously, including portal selectors and array actions.
+  function useFormState<T>(initial: T) {
+    const [value, setValue] = useState(initial);
+    const setField = useCallback((next: React.SetStateAction<T>) => {
+      if (isEditMode && !hydratingEdit.current) editChanged.current = true;
+      setValue(next);
+    }, [isEditMode]);
+    return [value, setField] as const;
+  }
 
   const [activeTab, setActiveTab] = useState('Notification');
   const [formError, setFormError] = useState('');
-  const [items, setItems] = useState<SapNotificationItem[]>([]);
-  const [breakdown, setBreakdown] = useState(false);
+  const [items, setItems] = useFormState<SapNotificationItem[]>([]);
+  const [breakdown, setBreakdown] = useFormState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -198,10 +211,10 @@ const CreateNotification = () => {
   const [maintenancePlantOptionsError, setMaintenancePlantOptionsError] = useState('');
   const initialFormConfig = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
   const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => initialFormConfig);
-  const [apiFieldValues, setApiFieldValues] = useState<Record<string, unknown>>({});
-  const [causes, setCauses] = useState<DynamicRow[]>([]);
-  const [tasks, setTasks] = useState<DynamicRow[]>([]);
-  const [activities, setActivities] = useState<DynamicRow[]>([]);
+  const [apiFieldValues, setApiFieldValues] = useFormState<Record<string, unknown>>({});
+  const [causes, setCauses] = useFormState<DynamicRow[]>([]);
+  const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
+  const [activities, setActivities] = useFormState<DynamicRow[]>([]);
   type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY' | 'OBJECT_PART';
   const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null, OBJECT_PART: null });
   const [f4Loading, setF4Loading] = useState<Record<F4Section, boolean>>({ CAUSE: false, TASK: false, DAMAGE: false, ACTIVITY: false, OBJECT_PART: false });
@@ -210,24 +223,24 @@ const CreateNotification = () => {
   const f4RequestId = useRef<Record<F4Section, number>>({ CAUSE: 0, TASK: 0, DAMAGE: 0, ACTIVITY: 0, OBJECT_PART: 0 });
 
   // SAP fields
-  const [notifType, setNotifType] = useState('');
-  const [description, setDescription] = useState('');
-  const [funcLocation, setFuncLocation] = useState('');
-  const [equipment, setEquipment] = useState('');
-  const [plannerGroup, setPlannerGroup] = useState('');
-  const [planningPlant, setPlanningPlant] = useState('');
-  const [workCentre, setWorkCentre] = useState('');
-  const [maintPlant, setMaintPlant] = useState('');
-  const [reportedBy, setReportedBy] = useState('');
-  const [priority, setPriority] = useState('');
-  const [notifDate, setNotifDate] = useState('');
-  const [notifTime, setNotifTime] = useState('');
-  const [reqStartDate, setReqStartDate] = useState('');
-  const [reqEndDate, setReqEndDate] = useState('');
-  const [malfuncStartDate, setMalfuncStartDate] = useState('');
-  const [malfuncStartTime, setMalfuncStartTime] = useState('');
+  const [notifType, setNotifType] = useFormState('');
+  const [description, setDescription] = useFormState('');
+  const [funcLocation, setFuncLocation] = useFormState('');
+  const [equipment, setEquipment] = useFormState('');
+  const [plannerGroup, setPlannerGroup] = useFormState('');
+  const [planningPlant, setPlanningPlant] = useFormState('');
+  const [workCentre, setWorkCentre] = useFormState('');
+  const [maintPlant, setMaintPlant] = useFormState('');
+  const [reportedBy, setReportedBy] = useFormState('');
+  const [priority, setPriority] = useFormState('');
+  const [notifDate, setNotifDate] = useFormState('');
+  const [notifTime, setNotifTime] = useFormState('');
+  const [reqStartDate, setReqStartDate] = useFormState('');
+  const [reqEndDate, setReqEndDate] = useFormState('');
+  const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
+  const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
 
-  const [additionalNotes, setAdditionalNotes] = useState('');
+  const [additionalNotes, setAdditionalNotes] = useFormState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
@@ -422,15 +435,17 @@ const CreateNotification = () => {
       return next;
     });
     const liveArray = (key: string) => {
-      const match = Object.keys(sap).find(candidate => candidate.toLowerCase() === key.toLowerCase());
-      return match && Array.isArray(sap[match]) ? sap[match] as DynamicRow[] : [];
+      return (allRows.length ? allRows : [sap]).flatMap(row => {
+        const match = Object.keys(row).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+        return match && Array.isArray(row[match]) ? row[match] as DynamicRow[] : [];
+      });
     };
     const liveCauses = liveArray('CAUSE');
     const liveTasks = liveArray('TASK');
     const liveActivities = liveArray('ACTIVITY');
-    if (liveCauses.length) setCauses(liveCauses);
-    if (liveTasks.length) setTasks(liveTasks);
-    if (liveActivities.length) setActivities(liveActivities);
+    setCauses(liveCauses);
+    setTasks(liveTasks);
+    setActivities(liveActivities);
     // SAP returns one row per notification item — keep every item row.
     const nestedItems = liveArray('ITEMS');
     const itemRows = (nestedItems.length ? nestedItems : (allRows.length ? allRows : [sap]))
@@ -453,22 +468,44 @@ const CreateNotification = () => {
   useEffect(() => {
     if (!isEditMode || !editNotifNumber) return;
     let cancelled = false;
+    verifiedEditNumber.current = '';
+    hydratingEdit.current = true;
+    try {
+      setApiFieldValues({});
+      setAdditionalNotes('');
+      applySapRowToForm({});
+      const passed = selectedNotificationEditRows((location.state as { notification?: unknown } | null)?.notification, editNotifNumber);
+      if (passed[0]) applySapRowToForm(passed[0], passed);
+    } finally { hydratingEdit.current = false; editChanged.current = false; }
     setLoadingLiveNotification(true);
     (async () => {
-      await fetchSapConfigs();
-      if (cancelled) return;
-      const changeConfig = findChangeNotificationConfigFromCache();
-      if (changeConfig) {
+      try {
+        // This helper hydrates settings once; do not fetch configs again first.
+        const getConfig = await getNotificationConfig();
+        if (cancelled) return;
+        const changeConfig = findChangeNotificationConfigFromCache();
         setCreateConfig(changeConfig);
+        const live = await findSapNotificationRow(editNotifNumber, getConfig, true);
+        if (cancelled) return;
+        if (!live.row) {
+          toast.error('Notification could not be refreshed from SAP.', { description: live.reason || 'The selected notification was not returned. Saving is blocked until it can be verified.' });
+          return;
+        }
+        if (!editChanged.current) {
+          hydratingEdit.current = true;
+          try { setApiFieldValues({}); applySapRowToForm(live.row, live.rows || []); }
+          finally { hydratingEdit.current = false; }
+        }
+        // Preserve the displayed baseline if the user edited the preview.
+        verifiedEditNumber.current = editNotifNumber;
+      } catch (error) {
+        if (!cancelled) toast.error('Notification could not be refreshed from SAP.', { description: error instanceof Error ? error.message : 'Unable to verify the notification. Saving is blocked.' });
+      } finally {
+        if (!cancelled) setLoadingLiveNotification(false);
       }
-      const live = await findSapNotificationRow(editNotifNumber);
-      if (cancelled) return;
-      if (live.row) applySapRowToForm(live.row, live.rows || []);
-      else toast.error('Notification was not found in SAP.', { description: live.reason || 'Open a notification from the live SAP list before changing it.' });
-      setLoadingLiveNotification(false);
     })();
     return () => { cancelled = true; };
-  }, [isEditMode, editNotifNumber]);
+  }, [isEditMode, editNotifNumber, location.key]);
 
   // Auto-fill from URL params (from QR scan via external scanner)
   useEffect(() => {
@@ -510,8 +547,8 @@ const CreateNotification = () => {
       .join('; ');
   };
 
-  const findSapNotificationRow = async (notificationNo: string) => {
-    const getConfig = await getNotificationConfig();
+  const findSapNotificationRow = async (notificationNo: string, resolvedConfig?: SapApiConfig, settingsLoaded = false) => {
+    const getConfig = settingsLoaded ? resolvedConfig : await getNotificationConfig();
     if (!getConfig) return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: 'No active GET Notifications API is configured.' };
     const result = await callNotificationDisplay(getConfig);
     if (result.status < 200 || result.status >= 300) {
@@ -519,20 +556,7 @@ const CreateNotification = () => {
     }
     let parsed: unknown;
     try { parsed = JSON.parse(result.body); } catch { return { row: null as Record<string, unknown> | null, rows: [], reason: 'GET Notifications response could not be parsed.' }; }
-    const canonicalize = (value: unknown): unknown => {
-      if (Array.isArray(value)) return value.map(canonicalize);
-      if (!value || typeof value !== 'object') return value;
-      return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, child]) => [key.toUpperCase(), canonicalize(child)]));
-    };
-    const rows = extractSapRows(parsed).map(item => {
-      const nestedKey = Object.keys(item).find(key => key.toLowerCase() === 'notification');
-      const nested = nestedKey && item[nestedKey] && typeof item[nestedKey] === 'object' ? item[nestedKey] as Record<string, unknown> : {};
-      const notificationNumberKey = Object.keys(item).find(key => key.toLowerCase() === 'notificationnumber');
-      const normalized = canonicalize({ ...item, ...nested }) as Record<string, unknown>;
-      if (!normalized.QMNUM && notificationNumberKey) normalized.QMNUM = item[notificationNumberKey];
-      delete normalized.NOTIFICATION;
-      return normalized;
-    }).filter((item) => stripSapLeadingZeros(item.QMNUM) === stripSapLeadingZeros(notificationNo));
+    const rows = notificationEditRows(parsed, notificationNo);
     return { row: rows[0] || null, rows, reason: rows.length ? '' : `Notification ${notificationNo} is not available in SAP GET response.` };
   };
 
@@ -662,6 +686,10 @@ const CreateNotification = () => {
     const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
+      return;
+    }
+    if (isEditMode && verifiedEditNumber.current !== editNotifNumber) {
+      toast.error('This notification could not be verified in SAP. Reopen it to refresh before saving.');
       return;
     }
 
