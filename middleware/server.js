@@ -60,7 +60,10 @@ function redactLogText(value) {
 
 function sanitizeLogValue(value, ancestors = new WeakSet()) {
   if (typeof value === 'string') {
-    try { return sanitizeLogValue(JSON.parse(value), ancestors); } catch { return redactLogText(value); }
+    if (/^\s*[\[{]/.test(value)) {
+      try { return sanitizeLogValue(JSON.parse(value), ancestors); } catch { /* Non-JSON text stays text. */ }
+    }
+    return redactLogText(value);
   }
   if (Buffer.isBuffer(value)) return sanitizeLogValue(value.toString('utf8'), ancestors);
   if (value === null || typeof value !== 'object') return value;
@@ -91,7 +94,7 @@ function sanitizeForLog(value, seen = new WeakSet()) {
   return sanitized;
 }
 
-/** Produce an untruncated, readable capture while preserving strings exactly. */
+/** Produce an untruncated capture; only credential content is replaced. */
 function formatCapturedBody(body) {
   if (body === undefined) return '[no body]';
   try {
@@ -219,13 +222,13 @@ async function fetchCsrf(url, headers, timeout, context) {
   let res;
   try {
     res = await axios.request({
-    url,
-    method: 'GET',
-    headers: csrfHeaders,
-    timeout,
-    httpsAgent,
-    validateStatus: () => true,
-    maxRedirects: 0,
+      url,
+      method: 'GET',
+      headers: csrfHeaders,
+      timeout,
+      httpsAgent,
+      validateStatus: () => true,
+      maxRedirects: 0,
     });
   } catch (error) {
     capture(context, 'CSRF ERROR (no SAP response unless attached)', { code: error.code, message: error.message, status: error.response?.status }, error.response?.data);
