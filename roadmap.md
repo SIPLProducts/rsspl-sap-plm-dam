@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Enable complete redacted middleware logging by default; cover correlated requests, SAP responses, CSRF and errors, preserve transport behavior, and verify controlled route tests.
+
 - [x] Fix Create confirmation recognition and persistent redacted result presentation: supported camelCase/known envelopes, wrong-action/conflicting-ID rejection, synchronous submission guard; supplied flat success shape and complete configured payload verified. Controlled all-tab browser checks passed for success/exact-number readback, SAP rejection and unconfirmed value retention with one POST; 309 tests passed and preview build clean. Templates and deadlines unchanged.
 - [ ] Identify original production Create warning trigger — requires the failing form POST response/configuration comparison; supplied successful Settings response is already recognized, and differs from the form's entered record. Use new SAP response details without replaying uncertain POSTs.
 
