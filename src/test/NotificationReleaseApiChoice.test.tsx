@@ -42,6 +42,11 @@ describe('Release API confirmation choice', () => {
     const task = vi.fn();
     render(<NotificationActionToolbar notificationNumber="789" onPutInProcess={record} onTaskRelease={task} getNotificationReleaseApis={() => [{ id: 'record', name: 'Notification Put in Process' }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Release Notification' }));
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Notification Release API');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Notification Put in Process');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('SAP');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Put notification 789 in process?');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Notification' }));
     await waitFor(() => expect(record).toHaveBeenCalledExactlyOnceWith('789', 'record'));
     expect(task).not.toHaveBeenCalled();

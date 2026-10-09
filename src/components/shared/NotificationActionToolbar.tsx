@@ -111,24 +111,33 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
       </div>
     </section>
     <Dialog open={Boolean(action && (!unavailable || busy))} onOpenChange={open => { if (!open && !busy) setActionKey(null); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>{action?.detail}</DialogTitle><DialogDescription>Notification {actionNumber}{taskMode && actionTaskNumber ? ` · Task ${actionTaskNumber}` : ''}</DialogDescription></DialogHeader>
-        {description && <p className="text-sm break-words">{description}</p>}
-        {action?.key === 'SET_DELETE_FLAG' && <p className="text-sm text-muted-foreground">This marks the notification for deletion in SAP; it does not permanently delete the record.</p>}
-        {action?.key === 'RESET_DELETE_FLAG' && <p className="text-sm text-muted-foreground">This clears the deletion flag in SAP; it does not delete or recreate the notification.</p>}
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md gap-5 rounded-lg p-6">
+        <DialogHeader className="flex-row items-start gap-3 space-y-0 text-left">
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${action?.key === 'SET_DELETE_FLAG' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
+            {action && <action.icon className="h-5 w-5" aria-hidden="true" />}
+          </span>
+          <div className="min-w-0 flex-1 space-y-2 pr-4">
+            <DialogTitle className="leading-6 tracking-normal break-words">{action?.detail}</DialogTitle>
+            <DialogDescription className="break-words">Notification <span className="font-mono text-foreground">{actionNumber}</span>{taskMode && actionTaskNumber ? ` · Task ${actionTaskNumber}` : ''}</DialogDescription>
+          </div>
+        </DialogHeader>
+        {description && <p className="text-sm leading-6 text-foreground break-words">{description}</p>}
+        {action?.key === 'SET_DELETE_FLAG' && <p className="text-sm leading-6 text-muted-foreground">This marks the notification for deletion; it does not permanently delete the record.</p>}
+        {action?.key === 'RESET_DELETE_FLAG' && <p className="text-sm leading-6 text-muted-foreground">This clears the deletion flag; it does not delete or recreate the notification.</p>}
         {connected ? <>
-          {needsApiChoice && <div className="space-y-2">
+          {needsApiChoice && releaseApis.length > 1 && <div className="space-y-2">
             <p className="text-sm font-medium" id="release-api-label">{taskMode ? 'Task Release API' : 'Notification Release API'}</p>
-            {releaseApis.length > 1 ? <Select value={apiId} onValueChange={setApiId} disabled={busy || selectionChanged}>
+            <Select value={apiId} onValueChange={setApiId} disabled={busy || selectionChanged}>
               <SelectTrigger aria-labelledby="release-api-label" className="w-full"><SelectValue placeholder="Select an API" /></SelectTrigger>
               <SelectContent>{releaseApis.map(api => <SelectItem key={api.id} value={api.id}>{api.name}{api.system ? ` · ${api.system}` : ''}</SelectItem>)}</SelectContent>
-            </Select> : <p className="text-sm text-muted-foreground break-words">{releaseApis[0] ? `${releaseApis[0].name}${releaseApis[0].system ? ` · ${releaseApis[0].system}` : ''}` : 'No eligible Release API is active for the selected SAP system.'}</p>}
+            </Select>
           </div>}
-          {<p className="text-sm text-muted-foreground">{taskMode ? `${action?.key === 'TASK_RELEASE' ? 'Release' : 'Complete'} task ${actionTaskNumber} of notification ${actionNumber} in SAP?` : action?.key === 'PUT_IN_PROCESS' ? `Put notification ${actionNumber} in process in SAP?` : `${action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : action?.key === 'RESET_DELETE_FLAG' ? 'Reset deletion flag for' : action?.key === 'COMPLETE' ? 'Complete' : 'Postpone'} notification ${actionNumber} in SAP?`}</p>}
-          {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Waiting for SAP…</p>}
+          {needsApiChoice && releaseApis.length === 0 && <p role="status" className="text-sm leading-6 text-destructive">No eligible Release API is active for the selected system.</p>}
+          {<p className="text-sm leading-6 text-foreground break-words">{taskMode ? `${action?.key === 'TASK_RELEASE' ? 'Release' : 'Complete'} task ${actionTaskNumber} of notification ${actionNumber}?` : action?.key === 'PUT_IN_PROCESS' ? `Put notification ${actionNumber} in process?` : `${action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : action?.key === 'RESET_DELETE_FLAG' ? 'Reset deletion flag for' : action?.key === 'COMPLETE' ? 'Complete' : 'Postpone'} notification ${actionNumber}?`}</p>}
+          {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 shrink-0 animate-spin" />Processing…</p>}
 
-        </> : <div role="status" className="flex items-start gap-3 border border-border rounded-md bg-muted/30 p-3"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" /><p className="text-sm text-muted-foreground">SAP action is not connected yet. No changes will be sent.</p></div>}
-        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{action?.label}</Button></DialogFooter>
+        </> : <div role="status" className="flex items-start gap-2"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-1" /><p className="text-sm leading-6 text-muted-foreground">This action is not connected yet. No changes will be sent.</p></div>}
+        <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0"><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button className="h-auto min-h-10 whitespace-normal" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy && <Loader2 className="h-4 w-4 mr-2 shrink-0 animate-spin" />}{action?.label}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </>;
