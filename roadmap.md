@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix separate Notification/Task Release API selection with explicit duplicate choice, dynamic payloads and regression/browser checks.
+
 - [x] Enable complete redacted middleware logging by default with explicit opt-out; correlated requests, SAP responses, CSRF and errors verified with 322 passing regression tests, syntax check and real HTTP route checks against controlled SAP replies. Transport contracts unchanged.
 - [ ] Confirm production full middleware capture — requires replacing server.js on the user's server, setting VERBOSE=true if previously false, restarting the middleware, and checking the startup mode and next API call. No live SAP write replayed.
 
