@@ -1,5 +1,7 @@
 # Project Architecture Rules
 
+- Vite prebundles React, both React DOM entry points, JSX runtimes and SweetAlert together and deduplicates React/React DOM, preventing late renderer dependency discovery from mixing React instances during preview updates.
+
 - PWA precaching uses an explicit bounded asset-size limit that accommodates the application bundle, preventing Workbox packaging failures without changing SAP runtime behavior.
 
 - Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Task Release, Task Complete, Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results (including the selected task ID for task actions), while unconnected actions remain presentation-only to prevent unintended writes.
