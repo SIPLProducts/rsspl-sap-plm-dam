@@ -34,7 +34,7 @@ Edit `.env`:
 | `ALLOWED_ORIGINS` | Comma-separated app origins allowed to call the proxy (`*` for testing only) |
 | `ALLOWED_TARGET_HOSTS` | Optional comma-separated SAP `host:port` allowlist, e.g. `10.150.1.23:8001` |
 | `SAP_INSECURE_TLS` | `true` if SAP uses a self-signed / internal-CA certificate |
-| `VERBOSE` | `true` to capture complete request payloads and SAP responses; sensitive values are redacted |
+| `VERBOSE` | Full capture defaults to enabled when unset; `true` enables it, `false` explicitly disables it. Credentials are redacted, business data is visible |
 
 Generate a secret:
 
@@ -58,10 +58,38 @@ Verify locally:
 curl http://localhost:3009/health
 ```
 
-To capture the forwarded payload and SAP response in the middleware console, set
-`VERBOSE=true` in `.env` and restart the middleware. Each call then prints labeled
-`REQUEST PAYLOAD` and `RESPONSE BODY` records without truncating their fields. Keep
-this disabled when production business data should not be written to console logs.
+Full capture is enabled by default. **Existing installations with `VERBOSE=false`
+must change it to `VERBOSE=true`** in their middleware `.env` and restart the middleware.
+An inherited process/service variable can take precedence over `.env`; confirm the
+startup line says `Full request/response capture: ENABLED`.
+
+Each proxy call gets a matching identifier and elapsed time, with `INCOMING PROXY
+REQUEST`, `SAP REQUEST PAYLOAD`, `SAP RESPONSE`, `CSRF REQUEST` / `CSRF RESPONSE`,
+and labeled transport or middleware errors. Bodies are not truncated by this code;
+`[no body]` means no payload/response was available, not an empty SAP result.
+An HTTP 200 log does not prove SAP business success: inspect the response body.
+Timeouts without an SAP response are explicitly distinguished from SAP rejections.
+
+Restart according to how the middleware runs:
+
+```bash
+# Direct execution: stop the existing process, then
+npm start
+# PM2: update the service environment too if it sets VERBOSE
+pm2 restart sap-middleware --update-env
+# systemd (if installed with the service name below)
+sudo systemctl restart sap-middleware
+```
+
+Only replace the middleware code; do not overwrite your existing secrets/configuration
+with `.env.example`. The frontend and database need no changes for this logging fix.
+
+**Production log safety:** full captures include business data. Restrict console/log
+access, set retention and log rotation in your process manager, and avoid public log
+endpoints. Terminal history or external log collectors may have their own limits.
+Set `VERBOSE=false` and restart when full capture is not appropriate. Authorization,
+cookies, token/password/secret/API-key fields and common plaintext/XML credential
+patterns are redacted in log copies only; forwarding and returned SAP bodies are unchanged.
 
 ## 3. Expose with ngrok
 
