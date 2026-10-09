@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
+
+const alert = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/lib/notificationActionAlert', () => ({ showNotificationActionAlert: alert }));
+beforeEach(() => alert.mockClear());
 
 // Native select adapter keeps these behavioral tests independent of portal layout in jsdom.
 vi.mock('@/components/ui/select', () => ({
@@ -25,10 +29,10 @@ describe('Release API confirmation choice', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'second' } });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
-    await waitFor(() => expect(dialog).toHaveTextContent('SAP confirmed release'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(success, undefined));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Release Task' })).toBeEnabled());
     expect(task).toHaveBeenCalledExactlyOnceWith('456', '0003', 'second');
     expect(record).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
     expect(screen.getByRole('combobox')).toHaveValue('');
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' })).toBeDisabled();
@@ -50,7 +54,7 @@ describe('Release API confirmation choice', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'second' } });
     available = [];
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('No request was sent'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ success: false, message: expect.stringContaining('No request was sent') }), undefined));
     expect(task).not.toHaveBeenCalled();
   });
   it('blocks missing APIs and cancellation without issuing writes', () => {
