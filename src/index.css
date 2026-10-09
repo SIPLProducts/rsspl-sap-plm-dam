@@ -57,6 +57,7 @@
     --gradient-start: 215 85% 55%;
     --gradient-end: 200 75% 45%;
     --gradient-accent: 260 60% 55%;
+    --action-alert-overlay: 220 30% 10% / 0.5;
   }
 
   .dark {
@@ -108,6 +109,49 @@
     --sidebar-surface: 189 38% 32%;
     --sidebar-highlight: 188 36% 35%;
   }
+}
+
+/* SweetAlert results share the application theme, including nested Tasks dialogs. */
+.swal2-container.notification-action-alert-container {
+  z-index: 100;
+  pointer-events: auto;
+  background: hsl(var(--action-alert-overlay));
+}
+.swal2-popup.notification-action-alert {
+  width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  font-family: inherit;
+}
+.notification-action-alert .swal2-html-container {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.notification-action-alert-confirm {
+  min-width: 5rem;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.5rem 1.25rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notification-action-alert-confirm:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+.notification-action-alert .swal2-success { color: hsl(var(--success)); border-color: hsl(var(--success)); }
+.notification-action-alert .swal2-success-ring { border-color: hsl(var(--success) / 0.3); }
+.notification-action-alert [class^="swal2-success-line"] { background: hsl(var(--success)); }
+.notification-action-alert .swal2-error { color: hsl(var(--destructive)); border-color: hsl(var(--destructive)); }
+.notification-action-alert [class^="swal2-x-mark-line"] { background: hsl(var(--destructive)); }
+@media (prefers-reduced-motion: reduce) {
+  .notification-action-alert, .notification-action-alert * { animation: none !important; }
 }
 
 @layer base {
