@@ -14,7 +14,7 @@ describe('Notification action presentation', () => {
     const complete = vi.fn();
     const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskRelease={release} onTaskComplete={complete} />);
     fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Release task 1 of notification 123 in SAP?');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Release task 1 of notification 123?');
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Task' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -53,7 +53,7 @@ describe('Notification action presentation', () => {
     const complete = vi.fn();
     const { rerender } = render(<NotificationActionToolbar notificationNumber="123" taskMode taskSortNumber="1" onTaskComplete={taskComplete} onComplete={complete} />);
     fireEvent.click(screen.getByRole('button', { name: 'Complete Task' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Complete task 1 of notification 123 in SAP?');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Complete task 1 of notification 123?');
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete Task' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -91,7 +91,7 @@ describe('Notification action presentation', () => {
     const release = vi.fn();
     const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onComplete={complete} onPutInProcess={release} />);
     fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Complete notification 987654321 in SAP?');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Complete notification 987654321?');
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -139,7 +139,7 @@ describe('Notification action presentation', () => {
     const reset = vi.fn();
     const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onPutInProcess={release} onResetDeletionFlag={reset} />);
     fireEvent.click(screen.getByRole('button', { name: 'Release Notification' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Put notification 987654321 in process in SAP?');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Put notification 987654321 in process?');
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Notification' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
