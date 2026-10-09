@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildNotificationPutInProcessPayload, callPutNotificationInProcess, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
-vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: vi.fn(), getActiveConfigs: () => [] }));
+vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: vi.fn(), getActiveConfigs: () => [], getActiveSapSystem: () => '', loadSapConfigs: () => [], resolveConfig: (config: unknown) => config }));
 const config: SapApiConfig = {
   id: 'change', name: 'Change Notification', method: 'PUT', status: 'Active',
   baseUrl: 'https://sap.test', endpointPath: '/dam/notification/notification?sap-client=300',

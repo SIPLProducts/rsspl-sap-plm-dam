@@ -30,9 +30,9 @@ import type { SapFieldMapping } from '@/lib/sapConfig';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
 import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
-import { callPutNotificationInProcess, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
+import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
-import { callReleaseNotificationTask, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
+import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
 import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
 
 
@@ -459,9 +459,10 @@ const Notifications = () => {
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed completion, but the table could not be refreshed: ${refresh.message}` };
           }}
-          onPutInProcess={async number => {
+          getNotificationReleaseApis={() => getNotificationPutInProcessConfigs().map(({ id, name, system }) => ({ id, name, system }))}
+          onPutInProcess={async (number, apiId) => {
             if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
-            const config = selectNotificationPutInProcessConfig();
+            const config = selectNotificationPutInProcessConfig(undefined, apiId);
             if (!config) throw new Error('Configure an active Notification PUT API for Put in Process in API Settings.');
             const result = await callPutNotificationInProcess(config, number);
             if (!result.success) {
@@ -698,14 +699,15 @@ const Notifications = () => {
               <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
             </DialogHeader>
             {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask} disabled={isReadOnly || loading || Boolean(error) || taskActionPending}
-              onTaskRelease={async (number, taskNumber) => {
+              getTaskReleaseApis={() => getNotificationTaskReleaseConfigs().map(({ id, name, system }) => ({ id, name, system }))}
+              onTaskRelease={async (number, taskNumber, apiId) => {
                 const viewer = arrayViewer;
                 const liveRow = notifications.find(row => row.NotificationNumber === number && row.SapResponse);
                 const liveTasks = liveRow ? notificationValueAtPath(liveRow.SapResponse || {}, viewer.path) : undefined;
                 if (isReadOnly || loading || error || taskActionPending || number !== viewer.notificationNumber || taskNumber !== selectedTask || !Array.isArray(liveTasks) || !liveTasks.some(task => notificationTaskSortNumber(task) === taskNumber)) {
                   throw new Error('Select an available live SAP task first.');
                 }
-                const config = selectNotificationTaskReleaseConfig();
+                const config = selectNotificationTaskReleaseConfig(undefined, apiId);
                 if (!config) throw new Error('Configure an active Notification PUT API for Task Release in API Settings.');
                 setTaskActionPending(true);
                 try {

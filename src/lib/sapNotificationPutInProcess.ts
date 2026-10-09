@@ -1,4 +1,5 @@
-import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { chooseNotificationReleaseConfig, getNotificationReleaseConfigs, notificationReleaseActionOf } from '@/lib/sapNotificationReleaseConfig';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -6,22 +7,12 @@ const field = (row: Record<string, unknown>, name: string) =>
   Object.entries(row).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
 const sameId = (value: unknown) => String(value ?? '').trim().replace(/^0+/, '');
 
-export function selectNotificationPutInProcessConfig(configs = getActiveConfigs('PUT')): SapApiConfig | undefined {
-  const matches = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT'
-    && /notification/i.test(`${config.name} ${config.endpointPath}`));
-  const actionOf = (config: SapApiConfig): string | undefined => {
-    try { return String(field(record(JSON.parse(config.bodyTemplate || '{}')), 'ACTION') ?? '').trim().toUpperCase(); }
-    catch { return undefined; }
-  };
-  const dedicated = matches.filter(config => actionOf(config) === 'PUT_IN_PROCESS');
-  if (dedicated.length === 1) return dedicated[0];
-  if (dedicated.length > 1) throw new Error('Multiple Put in Process APIs are active. Keep one active for the selected SAP system.');
-  // Never borrow a dedicated Postpone, Set, or other action API.
-  const generic = matches.filter(config => actionOf(config) === '');
-  const changes = generic.filter(config => /change notification/i.test(config.name));
-  if (changes.length === 1) return changes[0];
-  if (changes.length > 1 || generic.length > 1) throw new Error('Multiple Notification PUT APIs are active. Configure a Put in Process API with ACTION PUT_IN_PROCESS.');
-  return generic[0];
+export function getNotificationPutInProcessConfigs(configs?: SapApiConfig[]): SapApiConfig[] {
+  return getNotificationReleaseConfigs('PUT_IN_PROCESS', configs);
+}
+
+export function selectNotificationPutInProcessConfig(configs?: SapApiConfig[], selectedId?: string): SapApiConfig | undefined {
+  return chooseNotificationReleaseConfig(getNotificationPutInProcessConfigs(configs), selectedId);
 }
 
 export function buildNotificationPutInProcessPayload(notificationNumber: string) {
@@ -32,6 +23,8 @@ export function buildNotificationPutInProcessPayload(notificationNumber: string)
 
 export async function callPutNotificationInProcess(config: SapApiConfig, notificationNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Put in Process requires a configured PUT API.');
+  const configuredAction = notificationReleaseActionOf(config);
+  if (configuredAction === undefined || (configuredAction && configuredAction !== 'PUT_IN_PROCESS')) throw new Error('The selected API does not support Notification Release. No request was sent.');
   const body = buildNotificationPutInProcessPayload(notificationNumber);
   const csrf = await callSapViaProxy({ ...config, method: 'GET' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
