@@ -3,6 +3,7 @@
 // SAP System + Middleware Configuration via resolveConfig() (no hardcoding).
 
 import type { Notification } from '@/types/sap';
+import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import {
   callSapViaProxy,
   fetchSapConfigs,
@@ -344,13 +345,25 @@ export const selectNotificationDisplayConfig = (configs: SapApiConfig[]): SapApi
 };
 
 /** Shared by API Settings and Display: same headers, body, timeout and envelope handling. */
-export const callNotificationDisplay = async (config: SapApiConfig, body?: unknown) => {
+export const callNotificationDisplay = async (config: SapApiConfig, body?: unknown, onDiagnostic?: (diagnostic: SapReadDiagnostic) => void) => {
   let requestBody = body;
   if (requestBody === undefined && config.bodyTemplate?.trim()) {
     try { requestBody = JSON.parse(config.bodyTemplate); }
     catch { throw new Error('Get Notifications request body is not valid JSON. Correct the saved body template in API Settings.'); }
   }
-  return callSapViaProxy({ ...config, method: 'GET' }, requestBody, { fetchCsrfOnRead: false });
+  return callSapViaProxy({ ...config, method: 'GET' }, requestBody, { fetchCsrfOnRead: false, onReadDiagnostic: onDiagnostic });
+};
+
+/** Compare test edits privately; never place credentials or body values in diagnostics. */
+export const notificationReadSettingsDiffer = (saved: SapApiConfig | undefined, edited: SapApiConfig, testBody: string): boolean => {
+  if (!saved) return true;
+  const left = resolveConfig(saved);
+  const right = resolveConfig(edited);
+  const keys: (keyof SapApiConfig)[] = ['baseUrl', 'endpointPath', 'method', 'authType', 'username', 'password', 'connectionModeUrl', 'connectionModePassword', 'timeout', 'bodyTemplate', 'system'];
+  if (keys.some(key => (left[key] || '') !== (right[key] || ''))) return true;
+  if (!testBody.trim()) return false;
+  try { return JSON.stringify(JSON.parse(testBody)) !== JSON.stringify(JSON.parse(saved.bodyTemplate || 'null')); }
+  catch { return true; }
 };
 
 export const getNotificationConfig = async (): Promise<SapApiConfig | undefined> => {
@@ -367,11 +380,11 @@ export const fetchNotificationsFromSap = async (): Promise<SapNotification[]> =>
   return result.rows;
 };
 
-export const fetchNotificationDisplayData = async (): Promise<NotificationDisplayData> => {
+export const fetchNotificationDisplayData = async (onDiagnostic?: (diagnostic: SapReadDiagnostic) => void): Promise<NotificationDisplayData> => {
   const config = await getNotificationConfig();
   if (!config) throw new Error('No active Get Notifications API configured in API Settings');
 
-  const result = await callNotificationDisplay(config);
+  const result = await callNotificationDisplay(config, undefined, onDiagnostic);
   if (result.status < 200 || result.status >= 300) {
     let message = result.body || `Get Notifications failed — ${result.status}`;
     try {

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Investigate recurring Notification Display failure: compare deployed request paths and live reads, add safe boundary diagnostics and overlapping-read protection, and verify regressions without altering SAP contracts.
+
 - [x] Connect selected live Task Release with configured PUT, dynamic notification/task IDs, CSRF checks, matching SAP results, confirmation and refreshed Tasks popup; 289 regression tests and controlled Release/Complete browser checks passed, including cancellation, exact single PUT, successful task readback and failed-refresh warning.
 - [ ] Verify Task Release against live SAP — read-only connectivity probe returned HTTP 000; requires reachable SAP and a user-approved notification/task; example IDs are not write authorization.
 
