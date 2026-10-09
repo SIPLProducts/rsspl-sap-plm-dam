@@ -748,7 +748,7 @@ const CreateNotification = () => {
         setCreationResult({
           httpStatus: result.status, configId: config.id, body: result.body,
           message: business.message, number: business.number, failed: business.failed,
-          reason: result.status < 200 || result.status >= 300 ? `SAP transport returned HTTP ${result.status}; creation was not confirmed.` : business.reason,
+          reason: result.status < 200 || result.status >= 300 ? `SAP transport returned HTTP ${result.status}; creation was not confirmed.` : 'reason' in business ? business.reason : 'SAP creation was not confirmed.',
         });
       }
 
