@@ -1,4 +1,5 @@
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
+import { NotificationCreateResult, type NotificationCreateResultData } from '@/components/shared/NotificationCreateResult';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -185,6 +186,8 @@ const CreateNotification = () => {
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const submissionPending = useRef(false);
+  const [creationResult, setCreationResult] = useState<NotificationCreateResultData>();
   const [fetchingTechnicalObject, setFetchingTechnicalObject] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
@@ -655,7 +658,7 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (saving || submissionPending.current) return;
     const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
@@ -670,7 +673,9 @@ const CreateNotification = () => {
     }
 
     setFormError('');
+    submissionPending.current = true;
     setSaving(true);
+    setCreationResult(undefined);
 
     try {
       let config;
@@ -738,6 +743,14 @@ const CreateNotification = () => {
         ? await callChangeNotification(config, finalPayload)
         : await callCreateNotification(config, finalPayload);
       console.log('📥 Notification response status:', result.status);
+      if (!isEditMode && 'business' in result && (!result.business.success || result.status < 200 || result.status >= 300)) {
+        const business = result.business;
+        setCreationResult({
+          httpStatus: result.status, configId: config.id, body: result.body,
+          message: business.message, number: business.number, failed: business.failed,
+          reason: result.status < 200 || result.status >= 300 ? `SAP transport returned HTTP ${result.status}; creation was not confirmed.` : 'reason' in business ? business.reason : 'SAP creation was not confirmed.',
+        });
+      }
 
       if (result.status >= 200 && result.status < 300) {
         let parsed: any = {};
@@ -791,8 +804,10 @@ const CreateNotification = () => {
         });
       }
     } catch (err: any) {
+      if (!isEditMode) setCreationResult({ httpStatus: 0, configId: createConfig?.id || '', body: '', message: '', number: '', failed: false, reason: 'No confirmed creation result was received. Check SAP before submitting again.' });
       toast.error(`Failed to ${isEditMode ? 'update' : 'create'} notification: ${err.message}`);
     } finally {
+      submissionPending.current = false;
       setSaving(false);
     }
   };
@@ -1092,6 +1107,7 @@ const CreateNotification = () => {
       )}
 
       {formError && <p role="alert" className="border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-sm text-destructive">{formError}</p>}
+      {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
         items={(<section className="min-w-0">
         <div className="mb-4">
