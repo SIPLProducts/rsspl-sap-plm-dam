@@ -4,6 +4,7 @@
 // during render (Notifications, Equipment, etc.).
 
 import { supabase } from '@/integrations/supabase/client';
+import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 
 export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
 
@@ -753,7 +754,7 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
 export const callSapViaProxy = async (
   rawConfig: SapApiConfig,
   body?: unknown,
-  options: { fetchCsrfOnRead?: boolean } = {},
+  options: { fetchCsrfOnRead?: boolean; onReadDiagnostic?: (diagnostic: SapReadDiagnostic) => void } = {},
 ): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
   const config = resolveConfig(rawConfig);
   const sapUrl = buildSapUrl(config);
@@ -791,6 +792,12 @@ export const callSapViaProxy = async (
   // A write can include a middleware CSRF GET followed by the SAP write itself.
   const requestTimeout = (parseInt(config.timeout) || 30000) * (['POST', 'PUT', 'PATCH', 'DELETE'].includes(config.method.toUpperCase()) ? 2 : 1) + 5000;
   const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
+  const started = performance.now();
+  const diagnostic: SapReadDiagnostic | undefined = config.method.toUpperCase() === 'GET' && options.onReadDiagnostic ? {
+    requestId: crypto.randomUUID(), configId: config.id, method: 'GET',
+    sapTimeoutMs: parseInt(config.timeout) || 30000, browserDeadlineMs: requestTimeout,
+    elapsedMs: 0, stage: 'waiting-for-headers', outcome: 'network-error',
+  } : undefined;
   try {
     const res = await fetch(proxyUrl, {
       method: 'POST',
@@ -801,6 +808,11 @@ export const callSapViaProxy = async (
       body: JSON.stringify(proxyPayload),
       signal: controller.signal,
     });
+    if (diagnostic) {
+      diagnostic.headersAfterMs = Math.round(performance.now() - started);
+      diagnostic.proxyStatus = res.status;
+      diagnostic.stage = 'reading-response';
+    }
 
     console.log('🔌 Proxy Raw Response:', {
       status: res.status,
@@ -809,6 +821,7 @@ export const callSapViaProxy = async (
 
     if (!res.ok) {
       const errorText = await res.text();
+      if (diagnostic) { diagnostic.stage = 'completed'; diagnostic.outcome = 'proxy-error'; }
       console.error('🔌 Proxy HTTP Error status:', res.status);
       return {
         status: res.status,
@@ -818,6 +831,12 @@ export const callSapViaProxy = async (
     }
 
     const jsonResponse = await res.json();
+    if (diagnostic) {
+      const status = typeof jsonResponse?.status === 'number' && Object.prototype.hasOwnProperty.call(jsonResponse, 'body') ? jsonResponse.status : res.status;
+      diagnostic.sapStatus = status;
+      diagnostic.stage = 'completed';
+      diagnostic.outcome = status >= 200 && status < 300 ? 'success' : 'sap-error';
+    }
     // Ensure the response has the expected structure
     if (typeof jsonResponse === 'object' && jsonResponse !== null) {
       const isEnvelope = Object.prototype.hasOwnProperty.call(jsonResponse, 'body') && typeof jsonResponse.status === 'number';
@@ -836,6 +855,7 @@ export const callSapViaProxy = async (
       };
     }
   } catch (error) {
+    if (diagnostic) diagnostic.outcome = controller.signal.aborted ? 'browser-timeout' : error instanceof SyntaxError ? 'invalid-response' : 'network-error';
     console.error('🔌 Proxy Request Failed:', error);
     return {
       status: controller.signal.aborted ? 504 : 500,
@@ -848,5 +868,10 @@ export const callSapViaProxy = async (
     };
   } finally {
     clearTimeout(timeoutId);
+    if (diagnostic) {
+      diagnostic.elapsedMs = Math.round(performance.now() - started);
+      // Diagnostic consumers must never alter the SAP request outcome.
+      try { options.onReadDiagnostic?.({ ...diagnostic }); } catch { /* diagnostics only */ }
+    }
   }
 };

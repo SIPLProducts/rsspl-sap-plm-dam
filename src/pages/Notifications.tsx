@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ import {
   notificationValueAtPath,
   stripLeadingZeros,
   type SapNotification,
+  type NotificationDisplayData,
 } from '@/lib/sapNotifications';
 import type { SapFieldMapping } from '@/lib/sapConfig';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
@@ -60,6 +62,9 @@ const Notifications = () => {
   const [displayFieldMappings, setDisplayFieldMappings] = useState<SapFieldMapping[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [readDiagnostic, setReadDiagnostic] = useState<SapReadDiagnostic>();
+  const readFlight = useRef(createSingleFlight<NotificationDisplayData>());
+  const readSequence = useRef(0);
   const [highlightId, setHighlightId] = useState<string | null>(newNotifNumber || routeState?.newNotification?.NotificationNumber || null);
   const [creationMessage, setCreationMessage] = useState(routeState?.creationMessage || '');
   const [createdNotificationNumber] = useState(routeState?.createdNotificationNumber || '');
@@ -83,11 +88,14 @@ const Notifications = () => {
   const PAGE_SIZE = 20;
 
   const fetchNotifications = useCallback(async () => {
+    const sequence = ++readSequence.current;
     setLoading(true);
     setError('');
+    setReadDiagnostic(undefined);
     try {
-      const displayData = await fetchNotificationDisplayData();
-      let rows = displayData.rows;
+      const displayData = await readFlight.current(() => fetchNotificationDisplayData(setReadDiagnostic));
+      if (sequence !== readSequence.current) return { success: false, message: 'A newer Notification refresh replaced this request.', rows: [] as SapNotification[] };
+      let rows = [...displayData.rows];
       setDisplayFieldMappings(displayData.fields);
 
       // Keep a just-created notification pinned on top until SAP indexes it.
@@ -111,6 +119,7 @@ const Notifications = () => {
       return { success: true, message: '', rows };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';
+      if (sequence !== readSequence.current) return { success: false, message, rows: [] as SapNotification[] };
       console.error('Error fetching notifications:', err);
       setNotifications(pendingNewNotification ? [pendingNewNotification as SapNotification] : []);
       setError(message);
@@ -118,13 +127,14 @@ const Notifications = () => {
       toast.error(message);
       return { success: false, message, rows: [] as SapNotification[] };
     } finally {
-      setLoading(false);
+      if (sequence === readSequence.current) setLoading(false);
     }
   }, [newNotifNumber, pendingNewNotification, createdNotificationNumber]);
 
 
   useEffect(() => {
     fetchNotifications();
+    return () => { readSequence.current += 1; };
   }, [fetchNotifications]);
 
   useEffect(() => {
@@ -528,6 +538,12 @@ const Notifications = () => {
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
+                      {readDiagnostic && (
+                        <details className="text-xs text-muted-foreground text-left max-w-xl">
+                          <summary className="cursor-pointer">Request details</summary>
+                          <pre className="mt-2 whitespace-pre-wrap break-all" aria-label="Notification request details">{JSON.stringify(readDiagnostic, null, 2)}</pre>
+                        </details>
+                      )}
                       <Button variant="outline" size="sm" onClick={fetchNotifications}>
                         <RefreshCw className="h-4 w-4 mr-1" /> Retry
                       </Button>

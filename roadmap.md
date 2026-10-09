@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Audit recurring Notification Display failure: deployed bundle already shares Settings/Display GET transport and bounded deadlines; add safe boundary diagnostics, unsaved-test-settings warning and overlapping-read protection; controlled Retry/table/task-dialog/request-parity checks passed, all 296 tests passed and preview build is clean. No SAP payloads or deadlines changed.
+
 - [x] Connect selected live Task Release with configured PUT, dynamic notification/task IDs, CSRF checks, matching SAP results, confirmation and refreshed Tasks popup; 289 regression tests and controlled Release/Complete browser checks passed, including cancellation, exact single PUT, successful task readback and failed-refresh warning.
 - [ ] Verify Task Release against live SAP — read-only connectivity probe returned HTTP 000; requires reachable SAP and a user-approved notification/task; example IDs are not write authorization.
 
@@ -24,7 +26,7 @@
 - [ ] Connect other Notification/task status actions later — deferred by user; their action methods remain unconfirmed.
 
 - [x] Fix Notification Display request parity, timeout wording, API test timing and reference-field duplicates; controlled list/dialog/Create/Change/8-tab checks passed with preserved row metadata, accurate delayed-response timing, 175 passing tests and clean preview build.
-- [ ] Confirm the production Notification Display timeout cause and live readback — blocked by private SAP connectivity (read-only probe returned HTTP 000); request differences are reproduced and corrected, but no live SAP success is claimed.
+- [ ] Confirm the production Notification Display timeout cause and live readback — blocked by unavailable failing production request timing/middleware evidence and private SAP connectivity; compare the new Request details from Display and the successful Settings test to locate the failing boundary. Deployed shared transport is confirmed current; no permanent production fix or live SAP success is claimed.
 
 - [x] Redesign Notification Create/Change to match SAP reference tabs and field groups; controlled Create/Change saves, F4 selections, tab retention, narrow layouts, and 167 tests verified; unsupported actions remain disabled.
 
