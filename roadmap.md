@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Clean Notification/task confirmation popup only: remove app-added SAP wording, streamline single-API presentation, preserve multiple-API choices and every action safeguard; verify layout and unchanged final responses.
+- [x] Clean Notification/task confirmation popup only: removed app-added SAP wording and redundant single-API details; multiple-API choice preserved. Browser screenshots verified clean confirmations and controlled record/task flows verified unchanged payloads, CSRF, one PUT each, final dynamic messages and task readback; 351 tests passed and build OK. No live SAP writes performed.
 
 - [x] Resolve preview null-useEffect crash from mixed dependency generations: prebundle React renderer entries and SweetAlert together and deduplicate React; fresh load and reload rendered Dashboard without browser errors, 351 tests passed and build OK. SAP functionality unchanged.
 
