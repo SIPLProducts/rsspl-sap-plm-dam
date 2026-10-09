@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import { NotifStatusBadge } from '@/components/shared/StatusBadges';
+
+const alert = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/lib/notificationActionAlert', () => ({ showNotificationActionAlert: alert }));
+beforeEach(() => alert.mockClear());
 
 describe('Notification action presentation', () => {
   it('releases only the captured task once and retains SAP results when selection clears', async () => {
@@ -18,8 +22,8 @@ describe('Notification action presentation', () => {
     expect(complete).not.toHaveBeenCalled();
     rerender(<NotificationActionToolbar notificationNumber="123" taskMode onTaskRelease={release} />);
     finish?.({ success: true, message: 'Task released', data: { taskSortNo: '0001', taskStatus: 'TSRL' }, refreshMessage: 'Readback failed' });
-    await waitFor(() => expect(screen.getByLabelText('SAP Release Task response')).toHaveTextContent('TSRL'));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+    await waitFor(() => expect(alert).toHaveBeenCalledOnce());
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ refreshMessage: 'Readback failed' }), undefined);
     expect(confirm).toBeDisabled();
   });
   it('blocks Task Release with missing or changed selection, cancellation and read-only access', () => {
@@ -57,8 +61,8 @@ describe('Notification action presentation', () => {
     expect(complete).not.toHaveBeenCalled();
     rerender(<NotificationActionToolbar notificationNumber="123" taskMode onTaskComplete={taskComplete} />);
     finish?.({ success: true, message: 'Task confirmed', data: { taskSortNo: '0001', taskStatus: 'TSCO' } });
-    await waitFor(() => expect(screen.getByLabelText('SAP Complete Task response')).toHaveTextContent('TSCO'));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Task 1');
+    await waitFor(() => expect(alert).toHaveBeenCalledOnce());
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'Task confirmed' }), undefined);
   });
   it('blocks Task Complete with missing/changed task selection, cancellation and read-only access', () => {
     const handler = vi.fn();
@@ -96,9 +100,9 @@ describe('Notification action presentation', () => {
     expect(confirm).toBeDisabled();
     rerender(<NotificationActionToolbar onComplete={complete} />);
     finish?.({ success: true, message: 'SAP confirmed completion', data: { notificationStatus: 'ATCO, NOCO', systemStatus: 'ATCO NOCO' }, refreshMessage: 'Readback failed' });
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP confirmed completion'));
-    expect(screen.getByLabelText('SAP Complete Notification response')).toHaveTextContent('ATCO NOCO');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'SAP confirmed completion' }), undefined));
+    expect(screen.queryByLabelText(/SAP .* response/)).not.toBeInTheDocument();
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ refreshMessage: 'Readback failed' }), undefined);
   });
   it('blocks Complete without selection, on cancellation, changed selection, and read-only mode', () => {
     const complete = vi.fn();
@@ -144,9 +148,9 @@ describe('Notification action presentation', () => {
     expect(confirm).toBeDisabled();
     rerender(<NotificationActionToolbar onPutInProcess={release} />);
     finish?.({ success: true, message: 'Live SAP confirmation', data: { notificationStatus: 'OSTS, NOPR', systemStatus: 'NOPR OSTS' }, refreshMessage: 'Readback failed' });
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('Live SAP confirmation'));
-    expect(screen.getByLabelText('SAP Put in Process response')).toHaveTextContent('NOPR OSTS');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Readback failed');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'Live SAP confirmation' }), undefined));
+    expect(screen.queryByLabelText(/SAP .* response/)).not.toBeInTheDocument();
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ refreshMessage: 'Readback failed' }), undefined);
   });
   it('blocks Release without selection, on cancellation, changed selection and read-only mode', () => {
     const release = vi.fn();
@@ -211,8 +215,8 @@ describe('Notification action presentation', () => {
     expect(postpone).toHaveBeenCalledExactlyOnceWith('160000001186');
     expect(confirm).toBeDisabled();
     finish?.({ success: true, message: 'SAP postponed the selected record', data: { notificationStatus: 'NOPO' } });
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP postponed the selected record'));
-    expect(screen.getByLabelText('SAP Postpone response')).toHaveTextContent('NOPO');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'SAP postponed the selected record' }), undefined));
+    expect(screen.queryByLabelText(/SAP .* response/)).not.toBeInTheDocument();
     expect(confirm).toBeDisabled();
   });
   it('confirms selected deletion flag once, retaining SAP statuses and separate refresh warnings', async () => {
@@ -230,9 +234,9 @@ describe('Notification action presentation', () => {
     expect(confirm).toBeDisabled();
     rerender(<NotificationActionToolbar onSetDeletionFlag={flag} />);
     finish?.({ success: true, message: 'SAP confirmed flagging', data: { notificationStatus: 'ATCO, NOCO, DLFL' }, refreshMessage: 'Table refresh failed' });
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP confirmed flagging'));
-    expect(screen.getByLabelText('SAP Set Deletion Flag response')).toHaveTextContent('ATCO, NOCO, DLFL');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Table refresh failed');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'SAP confirmed flagging' }), undefined));
+    expect(screen.queryByLabelText(/SAP .* response/)).not.toBeInTheDocument();
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ refreshMessage: 'Table refresh failed' }), undefined);
   });
   it('cancels without writing and blocks confirmation after a selection change', () => {
     const flag = vi.fn();
@@ -276,9 +280,9 @@ describe('Notification action presentation', () => {
     expect(postpone).not.toHaveBeenCalled();
     rerender(<NotificationActionToolbar onResetDeletionFlag={reset} />);
     finish?.({ success: true, message: 'SAP confirmed reset', data: { notificationStatus: 'ATCO, NOPR' }, refreshMessage: 'Table refresh failed' });
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('SAP confirmed reset'));
-    expect(screen.getByLabelText('SAP Reset Deletion Flag response')).toHaveTextContent('ATCO, NOPR');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Table refresh failed');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.objectContaining({ message: 'SAP confirmed reset' }), undefined));
+    expect(screen.queryByLabelText(/SAP .* response/)).not.toBeInTheDocument();
+    expect(alert).toHaveBeenCalledWith(expect.objectContaining({ refreshMessage: 'Table refresh failed' }), undefined);
     expect(confirm).toBeDisabled();
   });
   it('blocks reset without selection, in read-only mode, after cancellation or changed selection', () => {

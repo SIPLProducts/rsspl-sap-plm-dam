@@ -452,10 +452,8 @@ const Notifications = () => {
             if (!config) throw new Error('Configure an active Notification PUT API for Complete in API Settings.');
             const result = await callCompleteNotification(config, number);
             if (!result.success) {
-              toast.error(result.message);
               return result;
             }
-            toast.success(result.message);
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed completion, but the table could not be refreshed: ${refresh.message}` };
           }}
@@ -466,10 +464,8 @@ const Notifications = () => {
             if (!config) throw new Error('Configure an active Notification PUT API for Put in Process in API Settings.');
             const result = await callPutNotificationInProcess(config, number);
             if (!result.success) {
-              toast.error(result.message);
               return result;
             }
-            toast.success(result.message);
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed Put in Process, but the table could not be refreshed: ${refresh.message}` };
           }}
@@ -479,9 +475,8 @@ const Notifications = () => {
             if (!config) throw new Error('Configure an active Notification PUT API in API Settings before postponing.');
             const result = await callPostponeNotification(config, number);
             if (result.success) {
-              toast.success(result.message);
-              await fetchNotifications();
-            } else toast.error(result.message);
+                await fetchNotifications();
+            }
             return result;
           }}
           onSetDeletionFlag={async number => {
@@ -490,10 +485,8 @@ const Notifications = () => {
             if (!config) throw new Error('Configure an active Notification PUT API for Set Deletion Flag in API Settings.');
             const result = await callSetNotificationDeletionFlag(config, number);
             if (!result.success) {
-              toast.error(result.message);
               return result;
             }
-            toast.success(result.message);
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag, but the table could not be refreshed: ${refresh.message}` };
           }}
@@ -503,10 +496,8 @@ const Notifications = () => {
             if (!config) throw new Error('Configure an active Notification PUT API for Reset Deletion Flag in API Settings.');
             const result = await callResetNotificationDeletionFlag(config, number);
             if (!result.success) {
-              toast.error(result.message);
               return result;
             }
-            toast.success(result.message);
             const refresh = await fetchNotifications();
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag reset, but the table could not be refreshed: ${refresh.message}` };
           }}
@@ -712,8 +703,7 @@ const Notifications = () => {
                 setTaskActionPending(true);
                 try {
                   const result = await callReleaseNotificationTask(config, number, taskNumber);
-                  if (!result.success) { toast.error(result.message); return result; }
-                  toast.success(result.message);
+                  if (!result.success) return result;
                   const refresh = await fetchNotifications();
                   const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
                   const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
@@ -735,8 +725,7 @@ const Notifications = () => {
                 setTaskActionPending(true);
                 try {
                   const result = await callCompleteNotificationTask(config, number, taskNumber);
-                  if (!result.success) { toast.error(result.message); return result; }
-                  toast.success(result.message);
+                  if (!result.success) return result;
                   const refresh = await fetchNotifications();
                   const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
                   const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
