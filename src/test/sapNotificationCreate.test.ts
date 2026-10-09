@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult, selectCreateNotificationConfig, validateCreateNotificationPayload } from '@/lib/sapNotificationCreate';
+import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult, selectCreateNotificationConfig, validateCreateNotificationPayload, redactNotificationCreateResponse } from '@/lib/sapNotificationCreate';
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 const template = {
@@ -12,6 +12,42 @@ const template = {
 const config = { bodyTemplate: JSON.stringify(template), bodyRootKey: '' };
 
 describe('Create Notification SAP contract', () => {
+  it('recognizes the supplied API Settings success shape without relying on message matching', () => {
+    expect(getSapCreateNotificationBusinessResult({ STATUS: 'TRUE', MESSAGE: 'Notification 110000000449 created successfully.', NOTIFICATION_NUMBER: '110000000449', NOTIFICATION_STATUS: 'OSNO, OSTS', REPORTED_BY: '', USER_RESPONSIBLE: '' })).toMatchObject({ success: true, number: '110000000449', notificationStatus: 'OSNO, OSTS', reason: '' });
+  });
+
+  it.each([
+    { status: true, notificationNumber: '123', notificationStatus: 'OSNO', message: 'Created.' },
+    { d: { results: [{ STATUS: 'TRUE', NOTIFICATION_NUMBER: '123' }] } },
+    { data: { status: 'TRUE', notificationNumber: '123' } },
+    { value: [{ status: true, notification_number: '123' }] },
+  ])('recognizes explicit creation results in supported shapes', response => {
+    expect(getSapCreateNotificationBusinessResult(response)).toMatchObject({ success: true, number: '123' });
+  });
+
+  it.each(['FETCH', 'CHANGE', 'COMPLETE', 'TASK_RELEASE'])('rejects a %s result even with success and a number', ACTION => {
+    expect(getSapCreateNotificationBusinessResult({ STATUS: 'TRUE', NOTIFICATION_NUMBER: '123', ACTION })).toMatchObject({ success: false, reason: 'SAP returned a lookup or a non-Create action result.' });
+  });
+
+  it('does not search item/task collections for creation results', () => {
+    expect(getSapCreateNotificationBusinessResult({ task: [{ status: true, notificationNumber: '123' }] }).success).toBe(false);
+  });
+
+  it('rejects conflicting response rows, aliases and message IDs', () => {
+    for (const response of [
+      [{ STATUS: 'TRUE', NOTIFICATION_NUMBER: '123' }, { STATUS: 'TRUE', NOTIFICATION_NUMBER: '124' }],
+      { STATUS: 'TRUE', NOTIFICATION_NUMBER: '123', notificationNumber: '124' },
+      { STATUS: 'TRUE', NOTIFICATION_NUMBER: '123', MESSAGE: 'Notification 124 created successfully.' },
+    ]) expect(getSapCreateNotificationBusinessResult(response)).toMatchObject({ success: false, reason: 'SAP returned conflicting notification numbers.' });
+    expect(getSapCreateNotificationBusinessResult([{ STATUS: 'TRUE', NOTIFICATION_NUMBER: '123' }, { STATUS: 'TRUE', NOTIFICATION_NUMBER: '000123' }]).success).toBe(true);
+  });
+
+  it('redacts nested credentials and refuses unparseable raw response text', () => {
+    const text = redactNotificationCreateResponse({ data: [{ password: 'hidden-value', message: 'Bearer sample-secret', cookie: 'session-cookie', api_key: 'private-key' }], authorization: 'private-auth' });
+    for (const secret of ['hidden-value', 'sample-secret', 'session-cookie', 'private-key', 'private-auth']) expect(text).not.toContain(secret);
+    expect(redactNotificationCreateResponse('plain-text secret')).not.toContain('plain-text secret');
+  });
+
   it('preserves configured keys and casing while overlaying all nested screen values', () => {
     const payload = buildCreateNotificationPayload(config, {
       qmart: 'R6', QMTXT: 'Compressor issue', DOWNTIME: '4', DESSTTIME: '08:00:00', ENDMLFNDATE: '2026-09-29',
