@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callNotificationDisplay, selectNotificationDisplayConfig, fetchNotificationDisplayData } from '@/lib/sapNotifications';
+import { callNotificationDisplay, selectNotificationDisplayConfig, fetchNotificationDisplayData, notificationReadSettingsDiffer } from '@/lib/sapNotifications';
+import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { callSapViaProxy, saveSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 
 vi.mock('@/integrations/supabase/client', () => ({
@@ -17,6 +18,52 @@ beforeEach(() => localStorage.clear());
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); });
 
 describe('Notification Display request parity', () => {
+  it('identifies unsaved test settings without exposing their values', () => {
+    expect(notificationReadSettingsDiffer(config, { ...config }, '')).toBe(false);
+    expect(notificationReadSettingsDiffer(config, { ...config, timeout: '200' }, '')).toBe(true);
+    expect(notificationReadSettingsDiffer(config, config, '{"filter":"test"}')).toBe(true);
+    expect(notificationReadSettingsDiffer({ ...config, bodyTemplate: '{"filter":"test"}' }, { ...config, bodyTemplate: '{"filter":"test"}' }, '{ "filter": "test" }')).toBe(false);
+  });
+
+  it('captures only safe boundary metadata for a successful complete response', async () => {
+    const rows = [{ notificationNumber: '123', notification: { qmtxt: 'Private business data' } }];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(rows)));
+    const diagnostic = vi.fn();
+    await callNotificationDisplay(config, undefined, diagnostic);
+    expect(diagnostic).toHaveBeenCalledWith(expect.objectContaining({ configId: 'read', sapTimeoutMs: 100, browserDeadlineMs: 5100, outcome: 'success', stage: 'completed', sapStatus: 200, proxyStatus: 200 }));
+    const captured = JSON.stringify(diagnostic.mock.calls);
+    expect(captured).not.toContain('Private business data');
+    expect(captured).not.toContain('https://');
+    expect(captured).not.toContain('headers"');
+  });
+
+  it('distinguishes stalled body transfer from waiting for headers', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_url: string, options: RequestInit) => Promise.resolve({
+      ok: true, status: 200, json: () => new Promise((_resolve, reject) => {
+        options.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      }),
+    })));
+    const diagnostic = vi.fn();
+    const result = callNotificationDisplay(config, undefined, diagnostic);
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(await result).toMatchObject({ status: 504 });
+    expect(diagnostic).toHaveBeenCalledWith(expect.objectContaining({ stage: 'reading-response', outcome: 'browser-timeout', proxyStatus: 200 }));
+  });
+
+  it('preserves a successful read when its diagnostic consumer throws', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply('[]')));
+    expect(await callNotificationDisplay(config, undefined, () => { throw new Error('diagnostic only'); })).toMatchObject({ status: 200, body: '[]' });
+  });
+
+  it('separates invalid proxy JSON and middleware/SAP errors', async () => {
+    const diagnostics: SapReadDiagnostic[] = [];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('<html>gateway error</html>')).mockResolvedValueOnce(reply({ error: 'SAP request timed out' }, 504)));
+    await callNotificationDisplay(config, undefined, value => diagnostics.push(value));
+    await callNotificationDisplay(config, undefined, value => diagnostics.push(value));
+    expect(diagnostics.map(value => value.outcome)).toEqual(['invalid-response', 'sap-error']);
+  });
+
   it('prefers the exact list endpoint over details and ignores inactive/non-GET entries', () => {
     expect(selectNotificationDisplayConfig([
       { ...config, id: 'detail', name: 'Display Notification' },

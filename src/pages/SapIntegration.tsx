@@ -20,7 +20,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
 import { callChangeNotification, getSapBusinessResult } from '@/lib/sapNotificationChange';
-import { callNotificationDisplay, selectNotificationDisplayConfig } from '@/lib/sapNotifications';
+import { callNotificationDisplay, selectNotificationDisplayConfig, notificationReadSettingsDiffer } from '@/lib/sapNotifications';
+import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBusinessResult, normalizeChangeEquipmentPayload } from '@/lib/sapEquipmentChange';
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
@@ -707,6 +708,8 @@ export default function SapIntegration() {
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
+  const [notificationReadDiagnostic, setNotificationReadDiagnostic] = useState<SapReadDiagnostic>();
+  const [notificationTestUsesEdits, setNotificationTestUsesEdits] = useState(false);
   const [activeSystem, setActiveSystem] = useState<string>(() => getActiveSapSystem());
   const [globalTab, setGlobalTab] = useState('apis');
   const [apiSearch, setApiSearch] = useState('');
@@ -971,6 +974,8 @@ export default function SapIntegration() {
     const resolved = resolveConfig(editingConfig as unknown as SapApiConfig) as unknown as ApiConfig;
     if (!resolved.baseUrl) { toast.error('Base URL is required — set it here or on the active SAP System'); return; }
     setIsTesting(true);
+    setNotificationReadDiagnostic(undefined);
+    setNotificationTestUsesEdits(false);
     setTestResponse('');
     setTestStatus(null);
     setTestTime(null);
@@ -1043,6 +1048,12 @@ export default function SapIntegration() {
 
       const sapConfig = resolved as unknown as SapApiConfig;
       const notificationRead = method === 'GET' && Boolean(selectNotificationDisplayConfig([{ ...sapConfig, status: 'Active' }]));
+      if (notificationRead) {
+        setNotificationTestUsesEdits(notificationReadSettingsDiffer(
+          configs.find(config => config.id === editingConfig.id) as unknown as SapApiConfig | undefined,
+          sapConfig, testRequestBody,
+        ));
+      }
       if (notificationRead && testRequestBody.trim()) {
         const parsedRequest = parseRequestJson(testRequestBody);
         if (parsedRequest.ok === false) {
@@ -1055,7 +1066,7 @@ export default function SapIntegration() {
         proxyPayload.body = parsedRequest.value;
       }
       const result = notificationRead
-        ? await callNotificationDisplay(sapConfig, proxyPayload.body)
+        ? await callNotificationDisplay(sapConfig, proxyPayload.body, setNotificationReadDiagnostic)
         : isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
@@ -1550,6 +1561,7 @@ export default function SapIntegration() {
 
         {/* ---- Test API ---- */}
         <TabsContent value="test-api" className="mt-6 space-y-4">
+          {notificationTestUsesEdits && <p role="status" className="text-sm text-muted-foreground">Unsaved test settings differ from Notification Display.</p>}
           <div className="flex items-center gap-2">
             <Badge className={`font-mono text-xs border ${METHOD_COLORS[editingConfig.method] || ''}`}>{editingConfig.method}</Badge>
             <code className="flex-1 text-xs bg-muted/50 rounded px-3 py-2 truncate">{editingConfig.baseUrl}{editingConfig.endpointPath}</code>
@@ -1587,6 +1599,12 @@ export default function SapIntegration() {
               </CardHeader>
               <CardContent>
                 <Textarea value={testResponse} readOnly className="font-mono text-xs min-h-[240px] bg-muted/30" placeholder="Response will appear here…" />
+                {notificationReadDiagnostic && (
+                  <details className="mt-3 text-xs text-muted-foreground">
+                    <summary className="cursor-pointer">Request details</summary>
+                    <pre className="mt-2 whitespace-pre-wrap break-all" aria-label="Notification API test request details">{JSON.stringify(notificationReadDiagnostic, null, 2)}</pre>
+                  </details>
+                )}
               </CardContent>
             </Card>
           </div>
