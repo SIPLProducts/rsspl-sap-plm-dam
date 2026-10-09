@@ -24,3 +24,5 @@
 - Functional Location create preserves configured fields; POST FETCH hydrates the form. Hidden master-data fields retain configured/live values for SAP requests.
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action or cross-environment writes without changing saved configurations.
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
+
+- Notification action results use one shared plain-text SweetAlert presenter hosted within any parent task dialog, with separate refresh warnings; this keeps modal focus usable without changing SAP action contracts.
