@@ -16,7 +16,7 @@ type Props = {
   onTabChange: (tab: string) => void;
 };
 
-const tabs = ['Notification', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities'];
+const tabs = ['Notification', 'Malfunction data', 'Dates', 'Items', 'Tasks', 'Activities'];
 const hiddenHeaderFields = new Set(['assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype']);
 const isHiddenHeaderField = (field: Field) => [field.key, field.label].some(value => hiddenHeaderFields.has(value.replace(/[^a-z0-9]/gi, '').toLowerCase()));
 const groupFor = (field: Field) => {
@@ -69,7 +69,6 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{renderDynamic('malfunction')}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
         <Section title="Breakdown">{fields.breakdown}{referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
       </TabsContent>
-      <TabsContent value="Location data" className="mt-0"><Section title="Location and Organization">{fields.functionalLocation}{fields.equipment}{fields.maintenancePlant}{fields.planningPlant}{renderDynamic('location')}</Section></TabsContent>
       <TabsContent value="Dates" className="mt-0">
         <Section title="Notification Date">{fields.notificationDate}{fields.notificationTime}</Section>
         <Section title="Required Start / End">{fields.requiredStart}{fields.requiredEnd}{renderDynamic('dates')}</Section>

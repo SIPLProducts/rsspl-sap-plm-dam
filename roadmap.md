@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Remove only Notification Location data tab/content; verify six remaining tabs, visible reference fields and preserved hidden location values in Create/Edit requests.
+
 - [x] Remove only the Notification Malfunction Effect tab/content; 357 tests passed and build OK. Controlled Create/Edit verified all remaining tabs, retained edits, exact single writes/readback and preserved effect/availability configured request values; screenshots checked and no browser errors. No live SAP writes.
 
 - [x] Remove Notification Additional API Fields and File Attachment presentation only; 357 tests passed and build OK. Controlled Create/Edit saves verified hidden configured values preserved, one write each, readback and tab retention; screenshots show clean remaining layout, notes, short/long text and unchanged Order/status summary. No browser errors or live SAP writes.
