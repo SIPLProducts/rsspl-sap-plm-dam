@@ -14,6 +14,14 @@ function Harness() {
 }
 
 describe('Notification SAP tab presentation', () => {
+  it('places the Notification Breakdown Indicator in the same row as QMTXT', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ description: <input aria-label="Description (QMTXT)" />, notificationBreakdown: <input type="checkbox" aria-label="Breakdown Indicator (MSAUS)" />, breakdown: <input type="checkbox" aria-label="Malfunction Breakdown Indicator" /> }}
+      dynamicFields={[]} items={null} causes={null} tasks={null} activities={null} />);
+    const description = screen.getByLabelText('Description (QMTXT)');
+    expect(description.parentElement).toBe(screen.getByLabelText('Breakdown Indicator (MSAUS)').parentElement);
+    expect(screen.queryByLabelText('Malfunction Breakdown Indicator')).not.toBeInTheDocument();
+  });
   it('keeps Description in Reference Object and Long Text once in Subject', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ description: <input aria-label="Short description" defaultValue="Short value" />, notes: <textarea aria-label="Additional notes" defaultValue="Separate notes" /> }}

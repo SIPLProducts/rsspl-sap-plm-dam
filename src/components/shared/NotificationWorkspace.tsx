@@ -60,7 +60,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     </div>
     <div className="min-h-96 bg-background px-4 py-6 sm:px-6">
       <TabsContent value="Notification" className="mt-0">
-        <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}{fields.description}</Section>
+        <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}<div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-3 xl:grid-cols-3">{fields.description}{fields.notificationBreakdown}</div></Section>
         <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
         <Section title="Start/End Dates">{fields.requiredStart}{fields.requiredEnd}{fields.priority}{referenceField('Revision')}</Section>
         <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}</Section>

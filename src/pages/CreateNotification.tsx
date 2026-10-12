@@ -975,6 +975,12 @@ const CreateNotification = () => {
           </section>
         );
       };
+  const renderBreakdown = (id: string) => (
+    <div className="flex min-h-10 items-center gap-2 sm:pt-6">
+      <Checkbox id={id} checked={breakdown} onCheckedChange={(v) => setBreakdown(v === true)} />
+      <Label htmlFor={id} className="text-xs">Breakdown Indicator (MSAUS)</Label>
+    </div>
+  );
   const workspaceFields = {
     type: (<div className="space-y-1.5">
               <Label className="text-xs">Notification Type (QMART) *</Label>
@@ -1062,10 +1068,8 @@ const CreateNotification = () => {
               <Label className="text-xs">Notification Time (MZEIT)</Label>
               <Input type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
             </div>),
-    breakdown: (<div className="flex items-center gap-2 pt-6">
-              <Checkbox id="breakdown" checked={breakdown} onCheckedChange={(v) => setBreakdown(!!v)} />
-              <Label htmlFor="breakdown" className="text-xs">Breakdown Indicator (MSAUS)</Label>
-            </div>),
+    breakdown: renderBreakdown('breakdown'),
+    notificationBreakdown: renderBreakdown('notification-breakdown'),
     requiredStart: (<div className="space-y-1.5">
               <Label className="text-xs">Required Start Date (STRMN)</Label>
               <Input type="date" value={reqStartDate} onChange={e => setReqStartDate(e.target.value)} />
