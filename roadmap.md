@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Hide only Assembly, Department Responsible, User Responsible, and Defect Type in Notification Create/Edit; preserve configured values and other controls, verify tests and controlled submissions.
+- [x] Hide only Assembly, Department Responsible, User Responsible, and Defect Type in Notification Create/Edit; 356 tests passed and build OK. Controlled Create/Edit checks verified clean screenshots, hidden configured values preserved in one write each, unchanged Description/Long Text, Notification Date and toolbar, tab retention and readback; no browser errors or live SAP writes.
 
 - [x] Move Notification QMTXT beside Assembly and present existing LONG_TEXT as a Subject textarea; notes, payload builders and Edit guards preserved. All 354 tests passed; controlled Create/Edit checks verified separate values, one write each, tab retention and readback, with clean screenshots and no browser errors; build OK. No live SAP writes performed.
 
