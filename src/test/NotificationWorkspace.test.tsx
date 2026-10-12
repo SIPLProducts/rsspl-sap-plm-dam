@@ -91,9 +91,12 @@ describe('Notification SAP tab presentation', () => {
       items={null} causes={null} tasks={null} activities={null} />);
     expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
   });
-  it('omits Malfunction Effect and Location data and retains all six remaining tabs and authoritative values', () => {
+  it('omits Malfunction Effect, Location data and Dates and retains all five remaining tabs and authoritative values', () => {
     render(<Harness />);
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Dates', 'Items', 'Tasks', 'Activities']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities']);
+    expect(screen.queryByRole('tab', { name: /^Dates$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Notification Date' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Required Start / End' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Location data' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Location and Organization' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Malfunction Effect' })).not.toBeInTheDocument();
@@ -101,7 +104,7 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
     const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
-    for (const name of ['Malfunction data', 'Dates', 'Items', 'Tasks', 'Activities']) {
+    for (const name of ['Malfunction data', 'Items', 'Tasks', 'Activities']) {
       fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
       expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
@@ -109,6 +112,15 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByText('Live tasks')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
+  });
+  it('retains shared start/end fields while hiding date-only controls', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ requiredStart: <input aria-label="Required Start" defaultValue="2026-10-12" />, requiredEnd: <input aria-label="Required End" defaultValue="2026-10-13" />, notificationDate: <input aria-label="Notification Date" defaultValue="2026-10-11" />, notificationTime: <input aria-label="Notification Time" defaultValue="12:30" /> }}
+      dynamicFields={[{ key: 'DESSTTIME', label: 'Required Start Time', node: <input aria-label="Required Start Time" defaultValue="09:00" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    expect(screen.getByLabelText('Required Start')).toHaveValue('2026-10-12');
+    expect(screen.getByLabelText('Required End')).toHaveValue('2026-10-13');
+    for (const label of ['Notification Date', 'Notification Time', 'Required Start Time']) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
