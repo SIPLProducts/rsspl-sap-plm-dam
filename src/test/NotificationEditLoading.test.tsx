@@ -45,6 +45,7 @@ describe('Notification Edit background hydration', () => {
   ])('numbers %s by displayed order with a missing column and renumbers additions and removals', async (tab, section, sortKey, label, rowName) => {
     const pending = deferred<ReturnType<typeof response>>();
     vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', bodyTemplate: JSON.stringify({ CHANGE: { [section]: [{ TEXT: '' }] } }) }] as ReturnType<typeof loadSapConfigs>);
     const source = [{ [sortKey]: '10' }, { [sortKey]: '2' }, { [sortKey]: '' }];
     const before = JSON.stringify(source);
     const preview = selected('456', 'Preview');

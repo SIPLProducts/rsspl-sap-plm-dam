@@ -68,12 +68,6 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
   }
 };
 
-const configuredLabel = (fields: SapFieldMapping[] | undefined, path: string, fallback: string) =>
-  (() => {
-    const configured = fields?.find(field => String(field.sapParameter || '').toLowerCase() === path.toLowerCase())?.uiFieldName;
-    return configured && !configured.includes('[]') ? configured : fallback;
-  })();
-
 const REQUEST_FIELD_LABELS: Record<string, string> = {
   LONG_TEXT: 'Long Text',
   DOWNTIME: 'Breakdown Duration', DESSTTIME: 'Required Start Time', DESENDTM: 'Required End Time',
@@ -91,12 +85,6 @@ const findChangeNotificationConfigFromCache = (): SapApiConfig | undefined => {
   const configs = loadSapConfigs();
   return configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /^(change|update) notification$/i.test(cfg.name.trim()))
     || configs.find(cfg => cfg.status === 'Active' && cfg.method.toUpperCase() === 'PUT' && /\/dam\/notification\/notification/i.test(cfg.endpointPath));
-};
-
-const getConfiguredRows = (config: SapApiConfig | undefined, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow[] => {
-  const rows = parseConfiguredCreatePayload(config)[section];
-  if (!Array.isArray(rows)) return [];
-  return rows.map(row => Object.fromEntries(Object.entries(row && typeof row === 'object' ? row : {}).map(([key, value]) => [key, typeof value === 'number' ? value : String(value ?? '')])));
 };
 
 const normalizedSapKey = (value: string) => value.replace(/[_\s-]/g, '').toLowerCase();

@@ -2,6 +2,7 @@ import type { SapFieldMapping } from '@/lib/sapConfig';
 
 type Row = Record<string, unknown>;
 const normalize = (key: string) => key.replace(/[_\s-]/g, '').toLowerCase();
+const mappingPath = (path: string) => path.replace(/^CHANGE\./i, '');
 const record = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const sectionRows = (payload: Row, section: string): Row[] => {
   const key = Object.keys(payload).find(key => normalize(key) === normalize(section));
@@ -20,7 +21,7 @@ export function notificationArraySchema(
   const add = (key: string) => { if (!keys.some(existing => normalize(existing) === normalize(key))) keys.push(key); };
   templates.forEach(row => Object.keys(row).forEach(add));
   const mapped = (mappings: SapFieldMapping[]) => mappings.forEach(field => {
-    const match = String(field.sapParameter || '').match(/^([^.[\]]+)\[\]\.(.+)$/);
+    const match = mappingPath(String(field.sapParameter || '')).match(/^([^.[\]]+)\[\]\.(.+)$/);
     if (match && normalize(match[1]) === normalize(section)) add(match[2]);
   });
   // A populated contract remains authoritative; recover presentation only when absent.
@@ -31,7 +32,7 @@ export function notificationArraySchema(
     mapped(fallbackFields);
   }
   const columns = keys.map(key => {
-    const mapping = [...fields, ...fallbackFields].find(field => normalize(String(field.sapParameter)) === normalize(`${section}[].${key}`));
+    const mapping = [...fields, ...fallbackFields].find(field => normalize(mappingPath(String(field.sapParameter))) === normalize(`${section}[].${key}`));
     const label = mapping?.uiFieldName;
     return { key, label: label && !label.includes('[]') ? label : labels[key.toUpperCase()] || key,
       writable: writableKeys.some(writable => normalize(writable) === normalize(key)) };
