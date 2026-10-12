@@ -10,7 +10,7 @@
 
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
 
-- Notification tabs share state/handlers (Breakdown controls use unique IDs); short/long text stay separate. Hide tabs/fields at rendering only to retain payloads; unmapped controls stay read-only/disabled.
+- Notification tabs share state and unique Breakdown IDs; short/long text stay separate. Hide only in rendering; unmapped controls stay read-only. Items/Causes use numeric display views with original indices and serials to retain SAP IDs/links.
 
 - Notification list behavior uses normalized fields, while table display retains the complete SAP response and derives columns from active API configuration plus live response keys, so new SAP fields appear without disrupting filters or edit flows.
 - Work Order creation overlays current visible form values onto the active API configuration's complete body template, preserving configured SAP-only fields and array row metadata.

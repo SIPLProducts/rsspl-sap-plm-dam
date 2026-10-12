@@ -1,6 +1,7 @@
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
 import { notificationHeaderValues } from '@/lib/notificationHeader';
+import { notificationItemOrder } from '@/lib/notificationItemOrder';
 import { NotificationCreateResult, type NotificationCreateResultData } from '@/components/shared/NotificationCreateResult';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -909,6 +910,7 @@ const CreateNotification = () => {
         const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
         const configuredTemplate = parseConfiguredCreatePayload(createConfig);
         const columns = getConfiguredArrayColumns(createConfig, configuredTemplate, section);
+        const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
             <div className="mb-4">
@@ -931,11 +933,13 @@ const CreateNotification = () => {
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
-                  ) : rows.map((row, rowIndex) => (
+                  ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex}>
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          {normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
+                          {section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO') ? (
+                            <Input aria-label={`Cause Item Sort Number ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
+                          ) : normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
                             const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             const options = f4Lookup[section]?.groups || [];
                             return (
@@ -966,7 +970,7 @@ const CreateNotification = () => {
                           )}
                         </TableCell>
                       ))}
-                      <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                      <TableCell><Button aria-label={`Remove ${section.toLowerCase()} ${displayIndex + 1}`} variant="ghost" size="icon" className="h-7 w-7" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1170,9 +1174,9 @@ const CreateNotification = () => {
             <TableBody>
               {items.length === 0 ? (
                 <TableRow><TableCell colSpan={9} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
-              ) : items.map((item, idx) => (
+              ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
                 <TableRow key={idx}>
-                  <TableCell><Input className="h-8 w-20 font-mono text-xs" value={item.QLFDPOS} onChange={e => updateItem(idx, 'QLFDPOS', e.target.value)} /></TableCell>
+                  <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
@@ -1180,7 +1184,7 @@ const CreateNotification = () => {
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
-                  <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                  <TableCell><Button aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
