@@ -1,15 +1,15 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateNotification from '@/pages/CreateNotification';
 import { getNotificationConfig, callNotificationDisplay } from '@/lib/sapNotifications';
-import { fetchSapConfigs } from '@/lib/sapConfig';
+import { fetchSapConfigs, loadSapConfigs } from '@/lib/sapConfig';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/lib/sapConfig', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/sapConfig')>();
-  return { ...actual, fetchSapConfigs: vi.fn().mockResolvedValue([]), loadSapConfigs: () => [], findActiveConfig: () => undefined };
+  return { ...actual, fetchSapConfigs: vi.fn().mockResolvedValue([]), loadSapConfigs: vi.fn().mockReturnValue([]), findActiveConfig: () => undefined };
 });
 vi.mock('@/lib/sapNotifications', async importOriginal => ({
   ...await importOriginal<typeof import('@/lib/sapNotifications')>(), getNotificationConfig: vi.fn(), callNotificationDisplay: vi.fn(),
@@ -34,10 +34,57 @@ function open(state?: unknown) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(loadSapConfigs).mockReturnValue([]);
   vi.mocked(getNotificationConfig).mockResolvedValue({ id: 'get', method: 'GET' } as Awaited<ReturnType<typeof getNotificationConfig>>);
 });
 
 describe('Notification Edit background hydration', () => {
+  it.each([
+    ['Tasks', 'TASK', 'TASK_SORT_NO', 'Task Sort Number', 'Task'],
+    ['Activities', 'ACTIVITY', 'ITEM_SORT_NO', 'Item Sort Number', 'Activity'],
+  ])('numbers %s by displayed order with a missing column and renumbers additions and removals', async (tab, section, sortKey, label, rowName) => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    const source = [{ [sortKey]: '10' }, { [sortKey]: '2' }, { [sortKey]: '' }];
+    const before = JSON.stringify(source);
+    const preview = selected('456', 'Preview');
+    open({ notification: { ...preview, SapResponse: { ...preview.SapResponse, [section]: source } } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
+    const serials = () => screen.getAllByRole('textbox', { name: new RegExp(`^${rowName} ${label} `) });
+    expect(serials().map(input => (input as HTMLInputElement).value)).toEqual(['1', '2', '3']);
+    serials().forEach(input => expect(input).toHaveAttribute('readonly'));
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${section.toLowerCase()} 2` }));
+    expect(serials().map(input => (input as HTMLInputElement).value)).toEqual(['1', '2']);
+    fireEvent.click(screen.getByRole('button', { name: `Add ${rowName}` }));
+    expect(serials().map(input => (input as HTMLInputElement).value)).toEqual(['1', '2', '3']);
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${section.toLowerCase()} 3` }));
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${section.toLowerCase()} 1` }));
+    expect(serials()[0]).toHaveValue('1');
+    expect(JSON.stringify(source)).toBe(before);
+    await act(async () => pending.resolve(response('Fresh')));
+    expect(serials()).toHaveLength(1);
+  });
+  it.each(['TASK', 'ACTIVITY'])('keeps configured %s sort column casing and row edits attached after deletion', async section => {
+    const sortKey = section === 'TASK' ? 'task_sort_no' : 'item_sort_no';
+    const label = section === 'TASK' ? 'Task Sort Number' : 'Item Sort Number';
+    const tab = section === 'TASK' ? 'Tasks' : 'Activities';
+    const rows = [{ [sortKey]: '20', TEXT: 'First' }, { [sortKey]: '10', TEXT: 'Second' }];
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', bodyTemplate: JSON.stringify({ CHANGE: { [section]: rows } }) }] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ ...response('Fresh'), body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Fresh', [section]: rows }]) });
+    open();
+    await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
+    expect(screen.getAllByRole('columnheader', { name: label })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${section.toLowerCase()} 1` }));
+    const inputs = within(screen.getByRole('table')).getAllByRole('textbox');
+    expect(inputs[0]).toHaveValue('1');
+    expect(inputs[1]).toHaveValue('Second');
+    fireEvent.change(inputs[1], { target: { value: 'Edited second' } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
+    expect(within(screen.getByRole('table')).getAllByRole('textbox')[1]).toHaveValue('Edited second');
+    expect(rows[1][sortKey]).toBe('10');
+  });
   it('shares live Breakdown Indicator across tabs and protects a toggle from late hydration', async () => {
     const pending = deferred<ReturnType<typeof response>>();
     vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
