@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Fix Notification Add schema recovery and prevent unusable Edit rows; 383 tests and build OK. Controlled Create/Edit verified Cause additions, row edits, serials, single saves/readback, and unchanged IDs/contracts; missing Change sections recover read-only fields and block empty Add rows. No live SAP writes.
+- [ ] Enable Cause/Task/Activity additions for the currently saved Change Notification API — its CHANGE body has only header fields, despite array field mappings. Requires an SAP-supported Change row template; do not invent or replace its write contract.
+
 - [x] Add display-order serials to Tasks/Activities; 373 tests passed and build OK. Controlled Create/Edit verified read-only sequential numbers, automatic add/remove renumbering, existing labels, correct row edits, unchanged original request IDs/metadata and saved UI readback. No live SAP writes.
 
 - [x] Verify sequential Items/Causes display numbering, numeric sorting and unchanged API IDs/links; 369 tests passed, build OK. Controlled Create/Edit verified sorting, read-only serials, deletion, original API identifiers/metadata and saved readback. No live SAP writes.

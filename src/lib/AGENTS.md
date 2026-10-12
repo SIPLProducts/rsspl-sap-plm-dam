@@ -1,0 +1,2 @@
+# Notification row schemas
+- Notification array presentation and Add share `notificationArraySchema`; recover missing columns from mappings/live/Create fields without extending the active write template. Only template-supported fields are writable and usable rows can be added, preventing silent value loss.
