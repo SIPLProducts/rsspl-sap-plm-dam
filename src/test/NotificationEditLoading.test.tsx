@@ -38,6 +38,22 @@ beforeEach(() => {
 });
 
 describe('Notification Edit background hydration', () => {
+  it('keeps short description and multiline Long Text independent through refresh and tabs', async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    const preview = selected('456', 'Short preview');
+    open({ notification: { ...preview, SapResponse: { ...preview.SapResponse, LONG_TEXT: 'Detailed preview' } } });
+    expect(screen.getByLabelText('Description (QMTXT) *').tagName).toBe('INPUT');
+    expect(screen.getByLabelText('Long Text').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('Long Text')).toHaveValue('Detailed preview');
+    fireEvent.change(screen.getByLabelText('Long Text'), { target: { value: 'Edited details\nSecond line' } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    await act(async () => pending.resolve(response('Fresh short description')));
+    expect(screen.getByLabelText('Description (QMTXT) *')).toHaveValue('Short preview');
+    expect(screen.getByLabelText('Long Text')).toHaveValue('Edited details\nSecond line');
+    expect(screen.getAllByLabelText('Long Text')).toHaveLength(1);
+  });
   it('previews matching SAP immediately and refreshes once without duplicate settings fetching', async () => {
     const pending = deferred<ReturnType<typeof response>>();
     vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
