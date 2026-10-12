@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useState } from 'react';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
@@ -14,6 +14,27 @@ function Harness() {
 }
 
 describe('Notification SAP tab presentation', () => {
+  it('places Description after Assembly and Long Text once in Subject', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ description: <input aria-label="Short description" defaultValue="Short value" />, notes: <textarea aria-label="Additional notes" defaultValue="Separate notes" /> }}
+      dynamicFields={[{ key: 'LONG_TEXT', label: 'Long Text', node: <textarea aria-label="Long Text" defaultValue="Detailed value" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    const reference = screen.getByRole('heading', { name: 'Reference Object' }).closest('section');
+    const subject = screen.getByRole('heading', { name: 'Subject' }).closest('section');
+    expect(reference).not.toBeNull();
+    expect(subject).not.toBeNull();
+    if (!reference || !subject) return;
+    expect(within(reference).getByLabelText('Assembly').parentElement?.nextElementSibling).toContainElement(screen.getByLabelText('Short description'));
+    expect(within(subject).getByLabelText('Long Text')).toHaveValue('Detailed value');
+    expect(screen.getAllByLabelText('Long Text')).toHaveLength(1);
+    expect(within(subject).getByLabelText('Additional notes')).toHaveValue('Separate notes');
+    expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
+  });
+  it('keeps unmapped Long Text blank and read-only', () => {
+    render(<Harness />);
+    expect(screen.getByLabelText('Long Text')).toHaveValue('');
+    expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
+  });
   it('exposes all eight reference tabs and retains authoritative values across tabs', () => {
     render(<Harness />);
     expect(screen.getAllByRole('tab')).toHaveLength(8);

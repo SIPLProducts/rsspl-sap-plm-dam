@@ -1075,9 +1075,9 @@ const CreateNotification = () => {
               <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
               <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
             </div>),
-    description: (<div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label className="text-xs">Description (QMTXT) *</Label>
-              <Textarea placeholder="Describe the issue" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
+    description: (<div className="space-y-1.5">
+              <Label htmlFor="notification-description" className="text-xs">Description (QMTXT) *</Label>
+              <Input id="notification-description" placeholder="Describe the issue" value={description} onChange={e => setDescription(e.target.value)} />
             </div>),
     notes: (<div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
               <Label className="text-xs">Additional Notes</Label>
@@ -1093,7 +1093,7 @@ const CreateNotification = () => {
   const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => ({
     key: field.key, label: field.label, node: <div className="space-y-1.5">
       <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-      <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />
+      {normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
     </div>
   }));
   return (
