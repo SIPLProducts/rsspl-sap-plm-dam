@@ -16,7 +16,7 @@ type Props = {
   onTabChange: (tab: string) => void;
 };
 
-const tabs = ['Notification', 'Malfunction Effect', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities'];
+const tabs = ['Notification', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities'];
 const hiddenHeaderFields = new Set(['assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype']);
 const isHiddenHeaderField = (field: Field) => [field.key, field.label].some(value => hiddenHeaderFields.has(value.replace(/[^a-z0-9]/gi, '').toLowerCase()));
 const groupFor = (field: Field) => {
@@ -64,10 +64,6 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
         <Section title="Start/End Dates">{fields.requiredStart}{fields.requiredEnd}{fields.priority}{referenceField('Revision')}</Section>
         <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}</Section>
-      </TabsContent>
-      <TabsContent value="Malfunction Effect" className="mt-0">
-        <Section title="Effect on the System">{referenceField('Functional Location Affected')}{referenceField('Equipment Affected')}{referenceField('Effect')}{renderDynamic('effect')}</Section>
-        <Section title="System Availability">{['Availability Before Malfunction', 'Condition Before Malfunction', 'Availability After Malfunction', 'Condition After Malfunction', 'Availability After Task', 'Condition After Task'].map(referenceField)}</Section>
       </TabsContent>
       <TabsContent value="Malfunction data" className="mt-0">
         <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{renderDynamic('malfunction')}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>

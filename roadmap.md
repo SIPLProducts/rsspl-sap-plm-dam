@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Remove only the Notification Malfunction Effect tab/content; verify remaining tabs and preserved configured request values in Create/Edit.
+
 - [x] Remove Notification Additional API Fields and File Attachment presentation only; 357 tests passed and build OK. Controlled Create/Edit saves verified hidden configured values preserved, one write each, readback and tab retention; screenshots show clean remaining layout, notes, short/long text and unchanged Order/status summary. No browser errors or live SAP writes.
 
 - [x] Hide only Assembly, Department Responsible, User Responsible, and Defect Type in Notification Create/Edit; 356 tests passed and build OK. Controlled Create/Edit checks verified clean screenshots, hidden configured values preserved in one write each, unchanged Description/Long Text, Notification Date and toolbar, tab retention and readback; no browser errors or live SAP writes.
