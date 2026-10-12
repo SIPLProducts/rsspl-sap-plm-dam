@@ -39,6 +39,23 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('Long Text')).toHaveValue('');
     expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
   });
+  it('omits additional header controls and attachments while retaining notes and item controls', () => {
+    const labels = ['ACTION', 'Sort Number for Item', 'Notification Item Short Text', 'Code Group - Object Parts', 'Part of Object', 'Code Group - Problem', 'Problem or Damage Code', 'Status Code', 'Status Text', 'Order Number', 'Message Text', 'Message Number', 'STATUS'];
+    const props = {
+      fields: { notes: <textarea aria-label="Additional Notes" defaultValue="Keep notes" />, attachment: <div>File Attachment</div> },
+      dynamicFields: labels.map((label, index) => ({ key: `HEADER_${index}`, label, node: <input aria-label={label} defaultValue="Configured value" /> })),
+      items: <input aria-label="Item damage code" defaultValue="Live item code" />, causes: null, tasks: null, activities: null,
+      onTabChange: () => {},
+    };
+    const { rerender } = render(<NotificationWorkspace {...props} activeTab="Notification" />);
+    expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
+    expect(screen.queryByText('File Attachment')).not.toBeInTheDocument();
+    for (const label of labels) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Additional Notes')).toHaveValue('Keep notes');
+    expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
+    rerender(<NotificationWorkspace {...props} activeTab="Items" />);
+    expect(screen.getByLabelText('Item damage code')).toHaveValue('Live item code');
+  });
   it('hides matching configured headers without hiding unrelated responsibility or defect fields', () => {
     const hidden = [
       { key: 'ASSEMBLY', label: 'Custom assembly label' },

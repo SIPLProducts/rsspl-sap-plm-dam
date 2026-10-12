@@ -63,8 +63,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}{fields.description}</Section>
         <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
         <Section title="Start/End Dates">{fields.requiredStart}{fields.requiredEnd}{fields.priority}{referenceField('Revision')}</Section>
-        <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}{fields.attachment}</Section>
-        {dynamicFields.some(field => !isHiddenHeaderField(field) && groupFor(field) === 'additional') && <Section title="Additional API Fields">{renderDynamic('additional')}</Section>}
+        <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}</Section>
       </TabsContent>
       <TabsContent value="Malfunction Effect" className="mt-0">
         <Section title="Effect on the System">{referenceField('Functional Location Affected')}{referenceField('Equipment Affected')}{referenceField('Effect')}{renderDynamic('effect')}</Section>
