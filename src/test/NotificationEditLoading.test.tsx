@@ -38,6 +38,26 @@ beforeEach(() => {
 });
 
 describe('Notification Edit background hydration', () => {
+  it('shares live Breakdown Indicator across tabs and protects a toggle from late hydration', async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    const preview = selected('456', 'Short preview');
+    open({ notification: { ...preview, SapResponse: { ...preview.SapResponse, MSAUS: 'X' } } });
+    const checkbox = () => screen.getByRole('checkbox', { name: 'Breakdown Indicator (MSAUS)' });
+    expect(checkbox()).toBeChecked();
+    expect(checkbox()).toHaveAttribute('id', 'notification-breakdown');
+    fireEvent.click(checkbox());
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+    expect(checkbox()).not.toBeChecked();
+    expect(checkbox()).toHaveAttribute('id', 'breakdown');
+    fireEvent.click(checkbox());
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    expect(checkbox()).toBeChecked();
+    fireEvent.click(checkbox());
+    await act(async () => pending.resolve({ ...response('Fresh SAP'), body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Fresh SAP', MSAUS: 'X' }]) }));
+    expect(checkbox()).not.toBeChecked();
+    expect(screen.getByLabelText('Description (QMTXT) *')).toHaveValue('Short preview');
+  });
   it('keeps short description and multiline Long Text independent through refresh and tabs', async () => {
     const pending = deferred<ReturnType<typeof response>>();
     vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
