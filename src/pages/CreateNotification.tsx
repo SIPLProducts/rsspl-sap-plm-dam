@@ -2,6 +2,7 @@ import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
 import { notificationHeaderValues } from '@/lib/notificationHeader';
 import { notificationItemOrder } from '@/lib/notificationItemOrder';
+import { notificationArraySchema } from '@/lib/notificationArraySchema';
 import { NotificationCreateResult, type NotificationCreateResultData } from '@/components/shared/NotificationCreateResult';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -96,25 +97,6 @@ const getConfiguredRows = (config: SapApiConfig | undefined, section: typeof CRE
   const rows = parseConfiguredCreatePayload(config)[section];
   if (!Array.isArray(rows)) return [];
   return rows.map(row => Object.fromEntries(Object.entries(row && typeof row === 'object' ? row : {}).map(([key, value]) => [key, typeof value === 'number' ? value : String(value ?? '')])));
-};
-
-const getConfiguredArrayColumns = (
-  config: SapApiConfig | undefined,
-  payload: Record<string, unknown>,
-  section: typeof CREATE_ARRAY_KEYS[number],
-) => {
-  const rows = Array.isArray(payload[section]) ? payload[section] : getConfiguredRows(config, section);
-  const first = rows[0] && typeof rows[0] === 'object' ? rows[0] as Record<string, unknown> : {};
-  return Object.keys(first).map(key => ({
-    key,
-    label: configuredLabel(config?.fields, `${section}[].${key}`, REQUEST_FIELD_LABELS[key.toUpperCase()] || key),
-  }));
-};
-
-const blankConfiguredRow = (payload: Record<string, unknown>, section: typeof CREATE_ARRAY_KEYS[number]): DynamicRow => {
-  const rows = Array.isArray(payload[section]) ? payload[section] : [];
-  const first = rows[0] && typeof rows[0] === 'object' ? rows[0] as Record<string, unknown> : {};
-  return Object.fromEntries(Object.keys(first).map(key => [key, '']));
 };
 
 const normalizedSapKey = (value: string) => value.replace(/[_\s-]/g, '').toLowerCase();
@@ -909,10 +891,14 @@ const CreateNotification = () => {
         const rows = section === 'CAUSE' ? causes : section === 'TASK' ? tasks : activities;
         const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
         const configuredTemplate = parseConfiguredCreatePayload(createConfig);
-        const columns = getConfiguredArrayColumns(createConfig, configuredTemplate, section);
+        const fallbackConfig = isEditMode ? findCreateNotificationConfigFromCache() : undefined;
+        const schema = notificationArraySchema(configuredTemplate, section, createConfig?.fields, rows,
+          parseConfiguredCreatePayload(fallbackConfig), fallbackConfig?.fields, REQUEST_FIELD_LABELS);
+        const columns = [...schema.columns];
         const serialKey = section === 'TASK' ? 'TASK_SORT_NO' : 'ITEM_SORT_NO';
-        if (section !== 'CAUSE' && !columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
-          columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey] });
+        const canAdd = columns.some(column => column.writable && normalizedSapKey(column.key) !== normalizedSapKey(serialKey));
+        if (!columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
+          columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey], writable: false });
         }
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
@@ -920,10 +906,14 @@ const CreateNotification = () => {
             <div className="mb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
-                <Button size="sm" variant="outline" onClick={() => setRows(current => [...current, blankConfiguredRow(configuredTemplate, section)])}>
+                <Button type="button" size="sm" variant="outline" disabled={!canAdd} onClick={() => {
+                  if (!canAdd) return;
+                  setRows(current => [...current, { ...schema.blankRow }]);
+                }}>
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
+              {!canAdd && <p role="status" className="mt-2 text-xs text-muted-foreground">Adding rows requires editable {section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} fields in the active {isEditMode ? 'Change' : 'Create'} Notification configuration.</p>}
               {f4Error[section] && (
                 <div className="flex items-center gap-2 text-xs text-destructive">
                   <span>{f4Error[section]}</span>
@@ -947,7 +937,7 @@ const CreateNotification = () => {
                             const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             const options = f4Lookup[section]?.groups || [];
                             return (
-                              <Select value={currentValue} onValueChange={value => updateF4Group(section, rowIndex, value)} disabled={!notifType || f4Loading[section]}>
+                              <Select value={currentValue} onValueChange={value => updateF4Group(section, rowIndex, value)} disabled={!column.writable || !notifType || f4Loading[section]}>
                                 <SelectTrigger aria-label={`${section} group ${rowIndex + 1}`} className="h-8 min-w-48 text-sm"><SelectValue placeholder={f4Loading[section] ? 'Loading…' : options.length ? 'Select group' : 'No groups available'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.value === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
@@ -961,7 +951,7 @@ const CreateNotification = () => {
                             const options = f4Lookup[section]?.groups.find(group => group.value === groupValue)?.codes || [];
                             const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             return (
-                              <Select value={currentValue} onValueChange={value => updateF4Code(section, rowIndex, value)} disabled={!groupValue || f4Loading[section]}>
+                              <Select value={currentValue} onValueChange={value => updateF4Code(section, rowIndex, value)} disabled={!column.writable || !groupValue || f4Loading[section]}>
                                 <SelectTrigger aria-label={`${section} code ${rowIndex + 1}`} className="h-8 min-w-48 text-sm"><SelectValue placeholder={groupValue ? options.length ? 'Select code' : 'No codes available' : 'Select group first'} /></SelectTrigger>
                                 <SelectContent>
                                   {currentValue && !options.some(option => option.code === currentValue) && <SelectItem value={currentValue}>{currentValue}</SelectItem>}
@@ -970,7 +960,7 @@ const CreateNotification = () => {
                               </Select>
                             );
                           })() : (
-                            <Input className="h-8 min-w-32 text-sm" value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [column.key]: event.target.value } : item))} />
+                            <Input readOnly={!column.writable} className="h-8 min-w-32 text-sm" value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, column.key)]: event.target.value } : item))} />
                           )}
                         </TableCell>
                       ))}

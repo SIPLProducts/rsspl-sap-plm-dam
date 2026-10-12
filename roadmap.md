@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix Notification Add schema recovery and prevent unusable Edit rows; verify Create/Edit and unchanged write contracts.
+
 - [x] Add display-order serials to Tasks/Activities; 373 tests passed and build OK. Controlled Create/Edit verified read-only sequential numbers, automatic add/remove renumbering, existing labels, correct row edits, unchanged original request IDs/metadata and saved UI readback. No live SAP writes.
 
 - [x] Verify sequential Items/Causes display numbering, numeric sorting and unchanged API IDs/links; 369 tests passed, build OK. Controlled Create/Edit verified sorting, read-only serials, deletion, original API identifiers/metadata and saved readback. No live SAP writes.
