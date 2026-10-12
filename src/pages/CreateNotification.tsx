@@ -910,6 +910,10 @@ const CreateNotification = () => {
         const setRows = section === 'CAUSE' ? setCauses : section === 'TASK' ? setTasks : setActivities;
         const configuredTemplate = parseConfiguredCreatePayload(createConfig);
         const columns = getConfiguredArrayColumns(createConfig, configuredTemplate, section);
+        const serialKey = section === 'TASK' ? 'TASK_SORT_NO' : 'ITEM_SORT_NO';
+        if (section !== 'CAUSE' && !columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
+          columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey] });
+        }
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
@@ -937,8 +941,8 @@ const CreateNotification = () => {
                     <TableRow key={rowIndex}>
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          {section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO') ? (
-                            <Input aria-label={`Cause Item Sort Number ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
+                          {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
+                            <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
                             const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             const options = f4Lookup[section]?.groups || [];

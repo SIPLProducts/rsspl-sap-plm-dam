@@ -1,8 +1,8 @@
 # Project Architecture Rules
 
-- Vite prebundles React, both React DOM entries, JSX runtimes and SweetAlert, and deduplicates React/React DOM to prevent mixed React instances during preview updates.
+- Vite prebundles React, both React DOM entries, JSX runtimes and SweetAlert; React/React DOM deduplication prevents mixed instances during preview updates.
 
-- PWA precaching uses an explicit bounded asset-size limit that accommodates the application bundle, preventing Workbox packaging failures without changing SAP runtime behavior.
+- PWA precaching has an explicit asset-size limit accommodating the bundle to prevent Workbox packaging failures without changing SAP runtime behavior.
 
 - Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Task Release, Task Complete, Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results (including the selected task ID for task actions), while unconnected actions remain presentation-only to prevent unintended writes.
 
@@ -10,7 +10,7 @@
 
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
 
-- Notification tabs share state and unique Breakdown IDs; short/long text stay separate. Hide only in rendering; unmapped controls stay read-only. Items/Causes use numeric display views with original indices and serials to retain SAP IDs/links.
+- Notification tabs share state and unique Breakdown IDs; Texts stay separate; hide only in rendering; unmapped fields stay read-only. Items/Causes sort numerically; Tasks/Activities number displayed order with display-only column fallbacks. Serials retain SAP IDs/links and request values.
 
 - Notification list behavior uses normalized fields, while table display retains the complete SAP response and derives columns from active API configuration plus live response keys, so new SAP fields appear without disrupting filters or edit flows.
 - Work Order creation overlays current visible form values onto the active API configuration's complete body template, preserving configured SAP-only fields and array row metadata.
@@ -27,4 +27,4 @@
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action or cross-environment writes without changing saved configurations.
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 
-- Notification action results use one shared plain-text SweetAlert presenter hosted within any parent task dialog, with separate refresh warnings; this keeps modal focus usable without changing SAP action contracts.
+- Notification action results share a plain-text SweetAlert presenter within any parent task dialog, with separate refresh warnings, preserving modal focus and SAP action contracts.
