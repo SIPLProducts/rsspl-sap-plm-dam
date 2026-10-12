@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add display-order serials to Tasks/Activities; verify add/remove behavior, labels and unchanged request IDs.
+
 - [x] Verify sequential Items/Causes display numbering, numeric sorting and unchanged API IDs/links; 369 tests passed, build OK. Controlled Create/Edit verified sorting, read-only serials, deletion, original API identifiers/metadata and saved readback. No live SAP writes.
 
 - [x] Add Breakdown Indicator beside Description in Notification using shared MSAUS state and unique control IDs; 366 tests passed, build OK. Controlled Create/Change verified synchronized controls, checked/unchecked API payloads and readback, preserved unrelated fields, clean wide/narrow layouts and no browser errors. No live SAP writes.
