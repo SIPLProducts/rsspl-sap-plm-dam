@@ -80,10 +80,18 @@ describe('Notification SAP tab presentation', () => {
       items={null} causes={null} tasks={null} activities={null} />);
     expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
   });
-  it('exposes all eight reference tabs and retains authoritative values across tabs', () => {
+  it('omits Malfunction Effect and retains all seven remaining tabs and authoritative values', () => {
     render(<Harness />);
-    expect(screen.getAllByRole('tab')).toHaveLength(8);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities']);
+    expect(screen.queryByRole('tab', { name: 'Malfunction Effect' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Effect on the System' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
+    const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
+    for (const name of ['Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities']) {
+      fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
+      expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
+    }
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
@@ -96,7 +104,7 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction End Time')).toHaveAttribute('readonly');
   });
-  it('does not duplicate supplied malformed-name aliases or affected-object bindings', () => {
+  it('does not duplicate supplied malformed-name aliases', () => {
     render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}}
       fields={{}} dynamicFields={[{ key: 'ENDMLFENDATE', label: 'End of Malfunction Date', node: <input aria-label="SAP end date" /> }]}
       items={null} causes={null} tasks={null} activities={null} />);
