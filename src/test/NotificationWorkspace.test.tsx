@@ -87,9 +87,10 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'Effect on the System' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
+    const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
     for (const name of ['Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities']) {
-      fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
-      expect(screen.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
+      fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
+      expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
