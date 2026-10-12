@@ -71,6 +71,7 @@ const configuredLabel = (fields: SapFieldMapping[] | undefined, path: string, fa
   })();
 
 const REQUEST_FIELD_LABELS: Record<string, string> = {
+  LONG_TEXT: 'Long Text',
   DOWNTIME: 'Breakdown Duration', DESSTTIME: 'Required Start Time', DESENDTM: 'Required End Time',
   ENDMLFNDATE: 'End of Malfunction Date', ENDMLFENDATE: 'End of Malfunction Date', STRMLFNTIME: 'Start of Malfunction Time', ENDMLFNTIME: 'End of Malfunction Time',
   CAUSETEXT: 'Cause Text', CAUSE_CODEGRP: 'Cause Code Group', CAUSE_CODE: 'Cause Code', ITEM_SORT_NO: 'Item Sort Number',
