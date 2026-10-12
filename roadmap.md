@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Remove Notification Dates tab/content only; verify remaining tabs, shared fields, and preserved configured date/time request values using controlled Create/Edit checks.
+
 - [x] Remove only Notification Location data tab/content; 358 tests passed and build OK. Controlled Create/Edit verified six remaining tabs, visible reference fields, retained edits, one write each/readback, configured location values and live maintenance plant in Change preserved; original blank Create maintenance-plant overlay unchanged. Screenshots checked; no browser errors or live SAP writes.
 
 - [x] Remove only the Notification Malfunction Effect tab/content; 357 tests passed and build OK. Controlled Create/Edit verified all remaining tabs, retained edits, exact single writes/readback and preserved effect/availability configured request values; screenshots checked and no browser errors. No live SAP writes.
