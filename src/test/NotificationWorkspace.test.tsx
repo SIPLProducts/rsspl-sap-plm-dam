@@ -14,7 +14,7 @@ function Harness() {
 }
 
 describe('Notification SAP tab presentation', () => {
-  it('places Description after Assembly and Long Text once in Subject', () => {
+  it('keeps Description in Reference Object and Long Text once in Subject', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ description: <input aria-label="Short description" defaultValue="Short value" />, notes: <textarea aria-label="Additional notes" defaultValue="Separate notes" /> }}
       dynamicFields={[{ key: 'LONG_TEXT', label: 'Long Text', node: <textarea aria-label="Long Text" defaultValue="Detailed value" /> }]}
@@ -24,7 +24,11 @@ describe('Notification SAP tab presentation', () => {
     expect(reference).not.toBeNull();
     expect(subject).not.toBeNull();
     if (!reference || !subject) return;
-    expect(within(reference).getByLabelText('Assembly').parentElement?.nextElementSibling).toContainElement(screen.getByLabelText('Short description'));
+    expect(within(reference).getByLabelText('Short description')).toHaveValue('Short value');
+    for (const label of ['Assembly', 'Department Responsible', 'User Responsible', 'Defect Type']) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
     expect(within(subject).getByLabelText('Long Text')).toHaveValue('Detailed value');
     expect(screen.getAllByLabelText('Long Text')).toHaveLength(1);
     expect(within(subject).getByLabelText('Additional notes')).toHaveValue('Separate notes');
