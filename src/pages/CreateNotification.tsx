@@ -1,4 +1,6 @@
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
+import { NotificationHeader } from '@/components/shared/NotificationHeader';
+import { notificationHeaderValues } from '@/lib/notificationHeader';
 import { NotificationCreateResult, type NotificationCreateResultData } from '@/components/shared/NotificationCreateResult';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -213,6 +215,8 @@ const CreateNotification = () => {
   const initialFormConfig = isEditMode ? findChangeNotificationConfigFromCache() : findCreateNotificationConfigFromCache();
   const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => initialFormConfig);
   const [apiFieldValues, setApiFieldValues] = useFormState<Record<string, unknown>>({});
+  const [headerRow, setHeaderRow] = useState<Record<string, unknown>>({});
+  const [headerMappings, setHeaderMappings] = useState<SapFieldMapping[]>([]);
   const [causes, setCauses] = useFormState<DynamicRow[]>([]);
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
   const [activities, setActivities] = useFormState<DynamicRow[]>([]);
@@ -400,6 +404,7 @@ const CreateNotification = () => {
 
   const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
     liveNotificationRef.current = sap;
+    setHeaderRow(sap);
     setNotifType(String(sap.QMART || ''));
     setDescription(String(sap.QMTXT || ''));
     setFuncLocation(String(sap.TPLNR || ''));
@@ -484,6 +489,7 @@ const CreateNotification = () => {
         // This helper hydrates settings once; do not fetch configs again first.
         const getConfig = await getNotificationConfig();
         if (cancelled) return;
+        setHeaderMappings(getConfig?.fields || []);
         const changeConfig = findChangeNotificationConfigFromCache();
         setCreateConfig(changeConfig);
         const live = await findSapNotificationRow(editNotifNumber, getConfig, true);
@@ -1097,6 +1103,7 @@ const CreateNotification = () => {
       {normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
     </div>
   }));
+  const headerValues = notificationHeaderValues(headerRow, [...headerMappings, ...(createConfig?.fields || [])]);
   return (
     <div className="space-y-5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
@@ -1117,13 +1124,7 @@ const CreateNotification = () => {
         <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3 pb-1 text-sm sm:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]">
-        <div><span className="text-xs text-muted-foreground">Notification</span><p className="font-medium">{editNotifNumber || '—'}</p></div>
-        <div><span className="text-xs text-muted-foreground">Type</span><p className="font-medium">{notifType || '—'}</p></div>
-        <div className="min-w-0 col-span-2 sm:col-span-1"><span className="text-xs text-muted-foreground">Description</span><p className="break-words font-medium">{description || '—'}</p></div>
-        <div><span className="text-xs text-muted-foreground">Notification Status</span><p className="font-medium">{String(apiFieldValues.NOTIFICATIONSTATUS ?? apiFieldValues.NOTIFICATION_STATUS ?? apiFieldValues.STATUS ?? '—')}</p></div>
-        <div><span className="text-xs text-muted-foreground">Order</span><p className="font-medium">{String(apiFieldValues.AUFNR ?? apiFieldValues.ORDERNUMBER ?? '—')}</p></div>
-      </div>
+      <NotificationHeader {...headerValues} type={notifType} description={description} />
       {scannedFrom && (
         <Card className="glass-card border-l-4 border-l-success">
           <CardContent className="p-3 flex items-center gap-2">

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Match SAP Notification header rows/labels with live number and full status text; 364 tests passed and build OK. Controlled Create/Edit verified blank Create fields, live exact number/full status, aligned stacked rows, business-flag exclusion, remaining tabs, retained edits and single-save/readback behavior. Screenshots checked; no browser errors or live SAP writes.
+
 - [x] Remove Notification Dates tab/content only; 359 tests passed and build OK. Controlled Create/Edit verified five remaining tabs, shared fields, retained edits, one write each/readback and configured date/time request values preserved. Screenshots checked; no browser errors or live SAP writes.
 
 - [x] Remove only Notification Location data tab/content; 358 tests passed and build OK. Controlled Create/Edit verified six remaining tabs, visible reference fields, retained edits, one write each/readback, configured location values and live maintenance plant in Change preserved; original blank Create maintenance-plant overlay unchanged. Screenshots checked; no browser errors or live SAP writes.
