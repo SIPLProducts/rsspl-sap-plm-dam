@@ -39,6 +39,17 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('Long Text')).toHaveValue('');
     expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
   });
+  it('keeps shared location fields on Notification without exposing location-only controls', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ functionalLocation: <input aria-label="Functional Location" defaultValue="Live location" />, equipment: <input aria-label="Equipment" defaultValue="Live equipment" />, planningPlant: <input aria-label="Planning Plant" defaultValue="Live planning plant" />, maintenancePlant: <input aria-label="Maintenance Plant" defaultValue="Hidden plant" /> }}
+      dynamicFields={[{ key: 'COST_CENTER', label: 'Cost Center', node: <input aria-label="Cost Center" defaultValue="Hidden cost center" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    expect(screen.getByLabelText('Functional Location')).toHaveValue('Live location');
+    expect(screen.getByLabelText('Equipment')).toHaveValue('Live equipment');
+    expect(screen.getByLabelText('Planning Plant')).toHaveValue('Live planning plant');
+    expect(screen.queryByLabelText('Maintenance Plant')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Cost Center')).not.toBeInTheDocument();
+  });
   it('omits additional header controls and attachments while retaining notes and item controls', () => {
     const labels = ['ACTION', 'Sort Number for Item', 'Notification Item Short Text', 'Code Group - Object Parts', 'Part of Object', 'Code Group - Problem', 'Problem or Damage Code', 'Status Code', 'Status Text', 'Order Number', 'Message Text', 'Message Number', 'STATUS'];
     const props = {
