@@ -1,6 +1,6 @@
 # Project Architecture Rules
 
-- Vite prebundles React, both React DOM entry points, JSX runtimes and SweetAlert together and deduplicates React/React DOM, preventing late renderer dependency discovery from mixing React instances during preview updates.
+- Vite prebundles React, both React DOM entries, JSX runtimes and SweetAlert, and deduplicates React/React DOM to prevent mixed React instances during preview updates.
 
 - PWA precaching uses an explicit bounded asset-size limit that accommodates the application bundle, preventing Workbox packaging failures without changing SAP runtime behavior.
 
@@ -21,7 +21,7 @@
 - Notification creation preserves its configured POST shape; technical-object FETCH selects configured templates by lookup origin, while Cause, Task, Damage, Activity, and Object Part F4 use the configured Notification POST template and SAP target-field metadata for dependent group/code selection.
 - Notification Create requires an affirmative SAP business result and its exact notification number; never infer creation from HTTP 200, highest list IDs, synthetic records, or automatically replay uncertain POSTs, to avoid false success and duplicate SAP records.
 - Create response aliases and bounded known-envelope unwrapping are isolated from request overlays; persistent redacted result views and synchronous submission guards diagnose uncertainty without changing SAP templates or replaying writes.
-- Notification forms separate visible values from SAP templates, retaining hidden requests. Read-only headers use live rows/mappings, preserve status text and reject business flags to avoid changing writes.
+- Notification forms separate visible values from templates, retaining hidden requests. Headers use live rows/mappings and reject business flags to preserve status text without changing writes.
 - Notification changes start from the active PUT endpoint's complete `CHANGE` template, retain configured blanks for untouched display-only SAP values, overlay actual edits case-insensitively, preserve configured casing and nested row metadata, and interpret SAP status from response rows.
 - Functional Location create preserves configured fields; POST FETCH hydrates the form. Hidden master-data fields retain configured/live values for SAP requests.
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action or cross-environment writes without changing saved configurations.
