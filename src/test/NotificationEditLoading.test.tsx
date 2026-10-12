@@ -39,6 +39,38 @@ beforeEach(() => {
 });
 
 describe('Notification Edit background hydration', () => {
+  it.each(['CAUSE', 'TASK', 'ACTIVITY'])('restores %s fields but blocks empty rows when Change has no array contract', async section => {
+    const textKey = section === 'CAUSE' ? 'CAUSETEXT' : section === 'TASK' ? 'TASK_TEXT' : 'ACTTEXT';
+    vi.mocked(loadSapConfigs).mockReturnValue([
+      { id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', bodyTemplate: JSON.stringify({ CHANGE: { QMNUM: '', QMTXT: '' } }), fields: [{ sapParameter: `CHANGE.${section}[].${textKey}`, uiFieldName: 'Configured Text' }] },
+      { id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', bodyTemplate: JSON.stringify({ [section]: [{ [textKey]: '', EXTRA: '' }] }) },
+    ] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue(response('Fresh'));
+    open();
+    await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh'));
+    const name = section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity';
+    fireEvent.mouseDown(screen.getByRole('tab', { name: section === 'CAUSE' ? /^Items$/ : section === 'TASK' ? /^Tasks$/ : /^Activities$/ }), { button: 0, ctrlKey: false });
+    if (section === 'CAUSE') fireEvent.mouseDown(screen.getByRole('tab', { name: /^Causes$/ }), { button: 0, ctrlKey: false });
+    expect(screen.getByRole('columnheader', { name: 'Configured Text' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Add ${name}` })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Change Notification configuration');
+  });
+  it('adds editable Cause rows from a supported Change template and preserves them through late hydration', async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', bodyTemplate: JSON.stringify({ CHANGE: { CAUSE: [{ ITEM_SORT_NO: '', CAUSETEXT: '' }] } }) }] as ReturnType<typeof loadSapConfigs>);
+    open({ notification: selected('456', 'Preview') });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Causes$/ }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Cause' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Cause' }));
+    expect(screen.getByRole('textbox', { name: 'Cause Item Sort Number 2' })).toHaveValue('2');
+    const inputs = within(screen.getByRole('table')).getAllByRole('textbox');
+    fireEvent.change(inputs[1], { target: { value: 'New cause' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove cause 2' }));
+    await act(async () => pending.resolve(response('Fresh')));
+    expect(within(screen.getByRole('table')).getAllByRole('textbox')[1]).toHaveValue('New cause');
+  });
   it.each([
     ['Tasks', 'TASK', 'TASK_SORT_NO', 'Task Sort Number', 'Task'],
     ['Activities', 'ACTIVITY', 'ITEM_SORT_NO', 'Item Sort Number', 'Activity'],
