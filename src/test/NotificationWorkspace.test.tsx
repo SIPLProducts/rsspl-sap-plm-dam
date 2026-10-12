@@ -39,6 +39,17 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('Long Text')).toHaveValue('');
     expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
   });
+  it('keeps shared location fields on Notification without exposing location-only controls', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ functionalLocation: <input aria-label="Functional Location" defaultValue="Live location" />, equipment: <input aria-label="Equipment" defaultValue="Live equipment" />, planningPlant: <input aria-label="Planning Plant" defaultValue="Live planning plant" />, maintenancePlant: <input aria-label="Maintenance Plant" defaultValue="Hidden plant" /> }}
+      dynamicFields={[{ key: 'COST_CENTER', label: 'Cost Center', node: <input aria-label="Cost Center" defaultValue="Hidden cost center" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    expect(screen.getByLabelText('Functional Location')).toHaveValue('Live location');
+    expect(screen.getByLabelText('Equipment')).toHaveValue('Live equipment');
+    expect(screen.getByLabelText('Planning Plant')).toHaveValue('Live planning plant');
+    expect(screen.queryByLabelText('Maintenance Plant')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Cost Center')).not.toBeInTheDocument();
+  });
   it('omits additional header controls and attachments while retaining notes and item controls', () => {
     const labels = ['ACTION', 'Sort Number for Item', 'Notification Item Short Text', 'Code Group - Object Parts', 'Part of Object', 'Code Group - Problem', 'Problem or Damage Code', 'Status Code', 'Status Text', 'Order Number', 'Message Text', 'Message Number', 'STATUS'];
     const props = {
@@ -80,15 +91,17 @@ describe('Notification SAP tab presentation', () => {
       items={null} causes={null} tasks={null} activities={null} />);
     expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
   });
-  it('omits Malfunction Effect and retains all seven remaining tabs and authoritative values', () => {
+  it('omits Malfunction Effect and Location data and retains all six remaining tabs and authoritative values', () => {
     render(<Harness />);
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Dates', 'Items', 'Tasks', 'Activities']);
+    expect(screen.queryByRole('tab', { name: 'Location data' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Location and Organization' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Malfunction Effect' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Effect on the System' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
     const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
-    for (const name of ['Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities']) {
+    for (const name of ['Malfunction data', 'Dates', 'Items', 'Tasks', 'Activities']) {
       fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
       expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
