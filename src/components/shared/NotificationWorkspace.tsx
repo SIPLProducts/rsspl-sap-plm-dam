@@ -17,6 +17,8 @@ type Props = {
 };
 
 const tabs = ['Notification', 'Malfunction Effect', 'Malfunction data', 'Location data', 'Dates', 'Items', 'Tasks', 'Activities'];
+const hiddenHeaderFields = new Set(['assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype']);
+const isHiddenHeaderField = (field: Field) => [field.key, field.label].some(value => hiddenHeaderFields.has(value.replace(/[^a-z0-9]/gi, '').toLowerCase()));
 const groupFor = (field: Field) => {
   if (field.key.replace(/[_\s-]/g, '').toLowerCase() === 'longtext') return 'longText';
   const name = `${field.key} ${field.label}`.toLowerCase();
@@ -36,7 +38,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange }: Props) {
-  const renderDynamic = (group: string) => dynamicFields.filter(field => groupFor(field) === group).map(field => <div key={field.key} className={group === 'longText' ? 'sm:col-span-2 xl:col-span-3' : undefined}>{field.node}</div>);
+  const renderDynamic = (group: string) => dynamicFields.filter(field => !isHiddenHeaderField(field) && groupFor(field) === group).map(field => <div key={field.key} className={group === 'longText' ? 'sm:col-span-2 xl:col-span-3' : undefined}>{field.node}</div>);
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases: Record<string, string[]> = {
@@ -58,11 +60,11 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     </div>
     <div className="min-h-96 bg-background px-4 py-6 sm:px-6">
       <TabsContent value="Notification" className="mt-0">
-        <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}{referenceField('Assembly')}{fields.description}</Section>
-        <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{referenceField('Department Responsible')}{referenceField('User Responsible')}{renderDynamic('notification')}</Section>
+        <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}{fields.description}</Section>
+        <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
         <Section title="Start/End Dates">{fields.requiredStart}{fields.requiredEnd}{fields.priority}{referenceField('Revision')}</Section>
-        <Section title="Subject">{referenceField('Defect Type')}{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}{fields.attachment}</Section>
-        {dynamicFields.some(field => groupFor(field) === 'additional') && <Section title="Additional API Fields">{renderDynamic('additional')}</Section>}
+        <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}{fields.notes}{fields.attachment}</Section>
+        {dynamicFields.some(field => !isHiddenHeaderField(field) && groupFor(field) === 'additional') && <Section title="Additional API Fields">{renderDynamic('additional')}</Section>}
       </TabsContent>
       <TabsContent value="Malfunction Effect" className="mt-0">
         <Section title="Effect on the System">{referenceField('Functional Location Affected')}{referenceField('Equipment Affected')}{referenceField('Effect')}{renderDynamic('effect')}</Section>

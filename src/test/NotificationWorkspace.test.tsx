@@ -14,7 +14,7 @@ function Harness() {
 }
 
 describe('Notification SAP tab presentation', () => {
-  it('places Description after Assembly and Long Text once in Subject', () => {
+  it('keeps Description in Reference Object and Long Text once in Subject', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ description: <input aria-label="Short description" defaultValue="Short value" />, notes: <textarea aria-label="Additional notes" defaultValue="Separate notes" /> }}
       dynamicFields={[{ key: 'LONG_TEXT', label: 'Long Text', node: <textarea aria-label="Long Text" defaultValue="Detailed value" /> }]}
@@ -24,7 +24,11 @@ describe('Notification SAP tab presentation', () => {
     expect(reference).not.toBeNull();
     expect(subject).not.toBeNull();
     if (!reference || !subject) return;
-    expect(within(reference).getByLabelText('Assembly').parentElement?.nextElementSibling).toContainElement(screen.getByLabelText('Short description'));
+    expect(within(reference).getByLabelText('Short description')).toHaveValue('Short value');
+    for (const label of ['Assembly', 'Department Responsible', 'User Responsible', 'Defect Type']) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
     expect(within(subject).getByLabelText('Long Text')).toHaveValue('Detailed value');
     expect(screen.getAllByLabelText('Long Text')).toHaveLength(1);
     expect(within(subject).getByLabelText('Additional notes')).toHaveValue('Separate notes');
@@ -34,6 +38,30 @@ describe('Notification SAP tab presentation', () => {
     render(<Harness />);
     expect(screen.getByLabelText('Long Text')).toHaveValue('');
     expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
+  });
+  it('hides matching configured headers without hiding unrelated responsibility or defect fields', () => {
+    const hidden = [
+      { key: 'ASSEMBLY', label: 'Custom assembly label' },
+      { key: 'ZZ_DEPARTMENT', label: 'Department Responsible' },
+      { key: 'USER_RESPONSIBLE', label: 'Custom user label' },
+      { key: 'DEFECT_TYPE', label: 'Custom defect label' },
+    ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Configured value" /> }));
+    const preserved = [
+      { key: 'OTHER_RESPONSIBILITY', label: 'Other Responsibility' },
+      { key: 'DEFECT_CODE', label: 'Defect Code' },
+    ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Keep value" /> }));
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
+      fields={{ reportedBy: <input aria-label="Reported By" defaultValue="Reporter" /> }}
+      dynamicFields={[...hidden, ...preserved]} items={null} causes={null} tasks={null} activities={null} />);
+    for (const field of hidden) expect(screen.queryByLabelText(field.label)).not.toBeInTheDocument();
+    for (const field of preserved) expect(screen.getByLabelText(field.label)).toHaveValue('Keep value');
+    expect(screen.getByLabelText('Reported By')).toHaveValue('Reporter');
+  });
+  it('does not leave an empty Additional API Fields section for hidden configured fields', () => {
+    render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}} fields={{}}
+      dynamicFields={[{ key: 'CUSTOM_FIELD', label: 'Department Responsible', node: <input aria-label="Department Responsible" /> }]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
   });
   it('exposes all eight reference tabs and retains authoritative values across tabs', () => {
     render(<Harness />);
