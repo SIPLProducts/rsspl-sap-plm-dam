@@ -21,7 +21,7 @@ import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, 
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
@@ -607,6 +607,8 @@ const CreateNotification = () => {
     return value == null ? '' : String(value);
   };
 
+  const matchingKeyIn = (target: Record<string, unknown>, key: string) => Object.keys(target).some(k => k.toLowerCase() === key.toLowerCase());
+
   const buildChangePayload = (config: SapApiConfig, liveRow: Record<string, unknown>, notificationNo: string) => {
     const sapQmnum = firstNonEmpty(liveRow.QMNUM, notificationNo);
     const workingTemplate = loadWorkingChangeTemplate();
@@ -646,15 +648,22 @@ const CreateNotification = () => {
         AUZTV: malfuncStartTime,
     });
 
-    return buildChangeNotificationPayload(config, {
+    // The configured body is a shape; its sample values must never reach SAP.
+    const shapeConfig = { ...config, bodyTemplate: JSON.stringify(blankChangeTemplateShape(JSON.parse(config.bodyTemplate || '{}'))) };
+    const shape = blankChangeTemplateShape(templateChange) as Record<string, unknown>;
+    const liveFill = liveValuesForSampleFields(templateChange, liveNotificationRef.current);
+    const arrays = (key: string, rows: unknown[]) => matchingKeyIn(templateChange, key) ? { [key]: rows } : rows.length ? { [key]: rows } : {};
+    return buildChangeNotificationPayload(shapeConfig, {
       CHANGE: {
-        ...templateChange,
+        ...shape,
+        ...liveFill,
         ...screenEdits,
         ...apiFieldValues,
-        ...(payloadItems.length ? { ITEMS: payloadItems } : {}),
-        ...(causes.length ? { CAUSE: causes } : {}),
-        ...(tasks.length ? { TASK: tasks } : {}),
-        ...(activities.length ? { ACTIVITY: activities } : {}),
+        QMNUM: sapQmnum,
+        ...arrays('ITEMS', payloadItems),
+        ...arrays('CAUSE', causes),
+        ...arrays('TASK', tasks),
+        ...arrays('ACTIVITY', activities),
       },
     });
   };

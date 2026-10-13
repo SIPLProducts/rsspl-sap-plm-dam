@@ -88,3 +88,18 @@ describe('Change Notification SAP contract', () => {
     expect(preserveConfiguredBlankNotificationFields(configured, live, { ...live, GEWRK: '3750EL' }).GEWRK).toBe('3750EL');
   });
 });
+import { blankChangeTemplateShape, liveValuesForSampleFields } from '@/lib/sapNotificationChange';
+describe('Change template sample values', () => {
+  it('blanks sample leaves while keeping shape', () => {
+    expect(blankChangeTemplateShape({ CHANGE: { QMTXT: 'Updated', ITEMS: [{ OTGRP: 'X' }, { OTGRP: 'Y' }] } }))
+      .toEqual({ CHANGE: { QMTXT: '', ITEMS: [{ OTGRP: '' }] } });
+  });
+  it('replaces sample values with live values only', () => {
+    expect(liveValuesForSampleFields({ EFFECT: '2', TPLNR: '', LONG_TEXT: 'x' }, { effect: '5', TPLNR: 'A' }))
+      .toEqual({ EFFECT: '5', LONG_TEXT: '' });
+  });
+  it('sends empty arrays instead of template sample rows', () => {
+    const cfg = { bodyTemplate: JSON.stringify(blankChangeTemplateShape({ CHANGE: { QMNUM: '', TASK: [{ TASK_CODE: '0002' }] } })), bodyRootKey: '' };
+    expect(buildChangeNotificationPayload(cfg, { CHANGE: { QMNUM: '1', TASK: [] } })).toEqual({ CHANGE: { QMNUM: '1', TASK: [] } });
+  });
+});
