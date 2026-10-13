@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { ClipboardList, Timer, Layers, ListChecks, Activity } from 'lucide-react';
 
 type Field = { key: string; label: string; node: ReactNode };
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities'];
+const tabIcons = [ClipboardList, Timer, Layers, ListChecks, Activity];
 const hiddenHeaderFields = new Set(['assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype']);
 const isHiddenHeaderField = (field: Field) => [field.key, field.label].some(value => hiddenHeaderFields.has(value.replace(/[^a-z0-9]/gi, '').toLowerCase()));
 const groupFor = (field: Field) => {
@@ -31,9 +33,9 @@ const groupFor = (field: Field) => {
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="py-5 first:pt-0 border-b last:border-b-0">
-    <h3 className="mb-4 text-sm font-semibold text-foreground">{title}</h3>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+  return <section className="py-7 first:pt-0 border-b border-border/70 last:border-b-0 last:pb-0">
+    <h3 className="mb-5 flex items-center gap-2.5 text-sm font-bold text-foreground"><span aria-hidden="true" className="h-4 w-1 rounded-sm bg-primary/70" />{title}</h3>
+    <div className="notification-section-grid grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
   </section>;
 }
 
@@ -52,13 +54,13 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value="" readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
-  return <Tabs value={activeTab} onValueChange={onTabChange} className="min-w-0 border-t">
-    <div className="overflow-x-auto border-b bg-muted/30">
-      <TabsList aria-label="Notification sections" className="h-12 w-max justify-start gap-1 rounded-none bg-transparent px-2">
-        {tabs.map(tab => <TabsTrigger key={tab} value={tab} className="h-10 rounded-none border-b-2 border-transparent px-3 text-xs shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{tab}</TabsTrigger>)}
+  return <Tabs value={activeTab} onValueChange={onTabChange} className="min-w-0 border-t border-border bg-card">
+    <div className="overflow-x-auto border-b border-border bg-muted/20">
+      <TabsList aria-label="Notification sections" className="h-14 w-max justify-start gap-1 rounded-none bg-transparent px-2 sm:px-4">
+        {tabs.map((tab, index) => { const Icon = tabIcons[index]; return <TabsTrigger key={tab} value={tab} className="h-14 gap-2 rounded-none border-b-2 border-transparent px-4 text-xs font-semibold shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:text-primary data-[state=active]:shadow-none">{Icon && <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />}{tab}</TabsTrigger>; })}
       </TabsList>
     </div>
-    <div className="min-h-96 bg-background px-4 py-6 sm:px-6">
+    <div className="min-h-96 bg-card px-4 py-7 sm:px-6 lg:px-8">
       <TabsContent value="Notification" className="mt-0">
         <Section title="Reference Object">{fields.type}{fields.functionalLocation}{fields.equipment}<div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-3 xl:grid-cols-3">{fields.description}{fields.notificationBreakdown}</div></Section>
         <Section title="Responsibilities">{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
@@ -70,7 +72,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Breakdown">{fields.breakdown}{referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">
-        <Tabs defaultValue="items"><TabsList className="mb-5"><TabsTrigger value="items">Items</TabsTrigger><TabsTrigger value="causes">Causes</TabsTrigger></TabsList><TabsContent value="items">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent></Tabs>
+        <Tabs defaultValue="items" className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="items" className="min-w-24 rounded-sm text-xs">Items</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger></TabsList></div><TabsContent value="items">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent></Tabs>
       </TabsContent>
       <TabsContent value="Tasks" className="mt-0">{tasks}</TabsContent>
       <TabsContent value="Activities" className="mt-0">{activities}</TabsContent>

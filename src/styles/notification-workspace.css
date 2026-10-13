@@ -1,0 +1,150 @@
+.notification-screen {
+  font-family: 'Manrope', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.notification-screen h1 {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-screen > .notification-page-heading > div:last-child {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.notification-screen label {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.notification-screen input:not([type='checkbox']),
+.notification-screen [role='combobox'] {
+  min-width: 0;
+  height: 2.5rem;
+  border-radius: 6px;
+  background-color: hsl(var(--card));
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.notification-screen input[readonly],
+.notification-screen textarea[readonly] {
+  background-color: hsl(var(--muted) / 0.65);
+  color: hsl(var(--muted-foreground));
+}
+
+.notification-screen textarea {
+  min-height: 7.5rem;
+  border-radius: 6px;
+  background-color: hsl(var(--card));
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.notification-screen .notification-header input {
+  height: 2.25rem;
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border) / 0.8);
+}
+
+.notification-screen .notification-section-grid > * {
+  min-width: 0;
+}
+
+.notification-screen .notification-section-grid p {
+  overflow-wrap: anywhere;
+}
+
+.notification-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--muted));
+  scrollbar-width: thin;
+}
+
+.notification-screen table th {
+  height: 3rem;
+  padding: 0.75rem;
+  background-color: hsl(var(--muted) / 0.7);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notification-screen table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+
+.notification-screen table tbody tr:nth-child(even) {
+  background-color: hsl(var(--muted) / 0.2);
+}
+
+.notification-screen table tbody tr:hover,
+.notification-screen table tbody tr:focus-within {
+  background-color: hsl(var(--primary) / 0.04);
+}
+
+.notification-screen table input,
+.notification-screen table [role='combobox'] {
+  min-width: 10rem;
+  height: 2.25rem;
+}
+
+.notification-screen table input[readonly][aria-label*='Sort Number'] {
+  width: 4rem;
+  min-width: 4rem;
+  text-align: center;
+  background-color: hsl(var(--muted) / 0.6);
+}
+
+.notification-screen table td:last-child,
+.notification-screen table th:last-child {
+  width: 3.5rem;
+  min-width: 3.5rem;
+}
+
+.notification-screen table td[colspan] {
+  padding: 3rem 1rem;
+}
+
+.notification-screen .notification-remove {
+  height: 2.25rem;
+  width: 2.25rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.notification-screen .notification-remove:hover {
+  background-color: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+}
+
+@media (max-width: 639px) {
+  .notification-screen > .notification-page-heading {
+    gap: 1rem;
+  }
+  .notification-screen > .notification-page-heading > div:last-child {
+    width: 100%;
+  }
+  .notification-screen table th,
+  .notification-screen table td {
+    padding: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-screen * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
