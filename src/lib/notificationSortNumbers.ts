@@ -1,0 +1,17 @@
+/**
+ * Fills blank sort numbers on rows the user added, so SAP never receives an
+ * empty sort number. Existing SAP numbers stay untouched; new numbers continue
+ * after the highest existing one and follow the width already used by rows.
+ */
+export const fillNotificationSortNumbers = <T extends Record<string, unknown>>(rows: T[], sortKey: string): T[] => {
+  const keyOf = (row: T) => Object.keys(row).find(key => key.toLowerCase() === sortKey.toLowerCase()) || sortKey;
+  const existing = rows.map(row => String(row[keyOf(row)] ?? '').trim()).filter(Boolean);
+  const width = existing.find(value => /^0\d+$/.test(value))?.length || 0;
+  let next = existing.reduce((max, value) => Math.max(max, Number.parseInt(value, 10) || 0), 0);
+  return rows.map(row => {
+    const key = keyOf(row);
+    if (String(row[key] ?? '').trim()) return row;
+    next += 1;
+    return { ...row, [key]: width ? String(next).padStart(width, '0') : String(next) };
+  });
+};
