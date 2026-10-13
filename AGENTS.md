@@ -1,6 +1,6 @@
 # Project Architecture Rules
-- Vite prebundles React, both React DOM entries, JSX runtimes and SweetAlert; React/React DOM deduplication prevents mixed instances during preview updates.
-- PWA precaching has an explicit asset-size limit accommodating the bundle to prevent Workbox packaging failures without changing SAP runtime behavior.
+- Prebundle React/React DOM, JSX runtimes and SweetAlert and deduplicate React to prevent mixed preview instances.
+- Set a PWA precache asset-size limit accommodating the bundle to prevent packaging failures.
 - Selected Notification actions use isolated, explicitly connected transports, never Create/Change builders; Task Release, Task Complete, Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results (including the selected task ID for task actions), while unconnected actions remain presentation-only to prevent unintended writes.
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
@@ -20,4 +20,4 @@
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action or cross-environment writes without changing saved configurations.
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 - Notification action results share a plain-text SweetAlert presenter within any parent task dialog, with separate refresh warnings, preserving modal focus and SAP action contracts.
-- Notification Create/Edit visual styling is scoped to `.notification-screen` and its dedicated stylesheet; keep shared controls and SAP logic unchanged so other modules retain their presentation and contracts.
+- Scope Notification Create/Edit styling locally; preserve shared controls and SAP contracts.
