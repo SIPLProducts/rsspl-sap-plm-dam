@@ -28,3 +28,5 @@
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 
 - Notification action results share a plain-text SweetAlert presenter within any parent task dialog, with separate refresh warnings, preserving modal focus and SAP action contracts.
+
+- Notification Create/Edit visual styling is scoped to `.notification-screen` and its dedicated stylesheet; keep shared controls and SAP logic unchanged so other modules retain their presentation and contracts.
