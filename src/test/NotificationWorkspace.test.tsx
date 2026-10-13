@@ -24,7 +24,7 @@ describe('Notification SAP tab presentation', () => {
   });
   it('keeps Description in Reference Object and Long Text once in Subject', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
-      fields={{ description: <input aria-label="Short description" defaultValue="Short value" />, notes: <textarea aria-label="Additional notes" defaultValue="Separate notes" /> }}
+      fields={{ description: <input aria-label="Short description" defaultValue="Short value" /> }}
       dynamicFields={[{ key: 'LONG_TEXT', label: 'Long Text', node: <textarea aria-label="Long Text" defaultValue="Detailed value" /> }]}
       items={null} causes={null} tasks={null} activities={null} />);
     const reference = screen.getByRole('heading', { name: 'Reference Object' }).closest('section');
@@ -39,7 +39,8 @@ describe('Notification SAP tab presentation', () => {
     }
     expect(within(subject).getByLabelText('Long Text')).toHaveValue('Detailed value');
     expect(screen.getAllByLabelText('Long Text')).toHaveLength(1);
-    expect(within(subject).getByLabelText('Additional notes')).toHaveValue('Separate notes');
+    expect(screen.queryByLabelText('Additional notes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Additional Notes')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
   });
   it('keeps unmapped Long Text blank and read-only', () => {
@@ -58,10 +59,10 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByLabelText('Maintenance Plant')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Cost Center')).not.toBeInTheDocument();
   });
-  it('omits additional header controls and attachments while retaining notes and item controls', () => {
+  it('omits additional header controls, attachments and notes while retaining item controls', () => {
     const labels = ['ACTION', 'Sort Number for Item', 'Notification Item Short Text', 'Code Group - Object Parts', 'Part of Object', 'Code Group - Problem', 'Problem or Damage Code', 'Status Code', 'Status Text', 'Order Number', 'Message Text', 'Message Number', 'STATUS'];
     const props = {
-      fields: { notes: <textarea aria-label="Additional Notes" defaultValue="Keep notes" />, attachment: <div>File Attachment</div> },
+      fields: { attachment: <div>File Attachment</div> },
       dynamicFields: labels.map((label, index) => ({ key: `HEADER_${index}`, label, node: <input aria-label={label} defaultValue="Configured value" /> })),
       items: <input aria-label="Item damage code" defaultValue="Live item code" />, causes: null, tasks: null, activities: null,
       onTabChange: () => {},
@@ -70,7 +71,8 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'Additional API Fields' })).not.toBeInTheDocument();
     expect(screen.queryByText('File Attachment')).not.toBeInTheDocument();
     for (const label of labels) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Additional Notes')).toHaveValue('Keep notes');
+    expect(screen.queryByLabelText('Additional Notes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Additional Notes')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Long Text')).toHaveAttribute('readonly');
     rerender(<NotificationWorkspace {...props} activeTab="Items" />);
     expect(screen.getByLabelText('Item damage code')).toHaveValue('Live item code');
