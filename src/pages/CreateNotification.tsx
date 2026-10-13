@@ -1,3 +1,4 @@
+import '@/styles/notification-workspace.css';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
 import { notificationHeaderValues } from '@/lib/notificationHeader';
@@ -14,7 +15,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
-import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown } from 'lucide-react';
@@ -949,8 +949,8 @@ const CreateNotification = () => {
         return (
           <section key={section} className="min-w-0">
             <div className="mb-4">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardTitle className="text-sm font-bold leading-6">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
                 <Button type="button" size="sm" variant="outline" disabled={!canAdd} onClick={() => {
                   if (!canAdd) return;
                   setRows(current => [...current, { ...schema.blankRow }]);
@@ -966,7 +966,7 @@ const CreateNotification = () => {
                 </div>
               )}
             </div>
-            <div className="overflow-x-auto border rounded-md">
+            <div className="notification-table-scroll">
               <Table>
                 <TableHeader><TableRow>{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
@@ -1009,7 +1009,7 @@ const CreateNotification = () => {
                           )}
                         </TableCell>
                       ))}
-                      <TableCell><Button aria-label={`Remove ${section.toLowerCase()} ${displayIndex + 1}`} variant="ghost" size="icon" className="h-7 w-7" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                      <TableCell><Button title={`Remove ${section.toLowerCase()} ${displayIndex + 1}`} aria-label={`Remove ${section.toLowerCase()} ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={() => setRows(current => current.filter((_, index) => index !== rowIndex))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1019,7 +1019,7 @@ const CreateNotification = () => {
         );
       };
   const renderBreakdown = (id: string) => (
-    <div className="flex min-h-10 items-center gap-2 sm:pt-6">
+    <div className="flex min-h-10 items-center gap-3 sm:pt-6">
       <Checkbox id={id} checked={breakdown} onCheckedChange={(v) => setBreakdown(v === true)} />
       <Label htmlFor={id} className="text-xs">Breakdown Indicator (MSAUS)</Label>
     </div>
@@ -1037,11 +1037,11 @@ const CreateNotification = () => {
                 <Input id="notification-equipment" placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
                 <Popover open={equipmentPickerOpen} onOpenChange={setEquipmentPickerOpen}>
                   <PopoverTrigger asChild>
-                    <Button type="button" variant="outline" size="icon" aria-label="Select equipment" disabled={fetchingTechnicalObject || equipmentOptionsLoading}>
+                    <Button type="button" variant="outline" size="icon" aria-label="Select equipment" className="shrink-0 text-muted-foreground hover:text-primary" title="Select equipment" disabled={fetchingTechnicalObject || equipmentOptionsLoading}>
                       <ChevronsUpDown className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent align="end" className="w-80 p-0">
+                  <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
                     <Command>
                       <CommandInput placeholder="Search code or text" />
                       <CommandList>
@@ -1075,11 +1075,11 @@ const CreateNotification = () => {
                 <Input id="notification-functional-location" placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
                 <Popover open={funcLocationPickerOpen} onOpenChange={setFuncLocationPickerOpen}>
                   <PopoverTrigger asChild>
-                    <Button type="button" variant="outline" size="icon" aria-label="Select functional location" disabled={fetchingTechnicalObject || funcLocationOptionsLoading}>
+                    <Button type="button" variant="outline" size="icon" aria-label="Select functional location" className="shrink-0 text-muted-foreground hover:text-primary" title="Select functional location" disabled={fetchingTechnicalObject || funcLocationOptionsLoading}>
                       <ChevronsUpDown className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent align="end" className="w-80 p-0">
+                  <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
                     <Command>
                       <CommandInput placeholder="Search code or description" />
                       <CommandList>
@@ -1212,15 +1212,20 @@ const CreateNotification = () => {
   }));
   const headerValues = notificationHeaderValues(headerRow, [...headerMappings, ...(createConfig?.fields || [])]);
   return (
-    <div className="space-y-5 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+    <div className="notification-screen min-w-0 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
           <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         </div>
       </div>
-      <PageHeader title={isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'} description={isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}>
+      <div className="notification-page-heading flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-foreground">{isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
+        </div>
+        <div className="flex items-center gap-2">
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
@@ -1229,7 +1234,8 @@ const CreateNotification = () => {
           {saving ? 'Saving...' : 'Save'}
         </Button>
         <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-      </PageHeader>
+        </div>
+      </div>
 
       <NotificationHeader {...headerValues} type={notifType} description={description} />
       {scannedFrom && (
@@ -1248,14 +1254,14 @@ const CreateNotification = () => {
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
         items={(<section className="min-w-0">
         <div className="mb-4">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Items – Object Parts & Damage Codes</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle className="text-sm font-bold leading-6">Items – Object Parts & Damage Codes</CardTitle>
             <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
           {f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
           {f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
         </div>
-        <div className="overflow-x-auto border rounded-md">
+        <div className="notification-table-scroll">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1283,7 +1289,7 @@ const CreateNotification = () => {
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
-                  <TableCell><Button aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="h-7 w-7" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                  <TableCell><Button title={`Remove item ${displayIndex + 1}`} aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>

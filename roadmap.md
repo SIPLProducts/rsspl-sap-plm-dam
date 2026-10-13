@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Redesign Notification Create/Edit and all tabs visually; 387 regression tests passed, build OK. Controlled all-tab checks verified F4 detail loading, Add/remove, retained edits, original serial IDs, one POST + one PUT and saved readback; 390/989/1440 layouts show no workspace overflow or browser errors. No live SAP writes.
+
 - [x] Remove the Additional Notes field from Notification Create/Edit presentation and its screen-only state; 387 tests and build OK. Controlled Create/Edit verified Subject shows only Long Text with no notes control or wording, identical configured request keys, one write each carrying edited values and live Long Text, and no browser errors. No live SAP writes.
 - [x] Fix Notification Add schema recovery and prevent unusable Edit rows; 383 tests and build OK. Controlled Create/Edit verified Cause additions, row edits, serials, single saves/readback, and unchanged IDs/contracts; missing Change sections recover read-only fields and block empty Add rows. No live SAP writes.
 - [ ] Enable Cause/Task/Activity additions for the currently saved Change Notification API — its CHANGE body has only header fields, despite array field mappings. Requires an SAP-supported Change row template; do not invent or replace its write contract.
