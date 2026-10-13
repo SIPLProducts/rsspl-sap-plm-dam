@@ -1538,8 +1538,14 @@ export default function SapIntegration() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Connection Mode URL</Label>
-              <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="https://connection-mode.company.com" />
+              <Label>Connection Mode URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
+              <div className="flex gap-2">
+                <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="Inherits from Middleware Configuration" />
+                {editingConfig.connectionModeUrl && (
+                  <Button type="button" variant="outline" size="sm" className="shrink-0 h-10" onClick={() => update({ connectionModeUrl: '' })}>Clear</Button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">Leave blank to always use the current Middleware URL (recommended for ngrok).</p>
             </div>
             <div className="space-y-1.5">
               <Label>Connection Mode Password</Label>
