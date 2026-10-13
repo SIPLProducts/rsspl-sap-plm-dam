@@ -332,10 +332,27 @@ const CreateNotification = () => {
     }
   }, []);
 
+  const [equipmentOptions, setEquipmentOptions] = useState<SapF4Option[]>([]);
+  const [equipmentOptionsLoading, setEquipmentOptionsLoading] = useState(false);
+  const [equipmentOptionsError, setEquipmentOptionsError] = useState('');
+  const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);
+  const loadEquipmentOptions = useCallback(async () => {
+    setEquipmentOptionsLoading(true);
+    setEquipmentOptionsError('');
+    try {
+      setEquipmentOptions(await fetchFunctionalLocationF4Options('equnr'));
+    } catch (error) {
+      setEquipmentOptionsError(error instanceof Error ? error.message : 'Unable to load Equipment values');
+    } finally {
+      setEquipmentOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlanningPlantOptions();
     loadMaintenancePlantOptions();
-  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions]);
+    loadEquipmentOptions();
+  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions, loadEquipmentOptions]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -842,8 +859,9 @@ const CreateNotification = () => {
     }
   };
 
-  const handleTechnicalObjectFetch = async (lookup: 'equipment' | 'functionalLocation') => {
-    if (lookup === 'equipment' && !equipment.trim()) {
+  const handleTechnicalObjectFetch = async (lookup: 'equipment' | 'functionalLocation', equipmentOverride?: string) => {
+    const equipmentValue = equipmentOverride ?? equipment;
+    if (lookup === 'equipment' && !equipmentValue.trim()) {
       toast.error('Equipment is required to fetch technical object data');
       return;
     }
@@ -854,7 +872,7 @@ const CreateNotification = () => {
     setFetchingTechnicalObject(true);
     try {
       const { values, message } = await fetchNotificationTechnicalObject(
-        { EQUNR: equipment, TPLNR: funcLocation },
+        { EQUNR: equipmentValue, TPLNR: funcLocation },
         lookup,
       );
       if (Object.prototype.hasOwnProperty.call(values, 'EQUNR')) setEquipment(values.EQUNR ?? '');
@@ -982,10 +1000,42 @@ const CreateNotification = () => {
               <Input placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} />
             </div>),
     equipment: (<div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
+              <Label htmlFor="notification-equipment" className="text-xs flex items-center gap-1">
                 Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <div className="flex gap-2">
+                <Input id="notification-equipment" placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+                <Popover open={equipmentPickerOpen} onOpenChange={setEquipmentPickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="outline" size="icon" aria-label="Select equipment" disabled={fetchingTechnicalObject || equipmentOptionsLoading}>
+                      <ChevronsUpDown className="h-4 w-4" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-80 p-0">
+                    <Command>
+                      <CommandInput placeholder="Search code or text" />
+                      <CommandList>
+                        <CommandEmpty>No equipment found.</CommandEmpty>
+                        <CommandGroup>
+                          {equipmentOptions.map(option => (
+                            <CommandItem key={option.value} value={`${option.value} ${option.text}`} onSelect={() => handleEquipmentSelect(option.value)}>
+                              {option.text ? `${option.value} - ${option.text}` : option.value}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              {equipmentText && <p className="text-xs text-muted-foreground">{equipmentText}</p>}
+              {equipmentOptionsLoading && <p className="text-xs text-muted-foreground">Loading equipment values...</p>}
+              {equipmentOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{equipmentOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadEquipmentOptions}>Retry</Button>
+                </div>
+              )}
             </div>),
     functionalLocation: (<div className="space-y-1.5">
               <Label className="text-xs flex items-center gap-1">
