@@ -17,7 +17,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -887,6 +889,13 @@ const CreateNotification = () => {
     } finally {
       setFetchingTechnicalObject(false);
     }
+  };
+
+  const equipmentText = equipmentOptions.find(option => option.value === equipment.trim())?.text || '';
+  const handleEquipmentSelect = (code: string) => {
+    setEquipmentPickerOpen(false);
+    setEquipment(code);
+    void handleTechnicalObjectFetch('equipment', code);
   };
 
   const handleEquipmentKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
