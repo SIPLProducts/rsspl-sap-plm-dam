@@ -165,15 +165,15 @@ describe('Notification Edit background hydration', () => {
     await act(async () => pending.resolve(response('Fresh SAP')));
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh SAP');
   });
-  it('preserves edits to the header and notes when a delayed read completes', async () => {
+  it('preserves header edits when a delayed read completes', async () => {
     const pending = deferred<ReturnType<typeof response>>();
     vi.mocked(callNotificationDisplay).mockReturnValue(pending.promise);
     open({ notification: selected('456', 'Selected preview') });
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'My edit' } });
-    fireEvent.change(screen.getByPlaceholderText('Additional notes'), { target: { value: 'My notes' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter reporter name'), { target: { value: 'My reporter' } });
     await act(async () => pending.resolve(response('Fresh SAP')));
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('My edit');
-    expect(screen.getByPlaceholderText('Additional notes')).toHaveValue('My notes');
+    expect(screen.getByPlaceholderText('Enter reporter name')).toHaveValue('My reporter');
   });
   it('never applies an old response to a newly selected record', async () => {
     const first = deferred<ReturnType<typeof response>>();
@@ -183,7 +183,7 @@ describe('Notification Edit background hydration', () => {
     await waitFor(() => expect(callNotificationDisplay).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByText('Switch record'));
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Second record');
-    expect(screen.getByPlaceholderText('Additional notes')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Enter reporter name')).toHaveValue('');
     await act(async () => first.resolve(response('Late first record')));
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Second record');
     await act(async () => second.resolve(response('Fresh second record', '789')));
