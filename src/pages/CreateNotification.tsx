@@ -1,3 +1,4 @@
+import { fillNotificationSortNumbers } from '@/lib/notificationSortNumbers';
 import '@/styles/notification-workspace.css';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
@@ -627,9 +628,9 @@ const CreateNotification = () => {
       AUSVN: snapshot.malfuncStartDate,
       AUZTV: snapshot.malfuncStartTime,
       ...(payloadItems.length ? { ITEMS: payloadItems } : {}),
-      ...(causes.length ? { CAUSE: causes } : {}),
-      ...(tasks.length ? { TASK: tasks } : {}),
-      ...(activities.length ? { ACTIVITY: activities } : {}),
+      ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
+      ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
+      ...(activities.length ? { ACTIVITY: fillNotificationSortNumbers(activities, 'ITEM_SORT_NO') } : {}),
     });
     return finalPayload;
   };
@@ -693,9 +694,9 @@ const CreateNotification = () => {
         ...apiFieldValues,
         QMNUM: sapQmnum,
         ...arrays('ITEMS', payloadItems),
-        ...arrays('CAUSE', causes),
-        ...arrays('TASK', tasks),
-        ...arrays('ACTIVITY', activities),
+        ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),
+        ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),
+        ...arrays('ACTIVITY', fillNotificationSortNumbers(activities, 'ITEM_SORT_NO')),
       },
     });
   };
