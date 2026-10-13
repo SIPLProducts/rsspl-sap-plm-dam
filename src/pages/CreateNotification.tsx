@@ -133,7 +133,6 @@ type NotificationFormSnapshot = {
   malfuncStartDate: string;
   malfuncStartTime: string;
   breakdown: boolean;
-  additionalNotes: string;
   items: SapNotificationItem[];
 };
 
@@ -217,8 +216,6 @@ const CreateNotification = () => {
   const [reqEndDate, setReqEndDate] = useFormState('');
   const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
   const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
-
-  const [additionalNotes, setAdditionalNotes] = useFormState('');
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
@@ -399,14 +396,14 @@ const CreateNotification = () => {
     snapshotRef.current = {
       notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
       reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
-      breakdown, additionalNotes, items,
+      breakdown, items,
     };
-  }, [notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant, reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime, breakdown, additionalNotes, items]);
+  }, [notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant, reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime, breakdown, items]);
 
   const getSnapshot = (): NotificationFormSnapshot => snapshotRef.current || {
     notifType, description, funcLocation, equipment, plannerGroup, planningPlant, workCentre, maintPlant,
     reportedBy, priority, notifDate, notifTime, reqStartDate, reqEndDate, malfuncStartDate, malfuncStartTime,
-    breakdown, additionalNotes, items,
+    breakdown, items,
   };
 
   const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
@@ -485,7 +482,6 @@ const CreateNotification = () => {
     hydratingEdit.current = true;
     try {
       setApiFieldValues({});
-      setAdditionalNotes('');
       applySapRowToForm({});
       const passed = selectedNotificationEditRows((location.state as { notification?: unknown } | null)?.notification, editNotifNumber);
       if (passed[0]) applySapRowToForm(passed[0], passed);
@@ -1200,10 +1196,6 @@ const CreateNotification = () => {
     description: (<div className="space-y-1.5">
               <Label htmlFor="notification-description" className="text-xs">Description (QMTXT) *</Label>
               <Input id="notification-description" placeholder="Describe the issue" value={description} onChange={e => setDescription(e.target.value)} />
-            </div>),
-    notes: (<div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label className="text-xs">Additional Notes</Label>
-              <Textarea placeholder="Additional notes" rows={2} value={additionalNotes} onChange={e => setAdditionalNotes(e.target.value)} />
             </div>),
     attachment: (<div className="space-y-1.5">
               <Label className="text-xs">File Attachment</Label>
