@@ -49,7 +49,8 @@ export const normalizeFunctionalLocationF4Options = (
 
     for (const item of extractRows(row[matchingKey])) {
       if (!isRecord(item)) continue;
-      const valueKey = Object.keys(item).find(key => key.toLowerCase() === 'value');
+      const valueKey = Object.keys(item).find(key => key.toLowerCase() === 'value')
+        || Object.keys(item).find(key => key.toLowerCase() === 'code');
       const textKey = Object.keys(item).find(key => key.toLowerCase() === 'text');
       const value = valueKey ? String(item[valueKey] ?? '').trim() : '';
       if (!value) continue;

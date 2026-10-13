@@ -221,3 +221,10 @@ describe('Functional Location F4 response', () => {
     expect(() => normalizeFunctionalLocationF4Options('{invalid')).toThrow('invalid JSON');
   });
 });
+import { normalizeFunctionalLocationF4Options as parseEqunr } from '@/lib/sapFunctionalLocationF4';
+describe('Equipment F4 (code/text shape)', () => {
+  it('reads code keys, trims padding and skips blanks', () => {
+    const body = JSON.stringify({ EQUNR: [{ Code: '1561    ', TEXT: 'SPARE PARTS' }, { code: '  ', text: 'x' }, { code: '200000 ', text: 'PUMP KSB' }] });
+    expect(parseEqunr(body, 'equnr')).toEqual([{ value: '1561', text: 'SPARE PARTS' }, { value: '200000', text: 'PUMP KSB' }]);
+  });
+});
