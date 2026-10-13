@@ -878,20 +878,21 @@ const CreateNotification = () => {
     }
   };
 
-  const handleTechnicalObjectFetch = async (lookup: 'equipment' | 'functionalLocation', equipmentOverride?: string) => {
+  const handleTechnicalObjectFetch = async (lookup: 'equipment' | 'functionalLocation', equipmentOverride?: string, funcLocationOverride?: string) => {
     const equipmentValue = equipmentOverride ?? equipment;
+    const funcLocationValue = funcLocationOverride ?? funcLocation;
     if (lookup === 'equipment' && !equipmentValue.trim()) {
       toast.error('Equipment is required to fetch technical object data');
       return;
     }
-    if (lookup === 'functionalLocation' && !funcLocation.trim()) {
+    if (lookup === 'functionalLocation' && !funcLocationValue.trim()) {
       toast.error('Functional Location is required to fetch technical object data');
       return;
     }
     setFetchingTechnicalObject(true);
     try {
       const { values, message } = await fetchNotificationTechnicalObject(
-        { EQUNR: equipmentValue, TPLNR: funcLocation },
+        { EQUNR: equipmentValue, TPLNR: funcLocationValue },
         lookup,
       );
       if (Object.prototype.hasOwnProperty.call(values, 'EQUNR')) setEquipment(values.EQUNR ?? '');
@@ -919,7 +920,7 @@ const CreateNotification = () => {
   const handleFuncLocationSelect = (code: string) => {
     setFuncLocationPickerOpen(false);
     setFuncLocation(code);
-    void handleTechnicalObjectFetch('functionalLocation');
+    void handleTechnicalObjectFetch('functionalLocation', undefined, code);
   };
 
   const handleEquipmentKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
