@@ -1072,10 +1072,42 @@ const CreateNotification = () => {
               )}
             </div>),
     functionalLocation: (<div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
+              <Label htmlFor="notification-functional-location" className="text-xs flex items-center gap-1">
                 Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
-              <Input placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+              <div className="flex gap-2">
+                <Input id="notification-functional-location" placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
+                <Popover open={funcLocationPickerOpen} onOpenChange={setFuncLocationPickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="outline" size="icon" aria-label="Select functional location" disabled={fetchingTechnicalObject || funcLocationOptionsLoading}>
+                      <ChevronsUpDown className="h-4 w-4" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-80 p-0">
+                    <Command>
+                      <CommandInput placeholder="Search code or description" />
+                      <CommandList>
+                        <CommandEmpty>No functional location found.</CommandEmpty>
+                        <CommandGroup>
+                          {funcLocationOptions.map(option => (
+                            <CommandItem key={option.value} value={`${option.value} ${option.text}`} onSelect={() => handleFuncLocationSelect(option.value)}>
+                              {option.text ? `${option.value} - ${option.text}` : option.value}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              {funcLocationText && <p className="text-xs text-muted-foreground">{funcLocationText}</p>}
+              {funcLocationOptionsLoading && <p className="text-xs text-muted-foreground">Loading functional location values...</p>}
+              {funcLocationOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{funcLocationOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadFuncLocationOptions}>Retry</Button>
+                </div>
+              )}
             </div>),
     planningPlant: (<div className="space-y-1.5">
               <Label className="text-xs">Planning Plant (IWERK)</Label>
