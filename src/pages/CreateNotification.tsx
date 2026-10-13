@@ -350,11 +350,28 @@ const CreateNotification = () => {
     }
   }, []);
 
+  const [funcLocationOptions, setFuncLocationOptions] = useState<SapF4Option[]>([]);
+  const [funcLocationOptionsLoading, setFuncLocationOptionsLoading] = useState(false);
+  const [funcLocationOptionsError, setFuncLocationOptionsError] = useState('');
+  const [funcLocationPickerOpen, setFuncLocationPickerOpen] = useState(false);
+  const loadFuncLocationOptions = useCallback(async () => {
+    setFuncLocationOptionsLoading(true);
+    setFuncLocationOptionsError('');
+    try {
+      setFuncLocationOptions(await fetchFunctionalLocationF4Options('tplnr'));
+    } catch (error) {
+      setFuncLocationOptionsError(error instanceof Error ? error.message : 'Unable to load Functional Location values');
+    } finally {
+      setFuncLocationOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlanningPlantOptions();
     loadMaintenancePlantOptions();
     loadEquipmentOptions();
-  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions, loadEquipmentOptions]);
+    loadFuncLocationOptions();
+  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions, loadEquipmentOptions, loadFuncLocationOptions]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -896,6 +913,13 @@ const CreateNotification = () => {
     setEquipmentPickerOpen(false);
     setEquipment(code);
     void handleTechnicalObjectFetch('equipment', code);
+  };
+
+  const funcLocationText = funcLocationOptions.find(option => option.value === funcLocation.trim())?.text || '';
+  const handleFuncLocationSelect = (code: string) => {
+    setFuncLocationPickerOpen(false);
+    setFuncLocation(code);
+    void handleTechnicalObjectFetch('functionalLocation');
   };
 
   const handleEquipmentKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
