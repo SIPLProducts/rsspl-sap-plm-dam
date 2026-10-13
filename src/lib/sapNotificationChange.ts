@@ -136,6 +136,22 @@ export const buildChangeNotificationPayload = (
   return { [changeKey]: merged };
 };
 
+/** Keeps configured keys, casing and row shape but drops sample leaf values. */
+export const blankChangeTemplateShape = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.length ? [blankChangeTemplateShape(value[0])] : [];
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, blankChangeTemplateShape(v)]));
+  return typeof value === 'string' ? '' : value;
+};
+
+/** Live SAP values for scalar keys whose configuration held only a sample value. */
+export const liveValuesForSampleFields = (configured: Record<string, unknown>, live: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(configured).flatMap(([key, value]) => {
+    if (value === null || typeof value === 'object' || String(value).trim() === '') return [];
+    const liveKey = matchingKey(live, key);
+    const liveValue = liveKey ? live[liveKey] : undefined;
+    return [[key, liveValue === null || typeof liveValue === 'object' || liveValue === undefined ? '' : liveValue]];
+  }));
+
 /** Compatibility normalizer for API Settings; preserves the supplied contract. */
 export const normalizeChangeNotificationPayload = (payload: unknown) => clonePayload(payload ?? {});
 
