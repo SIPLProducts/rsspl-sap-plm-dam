@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Match Work Order Create/Change to SAP reference: central header, ten tabs, supported field grouping and scoped styling. Controlled browser verified three widths, tab retention, Add/remove, single POST/PUT, metadata and saved readback. Unsupported tabs disabled; no live SAP writes.
+
 - [x] Connect Notification Release/Complete in Edit header and verify parity with Display list; 428 regression tests pass. Controlled browser verified four exact single PUTs, CSRF, dynamic messages, refreshed SAP statuses, dirty-edit blocking and narrow layout with zero page errors. Existing contracts and task actions preserved; no live SAP writes.
 
 - [x] Show existing Notification date/time as Start Date/Time and move Effect beside Reported By; 420 tests pass and build OK. Calendar selection, seconds, wide/narrow layout and tab retention verified in the browser; controlled Create/Edit tests verify hydration and request values. Configured contracts preserved; no live SAP writes.

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, Save, X, Plus, Trash2, ClipboardList, Boxes } from 'lucide-react';
+import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
@@ -16,6 +16,7 @@ import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrder
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -501,23 +502,19 @@ const CreateWorkOrder = () => {
   };
 
 
-  const headerGroups = [
-    { key: 'order', title: 'Order Information' },
-    { key: 'reference', title: 'Reference Object' },
-    { key: 'planning', title: 'Responsibility & Planning' },
-    { key: 'dates', title: 'Dates' },
-    { key: 'description', title: 'Description' },
-    { key: 'additional', title: 'Additional Order Details' },
-  ];
-  const headerGroupFor = (field: WorkOrderConfiguredField) => {
-    const key = field.key.toLowerCase();
-    if (['aufnr', 'number', 'auart', 'priok', 'qmnum'].includes(key)) return 'order';
-    if (['tplnr', 'equnr', 'equipmet', 'funct_loc', 'assembly', 'bautl'].includes(key)) return 'reference';
-    if (['iwerk', 'ingpr', 'vaplz', 'ilart', 'vawrk', 'plngrp', 'mwrk_cent', 'plant'].includes(key)) return 'planning';
-    if (['gstrp', 'gltrp'].includes(key) || /date/i.test(field.dataType)) return 'dates';
-    if (['ktext', 'text'].includes(key)) return 'description';
-    return 'additional';
-  };
+  const headerFields = fieldsBySection('header');
+  const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
+  const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
+    .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
+  const tabHasFields = (tab: string) => workOrderGroups.some(group => group.tab === tab && headerFields.some(field => workOrderFieldGroup(field) === group.key));
+  const renderGroups = (tab: string) => workOrderGroups.filter(group => group.tab === tab).map(group => {
+    const fields = headerFields.filter(field => workOrderFieldGroup(field) === group.key);
+    if (!fields.length) return null;
+    return <section key={group.key} className="work-order-section" aria-label={group.title}>
+      <h2 className="work-order-section-title">{group.title}</h2>
+      <div className="work-order-section-grid">{fields.map(renderHeaderField)}</div>
+    </section>;
+  });
   const renderHeaderField = (field: WorkOrderConfiguredField) => {
               const binding = headerBindings[field.key];
               const value = binding?.value ?? configuredPayload[field.key];
@@ -525,7 +522,7 @@ const CreateWorkOrder = () => {
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
     return (
-                <div key={field.path} className={field.key === 'KTEXT' ? 'space-y-1.5 sm:col-span-2 xl:col-span-3' : 'space-y-1.5'}>
+                <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
                   {field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
@@ -546,7 +543,7 @@ const CreateWorkOrder = () => {
   };
 
   return (
-    <div className="work-order-screen min-w-0 space-y-6">
+    <div className="work-order-screen min-w-0">
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1>{isEditMode ? 'Change Work Order' : 'Create Work Order'}</h1>
@@ -563,26 +560,15 @@ const CreateWorkOrder = () => {
         </div>
       )}
 
-      <div className="space-y-6" aria-label="Order Details">
-        {headerGroups.map(group => {
-          const fields = fieldsBySection('header').filter(field => headerGroupFor(field) === group.key);
-          if (!fields.length) return null;
-          return (
-            <section key={group.key} className="work-order-section" aria-label={group.title}>
-              <h2 className="work-order-section-title"><span aria-hidden="true" />{group.title}</h2>
-              <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {fields.map(renderHeaderField)}
-              </div>
-            </section>
-          );
-        })}
+      <div className="work-order-central-header" aria-label="Order Details">
+        <div className="work-order-central-fields">{centralFields.map(renderHeaderField)}</div>
         {isEditMode && <section className="work-order-section" aria-label="Order Status">
           <h2 className="work-order-section-title"><span aria-hidden="true" />Order Status</h2>
           <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {isEditMode && (
               <div className="space-y-1.5">
-                <Label className="text-xs">Status</Label>
-                <Select value={form.Status} onValueChange={value => updateForm('Status', value as OrderStatus)}><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                <Label htmlFor="work-order-status" className="text-xs">Sys.Status</Label>
+                <Select value={form.Status} onValueChange={value => updateForm('Status', value as OrderStatus)}><SelectTrigger id="work-order-status"><SelectValue placeholder="Select status" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="CRTD">Created</SelectItem>
                     <SelectItem value="REL">Released</SelectItem>
@@ -596,6 +582,19 @@ const CreateWorkOrder = () => {
             )}
           </div>
         </section>}
+      </div>
+
+      <Tabs defaultValue="header" className="work-order-tab-workspace">
+        <div className="work-order-tabs-scroll">
+          <TabsList className="work-order-tabs">
+            {workOrderTabs.map(tab => {
+              const enabled = ['header', 'operations', 'components'].includes(tab.key) || tabHasFields(tab.key);
+              return <span key={tab.key} title={!enabled ? 'No connected fields or data for this tab' : undefined}><TabsTrigger value={tab.key} className="work-order-tab" disabled={!enabled} aria-label={tab.label}>{tab.label}</TabsTrigger></span>;
+            })}
+          </TabsList>
+        </div>
+        <TabsContent value="header" className="work-order-tab-content">
+          {renderGroups('header')}
         {isEditMode && !configuredFields.length && <section className="work-order-section" aria-label="Order Details">
           <h2 className="work-order-section-title"><span aria-hidden="true" />Order Details</h2>
           <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"><div className="space-y-1.5">
@@ -628,14 +627,8 @@ const CreateWorkOrder = () => {
             </div>
           </div>
         </section>}
-      </div>
-
-      <Tabs defaultValue="operations">
-        <TabsList className="work-order-tabs h-auto w-full justify-start gap-1 rounded-none border-b border-border bg-transparent p-0">
-          <TabsTrigger value="operations" className="work-order-tab"><ClipboardList className="h-4 w-4" />Operations</TabsTrigger>
-          <TabsTrigger value="components" className="work-order-tab"><Boxes className="h-4 w-4" />Components</TabsTrigger>
-        </TabsList>
-
+        </TabsContent>
+        {['additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
         <TabsContent value="operations">
           <section className="work-order-section" aria-label="Operations">
             <div className="mb-4">
