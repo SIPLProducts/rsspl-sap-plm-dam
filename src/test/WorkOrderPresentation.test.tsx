@@ -72,7 +72,7 @@ describe('Work Order visual-only presentation', () => {
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'Costs' }), { button: 0, ctrlKey: false });
       expect(screen.getByText('The order has no costs')).toBeInTheDocument();
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
-      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
+      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue(create ? '' : 'Preserved');
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Retained edit');
       if (mode !== 'create') {
         for (const [tab, table, field] of [['Objects', 'Object List', 'Equipment'], ['Partner', 'Partner', 'Name'], ['Costs', 'Cost overview', 'Value cat. descript.'], ['Costs', 'Key figures', 'Key figure text']]) {
