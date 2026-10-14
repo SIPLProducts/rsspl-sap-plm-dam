@@ -43,9 +43,11 @@ describe('Work Order visual-only presentation', () => {
   for (const mode of ['create', '42']) {
     it(`retains configured fields, edits and row actions in ${mode}`, async () => {
       open(`/work-orders/${mode}`);
-      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order'));
+      const create = mode === 'create';
+      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(create ? '' : 'Live order'));
       const description = screen.getByRole('textbox', { name: 'Description' });
-      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
+      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue(create ? '' : 'Preserved');
+      if (create) expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('');
       expect(screen.getByRole('region', { name: 'Reference Object' })).toBeInTheDocument();
       if (mode !== 'create') {
         const order = screen.getByRole('textbox', { name: 'Order Number' });
@@ -56,11 +58,12 @@ describe('Work Order visual-only presentation', () => {
       for (const [tab, noun] of [['Operations', 'operation'], ['Components', 'component']]) {
         fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
         const table = await screen.findByRole('table');
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        const base = within(table).getAllByRole('row').length;
+        expect(base).toBe(create ? 1 : 2);
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-        expect(within(table).getAllByRole('row')).toHaveLength(3);
-        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} 2` }));
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        expect(within(table).getAllByRole('row')).toHaveLength(base + 1);
+        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} ${base}` }));
+        expect(within(table).getAllByRole('row')).toHaveLength(base);
       }
       expect(description).toHaveValue('Retained edit');
       expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
