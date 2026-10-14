@@ -73,7 +73,7 @@ describe('Edit task actions', () => {
     await ready();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select task 0020' }));
     fireEvent.click(screen.getByRole('button', { name: 'Release Task' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Close$/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^Close$/ })[0]);
     expect(callReleaseNotificationTask).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add Task' }));
     expect(screen.getByRole('checkbox', { name: 'Select task row 2' })).toBeDisabled();
