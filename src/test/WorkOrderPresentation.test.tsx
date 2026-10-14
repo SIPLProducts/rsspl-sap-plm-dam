@@ -58,12 +58,13 @@ describe('Work Order visual-only presentation', () => {
       for (const [tab, noun] of [['Operations', 'operation'], ['Components', 'component']]) {
         fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
         const table = await screen.findByRole('table');
-        const base = within(table).getAllByRole('row').length;
-        expect(base).toBe(create ? 1 : 2);
+        const removals = () => within(table).queryAllByRole('button', { name: new RegExp(`^Remove ${noun}`) }).length;
+        const base = removals();
+        expect(base).toBe(create ? 0 : 1);
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-        expect(within(table).getAllByRole('row')).toHaveLength(base + 1);
-        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} ${base}` }));
-        expect(within(table).getAllByRole('row')).toHaveLength(base);
+        await waitFor(() => expect(removals()).toBe(base + 1));
+        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} ${base + 1}` }));
+        await waitFor(() => expect(removals()).toBe(base));
       }
       expect(description).toHaveValue('Retained edit');
       expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
