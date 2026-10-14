@@ -1415,8 +1415,8 @@ const CreateNotification = () => {
               <TableRow>
                 <TableHead className="w-16">Item (QLFDPOS)</TableHead>
                 <TableHead className="w-24">Object Part Grp (OTGRP)</TableHead>
+                <TableHead className="w-24">Object Part Code (OTEIL)</TableHead>
                 <TableHead className="min-w-48">Item Text (FETXT)</TableHead>
-                <TableHead>Object Part Code Text</TableHead>
                 <TableHead className="w-24">Damage Grp (FEGRP)</TableHead>
                 <TableHead className="w-24">Damage Code (FECOD)</TableHead>
                 <TableHead>Damage Code Text</TableHead>
@@ -1430,8 +1430,8 @@ const CreateNotification = () => {
                 <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
+                  <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
-                  <TableCell><Input aria-label={`Object Part code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField), e.target.value)} /></TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
