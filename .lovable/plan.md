@@ -1,19 +1,21 @@
-# Fix "This notification could not be verified in SAP" on Save
+# Restore Object Part Code, remove Object Part Code Text (Items tab)
 
-## Root cause
-The error is not from the update itself — no update is sent to SAP. When Edit opens, the app reads the notification back from SAP once. Saving is allowed only if that one read succeeded. If it timed out, failed, or the record was missing from the reply (for example a slow middleware), Save stays blocked for the rest of the session and only shows this message. You then have to reopen the screen and hope the read works.
+## Goal
+In the Notification screen's Items tab, bring back the Object Part Code (OTEIL) column and remove the Object Part Code Text column, keeping the rest of the table and all behavior unchanged.
 
-## Fix
-1. On Save, if the notification has not been confirmed yet, run the same SAP read again right then (one attempt, same request and timeout).
-2. If the read now returns the notification, mark it confirmed and continue with the normal update. Your edits on screen are kept — the read does not overwrite them.
-3. If the read still fails, keep blocking the update and show the real reason (timeout, not found, HTTP status) instead of the generic message.
-4. Prevent double saves while the check is running.
-5. The update request, payload, confirmation after save, task actions and all other screens stay unchanged.
+## Current state (confirmed)
+`src/pages/CreateNotification.tsx` Items table columns today: Item (QLFDPOS), Object Part Grp (OTGRP), Item Text (FETXT), Object Part Code Text, Damage Grp (FEGRP), Damage Code (FECOD), Damage Code Text, remove button. OTEIL is still stored in item state and sent in the SAP payload — only its visible column was removed earlier.
+
+## Changes (presentation only)
+1. In the Items table header, add **Object Part Code (OTEIL)** back after Object Part Grp, and remove the **Object Part Code Text** header.
+2. In each row, render the existing Object Part code selector (`renderItemSelector('OBJECT_PART', item, idx, 'code')`) in the restored column, and delete the Object Part code text input cell.
+3. Keep column order: Item, Object Part Grp, Object Part Code, Item Text, Damage Grp, Damage Code, Damage Code Text, remove.
+4. Update the empty-state `colSpan` to match the new column count.
+
+## What stays untouched
+- Item state, F4 lookups, `updateItem`, payload construction (OTEIL was never removed from the request), sort numbering, Add/Remove item, Create/Edit/Save flows, and all other tabs.
+- The Object Part Code Text value remains in state/payload as configured; only its visible input is removed (same treatment OTEIL had before).
 
 ## Verification
-- Tests: first read fails, read on Save succeeds, then exactly one update is sent with the on-screen edits; read on Save fails, then no update is sent and the reason is shown; normal confirmed path unchanged.
-- Run the full test suite and check Save in the browser with SAP calls intercepted (no live write).
-
-## Technical details
-- `src/pages/CreateNotification.tsx`: in the submit guard (around line 798), call `findSapNotificationRow(editNotifNumber, getConfig, true)` when `verifiedEditNumber.current !== editNotifNumber`; on success set `verifiedEditNumber.current` and `verifiedTasks.current` without calling `applySapRowToForm`; on failure toast `live.reason`.
-- Extend `src/test/NotificationEditLoading.test.tsx`.
+- Run the full test suite (`bunx vitest run`).
+- Check the preview at `/notifications/create`: Items tab shows Object Part Code with its F4 picker beside Object Part Grp, no Object Part Code Text column, and Add/Remove/selection still work in both Create and Edit.
