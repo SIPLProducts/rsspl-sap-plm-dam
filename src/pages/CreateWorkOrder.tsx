@@ -573,7 +573,7 @@ const CreateWorkOrder = () => {
       if (!fields.length) return null;
       return <section key={group.key} className="work-order-section" aria-label={group.key === 'other' ? group.title : `${group.title} (more)`}>
         <h2 className="work-order-section-title">{group.key === 'other' ? group.title : `${group.title} – other fields`}</h2>
-        <div className="work-order-section-grid">{fields.map(renderHeaderField)}</div>
+        <div className="work-order-section-grid">{fields.map(field => renderHeaderField(field))}</div>
       </section>;
     });
     return <>{sections}{tables}{extras}</>;
