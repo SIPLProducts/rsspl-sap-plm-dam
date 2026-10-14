@@ -34,6 +34,10 @@ const END_OF_MALFUNCTION_DATE = /^(endmlfendate|endmlfndate|endofmalfunctiondate
 export const isMalfunctionEndDate = (field: NotificationField) =>
   END_OF_MALFUNCTION_DATE.test(normalize(field.key)) || END_OF_MALFUNCTION_DATE.test(normalize(field.label));
 
+/** Match only duration, not its separate unit control. */
+export const isBreakdownDuration = (field: NotificationField) =>
+  [field.key, field.label].some(value => /^(downtime|breakdownduration)$/.test(normalize(value)));
+
 /**
  * Start/End field order: effect fields (SAP "Effect") sit directly after the
  * End of Malfunction Date box they belong beside.

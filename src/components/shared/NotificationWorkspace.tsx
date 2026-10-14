@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ClipboardList, Timer, Layers, ListChecks, Activity } from 'lucide-react';
-import { groupFor, orderedMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
+import { groupFor, isBreakdownDuration, isHiddenHeaderField, orderedMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
 
 type Field = NotificationField;
 type Props = {
@@ -29,6 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange }: Props) {
+  const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'sm:col-span-2 xl:col-span-3' : undefined}>{field.node}</div>);
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -57,8 +58,8 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}</Section>
       </TabsContent>
       <TabsContent value="Malfunction data" className="mt-0">
-        <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{orderedMalfunctionFields(dynamicFields).map(field => <div key={field.key}>{field.node}</div>)}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
-        <Section title="Breakdown">{fields.breakdown}{referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
+        <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field)).map(field => <div key={field.key}>{field.node}</div>)}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
+        <Section title="Breakdown">{fields.breakdown}{durationFields.length ? durationFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">
         <Tabs defaultValue="items" className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="items" className="min-w-24 rounded-sm text-xs">Items</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger></TabsList></div><TabsContent value="items">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent></Tabs>
