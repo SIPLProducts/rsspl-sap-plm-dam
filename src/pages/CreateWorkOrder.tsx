@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/work-order-workspace.css';
+import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
 import { Button } from '@/components/ui/button';
@@ -189,10 +190,14 @@ const CreateWorkOrder = () => {
   const [equipmentError, setEquipmentError] = useState('');
   const lookupSequence = useRef(0);
   const lookupPending = useRef('');
+  const [controlKeyLoading, setControlKeyLoading] = useState(false);
+  const [controlKeyError, setControlKeyError] = useState('');
+  const controlKeySequence = useRef(0);
+  const controlKeyPending = useRef('');
   const fieldVersions = useRef<Record<string, number>>({});
   const hydrationOverlays = useRef<Record<string, unknown>>({});
   const equipmentInput = useRef<string | undefined>();
-  useEffect(() => () => { lookupSequence.current += 1; }, []);
+  useEffect(() => () => { lookupSequence.current += 1; controlKeySequence.current += 1; }, []);
   const noteField = (key: string) => { fieldVersions.current[key.toUpperCase()] = (fieldVersions.current[key.toUpperCase()] || 0) + 1; };
   const touchedForm = useRef(new Set<keyof WorkOrderForm>());
   const touchedOperations = useRef(false);
@@ -684,9 +689,9 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) ? equipmentKeyDown : undefined} />
+                    <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />
                   )}
-                  {['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) && equipmentFeedback}
+                  {lookupFeedback(field.key)}
                 </div>
               );
 
@@ -748,7 +753,7 @@ const CreateWorkOrder = () => {
           <h2 className="work-order-section-title"><span aria-hidden="true" />Order Details</h2>
           <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"><div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
-              <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} />
+              <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} onKeyDown={controlKeyKeyDown} />{controlKeyFeedback}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Functional Location</Label>
