@@ -228,3 +228,29 @@ describe('Equipment F4 (code/text shape)', () => {
     expect(parseEqunr(body, 'equnr')).toEqual([{ value: '1561', text: 'SPARE PARTS' }, { value: '200000', text: 'PUMP KSB' }]);
   });
 });
+
+describe('Notification Type F4 (qmart code/text shape)', () => {
+  it('extracts QMART codes and texts in SAP order, keeping blank-text codes', () => {
+    const body = JSON.stringify({
+      qmart: [
+        { code: '$$', text: 'SAP Notification' },
+        { code: 'M1', text: 'Maintenance Request' },
+        { code: 'M2', text: 'Breakdown Report' },
+        { code: 'E1', text: '' },
+      ],
+    });
+    expect(normalizeFunctionalLocationF4Options(body, 'qmart')).toEqual([
+      { value: '$$', text: 'SAP Notification' },
+      { value: 'M1', text: 'Maintenance Request' },
+      { value: 'M2', text: 'Breakdown Report' },
+      { value: 'E1', text: '' },
+    ]);
+  });
+
+  it('accepts case-insensitive QMART and option keys', () => {
+    const body = JSON.stringify([{ QMART: [{ CODE: 'R1', TEXT: 'RSPL-Corrective Noti' }] }]);
+    expect(normalizeFunctionalLocationF4Options(body, 'qmart')).toEqual([
+      { value: 'R1', text: 'RSPL-Corrective Noti' },
+    ]);
+  });
+});
