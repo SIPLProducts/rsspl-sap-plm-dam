@@ -8,3 +8,12 @@ describe('fillNotificationSortNumbers', () => {
     expect(fillNotificationSortNumbers([{ TASK_SORT_NO: '' }, { TASK_SORT_NO: '' }], 'TASK_SORT_NO').map(r => r.TASK_SORT_NO)).toEqual(['1', '2']);
   });
 });
+
+describe('item QLFDPOS numbering', () => {
+  it('fills blank item positions and keeps existing ones', async () => {
+    const { fillNotificationSortNumbers } = await import('@/lib/notificationSortNumbers');
+    const out = fillNotificationSortNumbers([{ QLFDPOS: '0001', OTGRP: 'A' }, { QLFDPOS: '', OTGRP: 'B' }], 'QLFDPOS');
+    expect(out.map(r => r.QLFDPOS)).toEqual(['0001', '0002']);
+    expect(fillNotificationSortNumbers([{ qlfdpos: '' }], 'QLFDPOS')).toEqual([{ qlfdpos: '1' }]);
+  });
+});
