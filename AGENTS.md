@@ -2,7 +2,7 @@
 - Prebundle React/DOM, JSX runtimes and SweetAlert; deduplicate React to prevent mixed instances.
 - Size PWA precache for the bundle to prevent packaging failures.
 - Notification/task status actions use isolated configured PUT transports, never Create/Change builders; top-level action/live-ID bodies, CSRF and affirmative matching action/notification/task results prevent unintended writes. Unconnected actions remain presentation-only.
-- Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
+- Notification Display and its Settings test share bounded GET transport without CSRF; preserve token behavior for other callers and middleware writes to retain SAP contracts.
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
 - Notification tabs share state/unique Breakdown IDs; start controls reuse date/time state to avoid duplicate values. Texts stay separate; relocate/hide render-only; unmapped fields read-only. Items/Causes sort numerically; Task/Activity serials follow display order with column fallbacks. Retain SAP IDs/links/request values.
 - Notification list behavior uses normalized fields, while table display retains the complete SAP response and derives columns from active API configuration plus live response keys, so new SAP fields appear without disrupting filters or edit flows.
