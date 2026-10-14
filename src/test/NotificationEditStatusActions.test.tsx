@@ -41,7 +41,7 @@ async function ready() {
 }
 async function submit(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: name === 'Release' ? 'Release Notification' : name }));
   await waitFor(() => expect(showNotificationActionAlert).toHaveBeenCalled());
 }
 beforeEach(() => {
@@ -110,7 +110,7 @@ describe('Edit notification status actions', () => {
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete', exact: true });
     fireEvent.click(confirm); fireEvent.click(confirm);
     expect(callCompleteNotification).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save', exact: true, hidden: true })).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Entered during action' } });
     await act(async () => { finish?.(result); });
     await waitFor(() => expect(showNotificationActionAlert).toHaveBeenCalled());
@@ -124,7 +124,7 @@ describe('Edit notification status actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Complete', exact: true }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete', exact: true }));
     vi.mocked(callNotificationDisplay).mockResolvedValue(response([], '789'));
-    fireEvent.click(screen.getByRole('button', { name: 'Switch record' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch record', hidden: true }));
     await waitFor(() => expect(screen.getByDisplayValue('789')).toBeInTheDocument());
     await act(async () => { finish?.(result); });
     await waitFor(() => expect(showNotificationActionAlert).toHaveBeenCalled());
