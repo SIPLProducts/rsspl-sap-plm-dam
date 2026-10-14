@@ -688,7 +688,7 @@ const Notifications = () => {
               <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
             </DialogHeader>
             {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask}
-              actionKeys={['TASK_SUCCESS']} disabled={isReadOnly || loading || Boolean(error)} />}
+              actionKeys={[]} disabled={isReadOnly || loading || Boolean(error)} />}
             <ScrollArea className="max-h-[60vh] pr-3">
               <div className="space-y-3">
                 {arrayViewer.value.map((entry, idx) => {
