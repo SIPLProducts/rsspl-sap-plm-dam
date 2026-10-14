@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Unlock reference Work Order Edit fields/tables with isolated UI-only drafts; verify mapped saves and unchanged SAP requests.
+- [x] Unlock reference Work Order Edit fields/tables with isolated UI-only drafts. All 440 tests pass; controlled browser verified editable reference fields, Costs/Key figures/Partner/Objects Add and entry, tab retention, three widths, single POST/PUT, original update ID, metadata and saved readback. UI-only entries excluded from requests; Create unchanged. No live SAP writes.
 
 - [x] Match Work Order Create/Change to SAP reference: central header, ten tabs, supported field grouping and scoped styling. Controlled browser verified three widths, tab retention, Add/remove, single POST/PUT, metadata and saved readback. Unsupported tabs disabled; no live SAP writes.
 
