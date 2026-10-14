@@ -23,7 +23,7 @@ import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSectio
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
 const emptyWorkOrderForm: WorkOrderForm = {
-  OrderNumber: '', NotificationNumber: '', OrderType: '', Description: '', Priority: '' as Priority, Status: '',
+  OrderNumber: '', NotificationNumber: '', OrderType: '', Description: '', Priority: '' as Priority, Status: '' as OrderStatus,
   PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '',
   StartDate: '', EndDate: '', CreatedDate: '', MaintenanceActivityType: '',
 };
@@ -71,7 +71,7 @@ const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrde
   OrderType: String(payload.AUART || ''),
   Description: String(payload.KTEXT || ''),
   Priority: String(payload.PRIOK || '') as Priority,
-  Status: '',
+  Status: '' as OrderStatus,
   PlanningPlant: String(payload.IWERK || payload.VAWRK || ''),
   PlannerGroup: String(payload.INGPR || ''),
   WorkCenter: String(payload.VAPLZ || ''),
