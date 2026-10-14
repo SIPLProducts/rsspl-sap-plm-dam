@@ -32,8 +32,7 @@ import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig }
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
-import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
-import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
+import { notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
 
 
 const statusColors: Record<string, string> = {
@@ -71,7 +70,6 @@ const Notifications = () => {
   const [creationReadbackMessage, setCreationReadbackMessage] = useState('');
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
   const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[]; notificationNumber: string; taskMode: boolean; path: string } | null>(null);
-  const [taskActionPending, setTaskActionPending] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<string | undefined>();
 
@@ -684,57 +682,13 @@ const Notifications = () => {
       </Card>
 
       {arrayViewer && (
-        <Dialog open onOpenChange={(open) => { if (!open && !taskActionPending) setArrayViewer(null); }}>
+        <Dialog open onOpenChange={(open) => { if (!open) setArrayViewer(null); }}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-base">{arrayViewer.title}</DialogTitle>
             </DialogHeader>
-            {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask} disabled={isReadOnly || loading || Boolean(error) || taskActionPending}
-              getTaskReleaseApis={() => getNotificationTaskReleaseConfigs().map(({ id, name, system }) => ({ id, name, system }))}
-              onTaskRelease={async (number, taskNumber, apiId) => {
-                const viewer = arrayViewer;
-                const liveRow = notifications.find(row => row.NotificationNumber === number && row.SapResponse);
-                const liveTasks = liveRow ? notificationValueAtPath(liveRow.SapResponse || {}, viewer.path) : undefined;
-                if (isReadOnly || loading || error || taskActionPending || number !== viewer.notificationNumber || taskNumber !== selectedTask || !Array.isArray(liveTasks) || !liveTasks.some(task => notificationTaskSortNumber(task) === taskNumber)) {
-                  throw new Error('Select an available live SAP task first.');
-                }
-                const config = selectNotificationTaskReleaseConfig(undefined, apiId);
-                if (!config) throw new Error('Configure an active Notification PUT API for Task Release in API Settings.');
-                setTaskActionPending(true);
-                try {
-                  const result = await callReleaseNotificationTask(config, number, taskNumber);
-                  if (!result.success) return result;
-                  const refresh = await fetchNotifications();
-                  const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
-                  const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
-                  const refreshed = refresh.success && Array.isArray(tasks);
-                  setArrayViewer(current => current?.notificationNumber === number && current.path === viewer.path ? { ...current, value: Array.isArray(tasks) ? tasks : [] } : current);
-                  if (!Array.isArray(tasks) || !tasks.some(task => notificationTaskSortNumber(task) === taskNumber)) setSelectedTask(undefined);
-                  return { ...result, refreshMessage: refreshed ? undefined : `SAP confirmed task release, but the Tasks popup could not be refreshed: ${refresh.message || 'The notification or task collection was not returned by SAP.'}` };
-                } finally { setTaskActionPending(false); }
-              }}
-              onTaskComplete={async (number, taskNumber) => {
-                const viewer = arrayViewer;
-                const liveRow = notifications.find(row => row.NotificationNumber === number && row.SapResponse);
-                const liveTasks = liveRow ? notificationValueAtPath(liveRow.SapResponse || {}, viewer.path) : undefined;
-                if (isReadOnly || loading || error || taskActionPending || number !== viewer.notificationNumber || taskNumber !== selectedTask || !Array.isArray(liveTasks) || !liveTasks.some(task => notificationTaskSortNumber(task) === taskNumber)) {
-                  throw new Error('Select an available live SAP task first.');
-                }
-                const config = selectNotificationTaskCompleteConfig();
-                if (!config) throw new Error('Configure an active Notification PUT API for Task Complete in API Settings.');
-                setTaskActionPending(true);
-                try {
-                  const result = await callCompleteNotificationTask(config, number, taskNumber);
-                  if (!result.success) return result;
-                  const refresh = await fetchNotifications();
-                  const refreshedRow = refresh.rows.find(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(number));
-                  const tasks = refreshedRow ? notificationValueAtPath(refreshedRow.SapResponse || {}, viewer.path) : undefined;
-                  const refreshed = refresh.success && Array.isArray(tasks);
-                  setArrayViewer(current => current?.notificationNumber === number && current.path === viewer.path ? { ...current, value: Array.isArray(tasks) ? tasks : [] } : current);
-                  if (!Array.isArray(tasks) || !tasks.some(task => notificationTaskSortNumber(task) === taskNumber)) setSelectedTask(undefined);
-                  return { ...result, refreshMessage: refreshed ? undefined : `SAP confirmed task completion, but the Tasks popup could not be refreshed: ${refresh.message || 'The notification or task collection was not returned by SAP.'}` };
-                } finally { setTaskActionPending(false); }
-              }} />}
+            {arrayViewer.taskMode && <NotificationActionToolbar notificationNumber={arrayViewer.notificationNumber} taskMode taskSortNumber={selectedTask}
+              actionKeys={['TASK_SUCCESS']} disabled={isReadOnly || loading || Boolean(error)} />}
             <ScrollArea className="max-h-[60vh] pr-3">
               <div className="space-y-3">
                 {arrayViewer.value.map((entry, idx) => {
@@ -743,7 +697,7 @@ const Notifications = () => {
                   const taskSortNumber = notificationTaskSortNumber(entry);
                   return (
                     <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
-                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || loading || Boolean(error) || taskActionPending || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
+                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || loading || Boolean(error) || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
                       {arrayViewer.value.length > 1 && (
                         <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
                       )}

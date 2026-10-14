@@ -1,3 +1,7 @@
+import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
+import { useRole } from '@/lib/roles';
+import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
+import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
 import { fillNotificationSortNumbers } from '@/lib/notificationSortNumbers';
 import '@/styles/notification-workspace.css';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
@@ -150,6 +154,7 @@ const loadWorkingChangeTemplate = (): Record<string, unknown> | null => {
 
 const CreateNotification = () => {
   const navigate = useNavigate();
+  const { isReadOnly } = useRole();
   const [searchParams] = useSearchParams();
   const { notificationNumber } = useParams();
   const location = useLocation();
@@ -192,6 +197,62 @@ const CreateNotification = () => {
   const [headerMappings, setHeaderMappings] = useState<SapFieldMapping[]>([]);
   const [causes, setCauses] = useFormState<DynamicRow[]>([]);
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
+  const [selectedTask, setSelectedTask] = useState<string>();
+  const [taskActionPending, setTaskActionPending] = useState(false);
+  const taskActionLock = useRef(false);
+  const taskBaseline = useRef('[]');
+  const verifiedTasks = useRef<DynamicRow[]>([]);
+  const currentTaskContext = useRef({ number: editNotifNumber, tasks, selectedTask, isReadOnly });
+  currentTaskContext.current = { number: editNotifNumber, tasks, selectedTask, isReadOnly };
+  const collectTasks = (sap: Record<string, unknown>, rows: Record<string, unknown>[] = []) =>
+    (rows.length ? rows : [sap]).flatMap(row => {
+      const key = Object.keys(row).find(key => key.toUpperCase() === 'TASK');
+      return key && Array.isArray(row[key]) ? row[key] as DynamicRow[] : [];
+    });
+  const sameTaskId = (value: string | undefined) => String(value || '').replace(/^0+/, '');
+  const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => Boolean(id && sameTaskId(id)
+    && rows.filter(row => sameTaskId(notificationTaskSortNumber(row)) === sameTaskId(id)).length === 1);
+  const taskRowsDirty = JSON.stringify(tasks) !== taskBaseline.current;
+  const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending
+    || verifiedEditNumber.current !== editNotifNumber || taskRowsDirty;
+  useEffect(() => {
+    if (!taskExistsOnce(tasks, selectedTask) || !taskExistsOnce(verifiedTasks.current, selectedTask)) setSelectedTask(undefined);
+  }, [tasks, selectedTask, loadingLiveNotification]);
+
+  const runTaskAction = async (action: 'release' | 'complete', number: string, taskNumber: string, apiId?: string) => {
+    const current = currentTaskContext.current;
+    if (current.isReadOnly || submissionPending.current || loadingLiveNotification || taskActionLock.current
+      || number !== current.number || verifiedEditNumber.current !== number || taskNumber !== current.selectedTask
+      || JSON.stringify(current.tasks) !== taskBaseline.current || !taskExistsOnce(current.tasks, taskNumber)
+      || !taskExistsOnce(verifiedTasks.current, taskNumber)) throw new Error('Select a verified saved task. Save task changes before running an action.');
+    const config = action === 'release' ? selectNotificationTaskReleaseConfig(undefined, apiId) : selectNotificationTaskCompleteConfig();
+    if (!config) throw new Error('Configure an active Notification PUT API for this task action in API Settings.');
+    taskActionLock.current = true;
+    try {
+      const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskNumber)
+        : await callCompleteNotificationTask(config, number, taskNumber);
+      if (!result.success) return result;
+      try {
+        const getConfig = await getNotificationConfig();
+        const live = await findSapNotificationRow(number, getConfig, true);
+        if (!live.row) throw new Error(live.reason || 'The notification was not returned.');
+        const rows = live.rows?.length ? live.rows : [live.row];
+        if (!rows.some(row => Object.keys(row).some(key => key.toUpperCase() === 'TASK' && Array.isArray(row[key])))) throw new Error('The task collection was not returned.');
+        if (currentTaskContext.current.number !== number) return result;
+        verifiedTasks.current = collectTasks(live.row, rows);
+        if (JSON.stringify(currentTaskContext.current.tasks) === taskBaseline.current) {
+          hydratingEdit.current = true;
+          try { setTasks(verifiedTasks.current); taskBaseline.current = JSON.stringify(verifiedTasks.current); }
+          finally { hydratingEdit.current = false; }
+        }
+        if (!taskExistsOnce(verifiedTasks.current, taskNumber)) setSelectedTask(undefined);
+        return result;
+      } catch (error) {
+        if (currentTaskContext.current.number === number) { verifiedTasks.current = []; setSelectedTask(undefined); }
+        return { ...result, refreshMessage: `The task action was confirmed, but task data could not be refreshed: ${error instanceof Error ? error.message : 'Refresh the notification before another task action.'}` };
+      }
+    } finally { taskActionLock.current = false; }
+  };
   const [activities, setActivities] = useFormState<DynamicRow[]>([]);
   type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY' | 'OBJECT_PART';
   const [f4Lookup, setF4Lookup] = useState<Record<F4Section, NotificationCauseF4Result | null>>({ CAUSE: null, TASK: null, DAMAGE: null, ACTIVITY: null, OBJECT_PART: null });
@@ -456,6 +517,7 @@ const CreateNotification = () => {
     const liveActivities = liveArray('ACTIVITY');
     setCauses(liveCauses);
     setTasks(liveTasks);
+    taskBaseline.current = JSON.stringify(liveTasks);
     setActivities(liveActivities);
     // SAP returns one row per notification item — keep every item row.
     const nestedItems = liveArray('ITEMS');
@@ -480,6 +542,8 @@ const CreateNotification = () => {
     if (!isEditMode || !editNotifNumber) return;
     let cancelled = false;
     verifiedEditNumber.current = '';
+    verifiedTasks.current = [];
+    setSelectedTask(undefined);
     hydratingEdit.current = true;
     try {
       setApiFieldValues({});
@@ -507,6 +571,7 @@ const CreateNotification = () => {
           try { setApiFieldValues({}); applySapRowToForm(live.row, live.rows || []); }
           finally { hydratingEdit.current = false; }
         }
+        verifiedTasks.current = collectTasks(live.row, live.rows || []);
         // Preserve the displayed baseline if the user edited the preview.
         verifiedEditNumber.current = editNotifNumber;
       } catch (error) {
@@ -702,7 +767,7 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
-    if (saving || submissionPending.current) return;
+    if (saving || submissionPending.current || taskActionLock.current || taskActionPending) return;
     const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
@@ -946,6 +1011,7 @@ const CreateNotification = () => {
         if (!columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
           columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey], writable: false });
         }
+        const selectableTasks = section === 'TASK' && isEditMode;
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
@@ -967,14 +1033,26 @@ const CreateNotification = () => {
                 </div>
               )}
             </div>
+            {selectableTasks && <div className="mb-4">
+              <NotificationActionToolbar notificationNumber={editNotifNumber || undefined} taskMode taskSortNumber={selectedTask}
+                actionKeys={['TASK_RELEASE', 'TASK_COMPLETE']} disabled={taskActionsDisabled} onBusyChange={setTaskActionPending}
+                getTaskReleaseApis={() => getNotificationTaskReleaseConfigs().map(({ id, name, system }) => ({ id, name, system }))}
+                onTaskRelease={(number, task, apiId) => runTaskAction('release', number, task, apiId)}
+                onTaskComplete={(number, task) => runTaskAction('complete', number, task)} />
+              {taskRowsDirty && <p role="status" className="mt-2 text-xs text-muted-foreground">Save task changes before releasing or completing a task.</p>}
+            </div>}
             <div className="notification-table-scroll">
               <Table>
-                <TableHeader><TableRow>{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
+                <TableHeader><TableRow>{selectableTasks && <TableHead className="w-12">Select</TableHead>}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
-                    <TableRow><TableCell colSpan={columns.length + 1} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
-                    <TableRow key={rowIndex}>
+                    <TableRow key={rowIndex} data-state={selectableTasks && notificationTaskSortNumber(row) === selectedTask ? 'selected' : undefined}>
+                      {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
+                        checked={Boolean(selectedTask && notificationTaskSortNumber(row) === selectedTask)}
+                        disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskSortNumber(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskSortNumber(row))}
+                        onCheckedChange={checked => setSelectedTask(checked === true ? notificationTaskSortNumber(row) : undefined)} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>
                           {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
@@ -1230,7 +1308,7 @@ const CreateNotification = () => {
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
-        <Button onClick={handleSave} disabled={saving} className="bg-primary text-primary-foreground">
+        <Button onClick={handleSave} disabled={saving || taskActionPending} className="bg-primary text-primary-foreground">
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : 'Save'}
         </Button>
