@@ -503,6 +503,40 @@ const CreateWorkOrder = () => {
     void runEquipmentLookup(event.currentTarget.value);
   };
   const equipmentFeedback = <>{equipmentLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading Equipment details…</span>}{equipmentError && <p role="alert" className="text-xs text-destructive">{equipmentError}</p>}</>;
+  const runControlKeyLookup = async (workCenter: string) => {
+    const entered = workCenter.trim();
+    if (!entered || controlKeyPending.current === entered || saving) return;
+    const sequence = ++controlKeySequence.current;
+    controlKeyPending.current = entered;
+    const versions = { ...fieldVersions.current };
+    setControlKeyLoading(true);
+    setControlKeyError('');
+    try {
+      const values = await fetchWorkOrderControlKey(entered);
+      if (sequence !== controlKeySequence.current || values.STEUS === undefined) return;
+      const value = values.STEUS;
+      if ((fieldVersions.current.STEUS || 0) !== (versions.STEUS || 0)) return;
+      const headerSteus = configuredFields.filter(field => field.section === 'header' && field.key.toUpperCase() === 'STEUS');
+      if (headerSteus.length) headerSteus.forEach(field => updateConfiguredValue('header', field.key, value));
+      else setUiFields(previous => ({ ...previous, STEUS: value }));
+      const opSteus = configuredFields.find(field => field.section === 'operations' && field.key.toUpperCase() === 'STEUS');
+      const opRows = Array.isArray(configuredPayload.OPERATIONS) ? configuredPayload.OPERATIONS as Record<string, unknown>[] : [];
+      if (opSteus) opRows.forEach((row, index) => { if (!String(row?.[opSteus.key] ?? '').trim()) updateConfiguredValue('operations', opSteus.key, value, index); });
+    } catch (error) {
+      if (sequence === controlKeySequence.current) setControlKeyError(error instanceof Error ? error.message : 'Control Key lookup failed');
+    } finally {
+      if (sequence === controlKeySequence.current) { controlKeyPending.current = ''; setControlKeyLoading(false); }
+    }
+  };
+  const controlKeyKeyDown: React.KeyboardEventHandler<HTMLInputElement> = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); event.stopPropagation();
+    void runControlKeyLookup(event.currentTarget.value);
+  };
+  const controlKeyFeedback = <>{controlKeyLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading Control Key…</span>}{controlKeyError && <p role="alert" className="text-xs text-destructive">{controlKeyError}</p>}</>;
+  const isWorkCenterKey = (key: string) => ['VAPLZ', 'GEWRK', 'MWRK_CENT', 'ARBPL'].includes(key.toUpperCase());
+  const lookupKeyDown = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentKeyDown : isWorkCenterKey(key) ? controlKeyKeyDown : undefined;
+  const lookupFeedback = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentFeedback : isWorkCenterKey(key) ? controlKeyFeedback : null;
   const changeUiField = (key: string, value: string) => {
     noteField(key);
     if (['EQUNR', 'EQUIPMET'].includes(key)) equipmentInput.current = value;
@@ -596,8 +630,8 @@ const CreateWorkOrder = () => {
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="work-order-field">
         <Label htmlFor={id} className="text-xs">{slot.label}</Label>
-        <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={slot.aliases.includes('EQUNR') ? equipmentKeyDown : undefined} />
-        {slot.aliases.includes('EQUNR') && equipmentFeedback}
+        <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />
+        {lookupFeedback(draftKey)}
       </div>;
     })}</div>
   </section>;
@@ -639,7 +673,7 @@ const CreateWorkOrder = () => {
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-                  {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) ? equipmentKeyDown : undefined} /> : field.key === 'KTEXT' ? (
+                  {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
