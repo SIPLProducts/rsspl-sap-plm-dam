@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Show existing Notification date/time as Start Date/Time and move Effect beside Reported By; preserve configured payloads and verify Create/Edit and tab retention without live SAP writes.
+- [x] Show existing Notification date/time as Start Date/Time and move Effect beside Reported By; 420 tests pass and build OK. Calendar selection, seconds, wide/narrow layout and tab retention verified in the browser; controlled Create/Edit tests verify hydration and request values. Configured contracts preserved; no live SAP writes.
 
 - [x] Move Breakdown Duration from Start / End to beside Breakdown Indicator; 418 tests pass, build OK, live screen placement and entered-value tab retention verified in wide/narrow layouts. Controls and SAP contracts unchanged; no live SAP writes.
 
