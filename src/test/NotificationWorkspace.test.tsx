@@ -15,12 +15,14 @@ function Harness() {
 
 describe('Notification SAP tab presentation', () => {
   it('moves the existing duration control beside the indicator and retains values across tabs', () => {
-    const props = {
-      onTabChange: () => {}, fields: { breakdown: <input type="checkbox" aria-label="Breakdown Indicator" defaultChecked /> },
-      dynamicFields: [{ key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" defaultValue="12" /> }],
-      items: null, causes: null, tasks: null, activities: null,
-    };
-    const { rerender } = render(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
+    function DurationHarness({ activeTab }: { activeTab: string }) {
+      const [value, setValue] = useState('12');
+      return <NotificationWorkspace activeTab={activeTab} onTabChange={() => {}}
+        fields={{ breakdown: <input type="checkbox" aria-label="Breakdown Indicator" defaultChecked /> }}
+        dynamicFields={[{ key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" value={value} onChange={event => setValue(event.target.value)} /> }]}
+        items={null} causes={null} tasks={null} activities={null} />;
+    }
+    const { rerender } = render(<DurationHarness activeTab="Malfunction data" />);
     const start = screen.getByRole('heading', { name: 'Start / End' }).closest('section');
     const breakdown = screen.getByRole('heading', { name: 'Breakdown' }).closest('section');
     if (!start || !breakdown) throw new Error('Missing expected section');
@@ -30,8 +32,8 @@ describe('Notification SAP tab presentation', () => {
     expect(duration.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
     expect(duration).toHaveValue('12');
     fireEvent.change(duration, { target: { value: '15' } });
-    rerender(<NotificationWorkspace {...props} activeTab="Items" />);
-    rerender(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
+    rerender(<DurationHarness activeTab="Items" />);
+    rerender(<DurationHarness activeTab="Malfunction data" />);
     expect(screen.getByLabelText('Breakdown Duration')).toHaveValue('15');
     expect(screen.getByLabelText('Breakdown Indicator')).toBeChecked();
   });
