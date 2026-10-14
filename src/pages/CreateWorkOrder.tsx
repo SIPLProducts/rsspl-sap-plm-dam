@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/work-order-workspace.css';
+import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -200,6 +201,15 @@ const CreateWorkOrder = () => {
   const [uiFields, setUiFields] = useState<Record<string, string>>({});
   const [uiTables, setUiTables] = useState<Record<string, Record<string, unknown>[]>>({});
   const [liveDetails, setLiveDetails] = useState<Record<string, unknown>>((savedWorkOrder as SapWorkOrder | undefined)?.SapResponse || {});
+  const [equipmentLoading, setEquipmentLoading] = useState(false);
+  const [equipmentError, setEquipmentError] = useState('');
+  const lookupSequence = useRef(0);
+  const lookupPending = useRef('');
+  const fieldVersions = useRef<Record<string, number>>({});
+  const hydrationOverlays = useRef<Record<string, unknown>>({});
+  const equipmentInput = useRef<string | undefined>();
+  useEffect(() => () => { lookupSequence.current += 1; }, []);
+  const noteField = (key: string) => { fieldVersions.current[key.toUpperCase()] = (fieldVersions.current[key.toUpperCase()] || 0) + 1; };
   const touchedForm = useRef(new Set<keyof WorkOrderForm>());
   const touchedOperations = useRef(false);
   const touchedComponents = useRef(false);
@@ -233,13 +243,14 @@ const CreateWorkOrder = () => {
       const nextForm = createFormFromCreatePayload(payload);
       const nextOperations = createOperationsFromPayload(payload);
       const nextComponents = createComponentsFromPayload(payload);
+      touchedForm.current.forEach(key => Object.assign(nextForm, { [key]: formRef.current[key] }));
       formRef.current = nextForm;
       operationsRef.current = nextOperations;
       componentsRef.current = nextComponents;
       setForm(nextForm);
       setOperations(nextOperations);
       setComponents(nextComponents);
-      setConfiguredPayload(payload);
+      setConfiguredPayload({ ...payload, ...hydrationOverlays.current });
     }).catch(error => console.error('Failed to load Create Work Order configuration:', error));
     return () => { active = false; };
   }, [isEditMode]);
@@ -298,7 +309,7 @@ const CreateWorkOrder = () => {
       const hydratedPayload = Array.isArray(hydratedRoot)
         ? (hydratedRoot[0] && typeof hydratedRoot[0] === 'object' ? hydratedRoot[0] as Record<string, unknown> : {})
         : (hydratedRoot && typeof hydratedRoot === 'object' ? hydratedRoot as Record<string, unknown> : {});
-      setConfiguredPayload(hydratedPayload);
+      setConfiguredPayload({ ...hydratedPayload, ...hydrationOverlays.current });
       setDetailFields(changeConfig?.fields?.length ? changeConfig.fields : fields);
     }).catch(error => {
       if (active) toast.error(error instanceof Error ? error.message : 'Failed to load Work Order details from SAP');
@@ -309,6 +320,8 @@ const CreateWorkOrder = () => {
   }, [decodedOrderNumber, isEditMode]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
+    noteField(String(key));
+    if (key === 'Equipment') equipmentInput.current = String(value);
     touchedForm.current.add(key);
     setForm(prev => {
       const next = { ...prev, [key]: value };
@@ -327,6 +340,8 @@ const CreateWorkOrder = () => {
   };
 
   const updateConfiguredValue = (section: WorkOrderConfiguredField['section'], key: string, value: string | number, rowIndex = 0) => {
+    noteField(key);
+    if (section === 'header') hydrationOverlays.current[key] = value;
     setConfiguredPayload(previous => {
       const next = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       if (section === 'header') next[key] = value;
@@ -459,6 +474,56 @@ const CreateWorkOrder = () => {
     () => getConfiguredWorkOrderFields({ fields: isEditMode ? detailFields : createConfig?.fields || [] }, configuredPayload),
     [createConfig, configuredPayload, detailFields, isEditMode],
   );
+  const runEquipmentLookup = async (equipment: string) => {
+    const entered = equipment.trim();
+    if (!entered || lookupPending.current === entered || saving) return;
+    const sequence = ++lookupSequence.current;
+    lookupPending.current = entered;
+    equipmentInput.current = entered;
+    const versions = { ...fieldVersions.current };
+    setEquipmentLoading(true);
+    setEquipmentError('');
+    try {
+      const values = await fetchWorkOrderEquipment(entered);
+      if (sequence !== lookupSequence.current || equipmentInput.current?.trim() !== entered) return;
+      const targets: Record<string, { aliases: string[]; form?: keyof WorkOrderForm }> = {
+        TPLNR: { aliases: ['TPLNR', 'FUNCT_LOC'], form: 'FunctionalLocation' },
+        ARBPL: { aliases: ['ARBPL', 'VAPLZ', 'MWRK_CENT'], form: 'WorkCenter' },
+        INGRP: { aliases: ['INGRP', 'INGPR', 'PLNGRP'], form: 'PlannerGroup' },
+        IWERK: { aliases: ['IWERK', 'PLANT'], form: 'PlanningPlant' },
+        VAWRK: { aliases: ['VAWRK'] },
+      };
+      Object.entries(values).forEach(([source, value]) => {
+        const target = targets[source];
+        if (!target || value === undefined) return;
+        const keys = [...target.aliases, ...(target.form ? [target.form] : [])];
+        if (keys.some(key => (fieldVersions.current[key.toUpperCase()] || 0) !== (versions[key.toUpperCase()] || 0))) return;
+        const fields = configuredFields.filter(field => field.section === 'header' && target.aliases.includes(field.key.toUpperCase()));
+        if (fields.length) {
+          if (target.form) updateForm(target.form, value as never);
+          fields.forEach(field => updateConfiguredValue('header', field.key, value));
+        } else {
+          const draftKey = source === 'ARBPL' ? 'VAPLZ' : source === 'INGRP' ? 'INGPR' : source;
+          setUiFields(previous => ({ ...previous, [draftKey]: value }));
+        }
+      });
+    } catch (error) {
+      if (sequence === lookupSequence.current && equipmentInput.current?.trim() === entered) setEquipmentError(error instanceof Error ? error.message : 'Equipment lookup failed');
+    } finally {
+      if (sequence === lookupSequence.current) { lookupPending.current = ''; setEquipmentLoading(false); }
+    }
+  };
+  const equipmentKeyDown: React.KeyboardEventHandler<HTMLInputElement> = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); event.stopPropagation();
+    void runEquipmentLookup(event.currentTarget.value);
+  };
+  const equipmentFeedback = <>{equipmentLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading Equipment details…</span>}{equipmentError && <p role="alert" className="text-xs text-destructive">{equipmentError}</p>}</>;
+  const changeUiField = (key: string, value: string) => {
+    noteField(key);
+    if (['EQUNR', 'EQUIPMET'].includes(key)) equipmentInput.current = value;
+    setUiFields(previous => ({ ...previous, [key]: value }));
+  };
   const referenceColumns = {
     operations: [['ACTIVITY', 'Operation'], ['LTXA1', 'Operation Text'], ['LARNT', 'Activity Type'], ['WORKHOURS', 'Work'], ['ANZZL', 'Number'], ['ARBEH', 'Unit'], ['ARBPL', 'Work Center'], ['WERKS', 'Plant'], ['STEUS', 'Control Key'], ['DAUNO', 'Duration']],
     components: [['ITEMNO', 'Item'], ['MATNR', 'Material'], ['MATXT', 'Description'], ['MENGE', 'Quantity'], ['EINHEIT', 'Unit'], ['PRODUCTTYPE', 'Product Type'], ['LGORT', 'Storage Location'], ['WERKS', 'Plant'], ['BDTER', 'Requirement Date']],
@@ -538,17 +603,18 @@ const CreateWorkOrder = () => {
   const placedPaths = new Set<string>();
   const renderSapSection = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section" aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
-    <div className="work-order-section-grid">{section.slots.map((slot, index) => {
+    <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
       if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`)}</div>;
-      const raw = pickByAliases(liveSource, slot.aliases);
+      const raw = uiFields[slot.aliases[0].toUpperCase()] ?? pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
       const draftKey = slot.aliases[0].toUpperCase();
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="work-order-field">
         <Label htmlFor={id} className="text-xs">{slot.label}</Label>
-        {isEditMode ? <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} />
+        {isEditMode ? <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={slot.aliases.includes('EQUNR') ? equipmentKeyDown : undefined} />
           : <Input id={id} value={shown} readOnly aria-readonly="true" tabIndex={-1} className="bg-muted/40 text-muted-foreground" data-sap-placeholder="true" />}
+        {slot.aliases.includes('EQUNR') && equipmentFeedback}
       </div>;
     })}</div>
   </section>;
@@ -584,13 +650,13 @@ const CreateWorkOrder = () => {
               const uiOnly = field.path.startsWith('ui.');
               const draftKey = identity ? 'ORDER_ID' : field.key.toUpperCase();
               const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? configuredPayload[field.key];
-              const onChange = (next: string) => identity || uiOnly ? setUiFields(previous => ({ ...previous, [draftKey]: next })) : binding
+              const onChange = (next: string) => identity || uiOnly ? changeUiField(draftKey, next) : binding
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-                  {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} /> : field.key === 'KTEXT' ? (
+                  {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) ? equipmentKeyDown : undefined} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
@@ -601,8 +667,9 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} />
+                    <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) ? equipmentKeyDown : undefined} />
                   )}
+                  {['EQUNR', 'EQUIPMET'].includes(field.key.toUpperCase()) && equipmentFeedback}
                 </div>
               );
 
@@ -672,7 +739,7 @@ const CreateWorkOrder = () => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Equipment</Label>
-              <Input placeholder="Equipment Number" value={form.Equipment} onChange={e => updateForm('Equipment', e.target.value)} />
+              <Input placeholder="Equipment Number" value={form.Equipment} onChange={e => updateForm('Equipment', e.target.value)} onKeyDown={equipmentKeyDown} />{equipmentFeedback}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Maintenance Activity Type</Label>
