@@ -1,0 +1,220 @@
+@font-face {
+  font-family: 'Work Order Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/manrope-regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Work Order Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/manrope-medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Work Order Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/manrope-semibold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Work Order Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/manrope-bold.ttf') format('truetype');
+}
+
+.work-order-screen {
+  font-family: 'Work Order Manrope', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.work-order-screen h1 {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.work-order-screen > .work-order-page-heading > div:last-child {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.work-order-screen label {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.work-order-screen input:not([type='checkbox']),
+.work-order-screen [role='combobox'] {
+  min-width: 0;
+  height: 2.5rem;
+  border-radius: 6px;
+  background-color: hsl(var(--card));
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.work-order-screen input[readonly],
+.work-order-screen textarea[readonly] {
+  background-color: hsl(var(--muted) / 0.65);
+  color: hsl(var(--muted-foreground));
+}
+
+.work-order-screen textarea {
+  min-height: 7.5rem;
+  border-radius: 6px;
+  background-color: hsl(var(--card));
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.work-order-screen .notification-header input {
+  height: 2.25rem;
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border) / 0.8);
+}
+
+.work-order-screen .work-order-section-grid > * {
+  min-width: 0;
+}
+
+.work-order-screen .work-order-section-grid p {
+  overflow-wrap: anywhere;
+}
+
+.work-order-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--muted));
+  scrollbar-width: thin;
+}
+
+.work-order-screen table th {
+  height: 3rem;
+  padding: 0.75rem;
+  background-color: hsl(var(--muted) / 0.7);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.work-order-screen table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+
+.work-order-screen table tbody tr:nth-child(even) {
+  background-color: hsl(var(--muted) / 0.2);
+}
+
+.work-order-screen table tbody tr:hover,
+.work-order-screen table tbody tr:focus-within {
+  background-color: hsl(var(--primary) / 0.04);
+}
+
+.work-order-screen table input,
+.work-order-screen table [role='combobox'] {
+  min-width: 10rem;
+  height: 2.25rem;
+}
+
+.work-order-screen table input[readonly][aria-label*='Sort Number'] {
+  width: 4rem;
+  min-width: 4rem;
+  text-align: center;
+  background-color: hsl(var(--muted) / 0.6);
+}
+
+.work-order-screen table td:last-child,
+.work-order-screen table th:last-child {
+  width: 3.5rem;
+  min-width: 3.5rem;
+}
+
+.work-order-screen table td[colspan] {
+  padding: 3rem 1rem;
+}
+
+.work-order-screen .work-order-remove {
+  height: 2.25rem;
+  width: 2.25rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.work-order-screen .work-order-remove:hover {
+  background-color: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+}
+
+@media (max-width: 639px) {
+  .work-order-screen > .work-order-page-heading {
+    gap: 1rem;
+  }
+  .work-order-screen > .work-order-page-heading > div:last-child {
+    width: 100%;
+  }
+  .work-order-screen table th,
+  .work-order-screen table td {
+    padding: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-order-screen * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+.work-order-screen .work-order-section {
+  min-width: 0;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+.work-order-screen .work-order-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+}
+.work-order-screen .work-order-section-title span {
+  width: 3px;
+  height: 1rem;
+  border-radius: 2px;
+  background: hsl(var(--primary));
+}
+.work-order-screen .work-order-section-title.mb-0 { margin-bottom: 0; }
+.work-order-screen .work-order-tab {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: hsl(var(--muted-foreground));
+  box-shadow: none;
+  background: transparent;
+}
+.work-order-screen .work-order-tab[data-state='active'] {
+  border-bottom-color: hsl(var(--primary));
+  color: hsl(var(--primary));
+}
+.work-order-screen .work-order-tabs { overflow-x: auto; }
+.work-order-screen input:disabled,
+.work-order-screen [role='combobox']:disabled {
+  background: hsl(var(--muted) / 0.65);
+}

@@ -1,6 +1,6 @@
 # Project Architecture Rules
 - Prebundle React/React DOM, JSX runtimes and SweetAlert and deduplicate React to prevent mixed preview instances.
-- Set a PWA precache asset-size limit accommodating the bundle to prevent packaging failures.
+- Size PWA precache limits for the bundle to prevent packaging failures.
 - Notification actions use isolated transports, never Create/Change builders; Task Release, Task Complete, Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results (including the selected task ID for task actions), while unconnected actions remain presentation-only to prevent unintended writes.
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
@@ -20,5 +20,5 @@
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action/environment writes without changing configurations.
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 - Notification results share plain-text SweetAlert with separate refresh warnings; preserve focus and SAP contracts.
-- Scope Notification Create/Edit styling locally; preserve shared controls and SAP contracts.
+- Scope Notification/Work Order Create/Edit styles locally to preserve shared controls and SAP contracts.
 - Edit task actions reuse isolated transports and verified saved task IDs; block dirty task rows and refresh only tasks to preserve other edits.
