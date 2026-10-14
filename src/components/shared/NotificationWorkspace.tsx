@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ClipboardList, Timer, Layers, ListChecks, Activity } from 'lucide-react';
+import { groupFor, orderedMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
 
-type Field = { key: string; label: string; node: ReactNode };
+type Field = NotificationField;
 type Props = {
   fields: Record<string, ReactNode>;
   dynamicFields: Field[];
@@ -19,18 +20,6 @@ type Props = {
 
 const tabs = ['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities'];
 const tabIcons = [ClipboardList, Timer, Layers, ListChecks, Activity];
-const hiddenHeaderFields = new Set(['assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype']);
-const isHiddenHeaderField = (field: Field) => [field.key, field.label].some(value => hiddenHeaderFields.has(value.replace(/[^a-z0-9]/gi, '').toLowerCase()));
-const groupFor = (field: Field) => {
-  if (field.key.replace(/[_\s-]/g, '').toLowerCase() === 'longtext') return 'longText';
-  const name = `${field.key} ${field.label}`.toLowerCase();
-  if (/effect|affected|availability|avail\.|condition|cond\.|malfunctiontplnr|malfunctionequipment/.test(name)) return 'effect';
-  if (/malfunction|malfn|endmlf|strmlf|downtime|breakdown/.test(name)) return 'malfunction';
-  if (/date|time|dessttime|desendtm|dessendtm/.test(name)) return 'dates';
-  if (/location|address|company|cost.?cent|plant.?section/.test(name)) return 'location';
-  if (/responsib|assembly|revision|defect/.test(name)) return 'notification';
-  return 'additional';
-};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="py-7 first:pt-0 border-b border-border/70 last:border-b-0 last:pb-0">
@@ -40,7 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange }: Props) {
-  const renderDynamic = (group: string) => dynamicFields.filter(field => !isHiddenHeaderField(field) && groupFor(field) === group).map(field => <div key={field.key} className={group === 'longText' ? 'sm:col-span-2 xl:col-span-3' : undefined}>{field.node}</div>);
+  const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'sm:col-span-2 xl:col-span-3' : undefined}>{field.node}</div>);
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases: Record<string, string[]> = {
@@ -68,7 +57,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <Section title="Subject">{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5 sm:col-span-2 xl:col-span-3"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}</Section>
       </TabsContent>
       <TabsContent value="Malfunction data" className="mt-0">
-        <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{renderDynamic('malfunction')}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
+        <Section title="Start / End">{fields.malfunctionStartDate}{fields.malfunctionStartTime}{orderedMalfunctionFields(dynamicFields).map(field => <div key={field.key}>{field.node}</div>)}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
         <Section title="Breakdown">{fields.breakdown}{referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">

@@ -35,6 +35,7 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
+import { screenValues, visibleFields } from '@/lib/notificationFieldGroups';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -77,7 +78,7 @@ const parseConfiguredCreatePayload = (config?: SapApiConfig): Record<string, unk
 
 const REQUEST_FIELD_LABELS: Record<string, string> = {
   LONG_TEXT: 'Long Text',
-  DOWNTIME: 'Breakdown Duration', DESSTTIME: 'Required Start Time', DESENDTM: 'Required End Time',
+  DOWNTIME: 'Breakdown Duration', DESSTTIME: 'Required Start Time', DESENDTM: 'Required End Time', EFFECT: 'Effect',
   ENDMLFNDATE: 'End of Malfunction Date', ENDMLFENDATE: 'End of Malfunction Date', STRMLFNTIME: 'Start of Malfunction Time', ENDMLFNTIME: 'End of Malfunction Time',
   CAUSETEXT: 'Cause Text', CAUSE_CODEGRP: 'Cause Code Group', CAUSE_CODE: 'Cause Code', ITEM_SORT_NO: 'Item Sort Number',
   TASK_SORT_NO: 'Task Sort Number', TASK_TEXT: 'Task Text', TASK_CODEGRP: 'Task Code Group', TASK_CODE: 'Task Code',
@@ -689,8 +690,12 @@ const CreateNotification = () => {
 
   const buildSapPayload = (config: SapApiConfig, snapshot: NotificationFormSnapshot) => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
+    // A box the screen shows must be sent as the screen shows it, so a saved template
+    // sample can never be sent for a field the user left empty.
+    const renderedEffectValues = screenValues(visibleFields(dynamicWorkspaceFields, 'effect'), apiFieldValues);
     const finalPayload = buildCreateNotificationPayload(config, {
       ...apiFieldValues,
+      ...renderedEffectValues,
       ACTION: 'CREATE',
       QMART: snapshot.notifType,
       QMTXT: snapshot.description,
