@@ -506,7 +506,6 @@ const CreateWorkOrder = () => {
   const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
   const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
     .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
-  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
