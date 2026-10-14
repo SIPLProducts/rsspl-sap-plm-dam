@@ -55,7 +55,7 @@ const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, a
 export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-person', tab: 'header', title: 'Person responsible', slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Person respons.', 'PERNR'), s('Notifctn', 'QMNUM'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS'), s('PMActType', 'ILART')] },
   { key: 'sap-dates', tab: 'header', title: 'Dates', slots: [s('Bsc start', 'GSTRP'), s('Basic fin.', 'GLTRP'), s('Priority', 'PRIOK'), s('Revision', 'REVNR')] },
-  { key: 'sap-reference', tab: 'header', title: 'Reference object', slots: [s('Func. Loc.', 'TPLNR', 'FUNCT_LOC'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Assembly', 'BAUTL', 'ASSEMBLY')] },
+  { key: 'sap-reference', tab: 'header', title: 'Reference Object', slots: [s('Func. Loc.', 'TPLNR', 'FUNCT_LOC'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Assembly', 'BAUTL', 'ASSEMBLY')] },
   { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', slots: [s('Malf.Start date', 'AUSVN'), s('Malf.Start time', 'AUZTV'), s('MalfEnd date', 'AUSBS'), s('MalfEnd time', 'AUZTB'), s('Breakdown', 'MSAUS'), s('Breakdown dur.', 'AUSZT'), s('Unit', 'MAUEH')] },
   { key: 'sap-first-operation', tab: 'header', title: 'First operation', slots: [s('Operation', 'LTXA1'), s('WkCtr/Plnt', 'ARBPL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Number', 'ANZZL'), s('Oprtn dur.', 'DAUNO'), s('Calc. key', 'INDET'), s('Ctrl key', 'STEUS'), s('Person. no', 'OP_PERNR')] },
   { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
