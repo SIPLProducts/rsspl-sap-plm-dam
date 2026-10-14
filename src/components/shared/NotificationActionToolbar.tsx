@@ -27,6 +27,8 @@ type Props = {
   taskSortNumber?: string;
   disabled?: boolean;
   actionKeys?: string[];
+  compact?: boolean;
+  disabledReason?: string;
   onBusyChange?: (busy: boolean) => void;
   onClear?: () => void;
   getNotificationReleaseApis?: () => { id: string; name: string; system?: string }[];
@@ -41,7 +43,7 @@ type Props = {
 };
 
 /** Only explicitly connected actions can execute; other actions remain presentation-only. */
-export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, actionKeys, onBusyChange, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis }: Props) {
+export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, actionKeys, compact = false, disabledReason, onBusyChange, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis }: Props) {
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toolbar = useRef<HTMLElement>(null);
@@ -90,8 +92,8 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   };
 
   return <>
-    <section ref={toolbar} aria-label={taskMode ? 'Selected task actions' : 'Selected notification actions'} className="min-w-0 border-y border-border bg-muted/30 px-4 py-4 space-y-3">
-      <div className="flex items-start justify-between gap-3">
+    <section ref={toolbar} aria-label={taskMode ? 'Selected task actions' : 'Selected notification actions'} className={compact ? 'min-w-0' : 'min-w-0 border-y border-border bg-muted/30 px-4 py-4 space-y-3'}>
+      {!compact && <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{taskMode ? 'Selected Task' : 'Selected Notification'}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -101,9 +103,9 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
           {description && <p className="text-xs text-muted-foreground break-words">{description}</p>}
         </div>
         {notificationNumber && onClear && <Button aria-label="Clear notification selection" title="Clear selection" variant="ghost" size="icon" className="h-8 w-8 shrink-0" disabled={busy} onClick={onClear}><X className="h-4 w-4" /></Button>}
-      </div>
+      </div>}
       <div className="flex flex-wrap gap-2">
-        {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={event => {
+        {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={unavailable && disabledReason ? disabledReason : item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={event => {
           if (submitting.current) return;
           returnFocus.current = event.currentTarget;
           const provider = item.key === 'TASK_RELEASE' ? getTaskReleaseApis : item.key === 'PUT_IN_PROCESS' ? getNotificationReleaseApis : undefined;
@@ -111,7 +113,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
           setReleaseApis(apis);
           setApiId(apis.length === 1 ? apis[0].id : '');
           setActionNumber(notificationNumber || ''); setActionTaskNumber(taskSortNumber || ''); setActionKey(item.key);
-        }}><item.icon className="h-3.5 w-3.5 mr-2" />{item.label}</Button>)}
+        }}><item.icon className="h-3.5 w-3.5 mr-2" />{compact && item.key === 'PUT_IN_PROCESS' ? 'Release' : item.label}</Button>)}
       </div>
     </section>
     <Dialog open={Boolean(action && (!unavailable || busy))} onOpenChange={open => { if (!open && !busy) setActionKey(null); }}>

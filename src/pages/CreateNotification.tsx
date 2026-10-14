@@ -1,4 +1,6 @@
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
+import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
+import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
 import { useRole } from '@/lib/roles';
 import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
 import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
@@ -166,6 +168,11 @@ const CreateNotification = () => {
   const hydratingEdit = useRef(false);
   const editChanged = useRef(false);
   const verifiedEditNumber = useRef('');
+  const [notificationActionPending, setNotificationActionPending] = useState(false);
+  const notificationActionBusy = useRef(false);
+  const notificationActionLock = useRef(false);
+  const currentNotificationContext = useRef({ number: editNotifNumber, key: location.key, isReadOnly });
+  currentNotificationContext.current = { number: editNotifNumber, key: location.key, isReadOnly };
   // Track setter calls synchronously, including portal selectors and array actions.
   function useFormState<T>(initial: T) {
     const [value, setValue] = useState(initial);
@@ -216,7 +223,7 @@ const CreateNotification = () => {
   const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => Boolean(id && sameTaskId(id)
     && rows.filter(row => sameTaskId(notificationTaskSortNumber(row)) === sameTaskId(id)).length === 1);
   const taskRowsDirty = JSON.stringify(tasks) !== taskBaseline.current;
-  const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending
+  const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending || notificationActionPending
     || verifiedEditNumber.current !== editNotifNumber || taskRowsDirty;
   useEffect(() => {
     if (!taskExistsOnce(tasks, selectedTask) || !taskExistsOnce(verifiedTasks.current, selectedTask)) setSelectedTask(undefined);
@@ -224,7 +231,7 @@ const CreateNotification = () => {
 
   const runTaskAction = async (action: 'release' | 'complete', number: string, taskNumber: string, apiId?: string) => {
     const current = currentTaskContext.current;
-    if (current.isReadOnly || submissionPending.current || loadingLiveNotification || taskActionLock.current
+    if (current.isReadOnly || submissionPending.current || loadingLiveNotification || taskActionLock.current || notificationActionBusy.current
       || number !== current.number || verifiedEditNumber.current !== number || taskNumber !== current.selectedTask
       || JSON.stringify(current.tasks) !== taskBaseline.current || !taskExistsOnce(current.tasks, taskNumber)
       || !taskExistsOnce(verifiedTasks.current, taskNumber)) throw new Error('Select a verified saved task. Save task changes before running an action.');
@@ -255,6 +262,43 @@ const CreateNotification = () => {
         return { ...result, refreshMessage: `The task action was confirmed, but task data could not be refreshed: ${error instanceof Error ? error.message : 'Refresh the notification before another task action.'}` };
       }
     } finally { taskActionLock.current = false; }
+  };
+  const runNotificationAction = async (action: 'release' | 'complete', number: string, apiId?: string) => {
+    const current = currentNotificationContext.current;
+    if (current.isReadOnly || !number || number !== current.number || verifiedEditNumber.current !== number
+      || loadingLiveNotification || submissionPending.current || taskActionLock.current || taskActionPending
+      || notificationActionLock.current || editChanged.current) {
+      throw new Error('Select a verified saved notification. Save or discard changes before running this action.');
+    }
+    const config = action === 'release' ? selectNotificationPutInProcessConfig(undefined, apiId) : selectNotificationCompleteConfig();
+    if (!config) throw new Error('Configure an active Notification PUT API for this action in API Settings.');
+    notificationActionLock.current = true;
+    const stillSelected = () => currentNotificationContext.current.number === number && currentNotificationContext.current.key === current.key;
+    try {
+      const result = action === 'release' ? await callPutNotificationInProcess(config, number) : await callCompleteNotification(config, number);
+      if (!result.success || !stillSelected()) return result;
+      try {
+        const getConfig = await getNotificationConfig();
+        const live = await findSapNotificationRow(number, getConfig, true);
+        if (!live.row) throw new Error(live.reason || 'The notification was not returned.');
+        if (!stillSelected()) return result;
+        setHeaderMappings(getConfig?.fields || []);
+        if (!editChanged.current) {
+          hydratingEdit.current = true;
+          try { setApiFieldValues({}); applySapRowToForm(live.row, live.rows || []); }
+          finally { hydratingEdit.current = false; }
+        } else {
+          // Preserve edits entered while SAP was processing; refresh only the read-only header.
+          setHeaderRow(live.row);
+        }
+        verifiedTasks.current = collectTasks(live.row, live.rows || []);
+        setSelectedTask(undefined);
+        return result;
+      } catch (error) {
+        if (stillSelected()) { verifiedEditNumber.current = ''; verifiedTasks.current = []; setSelectedTask(undefined); }
+        return { ...result, refreshMessage: `The notification action was confirmed, but data could not be refreshed: ${error instanceof Error ? error.message : 'Reopen the notification before another action.'}` };
+      }
+    } finally { notificationActionLock.current = false; }
   };
   const [activities, setActivities] = useFormState<DynamicRow[]>([]);
   type F4Section = 'CAUSE' | 'TASK' | 'DAMAGE' | 'ACTIVITY' | 'OBJECT_PART';
@@ -791,7 +835,7 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
-    if (saving || submissionPending.current || taskActionLock.current || taskActionPending) return;
+    if (saving || submissionPending.current || taskActionLock.current || taskActionPending || notificationActionBusy.current) return;
     const snapshot = getSnapshot();
     if (loadingLiveNotification) {
       toast.error('Live SAP data is still loading. Please wait and save again.');
@@ -1376,7 +1420,15 @@ const CreateNotification = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
         <div className="flex flex-wrap items-center gap-2">
-          {['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
+          {isEditMode ? <NotificationActionToolbar compact actionKeys={['PUT_IN_PROCESS', 'COMPLETE']}
+            notificationNumber={editNotifNumber} description={description}
+            disabled={isReadOnly || saving || taskActionPending || loadingLiveNotification || verifiedEditNumber.current !== editNotifNumber || editChanged.current}
+            disabledReason={editChanged.current ? 'Save or discard changes before running this action.' : 'A verified saved notification with write access is required.'}
+            onBusyChange={busy => { notificationActionBusy.current = busy; setNotificationActionPending(busy); }}
+            getNotificationReleaseApis={() => getNotificationPutInProcessConfigs().map(({ id, name, system }) => ({ id, name, system }))}
+            onPutInProcess={(number, apiId) => runNotificationAction('release', number, apiId)}
+            onComplete={number => runNotificationAction('complete', number)} />
+            : ['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
           <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         </div>
       </div>
@@ -1389,7 +1441,7 @@ const CreateNotification = () => {
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
-        <Button onClick={handleSave} disabled={saving || taskActionPending} className="bg-primary text-primary-foreground">
+        <Button onClick={handleSave} disabled={saving || taskActionPending || notificationActionPending} className="bg-primary text-primary-foreground">
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : 'Save'}
         </Button>
