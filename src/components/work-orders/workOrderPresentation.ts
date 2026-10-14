@@ -21,7 +21,7 @@ export function workOrderFieldGroup(field: WorkOrderConfiguredField): string {
   if (['SWERK', 'STORT', 'MSGRP', 'BEBER', 'GEWRK', 'ABCKZ', 'EQFNR'].includes(key)) return 'location';
   if (['KOSTL', 'ANLNR', 'ANLUN', 'GSBER'].includes(key)) return 'account';
   if (['WARPL', 'WAPOS', 'ABNUM', 'PLNTY', 'PLNNR', 'PLNAL'].includes(key)) return 'maintenance';
-  if (['ERNAM', 'ERDAT', 'AENAM', 'AEDAT', 'KALSM', 'ZSCHL', 'STSMА', 'STSMA', 'AUTYP', 'AUFKT', 'IPHAS'].includes(key)) return 'control';
+  if (['ERNAM', 'ERDAT', 'AENAM', 'AEDAT', 'KALSM', 'ZSCHL', 'STSMA', 'AUTYP', 'AUFKT', 'IPHAS'].includes(key)) return 'control';
   if (['TPLNR', 'EQUNR', 'EQUIPMET', 'FUNCT_LOC', 'ASSEMBLY', 'BAUTL'].includes(key)) return 'reference';
   if (['IWERK', 'INGPR', 'VAPLZ', 'ILART', 'VAWRK', 'PLNGRP', 'MWRK_CENT', 'PLANT', 'QMNUM', 'PERNR'].includes(key)) return 'responsibility';
   if (['PRIOK', 'REVNR', 'GSTRP', 'GLTRP', 'GSUZP', 'GLUZP'].includes(key) || /date/i.test(field.dataType)) return 'dates';
