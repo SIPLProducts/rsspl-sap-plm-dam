@@ -37,7 +37,7 @@ function open(create = false, state?: unknown) {
 async function ready() {
   open();
   await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live description'));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Complete', exact: true })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Complete' })).toBeEnabled());
 }
 async function submit(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
@@ -73,19 +73,19 @@ describe('Edit notification status actions', () => {
   });
   it('blocks actions for unsaved edits and does not write after cancellation', async () => {
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Release', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^Close$/ })[0]);
     expect(callPutNotificationInProcess).not.toHaveBeenCalled();
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Unsaved description' } });
-    expect(screen.getByRole('button', { name: 'Release', exact: true })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Complete', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
   });
   it('preserves confirmed success on failed refresh and blocks further writes', async () => {
     await ready();
     vi.mocked(callNotificationDisplay).mockRejectedValue(new Error('Read unavailable'));
     await submit('Complete');
     expect(showNotificationActionAlert).toHaveBeenCalledWith(expect.objectContaining({ success: true, refreshMessage: expect.stringContaining('Read unavailable') }), undefined);
-    expect(screen.getByRole('button', { name: 'Release', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
   });
   it('never refreshes or fabricates success after SAP rejection', async () => {
     await ready();
@@ -99,30 +99,30 @@ describe('Edit notification status actions', () => {
     localStorage.setItem('demo_user_role', 'VIEWER');
     open();
     await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live description'));
-    expect(screen.getByRole('button', { name: 'Release', exact: true })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Complete', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Release' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
   });
   it('serializes Save and task actions and preserves edits entered during processing', async () => {
     await ready();
     let finish: ((value: typeof result) => void) | undefined;
     vi.mocked(callCompleteNotification).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-    fireEvent.click(screen.getByRole('button', { name: 'Complete', exact: true }));
-    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete', exact: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' });
     fireEvent.click(confirm); fireEvent.click(confirm);
     expect(callCompleteNotification).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Save', exact: true, hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save', hidden: true })).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Entered during action' } });
     await act(async () => { finish?.(result); });
     await waitFor(() => expect(showNotificationActionAlert).toHaveBeenCalled());
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Entered during action');
-    expect(screen.getByRole('button', { name: 'Complete', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
   });
   it('does not overwrite a newly selected record with an older action readback', async () => {
     await ready();
     let finish: ((value: typeof result) => void) | undefined;
     vi.mocked(callCompleteNotification).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-    fireEvent.click(screen.getByRole('button', { name: 'Complete', exact: true }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Complete' }));
     vi.mocked(callNotificationDisplay).mockResolvedValue(response([], '789'));
     fireEvent.click(screen.getByRole('button', { name: 'Switch record', hidden: true }));
     await waitFor(() => expect(screen.getByDisplayValue('789')).toBeInTheDocument());
