@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
+import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 
 const fixture = vi.hoisted(() => {
   const payload = { AUFNR: '42', KTEXT: 'Live order', TPLNR: 'FL-01', Z_CUSTOM: 'Preserved', OPERATIONS: [{ ACTIVITY: '0010', LTXA1: 'Inspect' }], COMPONENTS: [{ ITEMNO: '0010', MATNR: 'MAT-01' }] };
@@ -15,12 +16,30 @@ vi.mock('@/lib/sapConfig', async importOriginal => ({ ...await importOriginal<ty
 vi.mock('@/lib/sapWorkOrderLookup', () => ({ fetchWorkOrderLookupData: vi.fn().mockResolvedValue({ row: fixture.row, fields: fixture.fields }) }));
 vi.mock('@/lib/sapWorkOrderChange', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/sapWorkOrderChange')>(), getChangeWorkOrderConfig: vi.fn().mockResolvedValue({ ...fixture.config, method: 'PUT' }) }));
 afterEach(cleanup);
+vi.mock('@/lib/sapWorkOrderEquipmentFetch', () => ({ fetchWorkOrderEquipment: vi.fn() }));
 
 function open(path: string) {
   render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter>);
 }
 
 describe('Work Order visual-only presentation', () => {
+  it('fetches on Enter once and retains destination edits made during loading', async () => {
+    let finish: (values: { TPLNR: string; VAWRK: string }) => void = () => {};
+    vi.mocked(fetchWorkOrderEquipment).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    open('/work-orders/42');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order'));
+    const equipment = screen.getByRole('textbox', { name: 'Equipment' });
+    fireEvent.change(equipment, { target: { value: 'EQ-DYNAMIC' } });
+    fireEvent.keyDown(equipment, { key: 'Enter' });
+    fireEvent.keyDown(equipment, { key: 'Enter' });
+    expect(fetchWorkOrderEquipment).toHaveBeenCalledTimes(1);
+    expect(fetchWorkOrderEquipment).toHaveBeenCalledWith('EQ-DYNAMIC');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Functional Location' }), { target: { value: 'USER-EDIT' } });
+    finish({ TPLNR: 'SAP-LOCATION', VAWRK: 'LIVE-WC-PLANT' });
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Work Center Plant' })).toHaveValue('LIVE-WC-PLANT'));
+    expect(screen.getByRole('textbox', { name: 'Functional Location' })).toHaveValue('USER-EDIT');
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order');
+  });
   for (const mode of ['create', '42']) {
     it(`retains configured fields, edits and row actions in ${mode}`, async () => {
       open(`/work-orders/${mode}`);
