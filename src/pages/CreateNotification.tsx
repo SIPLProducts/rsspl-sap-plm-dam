@@ -1338,7 +1338,7 @@ const CreateNotification = () => {
             </div>),
     description: (<div className="space-y-1.5">
               <Label htmlFor="notification-description" className="text-xs">Description (QMTXT) *</Label>
-              <Input id="notification-description" placeholder="Describe the issue" value={description} onChange={e => setDescription(e.target.value)} />
+              <Input id="notification-description" placeholder="Describe the issue" maxLength={40} value={description} onChange={e => setDescription(e.target.value)} />
             </div>),
     attachment: (<div className="space-y-1.5">
               <Label className="text-xs">File Attachment</Label>
