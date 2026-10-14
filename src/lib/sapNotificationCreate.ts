@@ -55,6 +55,8 @@ const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown
   if (template !== null && typeof template === 'object') {
     const result = clone(asRecord(template));
     const source = asRecord(edits);
+    // Collections without screen rows send only the blank configured row shape.
+    Object.keys(result).forEach(k => { if (Array.isArray(result[k])) result[k] = overlayConfigured(result[k], undefined, k); });
     Object.entries(source).forEach(([incomingKey, value]) => {
       const configuredKey = matchingKey(result, incomingKey);
       if (!configuredKey) return;
