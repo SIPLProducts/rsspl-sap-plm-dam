@@ -16,7 +16,7 @@ import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrder
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
-import { workOrderTabs, workOrderGroups, workOrderFieldGroup } from '@/components/work-orders/workOrderPresentation';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
