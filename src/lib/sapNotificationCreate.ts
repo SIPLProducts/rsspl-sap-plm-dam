@@ -40,15 +40,23 @@ const formatLeaf = (key: string, value: unknown) => {
 const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
   Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase());
 
+/** Row shape only: configured sample row values must never reach SAP. */
+const blankShape = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.length ? [blankShape(value[0])] : [];
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, blankShape(v)]));
+  return typeof value === 'string' ? '' : value;
+};
+
 const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
   if (Array.isArray(template)) {
-    if (!Array.isArray(edits)) return clone(template);
-    const rowTemplate = template[0];
-    return edits.map(row => overlayConfigured(rowTemplate ?? {}, row));
+    if (!Array.isArray(edits) || !edits.length) return template.length ? [blankShape(template[0])] : [];
+    return edits.map(row => overlayConfigured(template[0] ?? {}, row));
   }
   if (template !== null && typeof template === 'object') {
     const result = clone(asRecord(template));
     const source = asRecord(edits);
+    // Collections without screen rows send only the blank configured row shape.
+    Object.keys(result).forEach(k => { if (Array.isArray(result[k]) && !Object.keys(source).some(i => i.toLowerCase() === k.toLowerCase())) result[k] = overlayConfigured(result[k], undefined, k); });
     Object.entries(source).forEach(([incomingKey, value]) => {
       const configuredKey = matchingKey(result, incomingKey);
       if (!configuredKey) return;

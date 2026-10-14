@@ -96,7 +96,8 @@ export const preserveConfiguredBlankNotificationFields = (
 
 const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
   if (Array.isArray(template)) {
-    if (!Array.isArray(edits)) return clonePayload(template);
+    // Never fall back to configured sample rows.
+    if (!Array.isArray(edits)) return [];
     const rowTemplate = template[0] ?? {};
     return edits.map(row => overlayConfigured(rowTemplate, row));
   }

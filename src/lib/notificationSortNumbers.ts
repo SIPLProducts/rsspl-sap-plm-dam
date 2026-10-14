@@ -11,6 +11,8 @@ export const fillNotificationSortNumbers = <T extends Record<string, unknown>>(r
   return rows.map(row => {
     const key = keyOf(row);
     if (String(row[key] ?? '').trim()) return row;
+    // Fully blank rows keep a blank sort number (accepted by SAP).
+    if (Object.values(row).every(value => value === null || value === undefined || (typeof value !== 'object' && String(value).trim() === ''))) return row;
     next += 1;
     return { ...row, [key]: width ? String(next).padStart(width, '0') : String(next) };
   });
