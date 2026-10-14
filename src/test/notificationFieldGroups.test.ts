@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { groupFor, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+
+const field = (key: string, label: string) => ({ key, label, node: null as never });
+
+describe('Notification field placement', () => {
+  it('groups the configured Effect field with the other effect fields', () => {
+    expect(groupFor(field('EFFECT', 'Effect'))).toBe('effect');
+    expect(groupFor(field('ENDMLFNDATE', 'End of Malfunction Date'))).toBe('malfunction');
+    expect(groupFor(field('LONG_TEXT', 'Long Text'))).toBe('longText');
+  });
+
+  it('recognises the End of Malfunction Date box from either configured key or its label', () => {
+    for (const candidate of [field('ENDMLFNDATE', 'End of Malfunction Date'), field('ENDMLFENDATE', 'ENDMLFENDATE'), field('ZZ_DATE', 'End of Malfunction Date')]) {
+      expect(isMalfunctionEndDate(candidate)).toBe(true);
+    }
+    expect(isMalfunctionEndDate(field('ENDMLFNTIME', 'End of Malfunction Time'))).toBe(false);
+    expect(isMalfunctionEndDate(field('AUSVN', 'Malfunction Start Date'))).toBe(false);
+  });
+
+  it('places effect fields directly after the End of Malfunction Date box', () => {
+    const ordered = orderedMalfunctionFields([
+      field('ENDMLFENDATE', 'End of Malfunction Date'),
+      field('STRMLFNTIME', 'Start of Malfunction Time'),
+      field('ENDMLFNTIME', 'End of Malfunction Time'),
+      field('DOWNTIME', 'Breakdown Duration'),
+      field('ENDMLFNDATE', 'End of Malfunction Date'),
+      field('EFFECT', 'Effect'),
+    ]).map(item => item.key);
+    expect(ordered).toEqual(['ENDMLFENDATE', 'STRMLFNTIME', 'ENDMLFNTIME', 'DOWNTIME', 'ENDMLFNDATE', 'EFFECT']);
+  });
+
+  it('still shows effect fields when no End of Malfunction Date box exists', () => {
+    const ordered = orderedMalfunctionFields([field('DOWNTIME', 'Breakdown Duration'), field('EFFECT', 'Effect')]).map(item => item.key);
+    expect(ordered).toEqual(['DOWNTIME', 'EFFECT']);
+  });
+
+  it('keeps hidden and unrelated fields out of the section', () => {
+    const ordered = orderedMalfunctionFields([
+      field('EFFECT', 'Effect'),
+      field('ENDMLFNDATE', 'End of Malfunction Date'),
+      field('USER_RESPONSIBLE', 'User Responsible'),
+      field('COST_CENTER', 'Cost Center'),
+    ]).map(item => item.key);
+    expect(ordered).toEqual(['ENDMLFNDATE', 'EFFECT']);
+    expect(visibleFields([field('EFFECT', 'Effect'), field('PRIOK', 'Priority')], 'effect').map(item => item.key)).toEqual(['EFFECT']);
+  });
+
+  it('reports an empty box as empty instead of falling back to a saved sample', () => {
+    const rendered = [field('EFFECT', 'Effect')];
+    expect(screenValues(rendered, {})).toEqual({ EFFECT: '' });
+    expect(screenValues(rendered, { EFFECT: ' 3 ' })).toEqual({ EFFECT: ' 3 ' });
+  });
+});

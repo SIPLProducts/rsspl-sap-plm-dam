@@ -146,4 +146,22 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('SAP end date')).toBeVisible();
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
   });
+  it('places the Effect box beside the End of Malfunction Date box', () => {
+    render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}}
+      fields={{ malfunctionStartDate: <input aria-label="Malfunction Start Date" />, malfunctionStartTime: <input aria-label="Malfunction Start Time" /> }}
+      dynamicFields={[
+        { key: 'ENDMLFENDATE', label: 'End of Malfunction Date', node: <input aria-label="Configured end date" /> },
+        { key: 'STRMLFNTIME', label: 'Start of Malfunction Time', node: <input aria-label="Start of Malfunction Time" /> },
+        { key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" /> },
+        { key: 'ENDMLFNDATE', label: 'End of Malfunction Date', node: <input aria-label="Live end date" /> },
+        { key: 'EFFECT', label: 'Effect', node: <input aria-label="Effect" defaultValue="2" /> },
+      ]}
+      items={null} causes={null} tasks={null} activities={null} />);
+    const effect = screen.getByLabelText('Effect');
+    const endDate = screen.getByLabelText('Live end date');
+    expect(effect.parentElement?.previousElementSibling).toBe(endDate.parentElement);
+    expect(screen.getByLabelText('Malfunction Start Date')).toBeVisible();
+    expect(screen.getByLabelText('Breakdown Duration')).toBeVisible();
+    expect(screen.getByLabelText('Start of Malfunction Time')).toBeVisible();
+  });
 });
