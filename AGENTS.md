@@ -1,7 +1,7 @@
 # Project Architecture Rules
 - Prebundle React/DOM, JSX runtimes and SweetAlert; deduplicate React to prevent mixed instances.
 - Size PWA precache for the bundle to prevent packaging failures.
-- Notification actions use isolated transports, never Create/Change builders; Task Release, Task Complete, Complete, Put in Process, Postpone, Set Deletion Flag, and Reset Deletion Flag use configured Notification PUT endpoints with top-level action/selected-ID bodies, verified CSRF handshakes and matching affirmative SAP results (including the selected task ID for task actions), while unconnected actions remain presentation-only to prevent unintended writes.
+- Notification/task status actions use isolated configured PUT transports, never Create/Change builders; top-level action/live-ID bodies, CSRF and affirmative matching action/notification/task results prevent unintended writes. Unconnected actions remain presentation-only.
 - Notification Display and its API Settings test share the same bounded GET transport without requesting a CSRF token; other callers and middleware write handshakes retain their token behavior to preserve existing SAP contracts.
 - Notification read diagnostics expose only timing, configuration ID and status boundaries, never credentials, URLs or payloads; coalesced list reads and sequence guards prevent overlapping refreshes from overwriting newer state without changing SAP deadlines.
 - Notification tabs share state/unique Breakdown IDs; start controls reuse date/time state to avoid duplicate values. Texts stay separate; relocate/hide render-only; unmapped fields read-only. Items/Causes sort numerically; Task/Activity serials follow display order with column fallbacks. Retain SAP IDs/links/request values.
@@ -22,3 +22,5 @@
 - Notification results share plain-text SweetAlert with separate refresh warnings; preserve focus and SAP contracts.
 - Scope Notification/Work Order form styles locally to preserve shared controls and SAP contracts.
 - Edit task actions reuse isolated transports and verified saved task IDs; block dirty task rows and refresh only tasks to preserve other edits.
+
+- Edit notification status actions reuse list transports and compact shared confirmations; require verified clean saved records, serialize Save/task actions, and guard readback by record/location identity to preserve edits.
