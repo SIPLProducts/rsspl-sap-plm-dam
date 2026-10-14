@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult, selectCreateNotificationConfig, validateCreateNotificationPayload, redactNotificationCreateResponse } from '@/lib/sapNotificationCreate';
+import { screenValues } from '@/lib/notificationFieldGroups';
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 const template = {
@@ -197,5 +198,16 @@ describe('Create Notification new request fields', () => {
     expect(payload.CAUSE[0]).toMatchObject({ CAUSE_CODE: '0001', CAUSE_CODE_TEXT: '' });
     expect(payload.TASK[0]).toMatchObject({ TASK_CODE: '0001', TASK_CODE_TEXT: '', TASK_STATUS: '' });
     expect(payload.ACTIVITY[0]).toMatchObject({ ACT_CODE: '0001', ACT_CODE_TEXT: '' });
+  });
+  it('sends the screen value for the Effect box instead of the saved template sample', () => {
+    const effectTemplate = { ACTION: 'CREATE', QMART: '', QMTXT: '', EFFECT: '2', ENDMLFNDATE: '' };
+    const effectConfig = { bodyTemplate: JSON.stringify(effectTemplate), bodyRootKey: '' };
+    const renderedEffect = [{ key: 'EFFECT', label: 'Effect', node: null as never }];
+    const blank = buildCreateNotificationPayload(effectConfig, { ...screenValues(renderedEffect, {}), ACTION: 'CREATE', QMART: 'R1', QMTXT: 'Pump test' }) as Record<string, any>;
+    expect(blank.EFFECT).toBe('');
+    const typed = buildCreateNotificationPayload(effectConfig, { ...screenValues(renderedEffect, { EFFECT: '3' }), ACTION: 'CREATE', QMART: 'R1', QMTXT: 'Pump test' }) as Record<string, any>;
+    expect(typed.EFFECT).toBe('3');
+    expect(typed.QMART).toBe('R1');
+    expect(Object.keys(typed)).toEqual(Object.keys(effectTemplate));
   });
 });

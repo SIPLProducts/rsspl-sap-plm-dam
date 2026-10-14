@@ -104,3 +104,5 @@
 
 - [x] Integrate Object Part F4 selectors and verify selected Items values in Create/Change without altering Damage; supplied-response browser checks and 165 regression tests passed.
 - [ ] Verify Object Part F4 against live SAP — blocked by private SAP endpoint reachability from the verification environment.
+- [x] Show the Effect field beside End of Malfunction Date in the Notification screen and send the screen value instead of the saved template sample; 415 regression tests pass.
+- [ ] Verify the Effect value against live SAP — blocked by private SAP endpoint reachability from the verification environment.
