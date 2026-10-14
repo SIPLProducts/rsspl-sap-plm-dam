@@ -26,6 +26,8 @@ type Props = {
   taskMode?: boolean;
   taskSortNumber?: string;
   disabled?: boolean;
+  actionKeys?: string[];
+  onBusyChange?: (busy: boolean) => void;
   onClear?: () => void;
   getNotificationReleaseApis?: () => { id: string; name: string; system?: string }[];
   getTaskReleaseApis?: () => { id: string; name: string; system?: string }[];
@@ -39,7 +41,7 @@ type Props = {
 };
 
 /** Only explicitly connected actions can execute; other actions remain presentation-only. */
-export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis }: Props) {
+export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, actionKeys, onBusyChange, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis }: Props) {
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toolbar = useRef<HTMLElement>(null);
@@ -50,7 +52,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const [apiId, setApiId] = useState('');
   useEffect(() => { setApiId(''); }, [notificationNumber, taskSortNumber, taskMode]);
   const submitting = useRef(false);
-  const actions = taskMode ? taskActions : notificationActions;
+  const actions = (taskMode ? taskActions : notificationActions).filter(item => !actionKeys || actionKeys.includes(item.key));
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
   const taskHandler = action?.key === 'TASK_COMPLETE' ? onTaskComplete : action?.key === 'TASK_RELEASE' ? onTaskRelease : undefined;
@@ -63,6 +65,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const execute = async () => {
     if (!handler || unavailable || apiUnavailable || busy || submitting.current || selectionChanged) return;
     submitting.current = true;
+    onBusyChange?.(true);
     setBusy(true);
     let response: NotificationActionResult | undefined;
     try {
@@ -80,6 +83,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
       }
     } finally {
       submitting.current = false;
+      onBusyChange?.(false);
       flushSync(() => setBusy(false));
       if (returnFocus.current?.isConnected) returnFocus.current.focus();
     }
