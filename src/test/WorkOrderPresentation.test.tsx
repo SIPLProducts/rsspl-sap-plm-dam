@@ -41,7 +41,9 @@ describe('Work Order visual-only presentation', () => {
       }
       expect(description).toHaveValue('Retained edit');
       expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
-      expect(screen.getByRole('tab', { name: 'Costs' })).toBeDisabled();
+      expect(screen.getByRole('tab', { name: 'Costs' })).not.toBeDisabled();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Costs' }), { button: 0, ctrlKey: false });
+      expect(screen.getByText('The order has no costs')).toBeInTheDocument();
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
       expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Retained edit');

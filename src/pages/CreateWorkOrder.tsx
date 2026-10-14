@@ -16,7 +16,7 @@ import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrder
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
-import { workOrderTabs, workOrderGroups, workOrderFieldGroup } from '@/components/work-orders/workOrderPresentation';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -506,15 +506,48 @@ const CreateWorkOrder = () => {
   const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
   const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
     .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
-  const tabHasFields = (tab: string) => workOrderGroups.some(group => group.tab === tab && headerFields.some(field => workOrderFieldGroup(field) === group.key));
-  const renderGroups = (tab: string) => workOrderGroups.filter(group => group.tab === tab).map(group => {
-    const fields = headerFields.filter(field => workOrderFieldGroup(field) === group.key);
-    if (!fields.length) return null;
-    return <section key={group.key} className="work-order-section" aria-label={group.title}>
-      <h2 className="work-order-section-title">{group.title}</h2>
-      <div className="work-order-section-grid">{fields.map(renderHeaderField)}</div>
+  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
+  const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
+  const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
+  const placedPaths = new Set<string>();
+  const renderSapSection = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section" aria-label={section.title}>
+    <h2 className="work-order-section-title">{section.title}</h2>
+    <div className="work-order-section-grid">{section.slots.map((slot, index) => {
+      const field = fieldForAliases(slot.aliases);
+      if (field && !placedPaths.has(field.path)) { placedPaths.add(field.path); return renderHeaderField(field); }
+      const raw = pickByAliases(liveSource, slot.aliases);
+      const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
+      const id = `work-order-sap-${section.key}-${index}`;
+      return <div key={id} className="work-order-field">
+        <Label htmlFor={id} className="text-xs">{slot.label}</Label>
+        <Input id={id} value={shown} readOnly aria-readonly="true" tabIndex={-1} className="bg-muted/40 text-muted-foreground" data-sap-placeholder="true" />
+      </div>;
+    })}</div>
+  </section>;
+  const renderSapTable = (table: typeof workOrderSapTables[number]) => {
+    const rowsRaw = pickByAliases(liveSource, table.aliases);
+    const rows = Array.isArray(rowsRaw) ? rowsRaw.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object') : [];
+    return <section key={table.title} className="work-order-section" aria-label={table.title}>
+      <h2 className="work-order-section-title">{table.title}</h2>
+      <div className="work-order-table-scroll"><Table><TableHeader><TableRow>{table.columns.map(col => <TableHead key={col.label}>{col.label}</TableHead>)}</TableRow></TableHeader>
+        <TableBody>{rows.length ? rows.map((row, idx) => <TableRow key={idx}>{table.columns.map(col => { const v = pickByAliases(row, col.aliases); return <TableCell key={col.label}>{v === undefined || typeof v === 'object' ? '' : String(v)}</TableCell>; })}</TableRow>)
+          : <TableRow><TableCell colSpan={table.columns.length} className="text-sm text-muted-foreground">{table.empty}</TableCell></TableRow>}</TableBody></Table></div>
     </section>;
-  });
+  };
+  const renderGroups = (tab: string) => {
+    placedPaths.clear();
+    const sections = workOrderSapSections.filter(section => section.tab === tab).map(renderSapSection);
+    const tables = workOrderSapTables.filter(table => table.tab === tab).map(renderSapTable);
+    const extras = workOrderGroups.filter(group => group.tab === tab).map(group => {
+      const fields = headerFields.filter(field => workOrderFieldGroup(field) === group.key && !slottedPaths.has(field.path));
+      if (!fields.length) return null;
+      return <section key={group.key} className="work-order-section" aria-label={group.key === 'other' ? group.title : `${group.title} (more)`}>
+        <h2 className="work-order-section-title">{group.key === 'other' ? group.title : `${group.title} – other fields`}</h2>
+        <div className="work-order-section-grid">{fields.map(renderHeaderField)}</div>
+      </section>;
+    });
+    return <>{sections}{tables}{extras}</>;
+  };
   const renderHeaderField = (field: WorkOrderConfiguredField) => {
               const binding = headerBindings[field.key];
               const value = binding?.value ?? configuredPayload[field.key];
@@ -627,7 +660,7 @@ const CreateWorkOrder = () => {
           </div>
         </section>}
         </TabsContent>
-        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{tabHasFields(tab) ? renderGroups(tab) : <p className="work-order-section p-4 text-sm text-muted-foreground">No fields are configured for this tab in the active API settings.</p>}</TabsContent>)}
+        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
         <TabsContent value="operations">
           <section className="work-order-section" aria-label="Operations">
             <div className="mb-4">
