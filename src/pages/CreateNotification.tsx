@@ -15,6 +15,8 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Calendar } from '@/components/ui/calendar';
+import { format, isValid, parseISO } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -22,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
@@ -1312,16 +1314,26 @@ const CreateNotification = () => {
               </Select>
             </div>),
     reportedBy: (<div className="space-y-1.5">
-              <Label className="text-xs">Reported By (QMNAM)</Label>
-              <Input placeholder="Enter reporter name" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
+              <Label htmlFor="notification-reported-by" className="text-xs">Reported By (QMNAM)</Label>
+              <Input id="notification-reported-by" placeholder="Enter reporter name" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
             </div>),
     notificationDate: (<div className="space-y-1.5">
-              <Label className="text-xs">Notification Date (QMDAT)</Label>
-              <Input type="date" value={notifDate} onChange={e => setNotifDate(e.target.value)} />
+              <Label htmlFor="notification-start-date" className="text-xs">Notification Start Date (QMDAT)</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button id="notification-start-date" type="button" variant="outline" className="w-full justify-start text-left font-normal">
+                    <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+                    {notifDate && isValid(parseISO(notifDate)) ? format(parseISO(notifDate), 'PPP') : <span className="text-muted-foreground">Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar mode="single" selected={notifDate && isValid(parseISO(notifDate)) ? parseISO(notifDate) : undefined} onSelect={date => setNotifDate(date ? format(date, 'yyyy-MM-dd') : '')} initialFocus className="p-3 pointer-events-auto" />
+                </PopoverContent>
+              </Popover>
             </div>),
     notificationTime: (<div className="space-y-1.5">
-              <Label className="text-xs">Notification Time (MZEIT)</Label>
-              <Input type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
+              <Label htmlFor="notification-start-time" className="text-xs">Notification Start Time (MZEIT)</Label>
+              <Input id="notification-start-time" type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
             </div>),
     breakdown: renderBreakdown('breakdown'),
     notificationBreakdown: renderBreakdown('notification-breakdown'),

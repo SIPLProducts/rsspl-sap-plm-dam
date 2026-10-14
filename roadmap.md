@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Show existing Notification date/time as Start Date/Time and move Effect beside Reported By; preserve configured payloads and verify Create/Edit and tab retention without live SAP writes.
+
 - [x] Move Breakdown Duration from Start / End to beside Breakdown Indicator; 418 tests pass, build OK, live screen placement and entered-value tab retention verified in wide/narrow layouts. Controls and SAP contracts unchanged; no live SAP writes.
 
 - [x] Redesign Work Order Create/Edit presentation to match Notification; 399 tests passed and build OK. Controlled Create/Edit verified configured fields, tabs, Add/remove, preserved row metadata, one POST/PUT and saved readback, with clean 390/989/1440 layouts and no browser errors. Work Orders list and SAP modules unchanged; no live SAP writes.
