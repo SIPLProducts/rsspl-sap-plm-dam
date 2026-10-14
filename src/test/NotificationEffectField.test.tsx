@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateNotification from '@/pages/CreateNotification';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { fetchSapConfigs, loadSapConfigs } from '@/lib/sapConfig';
+import { fetchSapConfigs, findActiveConfig, loadSapConfigs } from '@/lib/sapConfig';
 import { callCreateNotification } from '@/lib/sapNotificationCreate';
 import { callNotificationDisplay, getNotificationConfig } from '@/lib/sapNotifications';
 import { callChangeNotification } from '@/lib/sapNotificationChange';
@@ -11,7 +11,7 @@ import { callChangeNotification } from '@/lib/sapNotificationChange';
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 vi.mock('@/lib/sapConfig', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/sapConfig')>();
-  return { ...actual, fetchSapConfigs: vi.fn().mockResolvedValue([]), loadSapConfigs: vi.fn().mockReturnValue([]), findActiveConfig: () => undefined };
+  return { ...actual, fetchSapConfigs: vi.fn().mockResolvedValue([]), loadSapConfigs: vi.fn().mockReturnValue([]), findActiveConfig: vi.fn() };
 });
 vi.mock('@/lib/sapNotifications', async importOriginal => ({
   ...await importOriginal<typeof import('@/lib/sapNotifications')>(), getNotificationConfig: vi.fn(), callNotificationDisplay: vi.fn(),
@@ -63,6 +63,7 @@ async function savedPayload() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(findActiveConfig).mockReturnValue(undefined);
   vi.mocked(loadSapConfigs).mockReturnValue([createConfig] as ReturnType<typeof loadSapConfigs>);
   vi.mocked(fetchSapConfigs).mockResolvedValue([]);
 });
@@ -93,7 +94,7 @@ describe('Notification Effect field', () => {
     const payload = await savedPayload();
     expect(payload.EFFECT).toBe('');
   });
-  it('selects and clears a start date through the calendar and saves date/time under the existing keys', async () => {
+  it('selects a start date through the calendar and saves date/time under the existing keys', async () => {
     openCreate();
     fireEvent.change(screen.getByPlaceholderText('Enter notification type'), { target: { value: 'R1' } });
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Date test' } });
@@ -116,8 +117,9 @@ describe('Notification Effect field', () => {
   it('hydrates existing start fields and Effect in Edit and saves changes inside the configured CHANGE shape', async () => {
     const config = { ...createConfig, id: 'change', name: 'Change Notification', method: 'PUT', bodyTemplate: JSON.stringify({ CHANGE: { QMNUM: '', QMTXT: '', QMDAT: '', MZEIT: '', EFFECT: '' } }) };
     vi.mocked(loadSapConfigs).mockReturnValue([config] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(findActiveConfig).mockReturnValue(config as ReturnType<typeof findActiveConfig>);
     vi.mocked(getNotificationConfig).mockResolvedValue({ id: 'get', method: 'GET' } as Awaited<ReturnType<typeof getNotificationConfig>>);
-    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live description', QMDAT: '20261012', MZEIT: '081530', EFFECT: '4' }]) });
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMART: 'R1', QMTXT: 'Live description', QMDAT: '20261012', MZEIT: '081530', EFFECT: '4' }]) });
     render(<TooltipProvider><MemoryRouter initialEntries={['/notifications/456']}><Routes><Route path="/notifications/:notificationNumber" element={<CreateNotification />} /><Route path="/notifications" element={<div>Notifications list</div>} /></Routes></MemoryRouter></TooltipProvider>);
     await waitFor(() => expect(screen.getByLabelText('Effect')).toHaveValue('4'));
     expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveTextContent('October 12th, 2026');
