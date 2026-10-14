@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { groupFor, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+import { groupFor, isBreakdownDuration, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
 
 const field = (key: string, label: string) => ({ key, label, node: null as never });
 
 describe('Notification field placement', () => {
+  it('matches duration by configured key or label without matching its unit', () => {
+    expect(isBreakdownDuration(field('downtime', 'Custom label'))).toBe(true);
+    expect(isBreakdownDuration(field('ZZ_DURATION', 'Breakdown Duration'))).toBe(true);
+    expect(isBreakdownDuration(field('DOWNTIME_UNIT', 'Breakdown Duration Unit'))).toBe(false);
+  });
   it('groups the configured Effect field with the other effect fields', () => {
     expect(groupFor(field('EFFECT', 'Effect'))).toBe('effect');
     expect(groupFor(field('ENDMLFNDATE', 'End of Malfunction Date'))).toBe('malfunction');

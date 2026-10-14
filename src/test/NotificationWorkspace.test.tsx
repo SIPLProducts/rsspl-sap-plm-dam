@@ -14,6 +14,36 @@ function Harness() {
 }
 
 describe('Notification SAP tab presentation', () => {
+  it('moves the existing duration control beside the indicator and retains values across tabs', () => {
+    const props = {
+      onTabChange: () => {}, fields: { breakdown: <input type="checkbox" aria-label="Breakdown Indicator" defaultChecked /> },
+      dynamicFields: [{ key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" defaultValue="12" /> }],
+      items: null, causes: null, tasks: null, activities: null,
+    };
+    const { rerender } = render(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
+    const start = screen.getByRole('heading', { name: 'Start / End' }).closest('section');
+    const breakdown = screen.getByRole('heading', { name: 'Breakdown' }).closest('section');
+    if (!start || !breakdown) throw new Error('Missing expected section');
+    const duration = within(breakdown).getByLabelText('Breakdown Duration');
+    expect(within(start).queryByLabelText('Breakdown Duration')).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText('Breakdown Duration')).toHaveLength(1);
+    expect(duration.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
+    expect(duration).toHaveValue('12');
+    fireEvent.change(duration, { target: { value: '15' } });
+    rerender(<NotificationWorkspace {...props} activeTab="Items" />);
+    rerender(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
+    expect(screen.getByLabelText('Breakdown Duration')).toHaveValue('15');
+    expect(screen.getByLabelText('Breakdown Indicator')).toBeChecked();
+  });
+  it('keeps the unmapped duration blank and read-only beside the indicator', () => {
+    render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}}
+      fields={{ breakdown: <input type="checkbox" aria-label="Breakdown Indicator" /> }}
+      dynamicFields={[]} items={null} causes={null} tasks={null} activities={null} />);
+    const duration = screen.getByLabelText('Breakdown Duration');
+    expect(duration).toHaveValue('');
+    expect(duration).toHaveAttribute('readonly');
+    expect(duration.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
+  });
   it('places the Notification Breakdown Indicator in the same row as QMTXT', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ description: <input aria-label="Description (QMTXT)" />, notificationBreakdown: <input type="checkbox" aria-label="Breakdown Indicator (MSAUS)" />, breakdown: <input type="checkbox" aria-label="Malfunction Breakdown Indicator" /> }}
