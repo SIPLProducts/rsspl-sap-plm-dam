@@ -47,3 +47,41 @@ export const workOrderGroups = [
   { key: 'maintenance', title: 'Maintenance planning', tab: 'planning' },
   { key: 'control', title: 'Administrative data', tab: 'control' },
 ] as const;
+// SAP screen layout catalog (presentation only). Aliases locate configured fields or live values;
+// they are never used as request keys.
+export interface WorkOrderSapSlot { label: string; aliases: string[] }
+export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[] }
+const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
+export const workOrderSapSections: WorkOrderSapSection[] = [
+  { key: 'sap-person', tab: 'header', title: 'Person responsible', slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Person respons.', 'PERNR'), s('Notifctn', 'QMNUM'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS'), s('PMActType', 'ILART')] },
+  { key: 'sap-dates', tab: 'header', title: 'Dates', slots: [s('Bsc start', 'GSTRP'), s('Basic fin.', 'GLTRP'), s('Priority', 'PRIOK'), s('Revision', 'REVNR')] },
+  { key: 'sap-reference', tab: 'header', title: 'Reference object', slots: [s('Func. Loc.', 'TPLNR', 'FUNCT_LOC'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Assembly', 'BAUTL', 'ASSEMBLY')] },
+  { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', slots: [s('Malf.Start date', 'AUSVN'), s('Malf.Start time', 'AUZTV'), s('MalfEnd date', 'AUSBS'), s('MalfEnd time', 'AUZTB'), s('Breakdown', 'MSAUS'), s('Breakdown dur.', 'AUSZT'), s('Unit', 'MAUEH')] },
+  { key: 'sap-first-operation', tab: 'header', title: 'First operation', slots: [s('Operation', 'LTXA1'), s('WkCtr/Plnt', 'ARBPL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Number', 'ANZZL'), s('Oprtn dur.', 'DAUNO'), s('Calc. key', 'INDET'), s('Ctrl key', 'STEUS'), s('Person. no', 'OP_PERNR')] },
+  { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
+  { key: 'sap-organization', tab: 'additional', title: 'Organization', slots: [s('Company Code', 'BUKRS'), s('Controlling Area', 'KOKRS'), s('Responsible CCtr', 'KOSTV'), s('Profit Center', 'PRCTR'), s('Object Class', 'SCOPE', 'CLAS'), s('Processing group', 'PLGKZ'), s('WBS Element', 'PSPEL'), s('Project Definition', 'PSPID', 'PROJN'), s('Subnetwork of', 'AUFNT'), s('Ref. Element PM/PS', 'PSPRF')] },
+  { key: 'sap-cockpit', tab: 'additional', title: 'Component Maintenance Cockpit Control', slots: [s('Order Code', 'ORDER_CODE'), s('Priority', 'CMC_PRIO'), s('Prio.Manually Chgd', 'PRIO_MANUAL')] },
+  { key: 'sap-location', tab: 'location', title: 'Location data', slots: [s('MaintPlant', 'SWERK'), s('Location', 'STORT'), s('Room', 'MSGRP'), s('Plant Section', 'BEBER'), s('Work center', 'GEWRK_LOC', 'ARBPL_LOC'), s('ABC Indicator', 'ABCKZ'), s('Sort Field', 'EQFNR')] },
+  { key: 'sap-account', tab: 'location', title: 'Account assignment', slots: [s('Company Code', 'BUKRS'), s('Asset', 'ANLNR'), s('Sub-number', 'ANLUN'), s('Business Area', 'GSBER'), s('Cost Center', 'KOSTL'), s('CO Area', 'KOKRS'), s('WBS Element', 'PSPEL')] },
+  { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Last order', 'LAST_ORDER'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
+  { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY'), s('Group', 'PLNNR'), s('Group Counter', 'PLNAL')] },
+  { key: 'sap-admin', tab: 'control', title: 'Administrative data', slots: [s('Created by', 'ERNAM'), s('Created on', 'ERDAT'), s('Changed by', 'AENAM'), s('Changed on', 'AEDAT'), s('Costing sheet', 'KALSM'), s('Overhead key', 'ZSCHL'), s('Status profile', 'STSMA')] },
+];
+
+export interface WorkOrderSapTable { tab: string; title: string; aliases: string[]; columns: WorkOrderSapSlot[]; empty: string }
+export const workOrderSapTables: WorkOrderSapTable[] = [
+  { tab: 'costs', title: 'Cost overview', aliases: ['COSTS', 'COST_OVERVIEW', 'COST'], empty: 'The order has no costs', columns: [s('Value cat. descript.', 'VALUE_CAT', 'WRTKAT_TXT', 'DESCRIPTION'), s('Estimated costs', 'ESTIMATED', 'EST_COSTS'), s('Planned costs', 'PLANNED', 'PLAN_COSTS'), s('Actual costs', 'ACTUAL', 'ACT_COSTS'), s('Crcy', 'WAERS', 'CURRENCY')] },
+  { tab: 'costs', title: 'Key figures', aliases: ['KEY_FIGURES', 'COST_KEYFIGURES'], empty: 'No key figures returned by SAP', columns: [s('Key figure text', 'TEXT', 'KEY_FIGURE'), s('Actual value', 'VALUE', 'ACTUAL'), s('Crcy', 'WAERS', 'CURRENCY')] },
+  { tab: 'partner', title: 'Partner', aliases: ['PARTNER', 'PARTNERS', 'IHPA'], empty: 'No partners returned by SAP', columns: [s('Function', 'PARVW', 'FUNCTION'), s('Partner', 'PARNR', 'PARTNER'), s('Name', 'NAME', 'NAME1')] },
+  { tab: 'objects', title: 'Object List', aliases: ['OBJECTS', 'OBJECT_LIST', 'OBJK'], empty: 'No objects returned by SAP', columns: [s('Sort', 'SORTF', 'SORT'), s('Serial No.', 'SERNR'), s('Material', 'MATNR'), s('Material description', 'MAKTX'), s('Equipment', 'EQUNR'), s('Object Description', 'EQKTX'), s('Functional loc.', 'TPLNR'), s('FuncLocDescrip.', 'PLTXT'), s('Notification', 'IHNUM', 'QMNUM'), s('Description', 'QMTXT', 'KTEXT'), s('Assembly', 'BAUTL')] },
+];
+
+export function pickByAliases(source: Record<string, unknown> | undefined, aliases: string[]): unknown {
+  if (!source) return undefined;
+  const keys = Object.keys(source);
+  for (const alias of aliases) {
+    const key = keys.find(k => k.toUpperCase() === alias.toUpperCase());
+    if (key !== undefined && source[key] !== undefined && source[key] !== null) return source[key];
+  }
+  return undefined;
+}
