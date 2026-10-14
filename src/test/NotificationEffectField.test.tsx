@@ -62,22 +62,15 @@ beforeEach(() => {
 });
 
 describe('Notification Effect field', () => {
-  it('shows the Effect box beside the End of Malfunction Date box', () => {
-    openCreate();
-    openMalfunctionData();
-    const cell = (element: HTMLElement) => element.parentElement?.parentElement;
-    const effect = screen.getByLabelText('Effect');
-    const endDate = screen.getByLabelText('End of Malfunction Date');
-    expect(effect).toBeInTheDocument();
-    expect(cell(effect)?.previousElementSibling).toBe(cell(endDate));
-  });
-
-  it('sends the value entered in the Effect box', async () => {
+  it('shows the Effect box beside the End of Malfunction Date box and sends the value entered', async () => {
     openCreate();
     fireEvent.change(screen.getByPlaceholderText('Enter notification type'), { target: { value: 'R1' } });
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Pump test' } });
     openMalfunctionData();
-    fireEvent.change(screen.getByLabelText('Effect'), { target: { value: '3' } });
+    const cell = (element: HTMLElement) => element.parentElement?.parentElement;
+    const effect = screen.getByLabelText('Effect');
+    expect(cell(effect)?.previousElementSibling).toBe(cell(screen.getByLabelText('End of Malfunction Date')));
+    fireEvent.change(effect, { target: { value: '3' } });
     const payload = await savedPayload();
     expect(payload.EFFECT).toBe('3');
     expect(payload.QMART).toBe('R1');
