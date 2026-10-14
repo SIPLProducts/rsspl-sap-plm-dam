@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Redesign Work Order Create/Edit presentation to match Notification; preserve fields, actions and SAP contracts; verify controlled flows and narrow/wide layouts.
+- [x] Redesign Work Order Create/Edit presentation to match Notification; 399 tests passed and build OK. Controlled Create/Edit verified configured fields, tabs, Add/remove, preserved row metadata, one POST/PUT and saved readback, with clean 390/989/1440 layouts and no browser errors. Work Orders list and SAP modules unchanged; no live SAP writes.
 
 - [x] Move Release Task and Complete Task into Edit Tasks; verified saved IDs, confirmations, API selection, dirty-task protection and task-only refresh preserved. All 397 checks pass; controlled browser verified cancellation, exact single PUT per action, status readback and retained unrelated edits. No live SAP writes.
 
