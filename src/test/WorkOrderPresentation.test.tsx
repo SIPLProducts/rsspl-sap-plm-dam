@@ -24,11 +24,15 @@ describe('Work Order visual-only presentation', () => {
   for (const mode of ['create', '42']) {
     it(`retains configured fields, edits and row actions in ${mode}`, async () => {
       open(`/work-orders/${mode}`);
-      const description = await screen.findByRole('textbox', { name: 'Description' });
-      await waitFor(() => expect(description).toHaveValue('Live order'));
+      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order'));
+      const description = screen.getByRole('textbox', { name: 'Description' });
       expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
       expect(screen.getByRole('region', { name: 'Reference Object' })).toBeInTheDocument();
-      if (mode !== 'create') expect(screen.getByRole('textbox', { name: 'Order Number' })).toBeDisabled();
+      if (mode !== 'create') {
+        const order = screen.getByRole('textbox', { name: 'Order Number' });
+        expect(order).not.toBeDisabled();
+        fireEvent.change(order, { target: { value: 'UI order label' } });
+      }
       fireEvent.change(description, { target: { value: 'Retained edit' } });
       for (const [tab, noun] of [['Operations', 'operation'], ['Components', 'component']]) {
         fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
@@ -47,6 +51,25 @@ describe('Work Order visual-only presentation', () => {
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
       expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Retained edit');
+      if (mode !== 'create') {
+        for (const [tab, table, field] of [['Objects', 'Object List', 'Equipment'], ['Partner', 'Partner', 'Name'], ['Costs', 'Cost overview', 'Value cat. descript.'], ['Costs', 'Key figures', 'Key figure text']]) {
+          fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
+          fireEvent.click(screen.getByRole('button', { name: `Add ${table} row` }));
+          const cell = screen.getByRole('textbox', { name: `${field} 1` });
+          fireEvent.change(cell, { target: { value: `UI-only ${table}` } });
+          fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
+          fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
+          expect(screen.getByRole('textbox', { name: `${field} 1` })).toHaveValue(`UI-only ${table}`);
+          fireEvent.click(screen.getByRole('button', { name: `Remove ${table} row 1` }));
+        }
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Location' }), { button: 0, ctrlKey: false });
+        const room = screen.getByRole('textbox', { name: 'Room' });
+        fireEvent.change(room, { target: { value: 'UI room' } });
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
+        expect(screen.getByRole('textbox', { name: 'Order Number' })).toHaveValue('UI order label');
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Location' }), { button: 0, ctrlKey: false });
+        expect(screen.getByRole('textbox', { name: 'Room' })).toHaveValue('UI room');
+      }
     });
   }
 });

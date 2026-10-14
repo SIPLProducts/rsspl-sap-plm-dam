@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/work-order-workspace.css';
+import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -196,6 +197,12 @@ const CreateWorkOrder = () => {
     const initial = cloneComponents(savedWorkOrder?.Components);
     return initial.length ? initial : isEditMode ? [] : createComponentsFromPayload(createTemplate);
   });
+  const [uiFields, setUiFields] = useState<Record<string, string>>({});
+  const [uiTables, setUiTables] = useState<Record<string, Record<string, unknown>[]>>({});
+  const [liveDetails, setLiveDetails] = useState<Record<string, unknown>>((savedWorkOrder as SapWorkOrder | undefined)?.SapResponse || {});
+  const touchedForm = useRef(new Set<keyof WorkOrderForm>());
+  const touchedOperations = useRef(false);
+  const touchedComponents = useRef(false);
   const [saving, setSaving] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
@@ -262,12 +269,14 @@ const CreateWorkOrder = () => {
         CreatedDate: sapRow.CreatedDate,
         MaintenanceActivityType: String(payload.ILART ?? ''),
       };
+      setLiveDetails(payload);
+      touchedForm.current.forEach(key => { Object.assign(nextForm, { [key]: formRef.current[key] }); });
       formRef.current = nextForm;
-      operationsRef.current = sapRow.Operations;
-      componentsRef.current = sapRow.Components;
+      operationsRef.current = touchedOperations.current ? operationsRef.current : sapRow.Operations;
+      componentsRef.current = touchedComponents.current ? componentsRef.current : sapRow.Components;
       setForm(nextForm);
-      setOperations(sapRow.Operations);
-      setComponents(sapRow.Components);
+      setOperations(operationsRef.current);
+      setComponents(componentsRef.current);
       const changeTemplate = changeConfig ? buildRequestBody(changeConfig) : undefined;
       const changeRootKey = String(changeConfig?.bodyRootKey || '').trim();
       const changeRoot = changeRootKey && changeTemplate && typeof changeTemplate === 'object' && !Array.isArray(changeTemplate)
@@ -300,6 +309,7 @@ const CreateWorkOrder = () => {
   }, [decodedOrderNumber, isEditMode]);
 
   const updateForm = <K extends keyof WorkOrderForm>(key: K, value: WorkOrderForm[K]) => {
+    touchedForm.current.add(key);
     setForm(prev => {
       const next = { ...prev, [key]: value };
       formRef.current = next;
@@ -308,6 +318,7 @@ const CreateWorkOrder = () => {
   };
 
   const updateOperation = (idx: number, field: keyof Operation, value: string | number) => {
+    touchedOperations.current = true;
     setOperations(prev => {
       const next = prev.map((op, i) => i === idx ? { ...op, [field]: value } : op);
       operationsRef.current = next;
@@ -331,6 +342,7 @@ const CreateWorkOrder = () => {
   };
 
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
+    touchedComponents.current = true;
     setComponents(prev => {
       const next = prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp);
       componentsRef.current = next;
@@ -339,6 +351,7 @@ const CreateWorkOrder = () => {
   };
 
   const addOperation = () => {
+    touchedOperations.current = true;
     const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
     const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
     operationsRef.current = next;
@@ -352,6 +365,7 @@ const CreateWorkOrder = () => {
   };
 
   const addComponent = () => {
+    touchedComponents.current = true;
     const num = String((componentsRef.current.length + 1) * 10).padStart(4, '0');
     const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
     componentsRef.current = next;
@@ -445,9 +459,16 @@ const CreateWorkOrder = () => {
     () => getConfiguredWorkOrderFields({ fields: isEditMode ? detailFields : createConfig?.fields || [] }, configuredPayload),
     [createConfig, configuredPayload, detailFields, isEditMode],
   );
-  const editOperationKeys = new Set(['ACTIVITY', 'LTXA1', 'LARNT', 'WORKHOURS', 'ANZZL', 'ARBEH']);
-  const editComponentKeys = new Set(['ITEMNO', 'MATNR', 'MATXT', 'MENGE', 'EINHEIT', 'PRODUCTTYPE', 'LGORT']);
-  const fieldsBySection = (section: WorkOrderConfiguredField['section']) => configuredFields.filter(field => field.section === section);
+  const referenceColumns = {
+    operations: [['ACTIVITY', 'Operation'], ['LTXA1', 'Operation Text'], ['LARNT', 'Activity Type'], ['WORKHOURS', 'Work'], ['ANZZL', 'Number'], ['ARBEH', 'Unit'], ['ARBPL', 'Work Center'], ['WERKS', 'Plant'], ['STEUS', 'Control Key'], ['DAUNO', 'Duration']],
+    components: [['ITEMNO', 'Item'], ['MATNR', 'Material'], ['MATXT', 'Description'], ['MENGE', 'Quantity'], ['EINHEIT', 'Unit'], ['PRODUCTTYPE', 'Product Type'], ['LGORT', 'Storage Location'], ['WERKS', 'Plant'], ['BDTER', 'Requirement Date']],
+  };
+  const fieldsBySection = (section: WorkOrderConfiguredField['section']): WorkOrderConfiguredField[] => {
+    const configured = configuredFields.filter(field => field.section === section);
+    if (!isEditMode || section === 'header') return configured;
+    const missing = referenceColumns[section].filter(([key]) => !configured.some(field => field.key.toUpperCase() === key));
+    return [...configured, ...missing.map(([key, label]) => ({ key, label, path: `ui.${section}.${key}`, section, dataType: key === 'BDTER' ? 'date' : 'string', required: false }))];
+  };
   const configuredRows = (section: 'operations' | 'components') => {
     const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
     return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
@@ -506,7 +527,12 @@ const CreateWorkOrder = () => {
   const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
   const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
     .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
-  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
+  if (isEditMode) {
+    for (const [key, label, aliases] of [['AUART', 'Order Type', ['AUART']], ['AUFNR', 'Order Number', ['AUFNR', 'NUMBER']], ['KTEXT', 'Description', ['KTEXT', 'TEXT']]] as const) {
+      if (!centralFields.some(field => aliases.some(alias => alias === field.key.toUpperCase()))) centralFields.push({ key, label, path: `ui.header.${key}`, section: 'header', dataType: 'string', required: false });
+    }
+  }
+  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...(isEditMode ? liveDetails : {}), ...configuredPayload };
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
@@ -514,24 +540,28 @@ const CreateWorkOrder = () => {
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{section.slots.map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
-      if (field && !placedPaths.has(field.path)) { placedPaths.add(field.path); return renderHeaderField(field); }
+      if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`)}</div>;
       const raw = pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
+      const draftKey = slot.aliases[0].toUpperCase();
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="work-order-field">
         <Label htmlFor={id} className="text-xs">{slot.label}</Label>
-        <Input id={id} value={shown} readOnly aria-readonly="true" tabIndex={-1} className="bg-muted/40 text-muted-foreground" data-sap-placeholder="true" />
+        {isEditMode ? <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} />
+          : <Input id={id} value={shown} readOnly aria-readonly="true" tabIndex={-1} className="bg-muted/40 text-muted-foreground" data-sap-placeholder="true" />}
       </div>;
     })}</div>
   </section>;
   const renderSapTable = (table: typeof workOrderSapTables[number]) => {
     const rowsRaw = pickByAliases(liveSource, table.aliases);
-    const rows = Array.isArray(rowsRaw) ? rowsRaw.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object') : [];
+    const liveRows = Array.isArray(rowsRaw) ? rowsRaw.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object') : [];
+    const rows = uiTables[table.title] ?? liveRows;
+    const changeRows = (next: Record<string, unknown>[]) => setUiTables(previous => ({ ...previous, [table.title]: next }));
     return <section key={table.title} className="work-order-section" aria-label={table.title}>
-      <h2 className="work-order-section-title">{table.title}</h2>
-      <div className="work-order-table-scroll"><Table><TableHeader><TableRow>{table.columns.map(col => <TableHead key={col.label}>{col.label}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{rows.length ? rows.map((row, idx) => <TableRow key={idx}>{table.columns.map(col => { const v = pickByAliases(row, col.aliases); return <TableCell key={col.label}>{v === undefined || typeof v === 'object' ? '' : String(v)}</TableCell>; })}</TableRow>)
-          : <TableRow><TableCell colSpan={table.columns.length} className="text-sm text-muted-foreground">{table.empty}</TableCell></TableRow>}</TableBody></Table></div>
+      <div className="flex items-center justify-between gap-2"><h2 className="work-order-section-title">{table.title}</h2>{isEditMode && <Button size="sm" variant="outline" aria-label={`Add ${table.title} row`} onClick={() => changeRows([...rows, {}])}><Plus className="h-3 w-3 mr-1" />Add</Button>}</div>
+      <div className="work-order-table-scroll"><Table><TableHeader><TableRow>{table.columns.map(col => <TableHead key={col.label}>{col.label}</TableHead>)}{isEditMode && <TableHead />}</TableRow></TableHeader>
+        <TableBody>{rows.length ? rows.map((row, idx) => <TableRow key={idx}>{table.columns.map(col => { const v = pickByAliases(row, col.aliases); return <TableCell key={col.label}>{isEditMode ? <WorkOrderDraftInput id={`work-order-${table.tab}-${table.title}-${idx}-${col.aliases[0]}`} label={`${col.label} ${idx + 1}`} value={v} onChange={value => changeRows(rows.map((current, index) => index === idx ? { ...current, [Object.keys(current).find(key => col.aliases.some(alias => alias.toUpperCase() === key.toUpperCase())) || col.aliases[0]]: value } : current))} /> : v === undefined || typeof v === 'object' ? '' : String(v)}</TableCell>; })}{isEditMode && <TableCell><Button size="icon" variant="ghost" aria-label={`Remove ${table.title} row ${idx + 1}`} onClick={() => changeRows(rows.filter((_, index) => index !== idx))}><Trash2 className="h-4 w-4" /></Button></TableCell>}</TableRow>)
+          : <TableRow><TableCell colSpan={table.columns.length + (isEditMode ? 1 : 0)} className="text-sm text-muted-foreground">{table.empty}</TableCell></TableRow>}</TableBody></Table></div>
     </section>;
   };
   const renderGroups = (tab: string) => {
@@ -543,22 +573,25 @@ const CreateWorkOrder = () => {
       if (!fields.length) return null;
       return <section key={group.key} className="work-order-section" aria-label={group.key === 'other' ? group.title : `${group.title} (more)`}>
         <h2 className="work-order-section-title">{group.key === 'other' ? group.title : `${group.title} – other fields`}</h2>
-        <div className="work-order-section-grid">{fields.map(renderHeaderField)}</div>
+        <div className="work-order-section-grid">{fields.map(field => renderHeaderField(field))}</div>
       </section>;
     });
     return <>{sections}{tables}{extras}</>;
   };
-  const renderHeaderField = (field: WorkOrderConfiguredField) => {
+  const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string) => {
               const binding = headerBindings[field.key];
-              const value = binding?.value ?? configuredPayload[field.key];
-              const onChange = (next: string) => binding
+              const identity = isEditMode && ['AUFNR', 'NUMBER'].includes(field.key.toUpperCase());
+              const uiOnly = field.path.startsWith('ui.');
+              const draftKey = identity ? 'ORDER_ID' : field.key.toUpperCase();
+              const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? configuredPayload[field.key];
+              const onChange = (next: string) => identity || uiOnly ? setUiFields(previous => ({ ...previous, [draftKey]: next })) : binding
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
-                  <Label htmlFor={`work-order-${field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-                  {field.key === 'KTEXT' ? (
-                    <Textarea id={`work-order-${field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
+                  <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+                  {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} /> : field.key === 'KTEXT' ? (
+                    <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
                   ) : field.key === 'PRIOK' ? (
@@ -568,7 +601,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (
-                    <Input id={`work-order-${field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && ['AUFNR', 'number'].includes(field.key)} />
+                    <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} />
                   )}
                 </div>
               );
@@ -594,7 +627,7 @@ const CreateWorkOrder = () => {
       )}
 
       <div className="work-order-central-header" aria-label="Order Details">
-        <div className="work-order-central-fields">{centralFields.map(renderHeaderField)}</div>
+        <div className="work-order-central-fields">{centralFields.map(field => renderHeaderField(field))}</div>
         {isEditMode && <section className="work-order-section" aria-label="Order Status">
           <h2 className="work-order-section-title"><span aria-hidden="true" />Order Status</h2>
           <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -673,7 +706,7 @@ const CreateWorkOrder = () => {
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
-                    {(configuredFields.length ? fieldsBySection('operations') : []).map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
+                    {fieldsBySection('operations').map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -682,12 +715,15 @@ const CreateWorkOrder = () => {
                     <TableRow key={idx}>
                       {fieldsBySection('operations').map(field => {
                         const boundKey = operationBindings[field.key];
+                        if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={field.path}><WorkOrderDraftInput id={key} label={`${field.label} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? op[boundKey] : configuredRows('operations')[idx]?.[field.key];
-                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editOperationKeys.has(field.key)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
+                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove operation ${idx + 1}`} title="Remove operation" onClick={() => {
+                          touchedOperations.current = true;
                           const next = operationsRef.current.filter((_, i) => i !== idx);
+                          setUiFields(previous => { const next = { ...previous }; Object.keys(next).filter(key => key.startsWith('operations.')).forEach(key => delete next[key]); Object.entries(previous).forEach(([key, value]) => { const match = key.match(/^operations\.(\d+)\.(.+)$/); if (match && Number(match[1]) !== idx) next[`operations.${Number(match[1]) > idx ? Number(match[1]) - 1 : Number(match[1])}.${match[2]}`] = value; }); return next; });
                           operationsRef.current = next;
                           setOperations(next);
                           setConfiguredPayload(previous => ({ ...previous, OPERATIONS: configuredRows('operations').filter((_, i) => i !== idx) }));
@@ -715,7 +751,7 @@ const CreateWorkOrder = () => {
               <Table className="min-w-[1100px]">
                 <TableHeader>
                   <TableRow>
-                    {(configuredFields.length ? fieldsBySection('components') : []).map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
+                    {fieldsBySection('components').map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -726,12 +762,15 @@ const CreateWorkOrder = () => {
                     <TableRow key={idx}>
                       {fieldsBySection('components').map(field => {
                         const boundKey = componentBindings[field.key];
+                        if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={field.path}><WorkOrderDraftInput id={key} label={`${field.label} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? comp[boundKey] : configuredRows('components')[idx]?.[field.key];
-                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editComponentKeys.has(field.key)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
+                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
+                          touchedComponents.current = true;
                           const next = componentsRef.current.filter((_, i) => i !== idx);
+                          setUiFields(previous => { const next = { ...previous }; Object.keys(next).filter(key => key.startsWith('components.')).forEach(key => delete next[key]); Object.entries(previous).forEach(([key, value]) => { const match = key.match(/^components\.(\d+)\.(.+)$/); if (match && Number(match[1]) !== idx) next[`components.${Number(match[1]) > idx ? Number(match[1]) - 1 : Number(match[1])}.${match[2]}`] = value; }); return next; });
                           componentsRef.current = next;
                           setComponents(next);
                           setConfiguredPayload(previous => ({ ...previous, COMPONENTS: configuredRows('components').filter((_, i) => i !== idx) }));
@@ -751,4 +790,8 @@ const CreateWorkOrder = () => {
   );
 };
 
-export default CreateWorkOrder;
+export default function WorkOrderScreen() {
+  const { orderNumber } = useParams();
+  const location = useLocation();
+  return <CreateWorkOrder key={`${orderNumber || 'create'}:${location.key}`} />;
+}
