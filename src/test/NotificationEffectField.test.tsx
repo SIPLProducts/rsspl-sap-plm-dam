@@ -65,7 +65,7 @@ describe('Notification Effect field', () => {
   it('shows the Effect box beside the End of Malfunction Date box', () => {
     openCreate();
     openMalfunctionData();
-    const cell = (element: HTMLElement) => element.closest('div.space-y-1.5')?.parentElement;
+    const cell = (element: HTMLElement) => element.parentElement?.parentElement;
     const effect = screen.getByLabelText('Effect');
     const endDate = screen.getByLabelText('End of Malfunction Date');
     expect(effect).toBeInTheDocument();
