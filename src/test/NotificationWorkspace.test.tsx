@@ -155,14 +155,16 @@ describe('Notification SAP tab presentation', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
   });
-  it('retains shared start/end fields while hiding date-only controls', () => {
+  it('shows existing notification date/time before required dates while keeping other date-only controls hidden', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ requiredStart: <input aria-label="Required Start" defaultValue="2026-10-12" />, requiredEnd: <input aria-label="Required End" defaultValue="2026-10-13" />, notificationDate: <input aria-label="Notification Date" defaultValue="2026-10-11" />, notificationTime: <input aria-label="Notification Time" defaultValue="12:30" /> }}
       dynamicFields={[{ key: 'DESSTTIME', label: 'Required Start Time', node: <input aria-label="Required Start Time" defaultValue="09:00" /> }]}
       items={null} causes={null} tasks={null} activities={null} />);
     expect(screen.getByLabelText('Required Start')).toHaveValue('2026-10-12');
     expect(screen.getByLabelText('Required End')).toHaveValue('2026-10-13');
-    for (const label of ['Notification Date', 'Notification Time', 'Required Start Time']) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Notification Date')).toHaveValue('2026-10-11');
+    expect(screen.getByLabelText('Notification Time')).toHaveValue('12:30');
+    expect(screen.queryByLabelText('Required Start Time')).not.toBeInTheDocument();
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
@@ -178,20 +180,26 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('SAP end date')).toBeVisible();
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
   });
-  it('places the Effect box beside the End of Malfunction Date box', () => {
-    render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}}
-      fields={{ malfunctionStartDate: <input aria-label="Malfunction Start Date" />, malfunctionStartTime: <input aria-label="Malfunction Start Time" /> }}
-      dynamicFields={[
+  it('places Effect beside Reported By and removes it from Malfunction data without removing other fields', () => {
+    const props = {
+      onTabChange: () => {},
+      fields: { reportedBy: <input aria-label="Reported By" />, malfunctionStartDate: <input aria-label="Malfunction Start Date" />, malfunctionStartTime: <input aria-label="Malfunction Start Time" /> },
+      dynamicFields: [
         { key: 'ENDMLFENDATE', label: 'End of Malfunction Date', node: <input aria-label="Configured end date" /> },
         { key: 'STRMLFNTIME', label: 'Start of Malfunction Time', node: <input aria-label="Start of Malfunction Time" /> },
         { key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" /> },
         { key: 'ENDMLFNDATE', label: 'End of Malfunction Date', node: <input aria-label="Live end date" /> },
         { key: 'EFFECT', label: 'Effect', node: <input aria-label="Effect" defaultValue="2" /> },
-      ]}
-      items={null} causes={null} tasks={null} activities={null} />);
+      ],
+      items: null, causes: null, tasks: null, activities: null,
+    };
+    const { rerender } = render(<NotificationWorkspace {...props} activeTab="Notification" />);
     const effect = screen.getByLabelText('Effect');
-    const endDate = screen.getByLabelText('Live end date');
-    expect(effect.parentElement?.previousElementSibling).toBe(endDate.parentElement);
+    expect(effect.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Reported By'));
+    expect(screen.getAllByLabelText('Effect')).toHaveLength(1);
+    rerender(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
+    expect(screen.queryByLabelText('Effect')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Live end date')).toBeVisible();
     expect(screen.getByLabelText('Malfunction Start Date')).toBeVisible();
     expect(screen.getByLabelText('Breakdown Duration')).toBeVisible();
     expect(screen.getByLabelText('Start of Malfunction Time')).toBeVisible();
