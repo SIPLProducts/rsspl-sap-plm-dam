@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Integrate Work Order Equipment Enter POST lookup; verify field population, race guards and unchanged Save contracts.
+- [x] Integrate configured Work Order Equipment Enter POST lookup. Verified active saved AUTO.EQUNR API, five populated fields in Create/Edit, race guards, controlled single POST/PUT Save and readback, UI-only exclusion, metadata and three widths; eight focused tests pass and build OK. Live private SAP lookup remains unverified.
 
 - [x] Unlock reference Work Order Edit fields/tables with isolated UI-only drafts. All 440 tests pass; controlled browser verified editable reference fields, Costs/Key figures/Partner/Objects Add and entry, tab retention, three widths, single POST/PUT, original update ID, metadata and saved readback. UI-only entries excluded from requests; Create unchanged. No live SAP writes.
 
