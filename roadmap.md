@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Move Release Task and Complete Task into Edit Tasks, preserving verified live identifiers, isolated transports and unrelated edits; validate with controlled responses.
+
 - [x] Redesign Notification Create/Edit and all tabs visually; 387 regression tests passed, build OK. Controlled all-tab checks verified F4 detail loading, Add/remove, retained edits, original serial IDs, one POST + one PUT and saved readback; 390/989/1440 layouts show no workspace overflow or browser errors. No live SAP writes.
 
 - [x] Remove the Additional Notes field from Notification Create/Edit presentation and its screen-only state; 387 tests and build OK. Controlled Create/Edit verified Subject shows only Long Text with no notes control or wording, identical configured request keys, one write each carrying edited values and live Long Text, and no browser errors. No live SAP writes.

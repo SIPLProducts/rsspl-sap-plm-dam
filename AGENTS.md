@@ -21,3 +21,4 @@
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 - Notification action results share a plain-text SweetAlert presenter within any parent task dialog, with separate refresh warnings, preserving modal focus and SAP action contracts.
 - Scope Notification Create/Edit styling locally; preserve shared controls and SAP contracts.
+- Edit task actions reuse isolated transports and verified saved task IDs; block dirty task rows and refresh only tasks to preserve other edits.
