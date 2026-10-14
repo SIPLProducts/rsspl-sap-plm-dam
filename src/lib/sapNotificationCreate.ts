@@ -49,9 +49,8 @@ const blankShape = (value: unknown): unknown => {
 
 const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
   if (Array.isArray(template)) {
-    const rowTemplate = blankShape(template[0] ?? {});
-    if (!Array.isArray(edits) || !edits.length) return template.length ? [rowTemplate] : [];
-    return edits.map(row => overlayConfigured(rowTemplate, row));
+    if (!Array.isArray(edits) || !edits.length) return template.length ? [blankShape(template[0])] : [];
+    return edits.map(row => overlayConfigured(template[0] ?? {}, row));
   }
   if (template !== null && typeof template === 'object') {
     const result = clone(asRecord(template));

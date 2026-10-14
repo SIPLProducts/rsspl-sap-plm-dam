@@ -98,7 +98,7 @@ const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown
   if (Array.isArray(template)) {
     // Never fall back to configured sample rows.
     if (!Array.isArray(edits)) return [];
-    const rowTemplate = blankChangeTemplateShape(template[0] ?? {});
+    const rowTemplate = template[0] ?? {};
     return edits.map(row => overlayConfigured(rowTemplate, row));
   }
   if (template && typeof template === 'object') {
