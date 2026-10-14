@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Match Work Order Create/Change to SAP reference: central header, all ten tabs, supported field grouping, scoped styling; verify unchanged requests and row actions without live SAP writes.
+- [x] Match Work Order Create/Change to SAP reference: central header, ten tabs, supported field grouping and scoped styling. Controlled browser verified three widths, tab retention, Add/remove, single POST/PUT, metadata and saved readback. Unsupported tabs disabled; no live SAP writes.
 
 - [x] Connect Notification Release/Complete in Edit header and verify parity with Display list; 428 regression tests pass. Controlled browser verified four exact single PUTs, CSRF, dynamic messages, refreshed SAP statuses, dirty-edit blocking and narrow layout with zero page errors. Existing contracts and task actions preserved; no live SAP writes.
 

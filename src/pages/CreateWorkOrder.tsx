@@ -503,7 +503,9 @@ const CreateWorkOrder = () => {
 
 
   const headerFields = fieldsBySection('header');
-  const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central');
+  const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
+  const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
+    .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
   const tabHasFields = (tab: string) => workOrderGroups.some(group => group.tab === tab && headerFields.some(field => workOrderFieldGroup(field) === group.key));
   const renderGroups = (tab: string) => workOrderGroups.filter(group => group.tab === tab).map(group => {
     const fields = headerFields.filter(field => workOrderFieldGroup(field) === group.key);
@@ -587,7 +589,7 @@ const CreateWorkOrder = () => {
           <TabsList className="work-order-tabs">
             {workOrderTabs.map(tab => {
               const enabled = ['header', 'operations', 'components'].includes(tab.key) || tabHasFields(tab.key);
-              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" disabled={!enabled} title={!enabled ? 'No connected fields or data for this tab' : undefined} aria-label={tab.label}>{tab.label}</TabsTrigger>;
+              return <span key={tab.key} title={!enabled ? 'No connected fields or data for this tab' : undefined}><TabsTrigger value={tab.key} className="work-order-tab" disabled={!enabled} aria-label={tab.label}>{tab.label}</TabsTrigger></span>;
             })}
           </TabsList>
         </div>
