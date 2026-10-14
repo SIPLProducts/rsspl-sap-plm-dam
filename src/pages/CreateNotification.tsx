@@ -1294,8 +1294,17 @@ const CreateNotification = () => {
               <Input placeholder="Enter planner group" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
             </div>),
     priority: (<div className="space-y-1.5">
-              <Label className="text-xs">Priority (PRIOK)</Label>
-              <Input placeholder="Enter priority" value={priority} onChange={e => setPriority(e.target.value)} />
+              <Label htmlFor="notification-PRIOK" className="text-xs">Priority (PRIOK)</Label>
+              <Select value={priority || undefined} onValueChange={setPriority}>
+                <SelectTrigger id="notification-PRIOK"><SelectValue placeholder="Select priority" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 - Very High</SelectItem>
+                  <SelectItem value="2">2 - High</SelectItem>
+                  <SelectItem value="3">3 - Medium</SelectItem>
+                  <SelectItem value="4">4 - Low</SelectItem>
+                  {priority && !['1', '2', '3', '4'].includes(priority) && <SelectItem value={priority}>{priority}</SelectItem>}
+                </SelectContent>
+              </Select>
             </div>),
     reportedBy: (<div className="space-y-1.5">
               <Label className="text-xs">Reported By (QMNAM)</Label>
