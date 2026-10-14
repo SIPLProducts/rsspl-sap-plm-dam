@@ -425,12 +425,29 @@ const CreateNotification = () => {
     }
   }, []);
 
+  const [notifTypeOptions, setNotifTypeOptions] = useState<SapF4Option[]>([]);
+  const [notifTypeOptionsLoading, setNotifTypeOptionsLoading] = useState(false);
+  const [notifTypeOptionsError, setNotifTypeOptionsError] = useState('');
+  const [notifTypePickerOpen, setNotifTypePickerOpen] = useState(false);
+  const loadNotifTypeOptions = useCallback(async () => {
+    setNotifTypeOptionsLoading(true);
+    setNotifTypeOptionsError('');
+    try {
+      setNotifTypeOptions(await fetchFunctionalLocationF4Options('qmart'));
+    } catch (error) {
+      setNotifTypeOptionsError(error instanceof Error ? error.message : 'Unable to load Notification Type values');
+    } finally {
+      setNotifTypeOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlanningPlantOptions();
     loadMaintenancePlantOptions();
     loadEquipmentOptions();
     loadFuncLocationOptions();
-  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions, loadEquipmentOptions, loadFuncLocationOptions]);
+    loadNotifTypeOptions();
+  }, [loadPlanningPlantOptions, loadMaintenancePlantOptions, loadEquipmentOptions, loadFuncLocationOptions, loadNotifTypeOptions]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -976,6 +993,12 @@ const CreateNotification = () => {
     setEquipmentPickerOpen(false);
     setEquipment(code);
     void handleTechnicalObjectFetch('equipment', code);
+  };
+
+  const notifTypeText = notifTypeOptions.find(option => option.value === notifType.trim())?.text || '';
+  const handleNotifTypeSelect = (code: string) => {
+    setNotifTypePickerOpen(false);
+    setNotifType(code);
   };
 
   const funcLocationText = funcLocationOptions.find(option => option.value === funcLocation.trim())?.text || '';
