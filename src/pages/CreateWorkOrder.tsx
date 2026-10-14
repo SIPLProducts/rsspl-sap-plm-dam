@@ -506,6 +506,7 @@ const CreateWorkOrder = () => {
   const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
   const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
     .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
+  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
@@ -659,7 +660,7 @@ const CreateWorkOrder = () => {
           </div>
         </section>}
         </TabsContent>
-        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{tabHasFields(tab) ? renderGroups(tab) : <p className="work-order-section p-4 text-sm text-muted-foreground">No fields are configured for this tab in the active API settings.</p>}</TabsContent>)}
+        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
         <TabsContent value="operations">
           <section className="work-order-section" aria-label="Operations">
             <div className="mb-4">
