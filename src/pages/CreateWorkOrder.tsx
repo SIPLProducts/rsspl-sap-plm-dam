@@ -23,40 +23,24 @@ import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSectio
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
 const emptyWorkOrderForm: WorkOrderForm = {
-  OrderNumber: '%00000000001',
-  NotificationNumber: '10000438',
-  OrderType: 'YBA1',
-  Description: 'TEST MAINTENANCE ORDER VIA API',
-  Priority: '1',
-  Status: 'CRTD',
-  PlanningPlant: '1710',
-  PlannerGroup: '910',
-  WorkCenter: 'RES-0100',
-  FunctionalLocation: 'PLAN',
-  Equipment: '10000039',
-  StartDate: '',
-  EndDate: '',
-  CreatedDate: new Date().toISOString().slice(0, 10),
-  MaintenanceActivityType: 'YB1',
+  OrderNumber: '', NotificationNumber: '', OrderType: '', Description: '', Priority: '' as Priority, Status: '' as OrderStatus,
+  PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '',
+  StartDate: '', EndDate: '', CreatedDate: '', MaintenanceActivityType: '',
 };
 
+const blankLeaves = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(blankLeaves);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, blankLeaves(v)]));
+  return typeof value === 'string' ? '' : value;
+};
+const hasValues = (row: Record<string, unknown>) => Object.values(row).some(v => v !== '' && v !== null && v !== undefined);
+
 const createDefaultOperation = (): Operation => ({
-  OperationNumber: '10',
-  OperationText: 'INSPECTION OPERATION',
-  ActivityType: '11',
-  WorkHours: 1,
-  NumberOfPersons: 1,
-  Unit: 'H',
+  OperationNumber: '', OperationText: '', ActivityType: '', WorkHours: 0, NumberOfPersons: 0, Unit: '',
 });
 
 const createDefaultComponent = (): Component => ({
-  ItemNumber: '0010',
-  ComponentNumber: 'SP001',
-  Description: 'TEST COMPONENT',
-  Quantity: 1,
-  Unit: 'EA',
-  ProductType: '',
-  StorageLocation: '171A',
+  ItemNumber: '', ComponentNumber: '', Description: '', Quantity: 0, Unit: '', ProductType: '', StorageLocation: '',
 });
 
 const cloneOperations = (operations: Operation[] = []) => operations.map(op => ({ ...op }));
@@ -86,8 +70,8 @@ const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrde
   NotificationNumber: String(payload.QMNUM || ''),
   OrderType: String(payload.AUART || ''),
   Description: String(payload.KTEXT || ''),
-  Priority: (String(payload.PRIOK || '1') || '1') as Priority,
-  Status: 'CRTD',
+  Priority: String(payload.PRIOK || '') as Priority,
+  Status: '' as OrderStatus,
   PlanningPlant: String(payload.IWERK || payload.VAWRK || ''),
   PlannerGroup: String(payload.INGPR || ''),
   WorkCenter: String(payload.VAPLZ || ''),
@@ -95,33 +79,33 @@ const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrde
   Equipment: String(payload.EQUNR || ''),
   StartDate: String(payload.GSTRP || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),
   EndDate: String(payload.GLTRP || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),
-  CreatedDate: new Date().toISOString().slice(0, 10),
-  MaintenanceActivityType: String(payload.ILART || 'YB1'),
+  CreatedDate: '',
+  MaintenanceActivityType: String(payload.ILART || ''),
 });
 
 const createOperationsFromPayload = (payload: Record<string, unknown>): Operation[] => {
   const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-  return rows.length ? rows.map(op => ({
-    OperationNumber: String(op.ACTIVITY || '10'),
+  return rows.filter(hasValues).length ? rows.filter(hasValues).map(op => ({
+    OperationNumber: String(op.ACTIVITY || ''),
     OperationText: String(op.LTXA1 || ''),
     ActivityType: String(op.LARNT || ''),
-    WorkHours: Number(op.WORKHOURS || 1),
-    NumberOfPersons: Number(op.ANZZL || 1),
-    Unit: String(op.ARBEH || 'H'),
-  })) : [createDefaultOperation()];
+    WorkHours: Number(op.WORKHOURS || 0),
+    NumberOfPersons: Number(op.ANZZL || 0),
+    Unit: String(op.ARBEH || ''),
+  })) : [];
 };
 
 const createComponentsFromPayload = (payload: Record<string, unknown>): Component[] => {
   const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
-  return rows.length ? rows.map(comp => ({
-    ItemNumber: String(comp.ITEMNO || '0010'),
+  return rows.filter(hasValues).length ? rows.filter(hasValues).map(comp => ({
+    ItemNumber: String(comp.ITEMNO || ''),
     ComponentNumber: String(comp.MATNR || ''),
     Description: String(comp.MATXT || ''),
-    Quantity: Number(comp.MENGE || 1),
-    Unit: String(comp.EINHEIT || 'EA'),
+    Quantity: Number(comp.MENGE || 0),
+    Unit: String(comp.EINHEIT || ''),
     ProductType: String(comp.PRODUCTTYPE || ''),
     StorageLocation: String(comp.LGORT || ''),
-  })) : [createDefaultComponent()];
+  })) : [];
 };
 
 const isCreateWorkOrderConfig = (cfg: SapApiConfig) => {
@@ -171,7 +155,7 @@ const CreateWorkOrder = () => {
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const savedWorkOrder = passedWorkOrder;
-  const createTemplate = useMemo(() => loadCreateWorkOrderTemplate() as Record<string, unknown>, []);
+  const createTemplate = useMemo(() => blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>, []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -232,7 +216,7 @@ const CreateWorkOrder = () => {
       if (!config) return;
       createConfigRef.current = config;
       setCreateConfig(config);
-      const template = buildRequestBody(config);
+      const template = blankLeaves(buildRequestBody(config));
       const rootKey = (config.bodyRootKey || '').trim();
       const root = template && typeof template === 'object' && !Array.isArray(template)
         ? template as Record<string, unknown>
@@ -663,7 +647,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'PRIOK' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
                   ) : field.key === 'IWERK' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710 - Maintenance Plant</SelectItem>{String(value ?? '') !== '1710' && <SelectItem value={String(value)}> {String(value)}</SelectItem>}</SelectContent></Select>
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710 - Maintenance Plant</SelectItem>{value && String(value) !== '1710' && <SelectItem value={String(value)}> {String(value)}</SelectItem>}</SelectContent></Select>
                   ) : field.key === 'INGPR' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
                   ) : (

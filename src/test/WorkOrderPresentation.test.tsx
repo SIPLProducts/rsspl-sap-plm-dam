@@ -43,9 +43,11 @@ describe('Work Order visual-only presentation', () => {
   for (const mode of ['create', '42']) {
     it(`retains configured fields, edits and row actions in ${mode}`, async () => {
       open(`/work-orders/${mode}`);
-      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order'));
+      const create = mode === 'create';
+      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(create ? '' : 'Live order'));
       const description = screen.getByRole('textbox', { name: 'Description' });
-      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
+      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue(create ? '' : 'Preserved');
+      if (create) expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('');
       expect(screen.getByRole('region', { name: 'Reference Object' })).toBeInTheDocument();
       if (mode !== 'create') {
         const order = screen.getByRole('textbox', { name: 'Order Number' });
@@ -56,11 +58,13 @@ describe('Work Order visual-only presentation', () => {
       for (const [tab, noun] of [['Operations', 'operation'], ['Components', 'component']]) {
         fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
         const table = await screen.findByRole('table');
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        const removals = () => within(table).queryAllByRole('button', { name: new RegExp(`^Remove ${noun}`) }).length;
+        const base = removals();
+        expect(base).toBe(create ? 0 : 1);
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-        expect(within(table).getAllByRole('row')).toHaveLength(3);
-        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} 2` }));
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        await waitFor(() => expect(removals()).toBe(base + 1));
+        fireEvent.click(screen.getByRole('button', { name: `Remove ${noun} ${base + 1}` }));
+        await waitFor(() => expect(removals()).toBe(base));
       }
       expect(description).toHaveValue('Retained edit');
       expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
@@ -68,7 +72,7 @@ describe('Work Order visual-only presentation', () => {
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'Costs' }), { button: 0, ctrlKey: false });
       expect(screen.getByText('The order has no costs')).toBeInTheDocument();
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'HeaderData' }), { button: 0, ctrlKey: false });
-      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue('Preserved');
+      expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue(create ? '' : 'Preserved');
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Retained edit');
       if (mode !== 'create') {
         for (const [tab, table, field] of [['Objects', 'Object List', 'Equipment'], ['Partner', 'Partner', 'Name'], ['Costs', 'Cost overview', 'Value cat. descript.'], ['Costs', 'Key figures', 'Key figure text']]) {
