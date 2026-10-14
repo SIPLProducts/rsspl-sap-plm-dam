@@ -588,8 +588,7 @@ const CreateWorkOrder = () => {
         <div className="work-order-tabs-scroll">
           <TabsList className="work-order-tabs">
             {workOrderTabs.map(tab => {
-              const enabled = ['header', 'operations', 'components'].includes(tab.key) || tabHasFields(tab.key);
-              return <span key={tab.key} title={!enabled ? 'No connected fields or data for this tab' : undefined}><TabsTrigger value={tab.key} className="work-order-tab" disabled={!enabled} aria-label={tab.label}>{tab.label}</TabsTrigger></span>;
+              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{tab.label}</TabsTrigger>;
             })}
           </TabsList>
         </div>
@@ -628,7 +627,7 @@ const CreateWorkOrder = () => {
           </div>
         </section>}
         </TabsContent>
-        {['additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
+        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{tabHasFields(tab) ? renderGroups(tab) : <p className="work-order-section p-4 text-sm text-muted-foreground">No fields are configured for this tab in the active API settings.</p>}</TabsContent>)}
         <TabsContent value="operations">
           <section className="work-order-section" aria-label="Operations">
             <div className="mb-4">

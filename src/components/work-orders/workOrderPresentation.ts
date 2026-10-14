@@ -25,6 +25,9 @@ export function workOrderFieldGroup(field: WorkOrderConfiguredField): string {
   if (['TPLNR', 'EQUNR', 'EQUIPMET', 'FUNCT_LOC', 'ASSEMBLY', 'BAUTL'].includes(key)) return 'reference';
   if (['IWERK', 'INGPR', 'VAPLZ', 'ILART', 'VAWRK', 'PLNGRP', 'MWRK_CENT', 'PLANT', 'QMNUM', 'PERNR'].includes(key)) return 'responsibility';
   if (['PRIOK', 'REVNR', 'GSTRP', 'GLTRP', 'GSUZP', 'GLUZP'].includes(key) || /date/i.test(field.dataType)) return 'dates';
+  if (['WAERS', 'USER4', 'ESTIMATED_COSTS', 'ESTCOST', 'COSTS'].includes(key) || /cost|estimat/i.test(key)) return 'costs';
+  if (['PARVW', 'PARNR', 'PARTNER', 'PARTNERS'].includes(key) || /^partner/i.test(key)) return 'partner';
+  if (['OBJECTS', 'OBJK', 'SERNR', 'MATNR', 'OBJECT_LIST'].includes(key)) return 'objects';
   if (['MSAUS', 'AUSVN', 'AUSBS', 'AUZTV', 'AUZTB', 'AUSZT', 'MAUEH'].includes(key)) return 'malfunction';
   return 'other';
 }
@@ -35,6 +38,9 @@ export const workOrderGroups = [
   { key: 'reference', title: 'Reference Object', tab: 'header' },
   { key: 'malfunction', title: 'Malfnctn data', tab: 'header' },
   { key: 'other', title: 'Additional Header Data', tab: 'header' },
+  { key: 'costs', title: 'Costs', tab: 'costs' },
+  { key: 'partner', title: 'Partner', tab: 'partner' },
+  { key: 'objects', title: 'Object list', tab: 'objects' },
   { key: 'organization', title: 'Organization', tab: 'additional' },
   { key: 'location', title: 'Location data', tab: 'location' },
   { key: 'account', title: 'Account assignment', tab: 'location' },
