@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import '@/styles/work-order-workspace.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,9 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, Save, X, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Save, X, Plus, Trash2, ClipboardList, Boxes } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
@@ -501,12 +500,62 @@ const CreateWorkOrder = () => {
     EINHEIT: 'Unit', PRODUCTTYPE: 'ProductType', LGORT: 'StorageLocation',
   };
 
+
+  const headerGroups = [
+    { key: 'order', title: 'Order Information' },
+    { key: 'reference', title: 'Reference Object' },
+    { key: 'planning', title: 'Responsibility & Planning' },
+    { key: 'dates', title: 'Dates' },
+    { key: 'description', title: 'Description' },
+    { key: 'additional', title: 'Additional Order Details' },
+  ];
+  const headerGroupFor = (field: WorkOrderConfiguredField) => {
+    const key = field.key.toLowerCase();
+    if (['aufnr', 'number', 'auart', 'priok', 'qmnum'].includes(key)) return 'order';
+    if (['tplnr', 'equnr', 'equipmet', 'funct_loc', 'assembly', 'bautl'].includes(key)) return 'reference';
+    if (['iwerk', 'ingpr', 'vaplz', 'ilart', 'vawrk', 'plngrp', 'mwrk_cent', 'plant'].includes(key)) return 'planning';
+    if (['gstrp', 'gltrp'].includes(key) || /date/i.test(field.dataType)) return 'dates';
+    if (['ktext', 'text'].includes(key)) return 'description';
+    return 'additional';
+  };
+  const renderHeaderField = (field: WorkOrderConfiguredField) => {
+              const binding = headerBindings[field.key];
+              const value = binding?.value ?? configuredPayload[field.key];
+              const onChange = (next: string) => binding
+                ? binding.update(next)
+                : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
+    return (
+                <div key={field.path} className={field.key === 'KTEXT' ? 'space-y-1.5 sm:col-span-2 xl:col-span-3' : 'space-y-1.5'}>
+                  <Label htmlFor={`work-order-${field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+                  {field.key === 'KTEXT' ? (
+                    <Textarea id={`work-order-${field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
+                  ) : field.key === 'AUART' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
+                  ) : field.key === 'PRIOK' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
+                  ) : field.key === 'IWERK' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710 - Maintenance Plant</SelectItem>{String(value ?? '') !== '1710' && <SelectItem value={String(value)}> {String(value)}</SelectItem>}</SelectContent></Select>
+                  ) : field.key === 'INGPR' ? (
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
+                  ) : (
+                    <Input id={`work-order-${field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && ['AUFNR', 'number'].includes(field.key)} />
+                  )}
+                </div>
+              );
+
+  };
+
   return (
-    <div className="space-y-6">
-      <PageHeader title={isEditMode ? 'Change Work Order' : 'Create Work Order'} description={isEditMode ? 'Update saved work order data' : 'Create a new maintenance work order'}>
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
-        <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-      </PageHeader>
+    <div className="work-order-screen min-w-0 space-y-6">
+      <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1>{isEditMode ? 'Change Work Order' : 'Create Work Order'}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+          <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        </div>
+      </div>
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
@@ -514,35 +563,22 @@ const CreateWorkOrder = () => {
         </div>
       )}
 
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Order Details</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(configuredFields.length ? fieldsBySection('header') : []).map(field => {
-              const binding = headerBindings[field.key];
-              const value = binding?.value ?? configuredPayload[field.key];
-              const onChange = (next: string) => binding
-                ? binding.update(next)
-                : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
-              return (
-                <div key={field.path} className={field.key === 'KTEXT' ? 'space-y-1.5 sm:col-span-2 lg:col-span-3' : 'space-y-1.5'}>
-                  <Label className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-                  {field.key === 'KTEXT' ? (
-                    <Textarea rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
-                  ) : field.key === 'AUART' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="YBA1">YBA1 - Maintenance Order</SelectItem><SelectItem value="ZM01">ZM01</SelectItem><SelectItem value="PM01">PM01 - Corrective</SelectItem><SelectItem value="PM02">PM02 - Preventive</SelectItem><SelectItem value="PM03">PM03 - Inspection</SelectItem></SelectContent></Select>
-                  ) : field.key === 'PRIOK' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
-                  ) : field.key === 'IWERK' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger><SelectContent><SelectItem value="1710">1710 - Maintenance Plant</SelectItem>{String(value ?? '') !== '1710' && <SelectItem value={String(value)}> {String(value)}</SelectItem>}</SelectContent></Select>
-                  ) : field.key === 'INGPR' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="910">910 - Maintenance</SelectItem><SelectItem value="PG1">PG1 - Mechanical</SelectItem><SelectItem value="PG2">PG2 - HVAC</SelectItem><SelectItem value="PG3">PG3 - Electrical</SelectItem>{value && !['910', 'PG1', 'PG2', 'PG3'].includes(String(value)) && <SelectItem value={String(value)}>{String(value)}</SelectItem>}</SelectContent></Select>
-                  ) : (
-                    <Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} disabled={isEditMode && ['AUFNR', 'number'].includes(field.key)} />
-                  )}
-                </div>
-              );
-            })}
+      <div className="space-y-6" aria-label="Order Details">
+        {headerGroups.map(group => {
+          const fields = fieldsBySection('header').filter(field => headerGroupFor(field) === group.key);
+          if (!fields.length) return null;
+          return (
+            <section key={group.key} className="work-order-section" aria-label={group.title}>
+              <h2 className="work-order-section-title"><span aria-hidden="true" />{group.title}</h2>
+              <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {fields.map(renderHeaderField)}
+              </div>
+            </section>
+          );
+        })}
+        {isEditMode && <section className="work-order-section" aria-label="Order Status">
+          <h2 className="work-order-section-title"><span aria-hidden="true" />Order Status</h2>
+          <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {isEditMode && (
               <div className="space-y-1.5">
                 <Label className="text-xs">Status</Label>
@@ -558,7 +594,11 @@ const CreateWorkOrder = () => {
                 </Select>
               </div>
             )}
-             {isEditMode && !configuredFields.length && <><div className="space-y-1.5">
+          </div>
+        </section>}
+        {isEditMode && !configuredFields.length && <section className="work-order-section" aria-label="Order Details">
+          <h2 className="work-order-section-title"><span aria-hidden="true" />Order Details</h2>
+          <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"><div className="space-y-1.5">
               <Label className="text-xs">Work Center</Label>
               <Input placeholder="Work Center" value={form.WorkCenter} onChange={e => updateForm('WorkCenter', e.target.value)} />
             </div>
@@ -586,26 +626,25 @@ const CreateWorkOrder = () => {
               <Label className="text-xs">Description</Label>
               <Textarea placeholder="Work order description" rows={3} value={form.Description} onChange={e => updateForm('Description', e.target.value)} />
             </div>
-            </>}
           </div>
-        </CardContent>
-      </Card>
+        </section>}
+      </div>
 
       <Tabs defaultValue="operations">
-        <TabsList>
-          <TabsTrigger value="operations">Operations</TabsTrigger>
-          <TabsTrigger value="components">Components</TabsTrigger>
+        <TabsList className="work-order-tabs h-auto w-full justify-start gap-1 rounded-none border-b border-border bg-transparent p-0">
+          <TabsTrigger value="operations" className="work-order-tab"><ClipboardList className="h-4 w-4" />Operations</TabsTrigger>
+          <TabsTrigger value="components" className="work-order-tab"><Boxes className="h-4 w-4" />Components</TabsTrigger>
         </TabsList>
 
         <TabsContent value="operations">
-          <Card className="glass-card overflow-hidden">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Operations</CardTitle>
-                <Button size="sm" variant="outline" onClick={addOperation}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+          <section className="work-order-section" aria-label="Operations">
+            <div className="mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="work-order-section-title mb-0"><span aria-hidden="true" />Operations</h2>
+                <Button size="sm" variant="outline" title="Add operation" onClick={addOperation}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
+            </div>
+            <div className="work-order-table-scroll">
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
@@ -622,32 +661,32 @@ const CreateWorkOrder = () => {
                          return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editOperationKeys.has(field.key)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                        <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove operation ${idx + 1}`} title="Remove operation" onClick={() => {
                           const next = operationsRef.current.filter((_, i) => i !== idx);
                           operationsRef.current = next;
                           setOperations(next);
                           setConfiguredPayload(previous => ({ ...previous, OPERATIONS: configuredRows('operations').filter((_, i) => i !== idx) }));
                         }}>
-                          <Trash2 className="h-3 w-3 text-destructive" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </TabsContent>
 
         <TabsContent value="components">
-          <Card className="glass-card">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Components</CardTitle>
-                <Button size="sm" variant="outline" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+          <section className="work-order-section" aria-label="Components">
+            <div className="mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="work-order-section-title mb-0"><span aria-hidden="true" />Components</h2>
+                <Button size="sm" variant="outline" title="Add component" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
+            </div>
+            <div className="work-order-table-scroll">
               <Table className="min-w-[1100px]">
                 <TableHeader>
                   <TableRow>
@@ -666,21 +705,21 @@ const CreateWorkOrder = () => {
                          return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} disabled={isEditMode && !editComponentKeys.has(field.key)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
                       })}
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                        <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
                           const next = componentsRef.current.filter((_, i) => i !== idx);
                           componentsRef.current = next;
                           setComponents(next);
                           setConfiguredPayload(previous => ({ ...previous, COMPONENTS: configuredRows('components').filter((_, i) => i !== idx) }));
                         }}>
-                          <Trash2 className="h-3 w-3 text-destructive" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </TabsContent>
       </Tabs>
     </div>

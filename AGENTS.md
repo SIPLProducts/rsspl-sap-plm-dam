@@ -20,5 +20,5 @@
 - Task and Notification Release retain separate transports and action-scoped API candidates; duplicate candidates require an explicit dialog choice revalidated against current settings, preventing cross-action/environment writes without changing configurations.
 - Notification Edit previews only a matching selected live SAP response immediately, then refreshes with one settings hydration; synchronous form-change and selection guards preserve user edits and their displayed baseline, while Save remains blocked until fresh SAP verification succeeds.
 - Notification results share plain-text SweetAlert with separate refresh warnings; preserve focus and SAP contracts.
-- Scope Notification Create/Edit styling locally; preserve shared controls and SAP contracts.
+- Scope Notification and Work Order Create/Edit styling locally; preserve shared controls and SAP contracts.
 - Edit task actions reuse isolated transports and verified saved task IDs; block dirty task rows and refresh only tasks to preserve other edits.
