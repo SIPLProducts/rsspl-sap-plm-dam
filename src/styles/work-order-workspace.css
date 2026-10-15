@@ -93,3 +93,18 @@
   .work-order-screen .work-order-page-heading > div:last-child { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .work-order-screen * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* SAP Central Header layout: labels beside fields, positioned columns */
+.work-order-screen .work-order-sap-box { border: 1px solid hsl(var(--border)); border-radius: .625rem; overflow: hidden; box-shadow: 0 1px 2px hsl(var(--foreground) / .04); }
+.work-order-screen .work-order-sap-box .work-order-section-grid { gap: .5rem 1.75rem; }
+.work-order-screen .work-order-cols-3 .work-order-section-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.work-order-screen .work-order-sap-box .work-order-field { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; column-gap: .625rem; }
+.work-order-screen .work-order-sap-box .work-order-field > label { margin: 0; color: hsl(var(--muted-foreground)); font-weight: 500; }
+.work-order-screen .work-order-sap-box .work-order-field > :not(label) { grid-column: 2; }
+.work-order-screen .work-order-subtabs { margin-bottom: .875rem; }
+.work-order-screen .work-order-subtabs .work-order-sap-box { border-top-left-radius: 0; margin-bottom: 0; }
+@media (max-width: 1024px) { .work-order-screen .work-order-cols-3 .work-order-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .work-order-screen .work-order-sap-box .work-order-section-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 380px) { .work-order-screen .work-order-sap-box .work-order-field { grid-template-columns: 1fr; } .work-order-screen .work-order-sap-box .work-order-field > :not(label) { grid-column: 1; } }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
@@ -782,7 +782,7 @@ const CreateWorkOrder = () => {
       <TabsList className="work-order-tabs">{subSections.map(section => <TabsTrigger key={section.key} value={section.subTab!} className="work-order-tab">{section.title}</TabsTrigger>)}</TabsList>
       {subSections.map(section => <TabsContent key={section.key} value={section.subTab!} className="mt-0">{renderSapSection(section)}</TabsContent>)}
     </Tabs> : null;
-    const sections: React.ReactNode[] = [];
+    const sections: ReactNode[] = [];
     tabSections.forEach(section => {
       if (!section.subTab) sections.push(renderSapSection(section));
       else if (section === subSections[0]) sections.push(subTabs);
