@@ -50,7 +50,7 @@ export type WorkOrderReleaseBusinessResult = {
 export const getSapWorkOrderReleaseBusinessResult = (body: unknown): WorkOrderReleaseBusinessResult => {
   let parsed: unknown = body;
   if (typeof parsed === 'string') {
-    try { parsed = JSON.parse(parsed); } catch { parsed = parsed.trim(); }
+    try { parsed = JSON.parse(parsed); } catch { parsed = (parsed as string).trim(); }
   }
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'body' in parsed) {
     const inner = (parsed as Record<string, unknown>).body;
