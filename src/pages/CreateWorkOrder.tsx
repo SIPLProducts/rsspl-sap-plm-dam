@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
+import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
@@ -161,13 +162,19 @@ const CreateWorkOrder = () => {
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
   const [releasing, setReleasing] = useState(false);
+  const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
+  const [techCompleting, setTechCompleting] = useState(false);
 
   useEffect(() => {
     if (!isEditMode) return;
     let active = true;
     Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()])
-      .then(() => { if (active) setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem()))); })
-      .catch(() => { if (active) setReleaseAvailable(false); });
+      .then(() => {
+        if (!active) return;
+        setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem())));
+        setTechCompleteAvailable(Boolean(selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
+      })
+      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); } });
     return () => { active = false; };
   }, [isEditMode]);
 
@@ -191,6 +198,29 @@ const CreateWorkOrder = () => {
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Release failed', data: {} });
     } finally {
       setReleasing(false);
+    }
+  };
+
+  const handleTechComplete = async () => {
+    const order = decodedOrderNumber.trim();
+    if (!order || techCompleting) return;
+    const confirmation = await Swal.fire({
+      title: 'Technical Completion',
+      text: `Technically complete Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Technical Completion',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setTechCompleting(true);
+    try {
+      const business = await technicallyCompleteWorkOrder(order);
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Technical Completion failed', data: {} });
+    } finally {
+      setTechCompleting(false);
     }
   };
   const savedWorkOrder = passedWorkOrder;
@@ -758,10 +788,12 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled variant="outline" aria-label="Technically complete work order"><CheckCircle className="h-4 w-4 mr-1" /> Technical Completion</Button>
+                  <Button disabled={!techCompleteAvailable || techCompleting || saving} variant="outline" aria-label="Technically complete work order" onClick={handleTechComplete}>
+                    {techCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Technical Completion
+                  </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent>SAP action is not connected</TooltipContent>
+              <TooltipContent>{techCompleteAvailable ? 'Technically complete this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
