@@ -14,7 +14,10 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Save, X, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
-import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
+import Swal from 'sweetalert2';
+import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
+import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
+import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
@@ -156,6 +159,40 @@ const CreateWorkOrder = () => {
   const isEditMode = Boolean(orderNumber);
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
+  const [releaseAvailable, setReleaseAvailable] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    let active = true;
+    Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()])
+      .then(() => { if (active) setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem()))); })
+      .catch(() => { if (active) setReleaseAvailable(false); });
+    return () => { active = false; };
+  }, [isEditMode]);
+
+  const handleRelease = async () => {
+    const order = decodedOrderNumber.trim();
+    if (!order || releasing) return;
+    const confirmation = await Swal.fire({
+      title: 'Release Work Order',
+      text: `Release Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Release',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setReleasing(true);
+    try {
+      const business = await releaseWorkOrder(order);
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Release failed', data: {} });
+    } finally {
+      setReleasing(false);
+    }
+  };
   const savedWorkOrder = passedWorkOrder;
   const createTemplate = useMemo(() => blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>, []);
 
@@ -709,10 +746,12 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled variant="outline" aria-label="Release work order"><Play className="h-4 w-4 mr-1" /> Release</Button>
+                  <Button disabled={!releaseAvailable || releasing || saving} variant="outline" aria-label="Release work order" onClick={handleRelease}>
+                    {releasing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />} Release
+                  </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent>SAP action is not connected</TooltipContent>
+              <TooltipContent>{releaseAvailable ? 'Release this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>

@@ -21,7 +21,11 @@ import {
   type SapWorkOrder,
 } from '@/lib/sapWorkOrders';
 import { toast } from 'sonner';
+import Swal from 'sweetalert2';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
+import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
+import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
+import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
   AUFNR: 'OrderNumber', AUFART: 'OrderType', AUART: 'OrderType', AUFTEXT: 'Description',
@@ -53,6 +57,16 @@ const WorkOrders = () => {
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
   const [sapOrderNumber, setSapOrderNumber] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  const [releaseAvailable, setReleaseAvailable] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()])
+      .then(() => { if (active) setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem()))); })
+      .catch(() => { if (active) setReleaseAvailable(false); });
+    return () => { active = false; };
+  }, []);
 
   const fetchWorkOrders = useCallback(async () => {
     setLoading(true);
@@ -76,6 +90,35 @@ const WorkOrders = () => {
       setLoading(false);
     }
   }, []);
+
+  const handleRelease = useCallback(async () => {
+    const order = selectedOrder?.trim();
+    if (!order || releasing) return;
+    const confirmation = await Swal.fire({
+      title: 'Release Work Order',
+      text: `Release Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Release',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setReleasing(true);
+    try {
+      const business = await releaseWorkOrder(order);
+      let refreshMessage: string | undefined;
+      try {
+        await fetchWorkOrders();
+      } catch {
+        refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
+      }
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Release failed', data: {} });
+    } finally {
+      setReleasing(false);
+    }
+  }, [selectedOrder, releasing, fetchWorkOrders]);
 
   const fetchSingleWorkOrder = useCallback(async () => {
     const order = sapOrderNumber.trim();
@@ -349,12 +392,20 @@ const WorkOrders = () => {
           <UITooltip>
             <TooltipTrigger asChild>
               <span tabIndex={0}>
-                <Button disabled variant="outline" size="sm" aria-label="Release selected work order">
-                  <Play className="h-3.5 w-3.5 mr-1" /> Release
+                <Button
+                  disabled={!selectedOrder || !releaseAvailable || releasing}
+                  variant="outline"
+                  size="sm"
+                  aria-label="Release selected work order"
+                  onClick={handleRelease}
+                >
+                  {releasing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1" />} Release
                 </Button>
               </span>
             </TooltipTrigger>
-            <TooltipContent>SAP action is not connected</TooltipContent>
+            <TooltipContent>
+              {!releaseAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Release the selected work order in SAP'}
+            </TooltipContent>
           </UITooltip>
         </CardContent>
       </Card>
