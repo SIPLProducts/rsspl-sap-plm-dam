@@ -788,10 +788,12 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled variant="outline" aria-label="Technically complete work order"><CheckCircle className="h-4 w-4 mr-1" /> Technical Completion</Button>
+                  <Button disabled={!techCompleteAvailable || techCompleting || saving} variant="outline" aria-label="Technically complete work order" onClick={handleTechComplete}>
+                    {techCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Technical Completion
+                  </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent>SAP action is not connected</TooltipContent>
+              <TooltipContent>{techCompleteAvailable ? 'Technically complete this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
