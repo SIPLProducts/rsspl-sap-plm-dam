@@ -18,7 +18,11 @@ describe('debug toolbar', () => {
     render(<TooltipProvider><MemoryRouter initialEntries={['/work-orders']}><Routes><Route path="/work-orders" element={<WorkOrders />} /></Routes></MemoryRouter></TooltipProvider>);
     await waitFor(() => screen.findByRole('checkbox', { name: 'Select work order 42' }));
     const toolbar = screen.getByLabelText('Selected work order');
-    console.log('TOOLBAR_HTML>>>', toolbar.innerHTML.slice(0, 4000), '<<<END');
+    console.log('TOOLBAR_COUNT', document.querySelectorAll('[aria-label="Selected work order"]').length);
+    console.log('TOOLBAR_HTML>>>', toolbar.outerHTML.slice(0, 6000), '<<<END');
+    const wrappers = document.querySelectorAll('.recharts-tooltip-wrapper');
+    console.log('RECHARTS_WRAPPERS', wrappers.length);
+    console.log('RELEASE_IN_DOM', document.body.innerHTML.includes('Release'));
     expect(true).toBe(true);
     cleanup();
   });
