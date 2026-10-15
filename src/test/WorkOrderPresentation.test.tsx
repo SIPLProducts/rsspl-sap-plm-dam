@@ -20,7 +20,7 @@ afterEach(cleanup);
 vi.mock('@/lib/sapWorkOrderEquipmentFetch', () => ({ fetchWorkOrderEquipment: vi.fn() }));
 
 function open(path: string) {
-  render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter>);
+  render(<TooltipProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter></TooltipProvider>);
 }
 
 describe('Work Order visual-only presentation', () => {
