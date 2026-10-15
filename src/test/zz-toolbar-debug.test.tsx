@@ -4,10 +4,10 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { describe, expect, it, vi } from 'vitest';
 import WorkOrders from '@/pages/WorkOrders';
 
-const fixture = {
+const fixture = vi.hoisted(() => ({
   row: { OrderNumber: '42', Description: 'Live order', OrderType: 'ZM01', Priority: '2', Status: 'REL', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', CreatedDate: '', SapResponse: { AUFNR: '42' } },
   fields: [{ sapParameter: 'AUFNR', uiFieldName: 'Order Number' }],
-};
+}));
 vi.mock('@/lib/sapWorkOrders', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/sapWorkOrders')>(), fetchWorkOrderDisplayData: vi.fn().mockResolvedValue({ rows: [fixture.row], fields: fixture.fields }) }));
 
 describe('debug toolbar', () => {
