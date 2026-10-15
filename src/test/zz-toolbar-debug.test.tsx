@@ -10,6 +10,9 @@ const fixture = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/sapWorkOrders', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/sapWorkOrders')>(), fetchWorkOrderDisplayData: vi.fn().mockResolvedValue({ rows: [fixture.row], fields: fixture.fields }) }));
 
+class RO { observe() {} unobserve() {} disconnect() {} }
+(globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver ??= RO;
+
 describe('debug toolbar', () => {
   it('dumps html', async () => {
     render(<TooltipProvider><MemoryRouter initialEntries={['/work-orders']}><Routes><Route path="/work-orders" element={<WorkOrders />} /></Routes></MemoryRouter></TooltipProvider>);
