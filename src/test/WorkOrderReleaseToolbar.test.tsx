@@ -53,6 +53,10 @@ describe('Work Order selected-order toolbar', () => {
     expect(business).toBeDisabled();
     fireEvent.click(business);
     expect(toolbar).toHaveTextContent('42');
+    const cancelBusiness = screen.getByRole('button', { name: 'Cancel business completion of selected work order' });
+    expect(cancelBusiness).toBeDisabled();
+    fireEvent.click(cancelBusiness);
+    expect(toolbar).toHaveTextContent('42');
     fireEvent.click(screen.getByRole('button', { name: 'Clear selected work order' }));
     expect(toolbar).toHaveTextContent('None selected');
   });
