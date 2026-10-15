@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
@@ -746,7 +746,7 @@ const CreateWorkOrder = () => {
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
-  const renderSapSection = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section" aria-label={section.title}>
+  const renderSapSection = (section: typeof workOrderSapSections[number]) => <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
@@ -776,7 +776,17 @@ const CreateWorkOrder = () => {
   };
   const renderGroups = (tab: string) => {
     placedPaths.clear();
-    const sections = workOrderSapSections.filter(section => section.tab === tab).map(renderSapSection);
+    const tabSections = workOrderSapSections.filter(section => section.tab === tab);
+    const subSections = tabSections.filter(section => section.subTab);
+    const subTabs = subSections.length ? <Tabs key="sub-tabs" defaultValue={subSections[0].subTab} className="work-order-subtabs">
+      <TabsList className="work-order-tabs">{subSections.map(section => <TabsTrigger key={section.key} value={section.subTab!} className="work-order-tab">{section.title}</TabsTrigger>)}</TabsList>
+      {subSections.map(section => <TabsContent key={section.key} value={section.subTab!} className="mt-0">{renderSapSection(section)}</TabsContent>)}
+    </Tabs> : null;
+    const sections: ReactNode[] = [];
+    tabSections.forEach(section => {
+      if (!section.subTab) sections.push(renderSapSection(section));
+      else if (section === subSections[0]) sections.push(subTabs);
+    });
     const tables = workOrderSapTables.filter(table => table.tab === tab).map(renderSapTable);
     const extras = workOrderGroups.filter(group => group.tab === tab).map(group => {
       const fields = headerFields.filter(field => workOrderFieldGroup(field) === group.key && !slottedPaths.has(field.path));
