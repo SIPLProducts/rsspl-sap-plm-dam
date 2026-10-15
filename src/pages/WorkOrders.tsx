@@ -91,6 +91,35 @@ const WorkOrders = () => {
     }
   }, []);
 
+  const handleRelease = useCallback(async () => {
+    const order = selectedOrder?.trim();
+    if (!order || releasing) return;
+    const confirmation = await Swal.fire({
+      title: 'Release Work Order',
+      text: `Release Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Release',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setReleasing(true);
+    try {
+      const business = await releaseWorkOrder(order);
+      let refreshMessage: string | undefined;
+      try {
+        await fetchWorkOrders();
+      } catch {
+        refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
+      }
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Release failed', data: {} });
+    } finally {
+      setReleasing(false);
+    }
+  }, [selectedOrder, releasing, fetchWorkOrders]);
+
   const fetchSingleWorkOrder = useCallback(async () => {
     const order = sapOrderNumber.trim();
     if (!order) {
