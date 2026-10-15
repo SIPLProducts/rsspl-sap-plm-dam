@@ -97,13 +97,17 @@ describe('Work Order visual-only presentation', () => {
     });
   }
 
-  it('keeps the edit header Release action unconnected and absent on create', async () => {
+  it('keeps the edit header Release and Business Completion actions unconnected and absent on create', async () => {
     open('/work-orders/42');
     const release = await screen.findByRole('button', { name: 'Release work order' });
     expect(release).toBeDisabled();
+    const business = screen.getByRole('button', { name: 'Business complete work order' });
+    expect(business).toBeDisabled();
+    fireEvent.click(business);
     cleanup();
     open('/work-orders/create');
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Release work order' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Business complete work order' })).not.toBeInTheDocument();
   });
 });

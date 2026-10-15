@@ -461,6 +461,21 @@ const WorkOrders = () => {
               {!techCompleteAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Technically complete the selected work order in SAP'}
             </TooltipContent>
           </UITooltip>
+          <UITooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button
+                  disabled
+                  variant="outline"
+                  size="sm"
+                  aria-label="Business complete selected work order"
+                >
+                  <CheckCircle className="h-3.5 w-3.5 mr-1" /> Business Completion
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>SAP action is not connected</TooltipContent>
+          </UITooltip>
         </CardContent>
       </Card>
 

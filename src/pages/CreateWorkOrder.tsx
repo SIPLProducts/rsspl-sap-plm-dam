@@ -796,6 +796,18 @@ const CreateWorkOrder = () => {
               <TooltipContent>{techCompleteAvailable ? 'Technically complete this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
+          {isEditMode && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>
+                  <Button disabled variant="outline" aria-label="Business complete work order">
+                    <CheckCircle className="h-4 w-4 mr-1" /> Business Completion
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>SAP action is not connected</TooltipContent>
+            </Tooltip>
+          )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>
