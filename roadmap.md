@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add a presentation-only Release action to the Work Orders list (selected-order toolbar with row checkboxes) and the Edit header beside Save/Cancel; button stays disabled with "SAP action is not connected" until a Work Order Release API is configured. 452 tests pass; connected screens unchanged, no SAP requests sent.
+
 - [x] Integrate configured Work Order Equipment Enter POST lookup. Verified active saved AUTO.EQUNR API, five populated fields in Create/Edit, race guards, controlled single POST/PUT Save and readback, UI-only exclusion, metadata and three widths; eight focused tests pass and build OK. Live private SAP lookup remains unverified.
 
 - [x] Unlock reference Work Order Edit fields/tables with isolated UI-only drafts. All 440 tests pass; controlled browser verified editable reference fields, Costs/Key figures/Partner/Objects Add and entry, tab retention, three widths, single POST/PUT, original update ID, metadata and saved readback. UI-only entries excluded from requests; Create unchanged. No live SAP writes.

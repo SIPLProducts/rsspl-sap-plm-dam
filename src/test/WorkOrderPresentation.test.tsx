@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
@@ -19,7 +20,7 @@ afterEach(cleanup);
 vi.mock('@/lib/sapWorkOrderEquipmentFetch', () => ({ fetchWorkOrderEquipment: vi.fn() }));
 
 function open(path: string) {
-  render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter>);
+  render(<TooltipProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter></TooltipProvider>);
 }
 
 describe('Work Order visual-only presentation', () => {
@@ -95,4 +96,14 @@ describe('Work Order visual-only presentation', () => {
       }
     });
   }
+
+  it('keeps the edit header Release action unconnected and absent on create', async () => {
+    open('/work-orders/42');
+    const release = await screen.findByRole('button', { name: 'Release work order' });
+    expect(release).toBeDisabled();
+    cleanup();
+    open('/work-orders/create');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Release work order' })).not.toBeInTheDocument();
+  });
 });
