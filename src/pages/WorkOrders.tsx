@@ -26,6 +26,7 @@ import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
+import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
@@ -62,6 +63,8 @@ const WorkOrders = () => {
   const [releasing, setReleasing] = useState(false);
   const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
   const [techCompleting, setTechCompleting] = useState(false);
+  const [businessCompleteAvailable, setBusinessCompleteAvailable] = useState(false);
+  const [businessCompleting, setBusinessCompleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -70,8 +73,9 @@ const WorkOrders = () => {
         if (!active) return;
         setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem())));
         setTechCompleteAvailable(Boolean(selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
+        setBusinessCompleteAvailable(Boolean(selectWorkOrderBusinessCompleteConfig(getActiveConfigs('POST'), getActiveSapSystem())));
       })
-      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); } });
+      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); setBusinessCompleteAvailable(false); } });
     return () => { active = false; };
   }, []);
 
@@ -155,6 +159,35 @@ const WorkOrders = () => {
       setTechCompleting(false);
     }
   }, [selectedOrder, techCompleting, fetchWorkOrders]);
+
+  const handleBusinessComplete = useCallback(async () => {
+    const order = selectedOrder?.trim();
+    if (!order || businessCompleting) return;
+    const confirmation = await Swal.fire({
+      title: 'Business Completion',
+      text: `Complete Work Order ${order} for business in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Business Completion',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setBusinessCompleting(true);
+    try {
+      const business = await businessCompleteWorkOrder(order);
+      let refreshMessage: string | undefined;
+      try {
+        await fetchWorkOrders();
+      } catch {
+        refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
+      }
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Business Completion failed', data: {} });
+    } finally {
+      setBusinessCompleting(false);
+    }
+  }, [selectedOrder, businessCompleting, fetchWorkOrders]);
 
   const fetchSingleWorkOrder = useCallback(async () => {
     const order = sapOrderNumber.trim();
@@ -465,16 +498,19 @@ const WorkOrders = () => {
             <TooltipTrigger asChild>
               <span tabIndex={0}>
                 <Button
-                  disabled
+                  disabled={!selectedOrder || !businessCompleteAvailable || businessCompleting}
                   variant="outline"
                   size="sm"
                   aria-label="Business complete selected work order"
+                  onClick={handleBusinessComplete}
                 >
-                  <CheckCircle className="h-3.5 w-3.5 mr-1" /> Business Completion
+                  {businessCompleting ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Business Completion
                 </Button>
               </span>
             </TooltipTrigger>
-            <TooltipContent>SAP action is not connected</TooltipContent>
+            <TooltipContent>
+              {!businessCompleteAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Complete the selected work order for business in SAP'}
+            </TooltipContent>
           </UITooltip>
         </CardContent>
       </Card>
