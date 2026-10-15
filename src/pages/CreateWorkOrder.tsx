@@ -835,6 +835,18 @@ const CreateWorkOrder = () => {
               <TooltipContent>{businessCompleteAvailable ? 'Complete this work order for business in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
+          {isEditMode && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>
+                  <Button disabled variant="outline" aria-label="Cancel business completion of work order">
+                    <XCircle className="h-4 w-4 mr-1" /> Cancel Business Completion
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>SAP action is not connected</TooltipContent>
+            </Tooltip>
+          )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>

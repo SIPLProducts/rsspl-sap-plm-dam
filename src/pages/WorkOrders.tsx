@@ -512,6 +512,21 @@ const WorkOrders = () => {
               {!businessCompleteAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Complete the selected work order for business in SAP'}
             </TooltipContent>
           </UITooltip>
+          <UITooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button
+                  disabled
+                  variant="outline"
+                  size="sm"
+                  aria-label="Cancel business completion of selected work order"
+                >
+                  <XCircle className="h-3.5 w-3.5 mr-1" /> Cancel Business Completion
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>SAP action is not connected</TooltipContent>
+          </UITooltip>
         </CardContent>
       </Card>
 
