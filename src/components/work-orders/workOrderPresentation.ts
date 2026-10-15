@@ -50,14 +50,16 @@ export const workOrderGroups = [
 // SAP screen layout catalog (presentation only). Aliases locate configured fields or live values;
 // they are never used as request keys.
 export interface WorkOrderSapSlot { label: string; aliases: string[] }
-export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[] }
+export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
 export const workOrderSapSections: WorkOrderSapSection[] = [
-  { key: 'sap-person', tab: 'header', title: 'Person responsible', slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Person respons.', 'PERNR'), s('Notifctn', 'QMNUM'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS'), s('PMActType', 'ILART')] },
-  { key: 'sap-dates', tab: 'header', title: 'Dates', slots: [s('Bsc start', 'GSTRP'), s('Basic fin.', 'GLTRP'), s('Priority', 'PRIOK'), s('Revision', 'REVNR')] },
-  { key: 'sap-reference', tab: 'header', title: 'Reference Object', slots: [s('Func. Loc.', 'TPLNR', 'FUNCT_LOC'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Assembly', 'BAUTL', 'ASSEMBLY')] },
-  { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', slots: [s('Malf.Start date', 'AUSVN'), s('Malf.Start time', 'AUZTV'), s('MalfEnd date', 'AUSBS'), s('MalfEnd time', 'AUZTB'), s('Breakdown', 'MSAUS'), s('Breakdown dur.', 'AUSZT'), s('Unit', 'MAUEH')] },
-  { key: 'sap-first-operation', tab: 'header', title: 'First operation', slots: [s('Operation', 'LTXA1'), s('WkCtr/Plnt', 'ARBPL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Number', 'ANZZL'), s('Oprtn dur.', 'DAUNO'), s('Calc. key', 'INDET'), s('Ctrl key', 'STEUS'), s('Person. no', 'OP_PERNR')] },
+  { key: 'sap-person', tab: 'header', title: 'Person responsible', cols: 2, slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Notifctn', 'QMNUM'), s('Planning Plant', 'IWERK'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Currency', 'WAERS'), s('Work Center Plant', 'VAWRK'), s('PMActType', 'ILART'), s('Person respons.', 'PERNR'), s('SystCond.', 'ANLZU')] },
+  { key: 'sap-dates', tab: 'header', title: 'Dates', cols: 2, slots: [s('Bsc start', 'GSTRP'), s('Priority', 'PRIOK'), s('Basic fin.', 'GLTRP'), s('Revision', 'REVNR')] },
+  { key: 'sap-reference', tab: 'header', title: 'Reference object', cols: 2, slots: [s('Func. Loc.', 'TPLNR', 'FUNCT_LOC'), s('Description', 'PLTXT'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Description', 'EQKTX'), s('Assembly', 'BAUTL', 'ASSEMBLY')] },
+  { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', subTab: 'malfunction', cols: 3, slots: [s('Malf.Start', 'AUSVN'), s('Time', 'AUZTV'), s('Breakdown', 'MSAUS'), s('MalfEnd', 'AUSBS'), s('Time', 'AUZTB'), s('Breakdown dur.', 'AUSZT'), s('Unit', 'MAUEH')] },
+  { key: 'sap-damage', tab: 'header', title: 'Damage', subTab: 'damage', cols: 2, slots: [s('Damage group', 'FEGRP'), s('Damage code', 'FECOD'), s('Text', 'FETXT')] },
+  { key: 'sap-notif-dates', tab: 'header', title: 'Notif. dates', subTab: 'notif-dates', cols: 2, slots: [s('Notif. date', 'QMDAT'), s('Time', 'MZEIT'), s('Required start', 'STRMN'), s('Required end', 'LTRMN')] },
+  { key: 'sap-first-operation', tab: 'header', title: 'First operation', cols: 3, slots: [s('Operation', 'LTXA1'), s('Calc. key', 'INDET'), s('Acty Type', 'LARNT'), s('WkCtr/Plnt', 'ARBPL'), s('Ctrl key', 'STEUS'), s('Number', 'ANZZL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Oprtn dur.', 'DAUNO'), s('Person. no', 'OP_PERNR')] },
   { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
   { key: 'sap-organization', tab: 'additional', title: 'Organization', slots: [s('Company Code', 'BUKRS'), s('Controlling Area', 'KOKRS'), s('Responsible CCtr', 'KOSTV'), s('Profit Center', 'PRCTR'), s('Object Class', 'SCOPE', 'CLAS'), s('Processing group', 'PLGKZ'), s('WBS Element', 'PSPEL'), s('Project Definition', 'PSPID', 'PROJN'), s('Subnetwork of', 'AUFNT'), s('Ref. Element PM/PS', 'PSPRF')] },
   { key: 'sap-cockpit', tab: 'additional', title: 'Component Maintenance Cockpit Control', slots: [s('Order Code', 'ORDER_CODE'), s('Priority', 'CMC_PRIO'), s('Prio.Manually Chgd', 'PRIO_MANUAL')] },
