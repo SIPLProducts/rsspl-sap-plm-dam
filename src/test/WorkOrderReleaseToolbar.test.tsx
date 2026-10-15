@@ -45,6 +45,10 @@ describe('Work Order selected-order toolbar', () => {
     expect(release).toBeDisabled();
     fireEvent.click(release);
     expect(toolbar).toHaveTextContent('42');
+    const techo = screen.getByRole('button', { name: 'Technically complete selected work order' });
+    expect(techo).toBeDisabled();
+    fireEvent.click(techo);
+    expect(toolbar).toHaveTextContent('42');
     fireEvent.click(screen.getByRole('button', { name: 'Clear selected work order' }));
     expect(toolbar).toHaveTextContent('None selected');
   });
