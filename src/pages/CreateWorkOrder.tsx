@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, Save, X, Plus, Trash2, Play } from 'lucide-react';
+import { CheckCircle, Loader2, Save, X, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
