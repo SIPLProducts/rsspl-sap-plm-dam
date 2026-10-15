@@ -60,12 +60,18 @@ const WorkOrders = () => {
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
   const [releasing, setReleasing] = useState(false);
+  const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
+  const [techCompleting, setTechCompleting] = useState(false);
 
   useEffect(() => {
     let active = true;
     Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()])
-      .then(() => { if (active) setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem()))); })
-      .catch(() => { if (active) setReleaseAvailable(false); });
+      .then(() => {
+        if (!active) return;
+        setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem())));
+        setTechCompleteAvailable(Boolean(selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
+      })
+      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); } });
     return () => { active = false; };
   }, []);
 
