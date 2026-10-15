@@ -19,6 +19,7 @@ import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSett
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
+import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
@@ -167,6 +168,8 @@ const CreateWorkOrder = () => {
   const [techCompleting, setTechCompleting] = useState(false);
   const [businessCompleteAvailable, setBusinessCompleteAvailable] = useState(false);
   const [businessCompleting, setBusinessCompleting] = useState(false);
+  const [cancelBusinessAvailable, setCancelBusinessAvailable] = useState(false);
+  const [cancellingBusiness, setCancellingBusiness] = useState(false);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -177,8 +180,9 @@ const CreateWorkOrder = () => {
         setReleaseAvailable(Boolean(selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem())));
         setTechCompleteAvailable(Boolean(selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
         setBusinessCompleteAvailable(Boolean(selectWorkOrderBusinessCompleteConfig(getActiveConfigs('POST'), getActiveSapSystem())));
+        setCancelBusinessAvailable(Boolean(selectWorkOrderCancelBusinessCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
       })
-      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); setBusinessCompleteAvailable(false); } });
+      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); setBusinessCompleteAvailable(false); setCancelBusinessAvailable(false); } });
     return () => { active = false; };
   }, [isEditMode]);
 
@@ -248,6 +252,29 @@ const CreateWorkOrder = () => {
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Business Completion failed', data: {} });
     } finally {
       setBusinessCompleting(false);
+    }
+  };
+
+  const handleCancelBusinessComplete = async () => {
+    const order = decodedOrderNumber.trim();
+    if (!order || cancellingBusiness) return;
+    const confirmation = await Swal.fire({
+      title: 'Cancel Business Completion',
+      text: `Cancel the business completion of Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Cancel Business Completion',
+      cancelButtonText: 'Back',
+    });
+    if (!confirmation.isConfirmed) return;
+    setCancellingBusiness(true);
+    try {
+      const business = await cancelBusinessCompleteWorkOrder(order);
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Cancel Business Completion failed', data: {} });
+    } finally {
+      setCancellingBusiness(false);
     }
   };
   const savedWorkOrder = passedWorkOrder;
@@ -839,12 +866,12 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled variant="outline" aria-label="Cancel business completion of work order">
-                    <XCircle className="h-4 w-4 mr-1" /> Cancel Business Completion
+                  <Button disabled={!cancelBusinessAvailable || cancellingBusiness || saving} variant="outline" aria-label="Cancel business completion of work order" onClick={handleCancelBusinessComplete}>
+                    {cancellingBusiness ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <XCircle className="h-4 w-4 mr-1" />} Cancel Business Completion
                   </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent>SAP action is not connected</TooltipContent>
+              <TooltipContent>{cancelBusinessAvailable ? 'Cancel the business completion of this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
