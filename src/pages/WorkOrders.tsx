@@ -25,6 +25,7 @@ import Swal from 'sweetalert2';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
+import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
