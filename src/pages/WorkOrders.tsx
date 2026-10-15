@@ -8,7 +8,7 @@ import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/Stat
 import { AlertTriangle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
@@ -346,7 +346,7 @@ const WorkOrders = () => {
               <X className="h-3.5 w-3.5 mr-1" /> Clear
             </Button>
           )}
-          <Tooltip>
+          <UITooltip>
             <TooltipTrigger asChild>
               <span tabIndex={0}>
                 <Button disabled variant="outline" size="sm" aria-label="Release selected work order">
@@ -355,7 +355,7 @@ const WorkOrders = () => {
               </span>
             </TooltipTrigger>
             <TooltipContent>SAP action is not connected</TooltipContent>
-          </Tooltip>
+          </UITooltip>
         </CardContent>
       </Card>
 
