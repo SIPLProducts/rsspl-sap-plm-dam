@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import WorkOrders from '@/pages/WorkOrders';
 
@@ -17,8 +18,15 @@ vi.mock('@/lib/sapWorkOrders', async importOriginal => ({
   fetchWorkOrderDisplayData: vi.fn().mockResolvedValue({ rows: [fixture.row], fields: fixture.fields }),
 }));
 
+class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+(globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver ??= ResizeObserverStub;
+
 function open() {
-  render(<MemoryRouter initialEntries={['/work-orders']}><Routes><Route path="/work-orders" element={<WorkOrders />} /></Routes></MemoryRouter>);
+  render(
+    <TooltipProvider>
+      <MemoryRouter initialEntries={['/work-orders']}><Routes><Route path="/work-orders" element={<WorkOrders />} /></Routes></MemoryRouter>
+    </TooltipProvider>,
+  );
 }
 
 describe('Work Order selected-order toolbar', () => {
