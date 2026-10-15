@@ -127,6 +127,35 @@ const WorkOrders = () => {
     }
   }, [selectedOrder, releasing, fetchWorkOrders]);
 
+  const handleTechComplete = useCallback(async () => {
+    const order = selectedOrder?.trim();
+    if (!order || techCompleting) return;
+    const confirmation = await Swal.fire({
+      title: 'Technical Completion',
+      text: `Technically complete Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Technical Completion',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setTechCompleting(true);
+    try {
+      const business = await technicallyCompleteWorkOrder(order);
+      let refreshMessage: string | undefined;
+      try {
+        await fetchWorkOrders();
+      } catch {
+        refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
+      }
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Technical Completion failed', data: {} });
+    } finally {
+      setTechCompleting(false);
+    }
+  }, [selectedOrder, techCompleting, fetchWorkOrders]);
+
   const fetchSingleWorkOrder = useCallback(async () => {
     const order = sapOrderNumber.trim();
     if (!order) {

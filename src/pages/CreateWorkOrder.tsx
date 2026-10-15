@@ -200,6 +200,29 @@ const CreateWorkOrder = () => {
       setReleasing(false);
     }
   };
+
+  const handleTechComplete = async () => {
+    const order = decodedOrderNumber.trim();
+    if (!order || techCompleting) return;
+    const confirmation = await Swal.fire({
+      title: 'Technical Completion',
+      text: `Technically complete Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Technical Completion',
+      cancelButtonText: 'Cancel',
+    });
+    if (!confirmation.isConfirmed) return;
+    setTechCompleting(true);
+    try {
+      const business = await technicallyCompleteWorkOrder(order);
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Technical Completion failed', data: {} });
+    } finally {
+      setTechCompleting(false);
+    }
+  };
   const savedWorkOrder = passedWorkOrder;
   const createTemplate = useMemo(() => blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>, []);
 
