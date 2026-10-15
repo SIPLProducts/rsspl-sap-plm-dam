@@ -376,13 +376,13 @@ const WorkOrders = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length} className="text-center text-sm text-muted-foreground py-10">
+                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length} className="py-10">
+                  <TableCell colSpan={displayFields.length + 1} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
@@ -392,7 +392,7 @@ const WorkOrders = () => {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-8">
                     {workOrders.length ? 'No work orders match the selected filters.' : 'SAP returned no work orders.'}
                   </TableCell>
                 </TableRow>
@@ -401,6 +401,9 @@ const WorkOrders = () => {
                   const openChangeWorkOrder = () => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`, { state: { workOrder: wo } });
                   return (
                   <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
+                    <TableCell className="w-12" onClick={event => event.stopPropagation()}>
+                      <Checkbox aria-label={`Select work order ${wo.OrderNumber}`} checked={selectedOrder === wo.OrderNumber} onCheckedChange={checked => setSelectedOrder(checked === true ? wo.OrderNumber : null)} />
+                    </TableCell>
                      {displayFields.map(field => {
                        const path = String(field.sapParameter || '');
                        const pathKey = path.replace(/\[\]$/g, '').split('.').pop()?.toUpperCase() || '';
