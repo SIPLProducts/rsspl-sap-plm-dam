@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, Loader2, Save, X, Plus, Trash2, Play } from 'lucide-react';
+import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
@@ -833,6 +833,18 @@ const CreateWorkOrder = () => {
                 </span>
               </TooltipTrigger>
               <TooltipContent>{businessCompleteAvailable ? 'Complete this work order for business in SAP' : 'SAP action is not connected'}</TooltipContent>
+            </Tooltip>
+          )}
+          {isEditMode && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>
+                  <Button disabled variant="outline" aria-label="Cancel business completion of work order">
+                    <XCircle className="h-4 w-4 mr-1" /> Cancel Business Completion
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>SAP action is not connected</TooltipContent>
             </Tooltip>
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>

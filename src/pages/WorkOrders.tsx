@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -511,6 +511,21 @@ const WorkOrders = () => {
             <TooltipContent>
               {!businessCompleteAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Complete the selected work order for business in SAP'}
             </TooltipContent>
+          </UITooltip>
+          <UITooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button
+                  disabled
+                  variant="outline"
+                  size="sm"
+                  aria-label="Cancel business completion of selected work order"
+                >
+                  <XCircle className="h-3.5 w-3.5 mr-1" /> Cancel Business Completion
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>SAP action is not connected</TooltipContent>
           </UITooltip>
         </CardContent>
       </Card>
