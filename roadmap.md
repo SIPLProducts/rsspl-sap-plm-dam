@@ -1,6 +1,7 @@
 # Roadmap
 
 - [x] Add a presentation-only Release action to the Work Orders list (selected-order toolbar with row checkboxes) and the Edit header beside Save/Cancel; button stays disabled with "SAP action is not connected" until a Work Order Release API is configured. 452 tests pass; connected screens unchanged, no SAP requests sent.
+- [x] Connect Work Order Release API: active POST /dam/workorder/order config identified by the `release` root key in its body template (separate from AUTO/KEY lookups); dynamic aufnr from the selected/displayed order, CSRF pre-fetch, confirmation dialog, MSGTXT shown verbatim in a SweetAlert popup, list refresh after release with separate refresh warning. New sapWorkOrderRelease tests cover config selection, payload overlay, and success/failure/empty business results. Live SAP writes not performed from sandbox.
 
 - [x] Integrate configured Work Order Equipment Enter POST lookup. Verified active saved AUTO.EQUNR API, five populated fields in Create/Edit, race guards, controlled single POST/PUT Save and readback, UI-only exclusion, metadata and three widths; eight focused tests pass and build OK. Live private SAP lookup remains unverified.
 
