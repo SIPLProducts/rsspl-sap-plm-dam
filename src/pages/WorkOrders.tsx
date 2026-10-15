@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { AlertTriangle, Loader2, Plus, Search, RotateCcw, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
@@ -50,6 +52,7 @@ const WorkOrders = () => {
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
   const [sapOrderNumber, setSapOrderNumber] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
 
   const fetchWorkOrders = useCallback(async () => {
     setLoading(true);
@@ -331,12 +334,38 @@ const WorkOrders = () => {
         </Card>
       </div>
 
+      {/* Selected Order Toolbar */}
+      <Card className="glass-card" aria-label="Selected work order">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Selected Work Order</p>
+            <p className="text-sm font-medium font-mono text-primary break-all">{selectedOrder ?? 'None selected'}</p>
+          </div>
+          {selectedOrder && (
+            <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(null)} aria-label="Clear selected work order">
+              <X className="h-3.5 w-3.5 mr-1" /> Clear
+            </Button>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button disabled variant="outline" size="sm" aria-label="Release selected work order">
+                  <Play className="h-3.5 w-3.5 mr-1" /> Release
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>SAP action is not connected</TooltipContent>
+          </Tooltip>
+        </CardContent>
+      </Card>
+
       {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
                 <TableRow>
+                <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
                     {field.uiFieldName || field.sapParameter}
