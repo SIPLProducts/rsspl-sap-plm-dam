@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
