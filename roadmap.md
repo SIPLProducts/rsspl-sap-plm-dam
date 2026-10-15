@@ -123,3 +123,4 @@
 - [ ] Verify Object Part F4 against live SAP — blocked by private SAP endpoint reachability from the verification environment.
 - [x] Show the Effect field beside End of Malfunction Date in the Notification screen and send the screen value instead of the saved template sample; 415 regression tests pass.
 - [ ] Verify the Effect value against live SAP — blocked by private SAP endpoint reachability from the verification environment.
+- [x] Add a presentation-only Business Completion button beside Technical Completion on the Work Orders list toolbar and the Change Work Order header; disabled with "SAP action is not connected" until the Business Completion API is provided; tests extended.
