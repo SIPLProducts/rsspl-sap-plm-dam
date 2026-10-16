@@ -5,6 +5,7 @@ export type NotificationField = { key: string; label: string; node: ReactNode };
 
 const hiddenHeaderFields = new Set([
   'assembly', 'departmentresponsible', 'departmentresp', 'userresponsible', 'userresponsibl', 'defecttype',
+  'malfunctiontplnr', 'malfunctionequipment', 'malfunctionfunctionlocation',
 ]);
 
 const normalize = (value: string) => value.replace(/[^a-z0-9]/gi, '').toLowerCase();
