@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupFor, isBreakdownDuration, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+import { groupFor, isBreakdownDuration, isHiddenHeaderField, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
 
 const field = (key: string, label: string) => ({ key, label, node: null as never });
 
