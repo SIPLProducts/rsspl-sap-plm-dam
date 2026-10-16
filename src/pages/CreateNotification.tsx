@@ -1416,8 +1416,9 @@ const CreateNotification = () => {
   }));
   const headerValues = notificationHeaderValues(headerRow, [...headerMappings, ...(createConfig?.fields || [])]);
   return (
-    <div className="notification-screen min-w-0 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
+    <div className="notification-screen min-w-0 space-y-5">
+      <div className="notification-topbar overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="notification-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3 sm:px-6">
         <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
         <div className="flex flex-wrap items-center gap-2">
           {isEditMode ? <NotificationActionToolbar compact actionKeys={['PUT_IN_PROCESS', 'COMPLETE']}
@@ -1432,7 +1433,7 @@ const CreateNotification = () => {
           <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         </div>
       </div>
-      <div className="notification-page-heading flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="notification-page-heading flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <h1 className="text-foreground">{isEditMode ? 'Edit Notification' : 'Create Notification'}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
@@ -1450,6 +1451,7 @@ const CreateNotification = () => {
       </div>
 
       <NotificationHeader {...headerValues} type={notifType} description={description} />
+      </div>
       {scannedFrom && (
         <Card className="glass-card border-l-4 border-l-success">
           <CardContent className="p-3 flex items-center gap-2">

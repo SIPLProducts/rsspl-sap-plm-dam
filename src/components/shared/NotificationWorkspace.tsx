@@ -22,9 +22,9 @@ const tabs = ['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities'
 const tabIcons = [ClipboardList, Timer, Layers, ListChecks, Activity];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="py-7 first:pt-0 border-b border-border/70 last:border-b-0 last:pb-0">
-    <h3 className="mb-5 flex items-center gap-2.5 text-sm font-bold text-foreground"><span aria-hidden="true" className="h-4 w-1 rounded-sm bg-primary/70" />{title}</h3>
-    <div className="notification-section-grid grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+  return <section className="notification-panel mb-5 rounded-xl border border-border bg-card p-4 shadow-sm last:mb-0 sm:p-5">
+    <h3 className="mb-4 flex items-center gap-2.5 border-b border-border/60 pb-3 text-sm font-bold text-foreground"><span aria-hidden="true" className="h-4 w-1 rounded-sm bg-primary" />{title}</h3>
+    <div className="notification-section-grid grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">{children}</div>
   </section>;
 }
 
