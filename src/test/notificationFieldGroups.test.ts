@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupFor, isBreakdownDuration, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+import { groupFor, isBreakdownDuration, isHiddenHeaderField, isMalfunctionEndDate, orderedMalfunctionFields, screenValues, visibleFields } from '@/lib/notificationFieldGroups';
 
 const field = (key: string, label: string) => ({ key, label, node: null as never });
 
@@ -55,5 +55,30 @@ describe('Notification field placement', () => {
     const rendered = [field('EFFECT', 'Effect')];
     expect(screenValues(rendered, {})).toEqual({ EFFECT: '' });
     expect(screenValues(rendered, { EFFECT: ' 3 ' })).toEqual({ EFFECT: ' 3 ' });
+  });
+
+  it('hides the malfunction functional location and equipment boxes under any configured spelling', () => {
+    for (const candidate of [
+      field('MALFUNCTION_TPLNR', 'MALFUNCTION_TPLNR'),
+      field('MALFUNCTIONTPLNR', 'Malfunction Functional Location'),
+      field('ZZ_MFLLOC', 'Malfunction Functional Location'),
+      field('MALFUNCTION_EQUIPMENT', 'MALFUNCTION_EQUIPMENT'),
+      field('MALFUNCTIONEQUIPMENT', 'Malfunction Equipment'),
+      field('ZZ_MFLEQUIP', 'Malfunction Equipment'),
+    ]) expect(isHiddenHeaderField(candidate)).toBe(true);
+    for (const candidate of [field('TPLNR', 'Functional Location'), field('EQUNR', 'Equipment'), field('EFFECT', 'Effect')]) {
+      expect(isHiddenHeaderField(candidate)).toBe(false);
+    }
+  });
+
+  it('drops the malfunction location and equipment boxes from the section without reordering the rest', () => {
+    const ordered = orderedMalfunctionFields([
+      field('AUSVN', 'Malfunction Start Date'),
+      field('MALFUNCTION_TPLNR', 'MALFUNCTION_TPLNR'),
+      field('ENDMLFNTIME', 'End of Malfunction Time'),
+      field('MALFUNCTION_EQUIPMENT', 'MALFUNCTION_EQUIPMENT'),
+      field('STRMLFNTIME', 'Start of Malfunction Time'),
+    ]).map(item => item.key);
+    expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME', 'STRMLFNTIME']);
   });
 });
