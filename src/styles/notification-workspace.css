@@ -177,3 +177,40 @@
     animation-duration: 0.01ms !important;
   }
 }
+/* SAP Horizon compact refresh */
+.notification-screen { color: hsl(var(--foreground)); }
+.notification-screen .notification-toolbar button,
+.notification-screen .notification-page-heading button { height: 2.25rem; border-radius: 8px; font-weight: 600; }
+.notification-screen .notification-header input[readonly] {
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-radius: 8px;
+}
+.notification-screen .notification-header .notification-status-chip {
+  background-color: hsl(var(--primary) / 0.08);
+  border-color: hsl(var(--primary) / 0.3);
+  color: hsl(var(--primary));
+}
+.notification-screen .notification-panel { transition: box-shadow 150ms ease; }
+.notification-screen .notification-panel:focus-within { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.25); }
+.notification-screen input:not([type='checkbox']):focus-visible,
+.notification-screen textarea:focus-visible { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15); outline: none; }
+.notification-screen input:not([type='checkbox']), .notification-screen [role='combobox'], .notification-screen textarea { border-radius: 8px; }
+
+@media (min-width: 768px) {
+  .notification-screen .notification-section-grid > div:has(> label:first-child) {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    align-items: center;
+  }
+  .notification-screen .notification-section-grid > div:has(> label:first-child) > label { grid-column: 1; margin: 0; }
+  .notification-screen .notification-section-grid > div:has(> label:first-child) > :not(label) { grid-column: 2; }
+}
+
+.notification-screen [role='tabpanel'] > section,
+.notification-screen [role='tabpanel'] > div > section { min-width: 0; }
+.notification-screen .notification-table-scroll { border-radius: 12px; background-color: hsl(var(--card)); box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05); }
+.notification-screen table thead tr { border-bottom: 1px solid hsl(var(--border)); }
+.notification-screen table th { text-transform: uppercase; letter-spacing: 0.03em; font-size: 0.6875rem; }
