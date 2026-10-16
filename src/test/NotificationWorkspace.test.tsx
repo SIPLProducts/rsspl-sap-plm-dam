@@ -127,6 +127,23 @@ describe('Notification SAP tab presentation', () => {
     for (const field of preserved) expect(screen.getByLabelText(field.label)).toHaveValue('Keep value');
     expect(screen.getByLabelText('Reported By')).toHaveValue('Reporter');
   });
+  it('hides the malfunction functional location and equipment boxes without disturbing their neighbours', () => {
+    const hidden = [
+      { key: 'MALFUNCTION_TPLNR', label: 'MALFUNCTION_TPLNR' },
+      { key: 'MALFUNCTION_EQUIPMENT', label: 'MALFUNCTION_EQUIPMENT' },
+      { key: 'ZZ_MFLLOC', label: 'Malfunction Functional Location' },
+      { key: 'ZZ_MFLEQUIP', label: 'Malfunction Equipment' },
+    ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Configured value" /> }));
+    const preserved = [
+      { key: 'ENDMLFNTIME', label: 'End of Malfunction Time' },
+      { key: 'STRMLFNTIME', label: 'Start of Malfunction Time' },
+      { key: 'DOWNTIME_UNIT', label: 'Breakdown Duration Unit' },
+    ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Keep value" /> }));
+    render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}} fields={{}}
+      dynamicFields={[...hidden, ...preserved]} items={null} causes={null} tasks={null} activities={null} />);
+    for (const field of hidden) expect(screen.queryByLabelText(field.label)).not.toBeInTheDocument();
+    for (const field of preserved) expect(screen.getByLabelText(field.label)).toHaveValue('Keep value');
+  });
   it('does not leave an empty Additional API Fields section for hidden configured fields', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}} fields={{}}
       dynamicFields={[{ key: 'CUSTOM_FIELD', label: 'Department Responsible', node: <input aria-label="Department Responsible" /> }]}
