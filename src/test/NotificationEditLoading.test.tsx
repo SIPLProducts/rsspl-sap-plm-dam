@@ -214,6 +214,6 @@ describe('Notification Edit background hydration', () => {
     const title = screen.getByRole('heading', { level: 1 });
     expect(title).toHaveTextContent('Edit Notification');
     expect(title.textContent).not.toContain('456');
-    expect(screen.getByLabelText('Notification')).toHaveValue('456');
+    expect(document.getElementById('notification-header-number')).toHaveValue('456');
   });
 });
