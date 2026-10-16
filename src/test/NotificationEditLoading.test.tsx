@@ -207,4 +207,13 @@ describe('Notification Edit background hydration', () => {
     expect(toast.error).toHaveBeenLastCalledWith('This notification could not be verified in SAP. Reopen it to refresh before saving.');
     expect(callNotificationDisplay).toHaveBeenCalledTimes(1);
   });
+  it('titles the screen without repeating the notification number', async () => {
+    vi.mocked(callNotificationDisplay).mockResolvedValue(response('Fresh'));
+    open({ notification: selected('456', 'Selected preview') });
+    await waitFor(() => expect(screen.getByLabelText('Description (QMTXT) *')).toHaveValue('Selected preview'));
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveTextContent('Edit Notification');
+    expect(title.textContent).not.toContain('456');
+    expect(document.getElementById('notification-header-number')).toHaveValue('456');
+  });
 });

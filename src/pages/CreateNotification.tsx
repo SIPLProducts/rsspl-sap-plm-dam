@@ -1434,7 +1434,7 @@ const CreateNotification = () => {
       </div>
       <div className="notification-page-heading flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-foreground">{isEditMode ? `Edit Notification #${editNotifNumber}` : 'Create Notification'}</h1>
+          <h1 className="text-foreground">{isEditMode ? 'Edit Notification' : 'Create Notification'}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
         </div>
         <div className="flex items-center gap-2">
