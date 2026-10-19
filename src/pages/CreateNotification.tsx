@@ -1528,6 +1528,7 @@ const CreateNotification = () => {
           </Table>
         </div>
       </section>)} causes={renderArraySection('CAUSE')} tasks={renderArraySection('TASK')} activities={renderArraySection('ACTIVITY')} />
+      </div>
 
       {/* QR Scan Dialog */}
       <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>
