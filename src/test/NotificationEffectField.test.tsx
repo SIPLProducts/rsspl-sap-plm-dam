@@ -79,7 +79,7 @@ describe('Notification Effect field', () => {
     fireEvent.change(effect, { target: { value: '3' } });
     openMalfunctionData();
     expect(screen.queryByLabelText('Effect')).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Effect')).toHaveValue('3');
     const payload = await savedPayload();
     expect(payload.EFFECT).toBe('3');
@@ -107,7 +107,7 @@ describe('Notification Effect field', () => {
     fireEvent.change(screen.getByLabelText('Notification Start Time (MZEIT)'), { target: { value: '09:30:15' } });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     openMalfunctionData();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Notification Start Date (QMDAT)').textContent).toBe(label);
     expect(screen.getByLabelText('Notification Start Time (MZEIT)')).toHaveValue('09:30:15');
     const payload = await savedPayload();

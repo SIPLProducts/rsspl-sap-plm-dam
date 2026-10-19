@@ -169,7 +169,7 @@ describe('Notification SAP tab presentation', () => {
     }
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
   });
   it('shows existing notification date/time before required dates while keeping other date-only controls hidden', () => {
