@@ -691,6 +691,7 @@ import {
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings,
 } from '@/lib/sapConfig';
+import { REQUISITION_LETTER_CONFIGS, missingRequisitionLetterConfigs } from '@/lib/sapRequisitionLetterConfigs';
 
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
@@ -760,7 +761,7 @@ export default function SapIntegration() {
         if (fromCloud.length === 0) {
           // Seed defaults to cloud on first run
           try {
-            await bulkInsertSapConfigs(INITIAL_CONFIGS);
+            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...REQUISITION_LETTER_CONFIGS]);
             const seeded = await fetchSapConfigs();
             if (!cancelled) setConfigs(seeded as unknown as ApiConfig[]);
           } catch (e) {
@@ -781,6 +782,7 @@ export default function SapIntegration() {
             (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
+          missingConfigs.push(...(missingRequisitionLetterConfigs(fromCloud) as unknown as ApiConfig[]));
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
               await bulkInsertSapConfigs(missingConfigs);
