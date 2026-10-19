@@ -627,7 +627,10 @@ const Notifications = () => {
                         </TableCell>
                       );
                     })}
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Button variant="ghost" size="sm" aria-label={`View notification ${displayNum}`} title="Display" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}/display`, { state: { notification: n } }); }}>
+                        <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
+                      </Button>
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={isReadOnly} onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}>
                         <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
                       </Button>

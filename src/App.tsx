@@ -14,6 +14,7 @@ import Dashboard from "./pages/Dashboard";
 import WorkOrders from "./pages/WorkOrders";
 import CreateWorkOrder from "./pages/CreateWorkOrder";
 import Notifications from "./pages/Notifications";
+import NotificationNumberEntry from "./pages/NotificationNumberEntry";
 import CreateNotification from "./pages/CreateNotification";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import EquipmentPage from "./pages/EquipmentPage";
@@ -112,6 +113,9 @@ const App = () => {
             {/* Notifications */}
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/create" element={<CreateNotification />} />
+            <Route path="/notifications/edit" element={<NotificationNumberEntry mode="edit" />} />
+            <Route path="/notifications/display" element={<NotificationNumberEntry mode="display" />} />
+            <Route path="/notifications/:notificationNumber/display" element={<CreateNotification />} />
             <Route path="/notifications/:notificationNumber" element={<CreateNotification />} />
 
             {/* Order Confirmation */}
