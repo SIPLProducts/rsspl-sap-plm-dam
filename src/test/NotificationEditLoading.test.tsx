@@ -113,7 +113,7 @@ describe('Notification Edit background hydration', () => {
     expect(inputs[0]).toHaveValue('1');
     expect(inputs[1]).toHaveValue('Second');
     fireEvent.change(inputs[1], { target: { value: 'Edited second' } });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
     expect(within(screen.getByRole('table')).getAllByRole('textbox')[1]).toHaveValue('Edited second');
     expect(rows[1][sortKey]).toBe('10');
@@ -127,11 +127,11 @@ describe('Notification Edit background hydration', () => {
     expect(checkbox()).toBeChecked();
     expect(checkbox()).toHaveAttribute('id', 'notification-breakdown');
     fireEvent.click(checkbox());
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction Data$/ }), { button: 0, ctrlKey: false });
     expect(checkbox()).not.toBeChecked();
     expect(checkbox()).toHaveAttribute('id', 'breakdown');
     fireEvent.click(checkbox());
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(checkbox()).toBeChecked();
     fireEvent.click(checkbox());
     await act(async () => pending.resolve({ ...response('Fresh SAP'), body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Fresh SAP', MSAUS: 'X' }]) }));
@@ -148,7 +148,7 @@ describe('Notification Edit background hydration', () => {
     expect(screen.getByLabelText('Long Text')).toHaveValue('Detailed preview');
     fireEvent.change(screen.getByLabelText('Long Text'), { target: { value: 'Edited details\nSecond line' } });
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     await act(async () => pending.resolve(response('Fresh short description')));
     expect(screen.getByLabelText('Description (QMTXT) *')).toHaveValue('Short preview');
     expect(screen.getByLabelText('Long Text')).toHaveValue('Edited details\nSecond line');

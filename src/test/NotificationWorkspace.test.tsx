@@ -54,13 +54,13 @@ describe('Notification SAP tab presentation', () => {
     expect(description.parentElement).toBe(screen.getByLabelText('Breakdown Indicator (MSAUS)').parentElement);
     expect(screen.queryByLabelText('Malfunction Breakdown Indicator')).not.toBeInTheDocument();
   });
-  it('keeps Description in Reference Object and Long Text once in Subject', () => {
+  it('keeps Description in Notification Details and Long Text once in its panel', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ description: <input aria-label="Short description" defaultValue="Short value" /> }}
       dynamicFields={[{ key: 'LONG_TEXT', label: 'Long Text', node: <textarea aria-label="Long Text" defaultValue="Detailed value" /> }]}
       items={null} causes={null} tasks={null} activities={null} />);
-    const reference = screen.getByRole('heading', { name: 'Reference Object' }).closest('section');
-    const subject = screen.getByRole('heading', { name: 'Subject' }).closest('section');
+    const reference = screen.getByRole('heading', { name: 'Notification Details' }).closest('section');
+    const subject = screen.getByRole('heading', { name: 'Long Text' }).closest('section');
     expect(reference).not.toBeNull();
     expect(subject).not.toBeNull();
     if (!reference || !subject) return;
@@ -152,7 +152,7 @@ describe('Notification SAP tab presentation', () => {
   });
   it('omits Malfunction Effect, Location data and Dates and retains all five remaining tabs and authoritative values', () => {
     render(<Harness />);
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['General Information', 'Malfunction Data', 'Items', 'Tasks', 'Activities']);
     expect(screen.queryByRole('tab', { name: /^Dates$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Notification Date' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Required Start / End' })).not.toBeInTheDocument();
@@ -163,13 +163,13 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
     const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
-    for (const name of ['Malfunction data', 'Items', 'Tasks', 'Activities']) {
+    for (const name of ['Malfunction Data', 'Items', 'Tasks', 'Activities']) {
       fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
       expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Notification$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
   });
   it('shows existing notification date/time before required dates while keeping other date-only controls hidden', () => {
@@ -185,7 +185,7 @@ describe('Notification SAP tab presentation', () => {
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction Data$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Live end date')).toHaveValue('2026-10-08');
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction End Time')).toHaveAttribute('readonly');
