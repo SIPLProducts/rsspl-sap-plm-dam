@@ -4,8 +4,8 @@ import { Label } from '@/components/ui/label';
 type Props = { number: string; type: string; description: string; status: string; order: string };
 
 export function NotificationHeader({ number, type, description, status, order }: Props) {
-  return <section aria-label="Notification header" className="notification-header grid min-w-0 grid-cols-1 gap-4 px-4 pb-4 text-sm sm:px-6 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-    <div className="notification-header-cell notification-header-primary min-w-0">
+  return <section aria-label="Notification header" className="notification-header grid min-w-0 grid-cols-3 gap-4 px-4 pb-4 text-sm sm:px-6 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+    <div className="notification-header-cell notification-header-primary col-span-3 min-w-0 md:col-span-1">
       <Label htmlFor="notification-header-number" className="text-xs">Notification</Label>
       <Input id="notification-header-number" readOnly value={number} placeholder="New" className="notification-header-number font-mono" />
       <Input aria-label="Notification short description" readOnly value={description} title={description} className="notification-header-text" />
