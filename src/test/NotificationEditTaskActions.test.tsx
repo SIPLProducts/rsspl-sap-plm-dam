@@ -55,7 +55,7 @@ describe('Edit task actions', () => {
     expect(screen.getByRole('button', { name })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Mark Successful' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Task Task Sort Number 1' })).toHaveValue('1');
-    tab('Notification');
+    tab('General Information');
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Unsaved description' } });
     tab('Tasks');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select task 0020' }));
@@ -66,7 +66,7 @@ describe('Edit task actions', () => {
     expect(call).toHaveBeenCalledWith(expect.objectContaining({ id: name === 'Release Task' ? 'release' : 'complete' }), '456', '0020');
     expect(showNotificationActionAlert).toHaveBeenCalledWith(expect.objectContaining({ message: result.message }), undefined);
     expect(within(screen.getByRole('table')).getAllByRole('textbox').some(input => (input as HTMLInputElement).value === 'COMPLETED')).toBe(true);
-    tab('Notification');
+    tab('General Information');
     expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Unsaved description');
   });
   it('blocks unsaved additions and task edits, clears removed selections and never writes on cancellation', async () => {

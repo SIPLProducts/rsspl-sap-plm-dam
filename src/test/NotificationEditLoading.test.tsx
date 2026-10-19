@@ -127,7 +127,7 @@ describe('Notification Edit background hydration', () => {
     expect(checkbox()).toBeChecked();
     expect(checkbox()).toHaveAttribute('id', 'notification-breakdown');
     fireEvent.click(checkbox());
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction Data$/ }), { button: 0, ctrlKey: false });
     expect(checkbox()).not.toBeChecked();
     expect(checkbox()).toHaveAttribute('id', 'breakdown');
     fireEvent.click(checkbox());

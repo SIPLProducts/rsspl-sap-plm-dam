@@ -52,7 +52,7 @@ function openCreate() {
 }
 
 function openMalfunctionData() {
-  fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+  fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction Data$/ }), { button: 0, ctrlKey: false });
 }
 
 async function savedPayload() {

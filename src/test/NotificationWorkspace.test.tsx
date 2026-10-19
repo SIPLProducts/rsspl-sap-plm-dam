@@ -163,7 +163,7 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
     const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
-    for (const name of ['Malfunction data', 'Items', 'Tasks', 'Activities']) {
+    for (const name of ['Malfunction Data', 'Items', 'Tasks', 'Activities']) {
       fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
       expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
@@ -185,7 +185,7 @@ describe('Notification SAP tab presentation', () => {
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction data$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Malfunction Data$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Live end date')).toHaveValue('2026-10-08');
     expect(screen.queryByLabelText('Malfunction End Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction End Time')).toHaveAttribute('readonly');
