@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, DoorOpen,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -91,6 +91,12 @@ const navSections: NavSection[] = [
     label: 'SAP Integration',
     items: [
       { title: 'API Settings', url: '/sap-integration', icon: Globe },
+    ],
+  },
+  {
+    label: 'Gate Pass',
+    items: [
+      { title: 'Gate Pass', url: '/gate-pass', icon: DoorOpen },
     ],
   },
   {
