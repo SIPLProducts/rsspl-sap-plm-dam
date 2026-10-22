@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/toaster";
+import GatePass from "./pages/GatePass";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -160,6 +161,7 @@ const App = () => {
 
             {/* Inventory */}
             <Route path="/permits" element={<Permits />} />
+            <Route path="/gate-pass" element={<GatePass />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/approvals" element={<PRApprovals />} />
