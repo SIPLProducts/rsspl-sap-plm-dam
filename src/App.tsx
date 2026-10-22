@@ -161,7 +161,9 @@ const App = () => {
 
             {/* Inventory */}
             <Route path="/permits" element={<Permits />} />
-            <Route path="/gate-pass" element={<GatePass />} />
+            <Route path="/gate-pass" element={<Navigate to="/gate-pass/rgp" replace />} />
+            <Route path="/gate-pass/rgp" element={<GatePass title="RGP" subtitle="Returnable Gate Pass" />} />
+            <Route path="/gate-pass/nrgp" element={<GatePass title="NRGP" subtitle="Non-Returnable Gate Pass" />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/approvals" element={<PRApprovals />} />
