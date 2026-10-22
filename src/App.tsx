@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/toaster";
 import GatePass from "./pages/GatePass";
 import RgpInputScreen from "./pages/RgpInputScreen";
+import RgpCreateScreen from "./pages/RgpCreateScreen";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -164,6 +165,7 @@ const App = () => {
             <Route path="/permits" element={<Permits />} />
             <Route path="/gate-pass" element={<Navigate to="/gate-pass/rgp" replace />} />
             <Route path="/gate-pass/rgp" element={<RgpInputScreen />} />
+            <Route path="/gate-pass/rgp/create" element={<RgpCreateScreen />} />
             <Route path="/gate-pass/nrgp" element={<GatePass title="NRGP" subtitle="Non-Returnable Gate Pass" />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />

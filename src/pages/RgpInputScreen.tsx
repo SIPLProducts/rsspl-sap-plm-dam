@@ -2,6 +2,7 @@ import { FilePlus2, FilePen, Eye, FileBarChart, type LucideIcon } from 'lucide-r
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 interface RgpOption {
   key: string;
@@ -17,7 +18,9 @@ const options: RgpOption[] = [
   { key: 'report', label: 'Report', description: 'View the requisition letter report', icon: FileBarChart },
 ];
 
-const RgpInputScreen = () => (
+const RgpInputScreen = () => {
+  const navigate = useNavigate();
+  return (
   <div className="space-y-6">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -31,7 +34,7 @@ const RgpInputScreen = () => (
         <button
           key={key}
           type="button"
-          onClick={() => toast.info(`${label} screen will be available in the next phase.`)}
+          onClick={() => key === 'create' ? navigate('/gate-pass/rgp/create') : toast.info(`${label} screen will be available in the next phase.`)}
           className="text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Card className="glass-card h-full transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
@@ -49,6 +52,7 @@ const RgpInputScreen = () => (
       ))}
     </div>
   </div>
-);
+  );
+};
 
 export default RgpInputScreen;
