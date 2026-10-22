@@ -9,7 +9,7 @@ describe('RGP create', () => {
     const p = buildRgpCreatePayload(tpl, form, [{ code: '', desc: 'Pump', uom: 'EA', qty: '2' }, { code: '', desc: '', uom: '', qty: '' }]);
     expect(p.RETURN_DATE).toBe('20261105');
     expect(p.ITEMS).toEqual([{ MAT_CODE: '', MAT_DESC: 'Pump', UOM: 'EA', QTY: 2 }]);
-    expect(p.EXTRA).toBe('');
+    expect((p as Record<string, unknown>).EXTRA).toBe('');
     expect(p.ACTION).toBe('CREATE');
   });
   it('requires an affirmative SAP result', () => {
