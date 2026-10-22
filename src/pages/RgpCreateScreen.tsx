@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Send, X, Info } from 'lucide-react';
+import { ArrowLeft, Send, X, Info, Loader2 } from 'lucide-react';
+import { findRlCreateConfig, submitRgpCreate } from '@/lib/sapRgpCreate';
+import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,9 +64,21 @@ const RgpCreateScreen = () => {
     return !Object.keys(e).length;
   };
 
-  const submit = () => {
+  const [submitting, setSubmitting] = useState(false);
+  const busy = useRef(false);
+  const submit = async () => {
+    if (busy.current) return;
     if (!validate()) { toast.error('Please correct the highlighted fields.'); return; }
-    toast.info('Form is valid. Submission to SAP for HOD approval is not connected yet.');
+    const config = findRlCreateConfig();
+    if (!config) { toast.error('No active "RL Create" API found in SAP API Settings.'); return; }
+    busy.current = true; setSubmitting(true);
+    try {
+      const r = await submitRgpCreate(config, f, rows);
+      await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
+      if (r.success) navigate('/gate-pass/rgp');
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : String(err), data: null });
+    } finally { busy.current = false; setSubmitting(false); }
   };
 
   return (
