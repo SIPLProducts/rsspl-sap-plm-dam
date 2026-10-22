@@ -183,7 +183,7 @@ const RgpCreateScreen = () => {
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={() => navigate('/gate-pass/rgp')}><X className="mr-2 h-4 w-4" />Cancel</Button>
-        <Button onClick={submit}><Send className="mr-2 h-4 w-4" />Submit for HOD Approval</Button>
+        <Button onClick={submit} disabled={submitting}>{submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{submitting ? "Submitting…" : "Submit for HOD Approval"}</Button>
       </div>
     </div>
   );
