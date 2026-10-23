@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
 import { fetchRgpRecord, findRlDisplayConfig, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
