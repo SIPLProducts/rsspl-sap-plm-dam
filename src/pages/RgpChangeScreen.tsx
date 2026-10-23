@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, X, Search, Loader2, Lock } from 'lucide-react';
-import { fetchRgpRecord, findRlChangeConfig, findRlDisplayConfig, submitRgpChange, type RgpRecord } from '@/lib/sapRgpChange';
+import { fetchRgpRecord, findRlChangeConfig, findRlDisplayConfig, rgpApprovalState, submitRgpChange, type RgpRecord } from '@/lib/sapRgpChange';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
