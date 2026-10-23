@@ -178,8 +178,6 @@ const RgpCreateScreen = () => {
               <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>Date:</p></div>
             </div>
             <p>Approval Status: Not yet submitted</p>
-            <div className="hidden">
-            </div>
           </div>
         </CardContent>
       </Card>
