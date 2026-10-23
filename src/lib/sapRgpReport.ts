@@ -17,6 +17,26 @@ export const findRlReportConfig = (configs: SapApiConfig[] = loadSapConfigs()) =
 
 const range = (low: string, high: string) => (low.trim() || high.trim() ? [{ LOW: low.trim(), HIGH: high.trim() }] : []);
 
+/** Compares SAP CHAR values: equal-length digit strings compare numerically via padding, others as text. */
+const cmp = (a: string, b: string) => {
+  if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const n = Math.max(a.length, b.length); return a.padStart(n, '0').localeCompare(b.padStart(n, '0')); }
+  return a.localeCompare(b);
+};
+
+/** Returns a message for the first invalid range, or '' when all ranges are valid. */
+export const validateRgpReportFilters = (f: RgpReportFilters) => {
+  const checks: Array<[string, string, string]> = [
+    ['Plant', f.plantLow, f.plantHigh], ['Date', f.dateLow, f.dateHigh],
+    ['Maintenance Order', f.orderLow, f.orderHigh], ['Purchase Order', f.poLow, f.poHigh],
+  ];
+  for (const [label, lo, hi] of checks) {
+    const l = lo.trim(), h = hi.trim();
+    if (h && !l) return `${label}: enter a "From" value when "To" is filled.`;
+    if (l && h && cmp(h, l) < 0) return `${label}: "To" cannot be lower than "From".`;
+  }
+  return '';
+};
+
 /** Uses the configured template's keys (case preserved) and replaces each range with the user's filters; empty filters send []. */
 export const buildRgpReportPayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpReportFilters) => {
   let tpl: Rec = {};

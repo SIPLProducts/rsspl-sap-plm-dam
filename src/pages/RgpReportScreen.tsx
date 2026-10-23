@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { RGP_DEPARTMENTS } from './RgpCreateScreen';
-import { EMPTY_REPORT_FILTERS, fetchRgpReport, findRlReportConfig, type RgpReportFilters } from '@/lib/sapRgpReport';
+import { EMPTY_REPORT_FILTERS, fetchRgpReport, findRlReportConfig, validateRgpReportFilters, type RgpReportFilters } from '@/lib/sapRgpReport';
 import type { RgpRecord } from '@/lib/sapRgpChange';
 
 const PAGE = 20;
@@ -40,7 +40,8 @@ const RgpReportScreen = () => {
   const search = async () => {
     const config = findRlReportConfig();
     if (!config) { toast.error('No active "RL Report" API found in SAP API Settings.'); return; }
-    if (f.dateLow && f.dateHigh && f.dateHigh < f.dateLow) { setError('The "to" date cannot be earlier than the "from" date.'); return; }
+    const invalid = validateRgpReportFilters(f);
+    if (invalid) { setError(invalid); return; }
     setLoading(true); setError(''); setRecords(null); setPage(0);
     try { setRecords(await fetchRgpReport(config, f)); }
     catch (err) { setError(err instanceof Error ? err.message : String(err)); }
@@ -99,7 +100,7 @@ const RgpReportScreen = () => {
               <div className="overflow-x-auto rounded-md border">
                 <table className="w-full min-w-[1100px] text-sm">
                   <thead><tr className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-                    {['RL No.', 'Plant', 'Department', 'Date', 'Maint. Order', 'Purchase Order', 'Materials', 'Purpose', 'Return Date', 'Vehicle No.', 'Status', ''].map(h => <th key={h} className="p-2 whitespace-nowrap">{h}</th>)}
+                    {['RL No.', 'Plant', 'Department', 'Date', 'Requester', 'Maint. Order', 'Purchase Order', 'Materials', 'Purpose', 'Return Date', 'Vehicle No.', 'Status', ''].map(h => <th key={h} className="p-2 whitespace-nowrap">{h}</th>)}
                   </tr></thead>
                   <tbody>{shown.map(r => (
                     <tr key={r.rlNo} className="border-b last:border-0 align-top">
@@ -107,6 +108,7 @@ const RgpReportScreen = () => {
                       <td className="p-2">{r.plant}{r.plantName && <div className="text-xs text-muted-foreground">{r.plantName}</div>}</td>
                       <td className="p-2">{r.department}</td>
                       <td className="p-2 whitespace-nowrap">{toDDMMYYYY(r.passDate)}</td>
+                      <td className="p-2">{r.reqName}</td>
                       <td className="p-2">{r.order}</td>
                       <td className="p-2">{r.po}</td>
                       <td className="p-2">{r.rows.filter(i => i.code || i.desc).map((i, n) => <div key={n} className="whitespace-nowrap">{i.code || i.desc}{i.code && i.desc ? ` – ${i.desc}` : ''}: {i.qty} {i.uom}</div>)}</td>

@@ -38,19 +38,19 @@ const RgpDisplayScreen = () => {
 
   const search = async (value = rlNo) => {
     const no = value.trim();
-    if (!no) { setMsg('Enter a Requisition Letter number.'); return; }
+    if (!no) { setRec(null); setMsg('Enter a Requisition Letter number.'); return; }
     const config = findRlDisplayConfig();
-    if (!config) { toast.error('No active "RL Display" API found in SAP API Settings.'); return; }
+    if (!config) { setRec(null); const m = 'No active "RL Display" API found in SAP API Settings.'; setMsg(m); toast.error(m); return; }
     setSearching(true); setMsg(''); setRec(null);
     try {
       const r = await fetchRgpRecord(config, no);
-      if (!r) setMsg(`Requisition Letter ${no} was not found.`); else setRec(r);
+      if (!r) setMsg(`Requisition not found: ${no}`); else setRec(r);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally { setSearching(false); }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (initialRl) void search(initialRl); }, [initialRl]);
+  useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 
   const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, ROWS - rec.rows.length) }, () => null)] : [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
@@ -175,6 +175,7 @@ const RgpDisplayScreen = () => {
               <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>{hodName}</p><p>Date: {hodDate}</p></div>
             </div>
             <p>Approval Status: {statusLabel}</p>
+            {approval === 'rejected' && rec.hodRemarks && <p>HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 
