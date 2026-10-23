@@ -68,7 +68,7 @@ const NrgpChangeScreen = () => {
     setSearching(true); setNotFound('');
     try {
       const r = await fetchRgpRecord(config, no, 'NRGP');
-      if (!r) { setRec(null); setF(null); setNotFound(`Requisition Letter ${no} was not found.`); }
+      if (!r) { setRec(null); setF(null); setNotFound(`NRGP Requisition Letter ${no} was not found.`); }
       else load(r);
     } catch (err) {
       setNotFound(err instanceof Error ? err.message : String(err));

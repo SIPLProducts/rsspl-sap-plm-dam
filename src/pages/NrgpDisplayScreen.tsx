@@ -44,7 +44,7 @@ const NrgpDisplayScreen = () => {
     setSearching(true); setMsg(''); setRec(null);
     try {
       const r = await fetchRgpRecord(config, no, 'NRGP');
-      if (!r) setMsg(`Requisition not found: ${no}`); else setRec(r);
+      if (!r) setMsg(`NRGP requisition not found: ${no}`); else setRec(r);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally { setSearching(false); }
