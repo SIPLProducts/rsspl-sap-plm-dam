@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
 import { fetchRgpRecord, findRlDisplayConfig, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,13 +29,15 @@ const PRINT_CSS = `@media print {
 
 const RgpDisplayScreen = () => {
   const navigate = useNavigate();
-  const [rlNo, setRlNo] = useState('');
+  const [params] = useSearchParams();
+  const initialRl = (params.get('rl') || '').replace(/\D/g, '').slice(0, 10);
+  const [rlNo, setRlNo] = useState(initialRl);
   const [searching, setSearching] = useState(false);
   const [msg, setMsg] = useState('');
   const [rec, setRec] = useState<RgpRecord | null>(null);
 
-  const search = async () => {
-    const no = rlNo.trim();
+  const search = async (value = rlNo) => {
+    const no = value.trim();
     if (!no) { setMsg('Enter a Requisition Letter number.'); return; }
     const config = findRlDisplayConfig();
     if (!config) { toast.error('No active "RL Display" API found in SAP API Settings.'); return; }
@@ -47,6 +49,8 @@ const RgpDisplayScreen = () => {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally { setSearching(false); }
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialRl) void search(initialRl); }, [initialRl]);
 
   const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, ROWS - rec.rows.length) }, () => null)] : [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
@@ -71,7 +75,7 @@ const RgpDisplayScreen = () => {
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
             <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
-          <Button onClick={search} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
+          <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
         </CardContent>
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
