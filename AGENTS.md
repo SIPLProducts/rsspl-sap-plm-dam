@@ -24,3 +24,4 @@
 - Edit task actions reuse isolated transports and verified saved task IDs; block dirty task rows and refresh only tasks to preserve other edits.
 
 - Edit notification status actions reuse list transports and compact shared confirmations; require verified clean saved records, serialize Save/task actions, and guard readback by record/location identity to preserve edits.
+- Gate pass RGP and NRGP share the Requisition Letter SAP configs but every lookup, report and write filters/sends GP_TYPE explicitly (NRGP requires SAP's GP_TYPE=NRGP and omits return date), so one type can never read or modify the other.
