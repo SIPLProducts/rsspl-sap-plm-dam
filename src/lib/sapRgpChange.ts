@@ -67,36 +67,45 @@ export const normalizeRgpRecord = (r: Rec): RgpRecord => {
 };
 
 /** Finds the record with the exact RL_NO in an RL Display response; null when absent. */
-export const findRgpRecord = (body: unknown, rlNo: string): RgpRecord | null => {
+export type GatePassType = 'RGP' | 'NRGP';
+/** RGP accepts records without GP_TYPE (legacy); NRGP requires an explicit NRGP pass type from SAP. */
+export const matchesGatePassType = (gpType: string, want: GatePassType) => {
+  const t = gpType.trim().toUpperCase();
+  return want === 'NRGP' ? t === 'NRGP' : t === '' || t === 'RGP';
+};
+
+export const findRgpRecord = (body: unknown, rlNo: string, want: GatePassType = 'RGP'): RgpRecord | null => {
   const parsed = parseSapBody(body);
   const list = Array.isArray(parsed) ? parsed : isObj(parsed) ? (Array.isArray(get(parsed, 'RECORDS')) ? get(parsed, 'RECORDS') as unknown[] : [parsed]) : [];
-  const hit = list.filter(isObj).find(r => sameRl(str(get(r, 'RL_NO')), rlNo.trim()));
+  const hit = list.filter(isObj).find(r => sameRl(str(get(r, 'RL_NO')), rlNo.trim()) && matchesGatePassType(str(get(r, 'GP_TYPE')), want));
   return hit ? normalizeRgpRecord(hit) : null;
 };
 
-export const fetchRgpRecord = async (config: SapApiConfig, rlNo: string) => {
+export const fetchRgpRecord = async (config: SapApiConfig, rlNo: string, want: GatePassType = 'RGP') => {
   const res = await callSapViaProxy({ ...config, method: 'GET' });
   if (res.status < 200 || res.status >= 300) throw new Error(sapMessage(res.body) || `SAP returned HTTP ${res.status}.`);
-  return findRgpRecord(res.body, rlNo);
+  return findRgpRecord(res.body, rlNo, want);
 };
 
 export interface RgpChangeInput { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string }
 export interface RgpChangeRow { code: string; desc: string; uom: string; qty: string }
 
 /** Plant, Department, RL_NO and GP_TYPE always come from the loaded record — never from the form. */
-export const buildRgpChangePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[]) => {
+export const buildRgpChangePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[], want: GatePassType = 'RGP') => {
   let template: Rec = {};
   try { const t = JSON.parse(config.bodyTemplate || '{}'); if (isObj(t)) template = t; } catch { /* empty */ }
   const blank = Object.fromEntries(Object.keys(template).map(k => [k, typeof template[k] === 'string' ? '' : template[k]]));
-  return {
+  const out: Rec = {
     ...blank,
-    RL_NO: rec.rlNo, GP_TYPE: rec.gpType || 'RGP', PLANT: rec.plant, DEPARTMENT: rec.department,
+    RL_NO: rec.rlNo, GP_TYPE: want === 'NRGP' ? 'NRGP' : rec.gpType || 'RGP', PLANT: rec.plant, DEPARTMENT: rec.department,
     MNTNCE_ORDER: f.order.trim(), PURCHASE_ORDER: f.po.trim(), PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(),
     VEHICLE_NO: f.vehicle.trim(), RETURN_DATE: f.returnDate.replace(/-/g, ''), REMARKS: f.remarks.trim(),
     ITEMS: rows.filter(r => r.code.trim() || r.desc.trim() || r.qty.trim()).map(r => ({
       MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
     })),
   };
+  if (want === 'NRGP') for (const k of Object.keys(out)) if (/^(return_date|ret_date)$/i.test(k)) delete out[k];
+  return out;
 };
 
 const messageRows = (body: unknown): Rec[] => {
@@ -117,8 +126,9 @@ export const getRgpChangeResult = (body: unknown) => {
   return { success: !!message && types.length > 0 && types.every(t => t === 'S') && !failed, message };
 };
 
-export const submitRgpChange = async (config: SapApiConfig, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[]) => {
-  const res = await callSapViaProxy({ ...config, method: 'PUT' }, buildRgpChangePayload(config, rec, f, rows));
+export const submitRgpChange = async (config: SapApiConfig, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[], want: GatePassType = 'RGP') => {
+  if (!matchesGatePassType(rec.gpType, want)) return { success: false, message: `Requisition ${rec.rlNo} is not a ${want} record.` };
+  const res = await callSapViaProxy({ ...config, method: 'PUT' }, buildRgpChangePayload(config, rec, f, rows, want));
   const r = getRgpChangeResult(res.body);
   if (res.status < 200 || res.status >= 300) return { success: false, message: r.message || `SAP returned HTTP ${res.status}.` };
   return { success: r.success, message: r.message || 'SAP did not return a confirmation message. The change was not confirmed.' };
