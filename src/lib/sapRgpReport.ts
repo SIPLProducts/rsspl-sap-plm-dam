@@ -1,6 +1,6 @@
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
-import { normalizeRgpRecord, type RgpRecord } from '@/lib/sapRgpChange';
+import { matchesGatePassType, normalizeRgpRecord, type GatePassType, type RgpRecord } from '@/lib/sapRgpChange';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -38,7 +38,7 @@ export const validateRgpReportFilters = (f: RgpReportFilters) => {
 };
 
 /** Uses the configured template's keys (case preserved) and replaces each range with the user's filters; empty filters send []. */
-export const buildRgpReportPayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpReportFilters) => {
+export const buildRgpReportPayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpReportFilters, want: GatePassType = 'RGP') => {
   let tpl: Rec = {};
   try { const p = JSON.parse(config.bodyTemplate || '{}'); if (isObj(p)) tpl = p; } catch { /* empty template */ }
   const values: Record<string, unknown[]> = {
@@ -53,10 +53,12 @@ export const buildRgpReportPayload = (config: Pick<SapApiConfig, 'bodyTemplate'>
     const key = Object.keys(out).find(x => x.toLowerCase() === k.toLowerCase()) || k;
     out[key] = v;
   }
+  const gpKey = Object.keys(out).find(x => x.toLowerCase() === 'gp_type');
+  if (gpKey) out[gpKey] = Array.isArray(out[gpKey]) ? [{ LOW: want, HIGH: '' }] : want;
   return out;
 };
 
-export const parseRgpReport = (body: unknown): RgpRecord[] => {
+export const parseRgpReport = (body: unknown, want: GatePassType = 'RGP'): RgpRecord[] => {
   const parsed = parseSapBody(body);
   let list: unknown[] = [];
   if (Array.isArray(parsed)) list = parsed;
@@ -64,7 +66,7 @@ export const parseRgpReport = (body: unknown): RgpRecord[] => {
     const k = Object.keys(parsed).find(x => x.toLowerCase() === 'records');
     list = k && Array.isArray(parsed[k]) ? parsed[k] as unknown[] : [];
   }
-  return list.filter(isObj).map(normalizeRgpRecord).filter(r => r.rlNo);
+  return list.filter(isObj).map(normalizeRgpRecord).filter(r => r.rlNo && matchesGatePassType(r.gpType, want));
 };
 
 const message = (body: unknown) => {
@@ -74,8 +76,8 @@ const message = (body: unknown) => {
   return k ? String(p[k]) : '';
 };
 
-export const fetchRgpReport = async (config: SapApiConfig, f: RgpReportFilters) => {
-  const res = await callSapViaProxy({ ...config, method: 'POST' }, buildRgpReportPayload(config, f));
+export const fetchRgpReport = async (config: SapApiConfig, f: RgpReportFilters, want: GatePassType = 'RGP') => {
+  const res = await callSapViaProxy({ ...config, method: 'POST' }, buildRgpReportPayload(config, f, want));
   if (res.status < 200 || res.status >= 300) throw new Error(message(res.body) || `SAP returned HTTP ${res.status}.`);
-  return parseRgpReport(res.body);
+  return parseRgpReport(res.body, want);
 };

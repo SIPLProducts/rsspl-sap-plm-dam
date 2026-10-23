@@ -1,0 +1,187 @@
+import { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Send, X, Info, Loader2 } from 'lucide-react';
+import { findRlCreateConfig, submitRgpCreate } from '@/lib/sapRgpCreate';
+import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+
+export const NRGP_DEPARTMENTS = [
+  'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operation Department',
+  'HSE Department', 'IT Department', 'Environmental Department', 'Civil Department',
+];
+
+const ROWS = 8;
+const toDDMMYYYY = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+};
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+interface Row { code: string; desc: string; uom: string; qty: string }
+const emptyRows = (): Row[] => Array.from({ length: ROWS }, () => ({ code: '', desc: '', uom: '', qty: '' }));
+
+const Field = ({ label, error, children, required }: { label: string; error?: string; children: React.ReactNode; required?: boolean }) => (
+  <div className="space-y-1.5">
+    <Label>{label}{required && <span className="text-destructive"> *</span>}</Label>
+    {children}
+    {error && <p className="text-xs text-destructive">{error}</p>}
+  </div>
+);
+
+const NrgpCreateScreen = () => {
+  const navigate = useNavigate();
+  const [date] = useState(todayIso);
+  const [f, setF] = useState({ plant: '', plantName: '', department: '', order: '', po: '', remarks: '', purpose: '', address: '', returnDate: '', vehicle: '' });
+  const [rows, setRows] = useState<Row[]>(emptyRows);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof f, v: string) => setF(p => ({ ...p, [k]: v }));
+  const setRow = (i: number, k: keyof Row, v: string) => setRows(r => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const filled = useMemo(() => rows.map((r, i) => ({ ...r, n: i + 1 })).filter(r => r.code || r.desc || r.qty), [rows]);
+
+  const validate = () => {
+    const e: Record<string, string> = {};
+    if (!f.plant.trim()) e.plant = 'Plant Code is required.';
+    if (!f.department) e.department = 'Select a department.';
+    if (!f.purpose.trim()) e.purpose = 'Purpose is required.';
+    if (!f.address.trim()) e.address = 'Sending to Address is required.';
+    if (!filled.length) e.rows = 'Enter at least one material.';
+    rows.forEach((r, i) => {
+      if ((r.code || r.desc) && !r.qty) e[`qty${i}`] = 'Quantity required.';
+      if (r.qty && !/^\d{1,6}$/.test(r.qty)) e[`qty${i}`] = 'Numbers only, max 6.';
+    });
+    setErrors(e);
+    return !Object.keys(e).length;
+  };
+
+  const [submitting, setSubmitting] = useState(false);
+  const busy = useRef(false);
+  const submit = async () => {
+    if (busy.current) return;
+    if (!validate()) { toast.error('Please correct the highlighted fields.'); return; }
+    const config = findRlCreateConfig();
+    if (!config) { toast.error('No active "RL Create" API found in SAP API Settings.'); return; }
+    busy.current = true; setSubmitting(true);
+    try {
+      const r = await submitRgpCreate(config, f, rows, 'NRGP');
+      await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
+      if (r.success) navigate('/gate-pass/nrgp');
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : String(err), data: null });
+    } finally { busy.current = false; setSubmitting(false); }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/gate-pass/nrgp')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">NON-RETURNABLE GATE PASS REQUISITION LETTER</h1>
+            <p className="text-sm text-muted-foreground">Create</p>
+          </div>
+        </div>
+        <Badge variant="secondary" className="w-fit font-mono">T-Code: ZPM_NRGPRL</Badge>
+      </div>
+
+      <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        SAP lookups for Plant, Maintenance Order, Purchase Order, Material and UOM are not configured yet — enter values manually.
+      </div>
+
+      <Card className="glass-card">
+        <CardHeader><CardTitle className="text-base">Basic Details</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Plant Code" required error={errors.plant}><Input maxLength={4} value={f.plant} onChange={e => set('plant', e.target.value)} /></Field>
+          <Field label="Plant Name"><Input maxLength={30} value={f.plantName} onChange={e => set('plantName', e.target.value)} /></Field>
+          <Field label="Department" required error={errors.department}>
+            <Select value={f.department} onValueChange={v => set('department', v)}>
+              <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
+              <SelectContent>{NRGP_DEPARTMENTS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field label="Date"><Input value={toDDMMYYYY(date)} readOnly /></Field>
+          <Field label="Maintenance Order"><Input maxLength={12} value={f.order} onChange={e => set('order', e.target.value)} /></Field>
+          <Field label="Purchase Order"><Input maxLength={10} value={f.po} onChange={e => set('po', e.target.value)} /></Field>
+        </CardContent>
+      </Card>
+
+      <Card className="glass-card">
+        <CardHeader><CardTitle className="text-base">Material Details (Name &amp; Quantity)</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto">
+          {errors.rows && <p className="mb-2 text-xs text-destructive">{errors.rows}</p>}
+          <table className="w-full min-w-[640px] text-sm">
+            <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
+              <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
+            </tr></thead>
+            <tbody>{rows.map((r, i) => (
+              <tr key={i} className="border-b last:border-0">
+                <td className="p-2 text-muted-foreground">{i + 1}</td>
+                <td className="p-2"><Input maxLength={40} value={r.code} onChange={e => setRow(i, 'code', e.target.value)} /></td>
+                <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
+                <td className="p-2"><Input maxLength={3} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
+                <td className="p-2">
+                  <Input inputMode="numeric" maxLength={6} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/\D/g, ''))} />
+                  {errors[`qty${i}`] && <p className="mt-1 text-xs text-destructive">{errors[`qty${i}`]}</p>}
+                </td>
+              </tr>))}</tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Card className="glass-card">
+        <CardHeader><CardTitle className="text-base">Additional Details</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field label="Remarks"><Input maxLength={40} value={f.remarks} onChange={e => set('remarks', e.target.value)} /></Field>
+          <Field label="Purpose of the Gate Pass" required error={errors.purpose}><Input maxLength={40} value={f.purpose} onChange={e => set('purpose', e.target.value)} /></Field>
+          <Field label="Sending to Address" required error={errors.address}><Input maxLength={60} value={f.address} onChange={e => set('address', e.target.value)} /></Field>
+          <Field label="Vehicle Number"><Input maxLength={10} value={f.vehicle} onChange={e => set('vehicle', e.target.value.toUpperCase())} /></Field>
+        </CardContent>
+      </Card>
+
+      <Card className="glass-card">
+        <CardHeader><CardTitle className="text-base">Requisition Letter Preview</CardTitle></CardHeader>
+        <CardContent>
+          <div className="mx-auto max-w-3xl space-y-4 rounded-lg border bg-card p-6 text-sm leading-relaxed">
+            <div className="flex justify-between"><span>Date: {toDDMMYYYY(date)}</span><span>Plant: {f.plant} {f.plantName}</span></div>
+            <p><strong>To</strong><br />The Store In Charge,<br />Hyderabad MSW Energy Solutions (P) Ltd.,<br />Jawahar Nagar Site.</p>
+            <p><strong>Subject: Request for issue Gate Pass.</strong></p>
+            <p>Dear Sir / Madam,</p>
+            <p>Request you to issue the Gate Pass (NRGP) as per the following details.</p>
+            <table className="w-full border text-xs">
+              <thead><tr className="bg-muted"><th className="border p-1.5">S.No.</th><th className="border p-1.5">Material Code</th><th className="border p-1.5">Description</th><th className="border p-1.5">UOM</th><th className="border p-1.5">Qty</th></tr></thead>
+              <tbody>{filled.length ? filled.map(r => (
+                <tr key={r.n}><td className="border p-1.5 text-center">{r.n}</td><td className="border p-1.5">{r.code}</td><td className="border p-1.5">{r.desc}</td><td className="border p-1.5">{r.uom}</td><td className="border p-1.5 text-right">{r.qty}</td></tr>
+              )) : <tr><td colSpan={5} className="border p-3 text-center text-muted-foreground">No materials entered</td></tr>}</tbody>
+            </table>
+            <div className="grid gap-1 sm:grid-cols-2">
+              <p>Department: {f.department}</p><p>Purpose: {f.purpose}</p>
+              <p>Sending to: {f.address}</p>
+              <p>Vehicle No.: {f.vehicle}</p><p>Remarks: {f.remarks}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-8 pt-10">
+              <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>Date: {toDDMMYYYY(date)}</p></div>
+              <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>Date:</p></div>
+            </div>
+            <p>Approval Status: Not yet submitted</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="outline" onClick={() => navigate('/gate-pass/nrgp')}><X className="mr-2 h-4 w-4" />Cancel</Button>
+        <Button onClick={submit} disabled={submitting}>{submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{submitting ? "Submitting…" : "Submit for HOD Approval"}</Button>
+      </div>
+    </div>
+  );
+};
+
+export default NrgpCreateScreen;

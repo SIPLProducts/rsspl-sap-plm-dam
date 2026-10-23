@@ -19,14 +19,14 @@ export const findRlCreateConfig = (configs: SapApiConfig[] = loadSapConfigs()) =
 export const toSapDate = (iso: string) => iso.replace(/-/g, '');
 
 /** Overlays the form onto the configured template; template-only keys are kept. */
-export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpFormInput, rows: RgpRowInput[]) => {
+export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP') => {
   let template: Record<string, unknown> = {};
   try { template = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { /* empty */ }
   const blank = Object.fromEntries(Object.keys(template).map(k => [k, typeof template[k] === 'string' ? '' : template[k]]));
-  return {
+  const out: Record<string, unknown> = {
     ...blank,
     ACTION: template.ACTION ?? 'CREATE',
-    GP_TYPE: 'RGP',
+    GP_TYPE: gpType,
     PLANT: f.plant.trim(), DEPARTMENT: f.department, MNTNCE_ORDER: f.order.trim(), PURCHASE_ORDER: f.po.trim(),
     PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(), VEHICLE_NO: f.vehicle.trim(),
     RETURN_DATE: toSapDate(f.returnDate), REMARKS: f.remarks.trim(),
@@ -34,6 +34,8 @@ export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>
       MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
     })),
   };
+  if (gpType === 'NRGP') for (const k of Object.keys(out)) if (/^(return_date|ret_date)$/i.test(k)) delete out[k];
+  return out;
 };
 
 /** Success only when SAP affirms it (STATUS true / NUMBER 200 / MSG_TYPE S); never from HTTP 200 alone. */
@@ -51,8 +53,8 @@ export const getRgpCreateResult = (body: unknown) => {
   return { success: ok && !failed && !!message, message, rlNo };
 };
 
-export const submitRgpCreate = async (config: SapApiConfig, f: RgpFormInput, rows: RgpRowInput[]) => {
-  const payload = buildRgpCreatePayload(config, f, rows);
+export const submitRgpCreate = async (config: SapApiConfig, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP') => {
+  const payload = buildRgpCreatePayload(config, f, rows, gpType);
   const res = await callSapViaProxy({ ...config, method: 'POST' }, payload);
   if (res.status < 200 || res.status >= 300) {
     const r = getRgpCreateResult(res.body);

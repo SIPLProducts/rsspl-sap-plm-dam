@@ -5,6 +5,11 @@ import RgpCreateScreen from "./pages/RgpCreateScreen";
 import RgpChangeScreen from './pages/RgpChangeScreen';
 import RgpDisplayScreen from './pages/RgpDisplayScreen';
 import RgpReportScreen from './pages/RgpReportScreen';
+import NrgpInputScreen from './pages/NrgpInputScreen';
+import NrgpCreateScreen from './pages/NrgpCreateScreen';
+import NrgpChangeScreen from './pages/NrgpChangeScreen';
+import NrgpDisplayScreen from './pages/NrgpDisplayScreen';
+import NrgpReportScreen from './pages/NrgpReportScreen';
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -172,7 +177,11 @@ const App = () => {
             <Route path="/gate-pass/rgp/change" element={<RgpChangeScreen />} />
             <Route path="/gate-pass/rgp/display" element={<RgpDisplayScreen />} />
             <Route path="/gate-pass/rgp/report" element={<RgpReportScreen />} />
-            <Route path="/gate-pass/nrgp" element={<GatePass title="NRGP" subtitle="Non-Returnable Gate Pass" />} />
+            <Route path="/gate-pass/nrgp" element={<NrgpInputScreen />} />
+            <Route path="/gate-pass/nrgp/create" element={<NrgpCreateScreen />} />
+            <Route path="/gate-pass/nrgp/change" element={<NrgpChangeScreen />} />
+            <Route path="/gate-pass/nrgp/display" element={<NrgpDisplayScreen />} />
+            <Route path="/gate-pass/nrgp/report" element={<NrgpReportScreen />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/approvals" element={<PRApprovals />} />
