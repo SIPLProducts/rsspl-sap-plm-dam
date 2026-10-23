@@ -29,13 +29,15 @@ const PRINT_CSS = `@media print {
 
 const RgpDisplayScreen = () => {
   const navigate = useNavigate();
-  const [rlNo, setRlNo] = useState('');
+  const [params] = useSearchParams();
+  const initialRl = (params.get('rl') || '').replace(/\D/g, '').slice(0, 10);
+  const [rlNo, setRlNo] = useState(initialRl);
   const [searching, setSearching] = useState(false);
   const [msg, setMsg] = useState('');
   const [rec, setRec] = useState<RgpRecord | null>(null);
 
-  const search = async () => {
-    const no = rlNo.trim();
+  const search = async (value = rlNo) => {
+    const no = value.trim();
     if (!no) { setMsg('Enter a Requisition Letter number.'); return; }
     const config = findRlDisplayConfig();
     if (!config) { toast.error('No active "RL Display" API found in SAP API Settings.'); return; }
@@ -47,6 +49,8 @@ const RgpDisplayScreen = () => {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally { setSearching(false); }
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialRl) void search(initialRl); }, [initialRl]);
 
   const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, ROWS - rec.rows.length) }, () => null)] : [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
