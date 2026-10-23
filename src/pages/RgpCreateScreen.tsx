@@ -174,9 +174,10 @@ const RgpCreateScreen = () => {
               <p>Vehicle No.: {f.vehicle}</p><p>Remarks: {f.remarks}</p>
             </div>
             <div className="grid grid-cols-2 gap-8 pt-10">
-              <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>Date:</p></div>
+              <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>Date: {toDDMMYYYY(date)}</p></div>
               <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>Date:</p></div>
             </div>
+            <p>Approval Status: Not yet submitted</p>
           </div>
         </CardContent>
       </Card>
