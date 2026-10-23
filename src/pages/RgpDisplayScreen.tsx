@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
-import { fetchRgpRecord, findRlDisplayConfig, type RgpRecord } from '@/lib/sapRgpChange';
+import { fetchRgpRecord, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,6 +54,11 @@ const RgpDisplayScreen = () => {
 
   const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, ROWS - rec.rows.length) }, () => null)] : [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
+  const approval = rgpApprovalState(rec?.status ?? '');
+  const reqDate = rec ? v(toDDMMYYYY(rec.reqDate || rec.passDate)) : NA;
+  const hodName = rec && approval === 'approved' ? v(rec.hodName || rec.hodUser) : NA;
+  const hodDate = rec && approval === 'approved' ? v(toDDMMYYYY(rec.hodDate)) : NA;
+  const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : v(rec?.status ?? '');
 
   return (
     <div className="space-y-6">
@@ -125,6 +130,22 @@ const RgpDisplayScreen = () => {
           </CardContent>
         </Card>
 
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Requester and HOD Details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Item label="Requester Name & Signature" value={rec.reqName} />
+            <Item label="Requester Date" value={reqDate === NA ? '' : reqDate} />
+            <Item label="HOD Name & Signature" value={hodName === NA ? '' : hodName} />
+            <Item label="HOD Date" value={hodDate === NA ? '' : hodDate} />
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Approval Status:</span>
+              <Badge variant={approval === 'rejected' ? 'destructive' : approval === 'approved' ? 'default' : 'secondary'}>{statusLabel}</Badge>
+            </div>
+            {approval === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
+          </CardContent>
+        </Card>
+
+
         <Card id="rgp-letter" className="glass-card">
           <CardHeader><CardTitle className="text-base">Requisition Letter</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm leading-relaxed">
@@ -150,9 +171,10 @@ const RgpDisplayScreen = () => {
             </table>
             {rec.remarks && <p>Remarks: {rec.remarks}</p>}
             <div className="grid grid-cols-2 gap-8 pt-10">
-              <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>{v(rec.reqName)}</p><p>Date:</p></div>
-              <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>{NA}</p><p>Date:</p></div>
+              <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>{v(rec.reqName)}</p><p>Date: {reqDate}</p></div>
+              <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>{hodName}</p><p>Date: {hodDate}</p></div>
             </div>
+            <p>Approval Status: {statusLabel}</p>
           </CardContent>
         </Card>
 
