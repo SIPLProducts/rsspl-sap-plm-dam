@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, X, Search, Loader2, Lock } from 'lucide-react';
-import { fetchRgpRecord, findRlChangeConfig, findRlDisplayConfig, submitRgpChange, type RgpRecord } from '@/lib/sapRgpChange';
+import { fetchRgpRecord, findRlChangeConfig, findRlDisplayConfig, rgpApprovalState, submitRgpChange, type RgpRecord } from '@/lib/sapRgpChange';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +39,8 @@ const RgpChangeScreen = () => {
 
   const snapshot = JSON.stringify({ f, rows });
   const dirty = !!rec && snapshot !== baseline;
-  const locked = rec?.editable === false;
+  const approval = rgpApprovalState(rec?.status ?? '');
+  const locked = rec?.editable === false || approval === 'approved';
 
   useEffect(() => {
     if (!dirty) return;
@@ -138,7 +139,7 @@ const RgpChangeScreen = () => {
         {locked && (
           <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-            SAP marks this requisition letter as not editable{rec.status ? ` (status ${rec.status})` : ''}. Fields are locked.
+            {approval === 'approved' ? 'This requisition letter is approved and can no longer be changed.' : `SAP marks this requisition letter as not editable${rec.status ? ` (status ${rec.status})` : ''}. Fields are locked.`}
           </div>
         )}
 
@@ -151,6 +152,7 @@ const RgpChangeScreen = () => {
             <Field label="Department"><Input value={rec.department} readOnly disabled /></Field>
             <Field label="Date"><Input value={toDDMMYYYY(rec.passDate)} readOnly disabled /></Field>
             <Field label="Status"><Input value={rec.status} readOnly disabled /></Field>
+            <Field label="From"><Input value={rec.reqName || '—'} readOnly disabled /></Field>
             <Field label="Maintenance Order"><Input maxLength={12} disabled={dis} value={f.order} onChange={e => set('order', e.target.value)} /></Field>
             <Field label="Purchase Order"><Input maxLength={10} disabled={dis} value={f.po} onChange={e => set('po', e.target.value)} /></Field>
           </CardContent>
@@ -189,6 +191,23 @@ const RgpChangeScreen = () => {
               <Input type="date" disabled={dis} value={f.returnDate} onChange={e => set('returnDate', e.target.value)} />
             </Field>
             <Field label="Vehicle Number"><Input maxLength={10} disabled={dis} value={f.vehicle} onChange={e => set('vehicle', e.target.value.toUpperCase())} /></Field>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Requester and HOD Details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Field label="Requester Name & Signature"><Input value={rec.reqName || '—'} readOnly disabled /></Field>
+            <Field label="Requester Date"><Input value={toDDMMYYYY(rec.reqDate || rec.passDate) || '—'} readOnly disabled /></Field>
+            <Field label="HOD Name & Signature"><Input value={approval === 'approved' ? (rec.hodName || rec.hodUser || '—') : '—'} readOnly disabled /></Field>
+            <Field label="HOD Date"><Input value={approval === 'approved' && rec.hodDate ? toDDMMYYYY(rec.hodDate) : '—'} readOnly disabled /></Field>
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Approval Status:</span>
+              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${approval === 'approved' ? 'border-success/40 bg-success/10 text-success' : approval === 'rejected' ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-warning/40 bg-warning/10 text-warning'}`}>
+                {approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : (rec.status || '—')}
+              </span>
+            </div>
+            {approval === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 

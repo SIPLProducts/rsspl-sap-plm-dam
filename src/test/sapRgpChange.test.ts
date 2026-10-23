@@ -31,3 +31,14 @@ describe('RGP change', () => {
     expect(getRgpChangeResult({ STATUS: 'P', MESSAGES: [{ TYPE: 'S', MESSAGE: 'changed' }] })).toEqual({ success: true, message: 'changed' });
   });
 });
+
+import { rgpApprovalState as _ras, normalizeRgpRecord as _nr } from '@/lib/sapRgpChange';
+describe('RGP requester/HOD details', () => {
+  it('reads HOD fields and approval state', () => {
+    const r = _nr({ RL_NO: '1000000003', REQ_NAME: 'RAVI', REQ_DATE: '20261020', HOD_NAME: 'HOD1', HOD_DATE: '20261021', HOD_REMARKS: 'Fault', STATUS: 'APPROVED' });
+    expect([r.reqName, r.reqDate, r.hodName, r.hodDate, r.hodRemarks]).toEqual(['RAVI', '2026-10-20', 'HOD1', '2026-10-21', 'Fault']);
+    expect(_ras('A')).toBe('approved');
+    expect(_ras('REJECTED')).toBe('rejected');
+    expect(_ras('PENDING_HOD')).toBe('pending');
+  });
+});

@@ -23,7 +23,19 @@ export interface RgpRecord {
   rlNo: string; gpType: string; plant: string; plantName: string; department: string; passDate: string;
   order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string;
   reqName: string; status: string; editable: boolean | null; rows: RgpRecordRow[]; raw: Rec;
+  reqDate: string; hodName: string; hodDate: string; hodRemarks: string; hodUser: string;
 }
+
+export type RgpApproval = 'approved' | 'rejected' | 'pending' | 'unknown';
+/** Approval state derived from SAP's STATUS text. */
+export const rgpApprovalState = (status: string): RgpApproval => {
+  const s = status.trim().toUpperCase();
+  if (!s) return 'unknown';
+  if (s === 'A' || s.startsWith('APPROV')) return 'approved';
+  if (s === 'R' || s.startsWith('REJECT')) return 'rejected';
+  if (s.includes('PENDING') || s === 'P') return 'pending';
+  return 'unknown';
+};
 
 const toIso = (v: unknown) => {
   const s = str(v);
@@ -44,6 +56,8 @@ export const normalizeRgpRecord = (r: Rec): RgpRecord => {
     address: str(get(r, 'SEND_ADDRESS', 'SEND_ADR')), vehicle: str(get(r, 'VEHICLE_NO')),
     returnDate: toIso(get(r, 'RETURN_DATE', 'RET_DATE')), remarks: str(get(r, 'REMARKS')),
     reqName: str(get(r, 'REQ_NAME')), status: str(get(r, 'STATUS')),
+    reqDate: toIso(get(r, 'REQ_DATE')), hodName: str(get(r, 'HOD_NAME')), hodDate: toIso(get(r, 'HOD_DATE')),
+    hodRemarks: str(get(r, 'HOD_REMARKS')), hodUser: str(get(r, 'HOD_USER')),
     editable: typeof editable === 'boolean' ? editable : /^(true|x)$/i.test(str(editable)) ? true : /^false$/i.test(str(editable)) ? false : null,
     rows: (Array.isArray(items) ? items.filter(isObj) : [])
       .map(i => ({ itemNo: str(get(i, 'ITEM_NO')), code: str(get(i, 'MAT_CODE')), desc: str(get(i, 'MAT_DESC', 'MAT_DESCR')), uom: str(get(i, 'UOM')), qty: qtyStr(get(i, 'QTY')), raw: i }))
