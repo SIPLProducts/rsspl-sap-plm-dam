@@ -75,7 +75,7 @@ const RgpDisplayScreen = () => {
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
             <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
-          <Button onClick={search} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
+          <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
         </CardContent>
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
