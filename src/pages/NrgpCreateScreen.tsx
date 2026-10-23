@@ -11,9 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 
-export const RGP_DEPARTMENTS = [
+export const NRGP_DEPARTMENTS = [
   'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operation Department',
-  'HSE Department', 'IT Department', 'Civil Department',
+  'HSE Department', 'IT Department', 'Environmental Department', 'Civil Department',
 ];
 
 const ROWS = 8;
@@ -53,8 +53,6 @@ const NrgpCreateScreen = () => {
     if (!f.department) e.department = 'Select a department.';
     if (!f.purpose.trim()) e.purpose = 'Purpose is required.';
     if (!f.address.trim()) e.address = 'Sending to Address is required.';
-    if (!f.returnDate) e.returnDate = 'Expected return date is required.';
-    else if (f.returnDate < date) e.returnDate = 'Return date cannot be before today.';
     if (!filled.length) e.rows = 'Enter at least one material.';
     rows.forEach((r, i) => {
       if ((r.code || r.desc) && !r.qty) e[`qty${i}`] = 'Quantity required.';
@@ -73,7 +71,7 @@ const NrgpCreateScreen = () => {
     if (!config) { toast.error('No active "RL Create" API found in SAP API Settings.'); return; }
     busy.current = true; setSubmitting(true);
     try {
-      const r = await submitRgpCreate(config, f, rows);
+      const r = await submitRgpCreate(config, f, rows, 'NRGP');
       await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
       if (r.success) navigate('/gate-pass/nrgp');
     } catch (err) {
@@ -107,7 +105,7 @@ const NrgpCreateScreen = () => {
           <Field label="Department" required error={errors.department}>
             <Select value={f.department} onValueChange={v => set('department', v)}>
               <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
-              <SelectContent>{RGP_DEPARTMENTS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+              <SelectContent>{NRGP_DEPARTMENTS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           <Field label="Date"><Input value={toDDMMYYYY(date)} readOnly /></Field>
@@ -144,11 +142,7 @@ const NrgpCreateScreen = () => {
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field label="Remarks"><Input maxLength={40} value={f.remarks} onChange={e => set('remarks', e.target.value)} /></Field>
           <Field label="Purpose of the Gate Pass" required error={errors.purpose}><Input maxLength={40} value={f.purpose} onChange={e => set('purpose', e.target.value)} /></Field>
-          <Field label="Sending to Address" required error={errors.address}><Input maxLength={100} value={f.address} onChange={e => set('address', e.target.value)} /></Field>
-          <Field label="Expected Date to Return" required error={errors.returnDate}>
-            <Input type="date" min={date} value={f.returnDate} onChange={e => set('returnDate', e.target.value)} />
-            {f.returnDate && <p className="text-xs text-muted-foreground">{toDDMMYYYY(f.returnDate)}</p>}
-          </Field>
+          <Field label="Sending to Address" required error={errors.address}><Input maxLength={60} value={f.address} onChange={e => set('address', e.target.value)} /></Field>
           <Field label="Vehicle Number"><Input maxLength={10} value={f.vehicle} onChange={e => set('vehicle', e.target.value.toUpperCase())} /></Field>
         </CardContent>
       </Card>
@@ -170,7 +164,7 @@ const NrgpCreateScreen = () => {
             </table>
             <div className="grid gap-1 sm:grid-cols-2">
               <p>Department: {f.department}</p><p>Purpose: {f.purpose}</p>
-              <p>Sending to: {f.address}</p><p>Expected return: {toDDMMYYYY(f.returnDate)}</p>
+              <p>Sending to: {f.address}</p>
               <p>Vehicle No.: {f.vehicle}</p><p>Remarks: {f.remarks}</p>
             </div>
             <div className="grid grid-cols-2 gap-8 pt-10">

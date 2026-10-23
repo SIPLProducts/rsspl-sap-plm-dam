@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { RGP_DEPARTMENTS } from './RgpCreateScreen';
+import { NRGP_DEPARTMENTS } from './NrgpCreateScreen';
 import { EMPTY_REPORT_FILTERS, fetchRgpReport, findRlReportConfig, validateRgpReportFilters, type RgpReportFilters } from '@/lib/sapRgpReport';
 import type { RgpRecord } from '@/lib/sapRgpChange';
 
@@ -43,7 +43,7 @@ const NrgpReportScreen = () => {
     const invalid = validateRgpReportFilters(f);
     if (invalid) { setError(invalid); return; }
     setLoading(true); setError(''); setRecords(null); setPage(0);
-    try { setRecords(await fetchRgpReport(config, f)); }
+    try { setRecords(await fetchRgpReport(config, f, 'NRGP')); }
     catch (err) { setError(err instanceof Error ? err.message : String(err)); }
     finally { setLoading(false); }
   };
@@ -77,7 +77,7 @@ const NrgpReportScreen = () => {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>All departments</SelectItem>
-                  {RGP_DEPARTMENTS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                  {NRGP_DEPARTMENTS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -100,7 +100,7 @@ const NrgpReportScreen = () => {
               <div className="overflow-x-auto rounded-md border">
                 <table className="w-full min-w-[1100px] text-sm">
                   <thead><tr className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-                    {['RL No.', 'Plant', 'Department', 'Date', 'Requester', 'Maint. Order', 'Purchase Order', 'Materials', 'Purpose', 'Return Date', 'Vehicle No.', 'Status', ''].map(h => <th key={h} className="p-2 whitespace-nowrap">{h}</th>)}
+                    {['RL No.', 'Plant', 'Department', 'Date', 'Requester', 'Maint. Order', 'Purchase Order', 'Materials', 'Purpose', 'Vehicle No.', 'Status', ''].map(h => <th key={h} className="p-2 whitespace-nowrap">{h}</th>)}
                   </tr></thead>
                   <tbody>{shown.map(r => (
                     <tr key={r.rlNo} className="border-b last:border-0 align-top">
@@ -113,7 +113,6 @@ const NrgpReportScreen = () => {
                       <td className="p-2">{r.po}</td>
                       <td className="p-2">{r.rows.filter(i => i.code || i.desc).map((i, n) => <div key={n} className="whitespace-nowrap">{i.code || i.desc}{i.code && i.desc ? ` – ${i.desc}` : ''}: {i.qty} {i.uom}</div>)}</td>
                       <td className="p-2">{r.purpose}</td>
-                      <td className="p-2 whitespace-nowrap">{toDDMMYYYY(r.returnDate)}</td>
                       <td className="p-2">{r.vehicle}</td>
                       <td className="p-2"><Badge variant="outline">{STATUS[r.status.toUpperCase()] || r.status}</Badge></td>
                       <td className="p-2"><Button size="sm" variant="ghost" onClick={() => navigate(`/gate-pass/nrgp/display?rl=${encodeURIComponent(r.rlNo)}`)} aria-label={`Display ${r.rlNo}`}><Eye className="h-4 w-4" /></Button></td>

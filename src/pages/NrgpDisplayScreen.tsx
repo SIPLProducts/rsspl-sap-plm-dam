@@ -43,7 +43,7 @@ const NrgpDisplayScreen = () => {
     if (!config) { setRec(null); const m = 'No active "RL Display" API found in SAP API Settings.'; setMsg(m); toast.error(m); return; }
     setSearching(true); setMsg(''); setRec(null);
     try {
-      const r = await fetchRgpRecord(config, no);
+      const r = await fetchRgpRecord(config, no, 'NRGP');
       if (!r) setMsg(`Requisition not found: ${no}`); else setRec(r);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : String(err));
@@ -125,7 +125,6 @@ const NrgpDisplayScreen = () => {
             <Item label="Remarks" value={rec.remarks} />
             <Item label="Purpose of the Gate Pass" value={rec.purpose} />
             <Item label="Sending to Address" value={rec.address} />
-            <Item label="Expected Date to Return" value={toDDMMYYYY(rec.returnDate)} />
             <Item label="Vehicle Number" value={rec.vehicle} />
           </CardContent>
         </Card>
@@ -160,7 +159,6 @@ const NrgpDisplayScreen = () => {
               <p>Purchase Order: {v(rec.po)}</p>
               <p>Purpose: {v(rec.purpose)}</p>
               <p>Sending to: {v(rec.address)}</p>
-              <p>Expected Date to Return: {v(toDDMMYYYY(rec.returnDate))}</p>
               <p>Vehicle Number: {v(rec.vehicle)}</p>
             </div>
             <table className="w-full border text-sm">

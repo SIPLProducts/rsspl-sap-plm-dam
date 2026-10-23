@@ -67,7 +67,7 @@ const NrgpChangeScreen = () => {
     if (!config) { toast.error('No active "RL Display" API found in SAP API Settings.'); return; }
     setSearching(true); setNotFound('');
     try {
-      const r = await fetchRgpRecord(config, no);
+      const r = await fetchRgpRecord(config, no, 'NRGP');
       if (!r) { setRec(null); setF(null); setNotFound(`Requisition Letter ${no} was not found.`); }
       else load(r);
     } catch (err) {
@@ -84,7 +84,6 @@ const NrgpChangeScreen = () => {
     const e: Record<string, string> = {};
     if (!f.purpose.trim()) e.purpose = 'Purpose is required.';
     if (!f.address.trim()) e.address = 'Sending to Address is required.';
-    if (!f.returnDate) e.returnDate = 'Expected return date is required.';
     if (!filled.length) e.rows = 'Enter at least one material.';
     rows.forEach((r, i) => {
       if ((r.code || r.desc) && !r.qty) e[`qty${i}`] = 'Quantity required.';
@@ -101,7 +100,7 @@ const NrgpChangeScreen = () => {
     if (!config) { toast.error('No active "RL Change" API found in SAP API Settings.'); return; }
     busy.current = true; setSaving(true);
     try {
-      const r = await submitRgpChange(config, rec, f, rows);
+      const r = await submitRgpChange(config, rec, f, rows, 'NRGP');
       await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
       if (r.success) setBaseline(snapshot);
     } catch (err) {
@@ -186,10 +185,7 @@ const NrgpChangeScreen = () => {
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label="Remarks"><Input maxLength={40} disabled={dis} value={f.remarks} onChange={e => set('remarks', e.target.value)} /></Field>
             <Field label="Purpose of the Gate Pass" required error={errors.purpose}><Input maxLength={40} disabled={dis} value={f.purpose} onChange={e => set('purpose', e.target.value)} /></Field>
-            <Field label="Sending to Address" required error={errors.address}><Input maxLength={100} disabled={dis} value={f.address} onChange={e => set('address', e.target.value)} /></Field>
-            <Field label="Expected Date to Return" required error={errors.returnDate}>
-              <Input type="date" disabled={dis} value={f.returnDate} onChange={e => set('returnDate', e.target.value)} />
-            </Field>
+            <Field label="Sending to Address" required error={errors.address}><Input maxLength={60} disabled={dis} value={f.address} onChange={e => set('address', e.target.value)} /></Field>
             <Field label="Vehicle Number"><Input maxLength={10} disabled={dis} value={f.vehicle} onChange={e => set('vehicle', e.target.value.toUpperCase())} /></Field>
           </CardContent>
         </Card>
