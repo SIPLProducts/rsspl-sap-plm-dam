@@ -34,7 +34,7 @@ const RgpInputScreen = () => {
         <button
           key={key}
           type="button"
-          onClick={() => key === 'create' ? navigate('/gate-pass/rgp/create') : toast.info(`${label} screen will be available in the next phase.`)}
+          onClick={() => key === 'create' || key === 'change' ? navigate(`/gate-pass/rgp/${key}`) : toast.info(`${label} screen will be available in the next phase.`)}
           className="text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Card className="glass-card h-full transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
