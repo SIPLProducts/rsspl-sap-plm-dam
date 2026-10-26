@@ -67,7 +67,7 @@ const NrgpDisplayScreen = () => {
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate('/gate-pass/nrgp')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
           <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">NON-RETURNABLE GATE PASS REQUISITION LETTER — DISPLAY</h1>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">REQUISITION LETTER NON-RETURNABLE GATE PASS — DISPLAY</h1>
             <p className="text-sm text-muted-foreground">Find and view a requisition letter</p>
           </div>
         </div>
