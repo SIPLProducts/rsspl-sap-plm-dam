@@ -182,6 +182,8 @@ const App = () => {
             <Route path="/gate-pass/nrgp/change" element={<NrgpChangeScreen />} />
             <Route path="/gate-pass/nrgp/display" element={<NrgpDisplayScreen />} />
             <Route path="/gate-pass/nrgp/report" element={<NrgpReportScreen />} />
+            <Route path="/material-slip/issue" element={<GatePass title="Material Issue Slip" subtitle="Issue materials against requisitions" />} />
+            <Route path="/material-slip/return" element={<GatePass title="Material Return Slip" subtitle="Return unused materials to stores" />} />
             <Route path="/permits/create" element={<CreatePermit />} />
             <Route path="/purchase-requisition" element={<PurchaseRequisitionPage />} />
             <Route path="/purchase-requisition/approvals" element={<PRApprovals />} />

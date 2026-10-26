@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, DoorOpen,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, DoorOpen, PackageMinus, PackagePlus,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -98,6 +98,13 @@ const navSections: NavSection[] = [
     items: [
       { title: 'REQUISITION RGP', url: '/gate-pass/rgp', icon: DoorOpen },
       { title: 'REQUISITION NRGP', url: '/gate-pass/nrgp', icon: DoorOpen },
+    ],
+  },
+  {
+    label: 'Material Issue Slip',
+    items: [
+      { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
+      { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
     ],
   },
   {
