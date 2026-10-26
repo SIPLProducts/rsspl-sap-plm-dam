@@ -23,7 +23,7 @@ const NrgpInputScreen = () => {
   <div className="space-y-6">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">NON-RETURNABLE GATE PASS REQUISITION LETTER</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">REQUISITION LETTER NON-RETURNABLE GATE PASS</h1>
         <p className="text-sm text-muted-foreground">Choose an option to continue</p>
       </div>
       <Badge variant="secondary" className="w-fit font-mono">T-Code: ZPM_NRGPRL</Badge>
