@@ -37,6 +37,7 @@ import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotific
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
+import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
@@ -329,6 +330,48 @@ const CreateNotification = () => {
   const [reqEndDate, setReqEndDate] = useFormState('');
   const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
   const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
+  const [downtimeInfo, setDowntimeInfo] = useState<{ loading?: boolean; unit?: string; error?: string }>({});
+  const downtimeSeq = useRef(0);
+  const downtimeSignature = useRef<string | null>(isEditMode ? 'pending-hydration' : null);
+  const fieldValue = (key: string) => {
+    const k = Object.keys(apiFieldValues).find(x => normalizedSapKey(x) === normalizedSapKey(key));
+    return k ? String(apiFieldValues[k] ?? '') : '';
+  };
+  const downtimeInputs: DowntimeInputs = {
+    startDate: malfuncStartDate,
+    startTime: fieldValue('STRMLFNTIME') || malfuncStartTime,
+    endDate: fieldValue('ENDMLFNDATE') || fieldValue('ENDMLFENDATE'),
+    endTime: fieldValue('ENDMLFNTIME'),
+  };
+  const downtimeKey = `${breakdown}|${downtimeInputs.startDate}|${downtimeInputs.startTime}|${downtimeInputs.endDate}|${downtimeInputs.endTime}`;
+  useEffect(() => {
+    if (isDisplayMode || !breakdown || !downtimeInputsComplete(downtimeInputs)) return;
+    // Edit: don't overwrite the saved duration with the values SAP loaded; recalc only after a change.
+    if (downtimeSignature.current === 'pending-hydration') { downtimeSignature.current = downtimeKey; if (fieldValue('DOWNTIME')) return; }
+    if (downtimeSignature.current === downtimeKey) return;
+    downtimeSignature.current = downtimeKey;
+    const cfg = selectDowntimeConfig(loadSapConfigs());
+    if (!cfg) return;
+    const seq = ++downtimeSeq.current;
+    const timer = setTimeout(async () => {
+      setDowntimeInfo({ loading: true });
+      try {
+        const result = await fetchDowntime(cfg, downtimeInputs);
+        if (seq !== downtimeSeq.current) return;
+        if (result.ok) {
+          setApiFieldValues(prev => {
+            const k = Object.keys(prev).find(x => normalizedSapKey(x) === 'downtime') || 'DOWNTIME';
+            return { ...prev, [k]: String(result.downtime) };
+          });
+          setDowntimeInfo({ unit: result.unit });
+        } else setDowntimeInfo({ error: result.message });
+      } catch (e) {
+        if (seq === downtimeSeq.current) setDowntimeInfo({ error: e instanceof Error ? e.message : 'Downtime calculation failed' });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downtimeKey, isDisplayMode]);
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
@@ -1417,6 +1460,7 @@ const CreateNotification = () => {
     key: field.key, label: field.label, node: <div className="space-y-1.5">
       <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
       {normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}
     </div>
   }));
   useEffect(() => {
