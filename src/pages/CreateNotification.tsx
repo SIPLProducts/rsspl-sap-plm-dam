@@ -1,5 +1,8 @@
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
+import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
+import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
+import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
 import { useRole } from '@/lib/roles';
@@ -234,7 +237,7 @@ const CreateNotification = () => {
     if (!taskExistsOnce(tasks, selectedTask) || !taskExistsOnce(verifiedTasks.current, selectedTask)) setSelectedTask(undefined);
   }, [tasks, selectedTask, loadingLiveNotification]);
 
-  const runTaskAction = async (action: 'release' | 'complete', number: string, taskNumber: string, apiId?: string) => {
+  const runTaskAction = async (action: 'release' | 'complete' | 'postpone' | 'setDeletion' | 'resetDeletion', number: string, taskNumber: string, apiId?: string) => {
     const current = currentTaskContext.current;
     if (current.isReadOnly || submissionPending.current || loadingLiveNotification || taskActionLock.current || notificationActionBusy.current
       || number !== current.number || verifiedEditNumber.current !== number || taskNumber !== current.selectedTask
@@ -268,7 +271,7 @@ const CreateNotification = () => {
       }
     } finally { taskActionLock.current = false; }
   };
-  const runNotificationAction = async (action: 'release' | 'complete', number: string, apiId?: string) => {
+  const runNotificationAction = async (action: 'release' | 'complete' | 'postpone' | 'setDeletion' | 'resetDeletion', number: string, apiId?: string) => {
     if (isDisplayMode) return;
     const current = currentNotificationContext.current;
     if (current.isReadOnly || !number || number !== current.number || verifiedEditNumber.current !== number
@@ -276,12 +279,12 @@ const CreateNotification = () => {
       || notificationActionLock.current || editChanged.current) {
       throw new Error('Select a verified saved notification. Save or discard changes before running this action.');
     }
-    const config = action === 'release' ? selectNotificationPutInProcessConfig(undefined, apiId) : selectNotificationCompleteConfig();
+    const config = action === 'release' ? selectNotificationPutInProcessConfig(undefined, apiId) : action === 'postpone' ? selectNotificationPostponeConfig() : action === 'setDeletion' ? selectNotificationDeletionFlagConfig() : action === 'resetDeletion' ? selectNotificationResetDeletionFlagConfig() : selectNotificationCompleteConfig();
     if (!config) throw new Error('Configure an active Notification PUT API for this action in API Settings.');
     notificationActionLock.current = true;
     const stillSelected = () => currentNotificationContext.current.number === number && currentNotificationContext.current.key === current.key;
     try {
-      const result = action === 'release' ? await callPutNotificationInProcess(config, number) : await callCompleteNotification(config, number);
+      const result = action === 'release' ? await callPutNotificationInProcess(config, number) : action === 'postpone' ? await callPostponeNotification(config, number) : action === 'setDeletion' ? await callSetNotificationDeletionFlag(config, number) : action === 'resetDeletion' ? await callResetNotificationDeletionFlag(config, number) : await callCompleteNotification(config, number);
       if (!result.success || !stillSelected()) return result;
       try {
         const getConfig = await getNotificationConfig();
@@ -1517,16 +1520,19 @@ const CreateNotification = () => {
       <div className="notification-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3 sm:px-6">
         <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
         <div className="flex flex-wrap items-center gap-2">
-          {isDisplayMode ? <Button size="sm" onClick={() => navigate(`/notifications/${editNotifNumber}`, { state: location.state })}><Pencil className="mr-1 h-4 w-4" /> Change</Button> : isEditMode ? <NotificationActionToolbar compact actionKeys={['PUT_IN_PROCESS', 'COMPLETE']}
+          {isDisplayMode ? <Button size="sm" onClick={() => navigate(`/notifications/${editNotifNumber}`, { state: location.state })}><Pencil className="mr-1 h-4 w-4" /> Change</Button> : isEditMode ? <NotificationActionToolbar compact actionKeys={['PUT_IN_PROCESS', 'COMPLETE', 'POSTPONE', 'SET_DELETE_FLAG', 'RESET_DELETE_FLAG']}
             notificationNumber={editNotifNumber} description={description}
             disabled={isReadOnly || saving || taskActionPending || loadingLiveNotification || verifiedEditNumber.current !== editNotifNumber || editChanged.current}
             disabledReason={editChanged.current ? 'Save or discard changes before running this action.' : 'A verified saved notification with write access is required.'}
             onBusyChange={busy => { notificationActionBusy.current = busy; setNotificationActionPending(busy); }}
             getNotificationReleaseApis={() => getNotificationPutInProcessConfigs().map(({ id, name, system }) => ({ id, name, system }))}
             onPutInProcess={(number, apiId) => runNotificationAction('release', number, apiId)}
-            onComplete={number => runNotificationAction('complete', number)} />
+            onComplete={number => runNotificationAction('complete', number)}
+            onPostpone={number => runNotificationAction('postpone', number)}
+            onSetDeletionFlag={number => runNotificationAction('setDeletion', number)}
+            onResetDeletionFlag={number => runNotificationAction('resetDeletion', number)} />
             : ['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
-          <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+          {!isEditMode && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
         </div>
       </div>
       <div className="notification-page-heading flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
