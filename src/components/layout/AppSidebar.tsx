@@ -101,7 +101,7 @@ const navSections: NavSection[] = [
     ],
   },
   {
-    label: 'Material Issue Slip',
+    label: 'Material Reservation Slip',
     items: [
       { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
       { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
