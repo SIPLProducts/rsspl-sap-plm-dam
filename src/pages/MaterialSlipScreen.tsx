@@ -41,7 +41,8 @@ const SlipDocument = ({ kind, r }: { kind: SlipKind; r: Reservation }) => {
         const last = p === pages.length - 1;
         return (
           <section key={p} className="slip-page border border-foreground/60 p-6 mb-6 text-[12px] leading-snug">
-            <header className="text-center border-b border-foreground/60 pb-2 mb-3">
+            <header className="relative text-center border-b border-foreground/60 pb-2 mb-3">
+              <img src="/renvion-logo.png" alt="Renvion" className="absolute left-0 top-0 h-8 w-auto object-contain" />
               <div className="font-bold text-base">{COMPANY}</div>
               <div className="text-[11px]">{ADDRESS}</div>
               <div className="font-bold mt-2 underline">{c.title}</div>
