@@ -1112,7 +1112,7 @@ export default function SapIntegration() {
                 body: JSON.stringify(proxyPayload),
                 signal: controller.signal,
               });
-              const json = parseProxyText(await res.text(), res.status) as Record<string, any>;
+              const json = parseProxyText(await res.text(), res.status) as any;
               return { ...json, status: json.status || res.status };
             } finally {
               clearTimeout(timer);
