@@ -1496,7 +1496,7 @@ const CreateNotification = () => {
                     <PopoverTrigger asChild>
                       <Button id="notification-reported-by" type="button" variant="outline" role="combobox" className="w-full justify-between font-normal">
                         <span className="truncate">{selected ? label(selected) : 'Select reporter'}</span>
-                        <ChevronDown className="h-4 w-4 opacity-50" />
+                        <ChevronsUpDown className="h-4 w-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
