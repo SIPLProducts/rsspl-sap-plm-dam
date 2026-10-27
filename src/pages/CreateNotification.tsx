@@ -361,7 +361,10 @@ const CreateNotification = () => {
         if (result.ok) {
           setApiFieldValues(prev => {
             const k = Object.keys(prev).find(x => normalizedSapKey(x) === 'downtime') || 'DOWNTIME';
-            return { ...prev, [k]: String(result.downtime) };
+            const next = { ...prev, [k]: String(result.downtime) };
+            const unitKey = Object.keys(prev).find(x => ['maueh', 'downtimeunit'].includes(normalizedSapKey(x)));
+            if (unitKey && result.unit) next[unitKey] = result.unit;
+            return next;
           });
           setDowntimeInfo({ unit: result.unit });
         } else setDowntimeInfo({ error: result.message });

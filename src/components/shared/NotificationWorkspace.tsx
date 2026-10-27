@@ -16,6 +16,7 @@ type Props = {
   activities: ReactNode;
   activeTab: string;
   onTabChange: (tab: string) => void;
+  durationUnit?: string;
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities'];
@@ -29,7 +30,7 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange }: Props) {
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit }: Props) {
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
   const effectFields = visibleFields(dynamicFields, 'effect');
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
@@ -39,12 +40,13 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
       malfunctionenddate: ['endmlfndate', 'endmlfendate', 'endofmalfunctiondate'],
       malfunctionendtime: ['endmlfntime', 'endofmalfunctiontime'],
       breakdownduration: ['downtime'],
+      breakdowndurationunit: ['maueh', 'downtimeunit'],
       functionallocationaffected: ['malfunctiontplnr'],
       equipmentaffected: ['malfunctionequipment'],
     };
     const accepted = [words, ...(aliases[words] || [])];
     const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));
-    return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value="" readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
+    return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={words === 'breakdowndurationunit' ? durationUnit || '' : ''} readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
   return <Tabs value={activeTab} onValueChange={onTabChange} className="notification-tabs min-w-0">
     <div className="notification-tabbar overflow-x-auto border-b border-border">
