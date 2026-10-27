@@ -329,6 +329,48 @@ const CreateNotification = () => {
   const [reqEndDate, setReqEndDate] = useFormState('');
   const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
   const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
+  const [downtimeInfo, setDowntimeInfo] = useState<{ loading?: boolean; unit?: string; error?: string }>({});
+  const downtimeSeq = useRef(0);
+  const downtimeSignature = useRef<string | null>(isEditMode ? 'pending-hydration' : null);
+  const fieldValue = (key: string) => {
+    const k = Object.keys(apiFieldValues).find(x => normalizedSapKey(x) === normalizedSapKey(key));
+    return k ? String(apiFieldValues[k] ?? '') : '';
+  };
+  const downtimeInputs: DowntimeInputs = {
+    startDate: malfuncStartDate,
+    startTime: fieldValue('STRMLFNTIME') || malfuncStartTime,
+    endDate: fieldValue('ENDMLFNDATE') || fieldValue('ENDMLFENDATE'),
+    endTime: fieldValue('ENDMLFNTIME'),
+  };
+  const downtimeKey = `${breakdown}|${downtimeInputs.startDate}|${downtimeInputs.startTime}|${downtimeInputs.endDate}|${downtimeInputs.endTime}`;
+  useEffect(() => {
+    if (isDisplayMode || !breakdown || !downtimeInputsComplete(downtimeInputs)) return;
+    // Edit: don't overwrite the saved duration with the values SAP loaded; recalc only after a change.
+    if (downtimeSignature.current === 'pending-hydration') { downtimeSignature.current = downtimeKey; return; }
+    if (downtimeSignature.current === downtimeKey) return;
+    downtimeSignature.current = downtimeKey;
+    const cfg = selectDowntimeConfig(loadSapConfigs());
+    if (!cfg) return;
+    const seq = ++downtimeSeq.current;
+    const timer = setTimeout(async () => {
+      setDowntimeInfo({ loading: true });
+      try {
+        const result = await fetchDowntime(cfg, downtimeInputs);
+        if (seq !== downtimeSeq.current) return;
+        if (result.ok) {
+          setApiFieldValues(prev => {
+            const k = Object.keys(prev).find(x => normalizedSapKey(x) === 'downtime') || 'DOWNTIME';
+            return { ...prev, [k]: String(result.downtime) };
+          });
+          setDowntimeInfo({ unit: result.unit });
+        } else setDowntimeInfo({ error: result.message });
+      } catch (e) {
+        if (seq === downtimeSeq.current) setDowntimeInfo({ error: e instanceof Error ? e.message : 'Downtime calculation failed' });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downtimeKey, isDisplayMode]);
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
