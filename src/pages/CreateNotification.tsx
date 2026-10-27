@@ -203,6 +203,9 @@ const CreateNotification = () => {
   const [fetchingTechnicalObject, setFetchingTechnicalObject] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [effectOptions, setEffectOptions] = useState<SapF4Option[]>([]);
+  const [effectOptionsLoading, setEffectOptionsLoading] = useState(false);
+  const [effectOptionsError, setEffectOptionsError] = useState('');
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
   const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
@@ -568,6 +571,16 @@ const CreateNotification = () => {
     } finally {
       setNotifTypeOptionsLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setEffectOptionsLoading(true);
+    fetchFunctionalLocationF4Options('effect')
+      .then(options => { if (!cancelled) { setEffectOptions(options); setEffectOptionsError(''); } })
+      .catch(error => { if (!cancelled) setEffectOptionsError(error instanceof Error ? error.message : 'Unable to load Effect values'); })
+      .finally(() => { if (!cancelled) setEffectOptionsLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -1495,7 +1508,15 @@ const CreateNotification = () => {
   const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => ({
     key: field.key, label: field.label, node: <div className="space-y-1.5">
       <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-      {normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      {normalizedSapKey(field.key) === 'effect' && effectOptions.length > 0 ? (() => {
+        const current = String(apiFieldValues[field.key] ?? '').trim();
+        const opts = !current || effectOptions.some(o => o.value === current) ? effectOptions : [{ value: current, text: '' }, ...effectOptions];
+        return <Select value={current} disabled={isDisplayMode} onValueChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))}>
+          <SelectTrigger id={`notification-${field.key}`}><SelectValue placeholder="Select effect" /></SelectTrigger>
+          <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
+        </Select>;
+      })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      {normalizedSapKey(field.key) === 'effect' && !isDisplayMode && (effectOptionsLoading ? <p className="text-xs text-muted-foreground">Loading effect values…</p> : effectOptionsError ? <p className="text-xs text-destructive">{effectOptionsError}</p> : null)}
       {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}
     </div>
   }));
