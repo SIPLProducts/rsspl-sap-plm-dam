@@ -973,8 +973,14 @@ export default function SapIntegration() {
   /* ---- Test API ---- */
   const runTest = async () => {
     if (!editingConfig) return;
+    // Use the latest saved connection server and SAP System, not a stale browser copy.
+    await Promise.all([fetchMiddlewareSettings(), fetchSapSystems()].map(p => p.catch(() => undefined)));
     const resolved = resolveConfig(editingConfig as unknown as SapApiConfig) as unknown as ApiConfig;
     if (!resolved.baseUrl) { toast.error('Base URL is required — set it here or on the active SAP System'); return; }
+    if (resolved.authType === 'Basic Auth' && !(resolved.username && resolved.password)) {
+      toast.warning('No SAP username/password on this card or the active SAP System — SAP may reply 401.');
+    }
+    const testProxyUrl = resolved.connectionModeUrl ? `${resolved.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
     setIsTesting(true);
     setNotificationReadDiagnostic(undefined);
     setNotificationTestUsesEdits(false);
@@ -1092,16 +1098,24 @@ export default function SapIntegration() {
         : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmation(sapConfig, proxyPayload.body)
         : await (async () => {
-            const res = await fetch(proxyUrl, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-proxy-secret': proxySecret,
-              },
-              body: JSON.stringify(proxyPayload),
-            });
-            const json = await res.json();
-            return { ...json, status: json.status || res.status };
+            const controller = new AbortController();
+            const timeoutMs = (parseInt(resolved.timeout) || 30000) * (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? 2 : 1) + 5000;
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const res = await fetch(proxyUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-proxy-secret': proxySecret,
+                },
+                body: JSON.stringify(proxyPayload),
+                signal: controller.signal,
+              });
+              const json = parseProxyText(await res.text(), res.status) as Record<string, any>;
+              return { ...json, status: json.status || res.status };
+            } finally {
+              clearTimeout(timer);
+            }
           })();
       const statusCode = result.status;
       const responseBody = typeof result.body === 'string' ? result.body.trim() : JSON.stringify(result.body ?? '').trim();
@@ -1172,11 +1186,11 @@ export default function SapIntegration() {
       else if (statusCode >= 200 && statusCode < 300) toast.success(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || business.message || `Success — ${statusCode}`);
       else toast.error(`Error — ${statusCode}`);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Network error';
+      const message = describeTestNetworkError(err, testProxyUrl);
       setTestTime(Math.round(performance.now() - start));
       setTestStatus(0);
       setTestResponse(JSON.stringify({ error: message }, null, 2));
-      toast.error('Request failed');
+      toast.error(message);
     } finally {
       setIsTesting(false);
     }
