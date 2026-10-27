@@ -222,3 +222,9 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('Start of Malfunction Time')).toBeVisible();
   });
 });
+describe('Breakdown Duration Unit', () => {
+  it('shows the SAP unit in the unit box', () => {
+    render(<NotificationWorkspace fields={{}} dynamicFields={[]} items={null} causes={null} tasks={null} activities={null} activeTab="Malfunction data" onTabChange={() => {}} durationUnit="H" />);
+    expect(screen.getByLabelText('Breakdown Duration Unit')).toHaveValue('H');
+  });
+});
