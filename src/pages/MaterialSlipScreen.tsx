@@ -111,9 +111,9 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
     try {
       const res = await reservationService.lookup(normalizeReservationNo(value));
       if (id !== seq.current) return;
-      if (!res.ok) { setError(res.message); return; }
+      if (res.ok === false) { setError(res.message); return; }
       const check = checkSlipEligibility(kind, res.reservation);
-      if (!check.ok) { setError(check.message); return; }
+      if (check.ok === false) { setError(check.message); return; }
       setWarnings(check.warnings);
       setReservation(res.reservation);
     } catch {
