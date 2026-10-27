@@ -38,6 +38,7 @@ import { buildCreateNotificationPayload, callCreateNotification, selectCreateNot
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
+import { selectPriorityTimingConfig, fetchPriorityTiming } from '@/lib/sapNotificationPriority';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
@@ -375,6 +376,34 @@ const CreateNotification = () => {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [downtimeKey, isDisplayMode]);
+  const [priorityInfo, setPriorityInfo] = useState<{ loading?: boolean; error?: string }>({});
+  const prioritySeq = useRef(0);
+  const runPriorityTiming = async (priok: string) => {
+    if (isDisplayMode || !priok || !notifType.trim()) return;
+    const cfg = selectPriorityTimingConfig(loadSapConfigs());
+    if (!cfg) return;
+    const seq = ++prioritySeq.current;
+    setPriorityInfo({ loading: true });
+    try {
+      const r = await fetchPriorityTiming(cfg, notifType, priok);
+      if (seq !== prioritySeq.current) return;
+      if (!r.ok) { setPriorityInfo({ error: r.message }); return; }
+      if (r.reqStartDate) setReqStartDate(r.reqStartDate);
+      if (r.reqEndDate) setReqEndDate(r.reqEndDate);
+      if (r.malfStartDate) setMalfuncStartDate(r.malfStartDate);
+      if (r.malfStartTime) setMalfuncStartTime(r.malfStartTime);
+      setApiFieldValues(prev => {
+        const next = { ...prev };
+        const put = (keys: string[], v?: string) => { const k = v && Object.keys(prev).find(x => keys.includes(x.toUpperCase())); if (k) next[k] = v; };
+        put(['DESSTTIME'], r.reqStartTime);
+        put(['DESENDTM', 'DESSENDTM'], r.reqEndTime);
+        return next;
+      });
+      setPriorityInfo({});
+    } catch (e) {
+      if (seq === prioritySeq.current) setPriorityInfo({ error: e instanceof Error ? e.message : 'Priority timing fetch failed' });
+    }
+  };
   const [scannedFrom, setScannedFrom] = useState(false);
   const snapshotRef = useRef<NotificationFormSnapshot | null>(null);
   const liveNotificationRef = useRef<Record<string, unknown>>({});
@@ -1397,7 +1426,7 @@ const CreateNotification = () => {
             </div>),
     priority: (<div className="space-y-1.5">
               <Label htmlFor="notification-PRIOK" className="text-xs">Priority (PRIOK)</Label>
-              <Select value={priority || undefined} onValueChange={setPriority}>
+              <Select value={priority || undefined} onValueChange={value => { setPriority(value); runPriorityTiming(value); }}>
                 <SelectTrigger id="notification-PRIOK"><SelectValue placeholder="Select priority" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">1 - Very High</SelectItem>
@@ -1407,6 +1436,7 @@ const CreateNotification = () => {
                   {priority && !['1', '2', '3', '4'].includes(priority) && <SelectItem value={priority}>{priority}</SelectItem>}
                 </SelectContent>
               </Select>
+              {!isDisplayMode && (priorityInfo.loading ? <p className="text-xs text-muted-foreground">Fetching required dates from SAP…</p> : priorityInfo.error ? <p className="text-xs text-destructive">{priorityInfo.error}</p> : null)}
             </div>),
     reportedBy: (<div className="space-y-1.5">
               <Label htmlFor="notification-reported-by" className="text-xs">Reported By (QMNAM)</Label>
