@@ -10,6 +10,7 @@ import {
 export interface SapF4Option {
   value: string;
   text: string;
+  department?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -52,11 +53,14 @@ export const normalizeFunctionalLocationF4Options = (
       const valueKey = Object.keys(item).find(key => key.toLowerCase() === 'value')
         || Object.keys(item).find(key => key.toLowerCase() === 'code');
       const textKey = Object.keys(item).find(key => key.toLowerCase() === 'text');
+      const deptKey = Object.keys(item).find(key => key.toLowerCase() === 'department');
       const value = valueKey ? String(item[valueKey] ?? '').trim() : '';
       if (!value) continue;
+      const department = deptKey ? String(item[deptKey] ?? '').trim() : '';
       options.push({
         value,
-        text: textKey ? String(item[textKey] ?? '').trim() : '',
+        text: textKey ? String(item[textKey] ?? '').trim().replace(/\s+/g, ' ') : '',
+        ...(department ? { department } : {}),
       });
     }
   }
