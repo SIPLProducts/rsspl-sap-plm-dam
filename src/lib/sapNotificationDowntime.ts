@@ -33,7 +33,7 @@ export const buildDowntimePayload = (cfg: SapApiConfig, i: DowntimeInputs): Reco
 
 export const parseDowntimeResult = (body: unknown): DowntimeResult => {
   let o: unknown = body;
-  if (typeof o === 'string') { try { o = JSON.parse(o); } catch { return { ok: false, message: o.trim() || 'SAP returned an empty response.' }; } }
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch { return { ok: false, message: String(o).trim() || 'SAP returned an empty response.' }; } }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, message: 'SAP returned an unexpected response.' };
   const r = o as Record<string, unknown>;
   const message = String(get(r, 'MESSAGE') ?? get(r, 'MSGTXT') ?? '');
