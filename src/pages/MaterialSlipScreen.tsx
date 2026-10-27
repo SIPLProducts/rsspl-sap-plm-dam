@@ -10,7 +10,7 @@ import {
   checkSlipEligibility, normalizeReservationNo, paginateItems, validateReservationInput,
   type Reservation, type SlipKind,
 } from '@/lib/materialSlip';
-import { reservationService, MOCK_RESERVATION_HINTS } from '@/lib/materialSlipMock';
+import { reservationService } from '@/lib/materialSlipMock';
 
 const COMPANY = 'Hyderabad MSW Energy Solutions Private Limited';
 const ADDRESS = 'Survey No: 173, Jawahar Nagar, CRPF Road, Near Army College of Dental Sciences, Kapra Mandal, Medchal Dt, Telangana State - 500087';
@@ -140,7 +140,7 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
       <div className="no-print flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{c.heading}</h1>
-          <p className="text-sm text-muted-foreground">Material Issue and Return Slip — enter a reservation to preview and print</p>
+          <p className="text-sm text-muted-foreground">Enter a reservation to preview and print</p>
         </div>
         <div className="flex gap-2">
           {isMock && <Badge variant="destructive" className="gap-1"><FlaskConical className="h-3 w-3" />Demo data — not live SAP</Badge>}
@@ -159,7 +159,6 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Print Form
             </Button>
           </form>
-          {isMock && <p className="mt-3 text-xs text-muted-foreground">Demo reservations: {MOCK_RESERVATION_HINTS}</p>}
         </CardContent>
       </Card>
 
