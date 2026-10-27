@@ -49,6 +49,15 @@ export const buildMaterialSlipPayload = (c: SapApiConfig, kind: SlipKind, rsnum:
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v).trim());
 
+export const MIDDLEWARE_OFFLINE_MESSAGE =
+  'Middleware proxy is offline or unreachable. Ensure the local middleware server and ngrok tunnel are running.';
+
+/** Detects ngrok / proxy offline pages returned instead of SAP JSON. */
+export const isProxyOfflineBody = (raw: unknown): boolean => {
+  const text = typeof raw === 'string' ? raw : '';
+  return /ERR_NGROK_\d+|endpoint is offline|tunnel .* not found/i.test(text);
+};
+
 export const parseMaterialSlipResponse = (kind: SlipKind, rsnum: string, raw: unknown): LookupResult => {
   let body: unknown = raw;
   if (typeof raw === 'string') { try { body = raw.trim() ? JSON.parse(raw) : null; } catch { body = null; } }
@@ -69,7 +78,7 @@ export const parseMaterialSlipResponse = (kind: SlipKind, rsnum: string, raw: un
     reservationNo: str(getCI(h, 'RSNUM')) || str(getCI(b, 'RSNUM')) || rsnum,
     plant: str(getCI(h, 'WERKS')),
     plantName: str(getCI(h, 'PLANT_NAME')),
-    date: str(getCI(h, 'BDTER')),
+    date: str(getCI(h, 'DATE') ?? getCI(h, 'BDTER')),
     maintenanceOrder: str(getCI(h, 'AUFNR')),
     items: (Array.isArray(items) ? items : [])
       .slice()
@@ -94,13 +103,20 @@ export const createSapReservationService = (kind: SlipKind): ReservationLookupSe
     }
     try {
       const res = await callSapViaProxy({ ...cfg, method: 'POST' }, buildMaterialSlipPayload(cfg, kind, rsnum));
+      if (isProxyOfflineBody(res.body) || res.status === 502 || res.status === 503 || res.status === 504) {
+        return { ok: false, reason: 'unavailable', message: MIDDLEWARE_OFFLINE_MESSAGE };
+      }
       const parsed = parseMaterialSlipResponse(kind, rsnum, res.body);
       if (res.status < 200 || res.status >= 300) {
         return { ok: false, reason: 'error', message: parsed.ok === false ? parsed.message : `SAP returned HTTP ${res.status}.` };
       }
       return parsed;
     } catch (e) {
-      return { ok: false, reason: 'unavailable', message: e instanceof Error ? e.message : 'SAP could not be reached.' };
+      const msg = e instanceof Error ? e.message : '';
+      if (!msg || /failed to fetch|networkerror|load failed|network request failed|err_ngrok|offline|abort/i.test(msg)) {
+        return { ok: false, reason: 'unavailable', message: MIDDLEWARE_OFFLINE_MESSAGE };
+      }
+      return { ok: false, reason: 'unavailable', message: msg };
     }
   },
 });
