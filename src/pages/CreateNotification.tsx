@@ -203,6 +203,9 @@ const CreateNotification = () => {
   const [fetchingTechnicalObject, setFetchingTechnicalObject] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [effectOptions, setEffectOptions] = useState<SapF4Option[]>([]);
+  const [effectOptionsLoading, setEffectOptionsLoading] = useState(false);
+  const [effectOptionsError, setEffectOptionsError] = useState('');
   const [planningPlantOptionsLoading, setPlanningPlantOptionsLoading] = useState(true);
   const [planningPlantOptionsError, setPlanningPlantOptionsError] = useState('');
   const [maintenancePlantOptions, setMaintenancePlantOptions] = useState<SapF4Option[]>([]);
@@ -568,6 +571,16 @@ const CreateNotification = () => {
     } finally {
       setNotifTypeOptionsLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setEffectOptionsLoading(true);
+    fetchFunctionalLocationF4Options('effect')
+      .then(options => { if (!cancelled) { setEffectOptions(options); setEffectOptionsError(''); } })
+      .catch(error => { if (!cancelled) setEffectOptionsError(error instanceof Error ? error.message : 'Unable to load Effect values'); })
+      .finally(() => { if (!cancelled) setEffectOptionsLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
