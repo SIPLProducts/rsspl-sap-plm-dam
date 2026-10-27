@@ -94,10 +94,10 @@ const navSections: NavSection[] = [
     ],
   },
   {
-    label: 'Requisition Gate Pass',
+    label: 'Requisition Letter-Gate Pass',
     items: [
-      { title: 'Requisition RGP', url: '/gate-pass/rgp', icon: DoorOpen },
-      { title: 'Requisition NRGP', url: '/gate-pass/nrgp', icon: DoorOpen },
+      { title: 'Requisition Letter-RGP', url: '/gate-pass/rgp', icon: DoorOpen },
+      { title: 'Requisition Letter-NRGP', url: '/gate-pass/nrgp', icon: DoorOpen },
     ],
   },
   {
