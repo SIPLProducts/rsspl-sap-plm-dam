@@ -203,6 +203,10 @@ const CreateNotification = () => {
   const [fetchingTechnicalObject, setFetchingTechnicalObject] = useState(false);
   const [loadingLiveNotification, setLoadingLiveNotification] = useState(isEditMode);
   const [planningPlantOptions, setPlanningPlantOptions] = useState<SapF4Option[]>([]);
+  const [unitOptions, setUnitOptions] = useState<SapF4Option[]>([]);
+  const [unitOptionsLoading, setUnitOptionsLoading] = useState(false);
+  const [unitOptionsError, setUnitOptionsError] = useState('');
+  const [screenUnit, setScreenUnit] = useState('');
   const [effectOptions, setEffectOptions] = useState<SapF4Option[]>([]);
   const [effectOptionsLoading, setEffectOptionsLoading] = useState(false);
   const [effectOptionsError, setEffectOptionsError] = useState('');
@@ -572,6 +576,18 @@ const CreateNotification = () => {
       setNotifTypeOptionsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setUnitOptionsLoading(true);
+    fetchFunctionalLocationF4Options('units')
+      .then(options => { if (!cancelled) { setUnitOptions(options); setUnitOptionsError(''); } })
+      .catch(error => { if (!cancelled) setUnitOptionsError(error instanceof Error ? error.message : 'Unable to load Unit values'); })
+      .finally(() => { if (!cancelled) setUnitOptionsLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => { if (downtimeInfo.unit) setScreenUnit(downtimeInfo.unit); }, [downtimeInfo.unit]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1505,10 +1521,18 @@ const CreateNotification = () => {
               </div>
             </div>),
   };
+  const renderUnitSelect = (current: string, onChange: (value: string) => void, id?: string) => {
+    const opts = !current || unitOptions.some(o => o.value === current) ? unitOptions : [{ value: current, text: '' }, ...unitOptions];
+    return <Select value={current} disabled={isDisplayMode} onValueChange={onChange}>
+      <SelectTrigger id={id} aria-label="Breakdown Duration Unit"><SelectValue placeholder="Select unit" /></SelectTrigger>
+      <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
+    </Select>;
+  };
+  const unitStatus = !isDisplayMode && (unitOptionsLoading ? <p className="text-xs text-muted-foreground">Loading unit values…</p> : unitOptionsError ? <p className="text-xs text-destructive">{unitOptionsError}</p> : null);
   const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => ({
     key: field.key, label: field.label, node: <div className="space-y-1.5">
       <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
-      {normalizedSapKey(field.key) === 'effect' && effectOptions.length > 0 ? (() => {
+      {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitOptions.length > 0 ? renderUnitSelect(String(apiFieldValues[field.key] ?? '').trim(), value => setApiFieldValues(previous => ({ ...previous, [field.key]: value })), `notification-${field.key}`) : normalizedSapKey(field.key) === 'effect' && effectOptions.length > 0 ? (() => {
         const current = String(apiFieldValues[field.key] ?? '').trim();
         const opts = !current || effectOptions.some(o => o.value === current) ? effectOptions : [{ value: current, text: '' }, ...effectOptions];
         return <Select value={current} disabled={isDisplayMode} onValueChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))}>
@@ -1516,6 +1540,7 @@ const CreateNotification = () => {
           <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
         </Select>;
       })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitStatus}
       {normalizedSapKey(field.key) === 'effect' && !isDisplayMode && (effectOptionsLoading ? <p className="text-xs text-muted-foreground">Loading effect values…</p> : effectOptionsError ? <p className="text-xs text-destructive">{effectOptionsError}</p> : null)}
       {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}
     </div>
@@ -1590,6 +1615,7 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
+        durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
