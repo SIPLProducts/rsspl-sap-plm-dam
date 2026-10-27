@@ -1615,7 +1615,7 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
-        durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : unitStatus || undefined}
+        durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
