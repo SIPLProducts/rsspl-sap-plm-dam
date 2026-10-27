@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Printer, Search, Loader2, AlertTriangle, FlaskConical, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,7 @@ import {
   checkSlipEligibility, normalizeReservationNo, paginateItems, validateReservationInput,
   type Reservation, type SlipKind,
 } from '@/lib/materialSlip';
-import { reservationService } from '@/lib/materialSlipMock';
+import { createSapReservationService } from '@/lib/sapMaterialSlip';
 
 const COMPANY = 'Hyderabad MSW Energy Solutions Private Limited';
 const ADDRESS = 'Survey No: 173, Jawahar Nagar, CRPF Road, Near Army College of Dental Sciences, Kapra Mandal, Medchal Dt, Telangana State - 500087';
@@ -97,7 +97,8 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const busy = useRef(false);
   const seq = useRef(0);
-  const isMock = reservationService.source === 'mock';
+  const reservationService = useMemo(() => createSapReservationService(kind), [kind]);
+  const isMock = false;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
