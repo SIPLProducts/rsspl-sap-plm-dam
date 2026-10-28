@@ -1,4 +1,5 @@
 import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
+import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
 import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
@@ -362,12 +363,21 @@ const CreateNotification = () => {
   const [maintPlant, setMaintPlant] = useFormState('');
   const [reportedBy, setReportedBy] = useFormState('');
   const [priority, setPriority] = useFormState('');
-  const [notifDate, setNotifDate] = useFormState('');
-  const [notifTime, setNotifTime] = useFormState('');
-  const [reqStartDate, setReqStartDate] = useFormState('');
-  const [reqEndDate, setReqEndDate] = useFormState('');
-  const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
-  const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
+  const createDefaults = useMemo(() => isEditMode ? null : currentDateTimeDefaults(), [isEditMode]);
+  const [notifDate, setNotifDate] = useFormState(createDefaults?.date ?? '');
+  const [notifTime, setNotifTime] = useFormState(createDefaults?.time ?? '');
+  const [reqStartDate, setReqStartDate] = useFormState(createDefaults?.date ?? '');
+  const [reqEndDate, setReqEndDate] = useFormState(createDefaults?.date ?? '');
+  const [malfuncStartDate, setMalfuncStartDate] = useFormState(createDefaults?.date ?? '');
+  const [malfuncStartTime, setMalfuncStartTime] = useFormState(createDefaults?.time ?? '');
+  const defaultedApiKeys = useRef(new Set<string>());
+  useEffect(() => {
+    if (isEditMode || !createDefaults) return;
+    setApiFieldValues(prev => {
+      const next = applyDateTimeDefaults(prev, createDefaults, defaultedApiKeys.current);
+      return next === prev ? prev : next;
+    });
+  }, [isEditMode, createDefaults, apiFieldValues]);
   const [downtimeInfo, setDowntimeInfo] = useState<{ loading?: boolean; unit?: string; error?: string }>({});
   const downtimeSeq = useRef(0);
   const downtimeSignature = useRef<string | null>(isEditMode ? 'pending-hydration' : null);
