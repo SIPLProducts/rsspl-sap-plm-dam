@@ -49,8 +49,8 @@ describe('Notification Edit background hydration', () => {
     open();
     await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh'));
     const name = section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity';
-    fireEvent.mouseDown(screen.getByRole('tab', { name: section === 'CAUSE' ? /^Items$/ : section === 'TASK' ? /^Tasks$/ : /^Activities$/ }), { button: 0, ctrlKey: false });
-    if (section === 'CAUSE') fireEvent.mouseDown(screen.getByRole('tab', { name: /^Causes$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: section === 'CAUSE' ? /^Causes$/ : section === 'TASK' ? /^Tasks$/ : /^Activities$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByRole('columnheader', { name: 'Configured Text' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `Add ${name}` })).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('Change Notification configuration');
@@ -82,6 +82,7 @@ describe('Notification Edit background hydration', () => {
     const before = JSON.stringify(source);
     const preview = selected('456', 'Preview');
     open({ notification: { ...preview, SapResponse: { ...preview.SapResponse, [section]: source } } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
     const serials = () => screen.getAllByRole('textbox', { name: new RegExp(`^${rowName} ${label} `) });
     expect(serials().map(input => (input as HTMLInputElement).value)).toEqual(['1', '2', '3']);
@@ -106,6 +107,7 @@ describe('Notification Edit background hydration', () => {
     vi.mocked(callNotificationDisplay).mockResolvedValue({ ...response('Fresh'), body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Fresh', [section]: rows }]) });
     open();
     await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Fresh'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
     expect(screen.getAllByRole('columnheader', { name: label })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: `Remove ${section.toLowerCase()} 1` }));
@@ -114,6 +116,7 @@ describe('Notification Edit background hydration', () => {
     expect(inputs[1]).toHaveValue('Second');
     fireEvent.change(inputs[1], { target: { value: 'Edited second' } });
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${tab}$`) }), { button: 0, ctrlKey: false });
     expect(within(screen.getByRole('table')).getAllByRole('textbox')[1]).toHaveValue('Edited second');
     expect(rows[1][sortKey]).toBe('10');
@@ -147,6 +150,7 @@ describe('Notification Edit background hydration', () => {
     expect(screen.getByLabelText('Long Text').tagName).toBe('TEXTAREA');
     expect(screen.getByLabelText('Long Text')).toHaveValue('Detailed preview');
     fireEvent.change(screen.getByLabelText('Long Text'), { target: { value: 'Edited details\nSecond line' } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     await act(async () => pending.resolve(response('Fresh short description')));

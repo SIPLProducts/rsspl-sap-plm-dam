@@ -152,7 +152,7 @@ describe('Notification SAP tab presentation', () => {
   });
   it('omits Malfunction Effect, Location data and Dates and retains all five remaining tabs and authoritative values', () => {
     render(<Harness />);
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['General Information', 'Malfunction Data', 'Items', 'Tasks', 'Activities']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['General Information', 'Malfunction Data', 'Items']);
     expect(screen.queryByRole('tab', { name: /^Dates$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Notification Date' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Required Start / End' })).not.toBeInTheDocument();
@@ -163,10 +163,11 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByRole('heading', { name: 'System Availability' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Existing description'), { target: { value: 'User value' } });
     const sections = within(screen.getByRole('tablist', { name: 'Notification sections' }));
-    for (const name of ['Malfunction Data', 'Items', 'Tasks', 'Activities']) {
+    for (const name of ['Malfunction Data', 'Items']) {
       fireEvent.mouseDown(sections.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
       expect(sections.getByRole('tab', { name: new RegExp(`^${name}$`) })).toHaveAttribute('data-state', 'active');
     }
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent).slice(3)).toEqual(['Items', 'Causes', 'Tasks', 'Activities']);
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Live tasks')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });

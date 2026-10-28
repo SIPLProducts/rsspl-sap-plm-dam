@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,8 +20,8 @@ type Props = {
   durationUnitControl?: ReactNode;
 };
 
-const tabs = ['Notification', 'Malfunction data', 'Items', 'Tasks', 'Activities'];
-const tabIcons = [ClipboardList, Timer, Layers, ListChecks, Activity];
+const tabs = ['Notification', 'Malfunction data', 'Items'];
+const tabIcons = [ClipboardList, Timer, Layers];
 const tabLabels: Record<string, string> = { Notification: 'General Information', 'Malfunction data': 'Malfunction Data' };
 
 function Section({ title, icon: Icon, wide, children }: { title: string; icon?: LucideIcon; wide?: boolean; children: ReactNode }) {
@@ -32,6 +32,8 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
 }
 
 export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl }: Props) {
+  const [innerTab, setInnerTab] = useState('items');
+  useEffect(() => { if (activeTab === 'Tasks') setInnerTab('tasks'); else if (activeTab === 'Activities') setInnerTab('activities'); }, [activeTab]);
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
   const effectFields = visibleFields(dynamicFields, 'effect');
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
@@ -50,7 +52,8 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     if (!exists && words === 'breakdowndurationunit' && durationUnitControl) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label>{durationUnitControl}</div>;
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={words === 'breakdowndurationunit' ? durationUnit || '' : ''} readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
-  return <Tabs value={activeTab} onValueChange={onTabChange} className="notification-tabs min-w-0">
+  const topTab = activeTab === 'Tasks' || activeTab === 'Activities' ? 'Items' : activeTab;
+  return <Tabs value={topTab} onValueChange={onTabChange} className="notification-tabs min-w-0">
     <div className="notification-tabbar overflow-x-auto border-b border-border">
       <TabsList aria-label="Notification sections" className="h-auto w-max justify-start gap-1 rounded-none bg-transparent p-0">
         {tabs.map((tab, index) => { const Icon = tabIcons[index]; return <TabsTrigger key={tab} value={tab} className="-mb-px h-11 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 text-sm font-semibold text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{Icon && <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />}{tabLabels[tab] || tab}</TabsTrigger>; })}
@@ -73,10 +76,8 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         </div>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">
-        <Tabs defaultValue="items" className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="items" className="min-w-24 rounded-sm text-xs">Items</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger></TabsList></div><TabsContent value="items">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent></Tabs>
+        <Tabs value={innerTab} onValueChange={setInnerTab} className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="items" className="min-w-24 rounded-sm text-xs">Items</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger><TabsTrigger value="tasks" className="min-w-24 rounded-sm text-xs">Tasks</TabsTrigger><TabsTrigger value="activities" className="min-w-24 rounded-sm text-xs">Activities</TabsTrigger></TabsList></div><TabsContent value="items">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent><TabsContent value="tasks">{tasks}</TabsContent><TabsContent value="activities">{activities}</TabsContent></Tabs>
       </TabsContent>
-      <TabsContent value="Tasks" className="mt-0">{tasks}</TabsContent>
-      <TabsContent value="Activities" className="mt-0">{activities}</TabsContent>
     </div>
   </Tabs>;
 }
