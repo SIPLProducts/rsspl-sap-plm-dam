@@ -21,7 +21,8 @@ vi.mock('@/lib/notificationActionAlert', () => ({ showNotificationActionAlert: v
 const task = { TASK_SORT_NO: '0020', TASK_TEXT: 'Saved task', TASK_STATUS: 'OPEN' };
 const result = { success: true, message: 'Dynamic task message', data: {}, httpStatus: 200 };
 const response = (rows = [task], id = '456') => ({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: id, QMTXT: 'Live description', QMART: 'M2', TASK: rows }]) });
-const tab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
+const clickTab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
+const tab = (name: string) => { if (name === 'Tasks' || name === 'Activities') clickTab('Items'); clickTab(name); };
 function Switch() {
   const navigate = useNavigate();
   return <button onClick={() => navigate('/notifications/789')}>Switch record</button>;
