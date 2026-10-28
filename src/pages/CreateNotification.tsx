@@ -1,3 +1,5 @@
+import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
+import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
@@ -1580,11 +1582,11 @@ const CreateNotification = () => {
             </div>),
     malfunctionStartDate: (<div className="space-y-1.5">
               <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
-              <Input type="date" value={malfuncStartDate} onChange={e => setMalfuncStartDate(e.target.value)} />
+              <SapDateInput aria-label="Malfunction Start Date (AUSVN)" value={malfuncStartDate} onChange={setMalfuncStartDate} disabled={isDisplayMode} />
             </div>),
     malfunctionStartTime: (<div className="space-y-1.5">
               <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
-              <Input type="time" step="1" value={malfuncStartTime} onChange={e => setMalfuncStartTime(e.target.value)} />
+              <SapTimeInput aria-label="Malfunction Start Time (AUZTV)" value={malfuncStartTime} onChange={setMalfuncStartTime} disabled={isDisplayMode} />
             </div>),
     description: (<div className="space-y-1.5">
               <Label htmlFor="notification-description" className="text-xs">Description (QMTXT) *</Label>
@@ -1615,7 +1617,7 @@ const CreateNotification = () => {
           <SelectTrigger id={`notification-${field.key}`}><SelectValue placeholder="Select effect" /></SelectTrigger>
           <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
         </Select>;
-      })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : (field.type === 'date' || field.type === 'time') && sapFieldGroup({ key: field.key, label: field.label, node: null }) === 'malfunction' ? (() => { const Picker = field.type === 'date' ? SapDateInput : SapTimeInput; return <Picker id={`notification-${field.key}`} required={field.required} disabled={isDisplayMode} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))} />; })() : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
       {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitStatus}
       {normalizedSapKey(field.key) === 'effect' && !isDisplayMode && (effectOptionsLoading ? <p className="text-xs text-muted-foreground">Loading effect values…</p> : effectOptionsError ? <p className="text-xs text-destructive">{effectOptionsError}</p> : null)}
       {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}
