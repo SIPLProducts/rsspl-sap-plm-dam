@@ -92,6 +92,7 @@ const REQUEST_FIELD_LABELS: Record<string, string> = {
   ENDMLFNDATE: 'End of Malfunction Date', ENDMLFENDATE: 'End of Malfunction Date', STRMLFNTIME: 'Start of Malfunction Time', ENDMLFNTIME: 'End of Malfunction Time',
   CAUSETEXT: 'Cause Text', CAUSE_CODEGRP: 'Cause Code Group', CAUSE_CODE: 'Cause Code', ITEM_SORT_NO: 'Item Sort Number',
   TASK_SORT_NO: 'Task Sort Number', TASK_TEXT: 'Task Text', TASK_CODEGRP: 'Task Code Group', TASK_CODE: 'Task Code',
+  TASK_CODE_TEXT: 'Task Code Text', TASK_STATUS: 'Task Status',
   ACTTEXT: 'Activity Text', ACT_CODEGRP: 'Activity Code Group', ACT_CODE: 'Activity Code',
 };
 
