@@ -103,6 +103,7 @@ describe('Notification Effect field', () => {
     fireEvent.blur(screen.getByLabelText('Notification Start Date (QMDAT)'));
     const label = '15.10.2026';
     fireEvent.change(screen.getByLabelText('Notification Start Time (MZEIT)'), { target: { value: '09:30:15' } });
+    fireEvent.blur(screen.getByLabelText('Notification Start Time (MZEIT)'));
     openMalfunctionData();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveValue(label);
@@ -121,13 +122,11 @@ describe('Notification Effect field', () => {
     await waitFor(() => expect(screen.getByLabelText('Effect')).toHaveValue('4'));
     expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveValue('12.10.2026');
     expect(screen.getByLabelText('Notification Start Time (MZEIT)')).toHaveValue('08:15:30');
-    fireEvent.click(screen.getByLabelText('Notification Start Date (QMDAT)'));
-    const firstDay = screen.getByRole('grid').querySelector<HTMLButtonElement>('button[name="day"]:not(.day-outside)');
-    if (!firstDay) throw new Error('Missing selectable calendar day');
-    fireEvent.click(firstDay);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.change(screen.getByLabelText('Notification Start Date (QMDAT)'), { target: { value: '01.10.2026' } });
+    fireEvent.blur(screen.getByLabelText('Notification Start Date (QMDAT)'));
     fireEvent.change(screen.getByLabelText('Effect'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Notification Start Time (MZEIT)'), { target: { value: '10:20:30' } });
+    fireEvent.blur(screen.getByLabelText('Notification Start Time (MZEIT)'));
     fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
     await waitFor(() => expect(callChangeNotification).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(callChangeNotification).mock.calls[0][1] as { CHANGE: Record<string, unknown> };
