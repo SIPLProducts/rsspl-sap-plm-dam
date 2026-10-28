@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ClipboardList, Timer, Layers, ListChecks, Activity, Box, ScanSearch, Users, CalendarDays, FileText, type LucideIcon } from 'lucide-react';
-import { groupFor, isBreakdownDuration, isHiddenHeaderField, orderedMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
+import { groupFor, isBreakdownDuration, isHiddenHeaderField, orderedMalfunctionFields, splitMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
 
 type Field = NotificationField;
 type Props = {
@@ -36,6 +36,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   useEffect(() => { if (activeTab === 'Tasks') setInnerTab('tasks'); else if (activeTab === 'Activities') setInnerTab('activities'); }, [activeTab]);
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
   const effectFields = visibleFields(dynamicFields, 'effect');
+  const { start: startFields, endDate: endDateFields, endTime: endTimeFields, other: otherEndFields } = splitMalfunctionFields(orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field) && groupFor(field) !== 'effect'));
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -71,7 +72,10 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
       </TabsContent>
       <TabsContent value="Malfunction data" className="mt-0">
         <div className="notification-panel-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Section title="Start / End" icon={Timer}>{fields.malfunctionStartDate}{fields.malfunctionStartTime}{orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field) && groupFor(field) !== 'effect').map(field => <div key={field.key}>{field.node}</div>)}{referenceField('Malfunction End Date')}{referenceField('Malfunction End Time')}</Section>
+          <div className="grid min-w-0 grid-cols-1 gap-5">
+            <Section title="Start date" icon={Timer}>{fields.malfunctionStartDate}{fields.malfunctionStartTime}{startFields.map(field => <div key={field.key}>{field.node}</div>)}</Section>
+            <Section title="End" icon={Timer}>{endDateFields.length ? endDateFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Date')}{endTimeFields.length ? endTimeFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Time')}{otherEndFields.map(field => <div key={field.key}>{field.node}</div>)}</Section>
+          </div>
           <Section title="Breakdown" icon={Activity}>{fields.breakdown}{durationFields.length ? durationFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
         </div>
       </TabsContent>
