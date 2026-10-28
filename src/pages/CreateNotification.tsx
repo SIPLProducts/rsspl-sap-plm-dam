@@ -1262,14 +1262,21 @@ const CreateNotification = () => {
             </div>}
             <div className="notification-table-scroll">
               <Table>
-                <TableHeader><TableRow>{selectableTasks && <TableHead className="w-12">Select</TableHead>}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
+                <TableHeader><TableRow>{selectableTasks && (() => {
+                  const ids = rows.map(r => notificationTaskSortNumber(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id));
+                  const all = ids.length > 0 && ids.every(id => selectedTasks.includes(id));
+                  const some = ids.some(id => selectedTasks.includes(id));
+                  return <TableHead className="w-12"><div className="flex items-center gap-2"><Checkbox aria-label="Select all tasks" className="notification-task-checkbox rounded-sm"
+                    checked={all ? true : some ? 'indeterminate' : false} disabled={taskActionsDisabled || ids.length === 0}
+                    onCheckedChange={checked => setSelectedTasks(checked === true ? ids : [])} />Select</div></TableHead>;
+                })()}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTasks.includes(notificationTaskSortNumber(row) || '') ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
-                        className="rounded-sm" checked={selectedTasks.includes(notificationTaskSortNumber(row) || '')}
+                        className="notification-task-checkbox rounded-sm" checked={selectedTasks.includes(notificationTaskSortNumber(row) || '')}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskSortNumber(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskSortNumber(row))}
                         onCheckedChange={checked => { const id = notificationTaskSortNumber(row); if (!id) return; setSelectedTasks(prev => checked === true ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter(x => x !== id)); }} /></TableCell>}
                       {columns.map(column => (
