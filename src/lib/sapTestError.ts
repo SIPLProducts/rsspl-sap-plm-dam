@@ -20,3 +20,11 @@ export const parseProxyText = (text: string, httpStatus: number): Record<string,
   } catch { /* fall through */ }
   return { status: httpStatus, body: text || `Connection server returned HTTP ${httpStatus} with no JSON body.` };
 };
+
+/** Hint for a middleware rejection of the proxy password. `cardOverrides` = this API card has its own Connection Mode Password. */
+export const proxySecretHint = (status: number, body: string, cardOverrides: boolean): string => {
+  if (status !== 401 || !/x-proxy-secret/i.test(body)) return '';
+  return cardOverrides
+    ? 'Middleware rejected the proxy password. This card has its own Connection Mode Password, which overrides the Middleware secret; clear it in Credentials or make it match PROXY_SECRET.'
+    : 'Middleware rejected the proxy password from Middleware settings. Make the Proxy Secret match PROXY_SECRET in the middleware .env.';
+};
