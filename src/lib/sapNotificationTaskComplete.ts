@@ -17,7 +17,10 @@ export function selectNotificationTaskCompleteConfig(configs = getActiveConfigs(
   if (dedicated.length === 1) return dedicated[0];
   if (dedicated.length > 1) throw new Error('Multiple Task Complete APIs are active. Keep one active for the selected SAP system.');
   // Never borrow a dedicated Postpone, Set, or other action API.
-  const generic = matches.filter(config => actionOf(config) === '');
+  const generic = matches.filter(config => actionOf(config) === '' && !/task[\s_-]*release/i.test(config.name));
+  const named = generic.filter(config => /task[\s_-]*complet/i.test(config.name));
+  if (named.length === 1) return named[0];
+  if (named.length > 1) throw new Error('Multiple Task Complete APIs are active. Keep one active for the selected SAP system.');
   const changes = generic.filter(config => /change notification/i.test(config.name));
   if (changes.length === 1) return changes[0];
   if (changes.length > 1 || generic.length > 1) throw new Error('Multiple Notification PUT APIs are active. Configure a Task Complete API with ACTION COMPLETE.');
