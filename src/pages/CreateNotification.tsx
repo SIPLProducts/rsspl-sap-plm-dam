@@ -1713,16 +1713,10 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
-        revisionEditable={!isDisplayMode} revisionValue={screenRevision} onRevisionChange={setScreenRevision}
+        revisionEditable={!isDisplayMode} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">
-          <div role="tablist" aria-label="Item sections" className="mb-4 inline-flex rounded-md bg-muted p-1">
-            {([['object', 'Object Parts'], ['damage', 'Damage Parts']] as const).map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={itemsSubTab === key} onClick={() => setItemsSubTab(key)}
-                className={`rounded-sm px-4 py-1.5 text-sm font-medium transition-colors ${itemsSubTab === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>
-            ))}
-          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-sm font-bold leading-6">{itemsSubTab === 'object' ? 'Items – Object Parts' : 'Items – Damage Parts'}</CardTitle>
             <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
