@@ -1,4 +1,5 @@
 import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
+import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
 import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
 import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
@@ -362,12 +363,21 @@ const CreateNotification = () => {
   const [maintPlant, setMaintPlant] = useFormState('');
   const [reportedBy, setReportedBy] = useFormState('');
   const [priority, setPriority] = useFormState('');
-  const [notifDate, setNotifDate] = useFormState('');
-  const [notifTime, setNotifTime] = useFormState('');
-  const [reqStartDate, setReqStartDate] = useFormState('');
-  const [reqEndDate, setReqEndDate] = useFormState('');
-  const [malfuncStartDate, setMalfuncStartDate] = useFormState('');
-  const [malfuncStartTime, setMalfuncStartTime] = useFormState('');
+  const createDefaults = useMemo(() => isEditMode ? null : currentDateTimeDefaults(), [isEditMode]);
+  const [notifDate, setNotifDate] = useFormState(createDefaults?.date ?? '');
+  const [notifTime, setNotifTime] = useFormState(createDefaults?.time ?? '');
+  const [reqStartDate, setReqStartDate] = useFormState(createDefaults?.date ?? '');
+  const [reqEndDate, setReqEndDate] = useFormState(createDefaults?.date ?? '');
+  const [malfuncStartDate, setMalfuncStartDate] = useFormState(createDefaults?.date ?? '');
+  const [malfuncStartTime, setMalfuncStartTime] = useFormState(createDefaults?.time ?? '');
+  const defaultedApiKeys = useRef(new Set<string>());
+  useEffect(() => {
+    if (isEditMode || !createDefaults) return;
+    setApiFieldValues(prev => {
+      const next = applyDateTimeDefaults(prev, createDefaults, defaultedApiKeys.current);
+      return next === prev ? prev : next;
+    });
+  }, [isEditMode, createDefaults, apiFieldValues]);
   const [downtimeInfo, setDowntimeInfo] = useState<{ loading?: boolean; unit?: string; error?: string }>({});
   const downtimeSeq = useRef(0);
   const downtimeSignature = useRef<string | null>(isEditMode ? 'pending-hydration' : null);
@@ -1574,31 +1584,21 @@ const CreateNotification = () => {
     })(),
     notificationDate: (<div className="space-y-1.5">
               <Label htmlFor="notification-start-date" className="text-xs">Notification Start Date (QMDAT)</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button id="notification-start-date" type="button" variant="outline" className="w-full justify-start text-left font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-                    {notifDate && isValid(parseISO(notifDate)) ? format(parseISO(notifDate), 'PPP') : <span className="text-muted-foreground">Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={notifDate && isValid(parseISO(notifDate)) ? parseISO(notifDate) : undefined} onSelect={date => setNotifDate(date ? format(date, 'yyyy-MM-dd') : '')} initialFocus className="p-3 pointer-events-auto" />
-                </PopoverContent>
-              </Popover>
+              <SapDateInput id="notification-start-date" aria-label="Notification Start Date (QMDAT)" value={notifDate} onChange={setNotifDate} disabled={isDisplayMode} />
             </div>),
     notificationTime: (<div className="space-y-1.5">
               <Label htmlFor="notification-start-time" className="text-xs">Notification Start Time (MZEIT)</Label>
-              <Input id="notification-start-time" type="time" step="1" value={notifTime} onChange={e => setNotifTime(e.target.value)} />
+              <SapTimeInput id="notification-start-time" aria-label="Notification Start Time (MZEIT)" value={notifTime} onChange={setNotifTime} disabled={isDisplayMode} />
             </div>),
     breakdown: renderBreakdown('breakdown'),
     notificationBreakdown: renderBreakdown('notification-breakdown'),
     requiredStart: (<div className="space-y-1.5">
               <Label className="text-xs">Required Start Date (STRMN)</Label>
-              <Input type="date" value={reqStartDate} onChange={e => setReqStartDate(e.target.value)} />
+              <SapDateInput aria-label="Required Start Date (STRMN)" value={reqStartDate} onChange={setReqStartDate} disabled={isDisplayMode} />
             </div>),
     requiredEnd: (<div className="space-y-1.5">
               <Label className="text-xs">Required End Date (LTRMN)</Label>
-              <Input type="date" value={reqEndDate} onChange={e => setReqEndDate(e.target.value)} />
+              <SapDateInput aria-label="Required End Date (LTRMN)" value={reqEndDate} onChange={setReqEndDate} disabled={isDisplayMode} />
             </div>),
     malfunctionStartDate: (<div className="space-y-1.5">
               <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
@@ -1637,7 +1637,7 @@ const CreateNotification = () => {
           <SelectTrigger id={`notification-${field.key}`}><SelectValue placeholder="Select effect" /></SelectTrigger>
           <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
         </Select>;
-      })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : (field.type === 'date' || field.type === 'time') && sapFieldGroup({ key: field.key, label: field.label, node: null }) === 'malfunction' ? (() => { const Picker = field.type === 'date' ? SapDateInput : SapTimeInput; return <Picker id={`notification-${field.key}`} required={field.required} disabled={isDisplayMode} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))} />; })() : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : (field.type === 'date' || field.type === 'time') ? (() => { const Picker = field.type === 'date' ? SapDateInput : SapTimeInput; return <Picker id={`notification-${field.key}`} required={field.required} disabled={isDisplayMode} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))} />; })() : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
       {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitStatus}
       {normalizedSapKey(field.key) === 'effect' && !isDisplayMode && (effectOptionsLoading ? <p className="text-xs text-muted-foreground">Loading effect values…</p> : effectOptionsError ? <p className="text-xs text-destructive">{effectOptionsError}</p> : null)}
       {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}
