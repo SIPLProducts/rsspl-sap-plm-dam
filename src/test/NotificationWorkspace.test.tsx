@@ -23,7 +23,7 @@ describe('Notification SAP tab presentation', () => {
         items={null} causes={null} tasks={null} activities={null} />;
     }
     const { rerender } = render(<DurationHarness activeTab="Malfunction data" />);
-    const start = screen.getByRole('heading', { name: 'Start / End' }).closest('section');
+    const start = screen.getByRole('heading', { name: 'Start date' }).closest('section');
     const breakdown = screen.getByRole('heading', { name: 'Breakdown' }).closest('section');
     if (!start || !breakdown) throw new Error('Missing expected section');
     const duration = within(breakdown).getByLabelText('Breakdown Duration');
@@ -218,6 +218,7 @@ describe('Notification SAP tab presentation', () => {
     rerender(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
     expect(screen.queryByLabelText('Effect')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Live end date')).toBeVisible();
+    expect(screen.queryByLabelText('Configured end date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction Start Date')).toBeVisible();
     expect(screen.getByLabelText('Breakdown Duration')).toBeVisible();
     expect(screen.getByLabelText('Start of Malfunction Time')).toBeVisible();

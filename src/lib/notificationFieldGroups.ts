@@ -65,13 +65,14 @@ const START_FIXED = /^(ausvn|auztv|malfunctionstartdate|malfunctionstarttime)$/;
  * (same key or same label), plus start fields already rendered by the screen.
  */
 export const splitMalfunctionFields = (fields: NotificationField[]) => {
+  // Keep the last field for a repeated key/label (the live mapping), in original order.
   const seen = new Set<string>();
-  const unique = fields.filter(field => {
+  const unique = [...fields].reverse().filter(field => {
     const ids = [normalize(field.key), normalize(field.label)];
     if (ids.some(id => START_FIXED.test(id) || seen.has(id))) return false;
     ids.forEach(id => seen.add(id));
     return true;
-  });
+  }).reverse();
   const matches = (field: NotificationField, re: RegExp) => re.test(normalize(field.key)) || re.test(normalize(field.label));
   const start = unique.filter(field => matches(field, START_FIELD));
   const endDate = unique.filter(field => !start.includes(field) && isMalfunctionEndDate(field));

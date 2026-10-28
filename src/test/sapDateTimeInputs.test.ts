@@ -16,7 +16,7 @@ describe('SAP date/time pickers', () => {
   it('shows each malfunction end field once', () => {
     const f = (key: string, label: string) => ({ key, label, node: null });
     const r = splitMalfunctionFields([f('ENDMLFNDATE', 'End of Malfunction Date'), f('ENDMLFENDATE', 'End of Malfunction Date'), f('ENDMLFNTIME', 'End of Malfunction Time'), f('STRMLFNTIME', 'Start of Malfunction Time')]);
-    expect(r.endDate.map(x => x.key)).toEqual(['ENDMLFNDATE']);
+    expect(r.endDate.map(x => x.key)).toEqual(['ENDMLFENDATE']);
     expect(r.endTime.map(x => x.key)).toEqual(['ENDMLFNTIME']);
     expect(r.start.map(x => x.key)).toEqual(['STRMLFNTIME']);
   });
