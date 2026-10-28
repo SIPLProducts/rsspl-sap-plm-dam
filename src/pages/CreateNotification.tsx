@@ -625,6 +625,17 @@ const CreateNotification = () => {
       .finally(() => { if (!cancelled) setReporterOptionsLoading(false); });
     return () => { cancelled = true; };
   }, []);
+  const loadReporterOptions = useCallback(async () => {
+    setReporterOptionsLoading(true);
+    setReporterOptionsError('');
+    try {
+      setReporterOptions(await fetchFunctionalLocationF4Options('reportedBy'));
+    } catch (error) {
+      setReporterOptionsError(error instanceof Error ? error.message : 'Unable to load Reported By values');
+    } finally {
+      setReporterOptionsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -1517,30 +1528,31 @@ const CreateNotification = () => {
               </Select>
               {!isDisplayMode && (priorityInfo.loading ? <p className="text-xs text-muted-foreground">Fetching required dates from SAP…</p> : priorityInfo.error ? <p className="text-xs text-destructive">{priorityInfo.error}</p> : null)}
             </div>),
-    reportedBy: (<div className="space-y-1.5">
+    reportedBy: (() => {
+      const current = reportedBy.trim();
+      const reporterLabel = (o: SapF4Option) => [o.value, o.text, o.department].filter(Boolean).join(' - ');
+      const selected = reporterOptions.find(o => o.value === current);
+      const selectedText = selected ? [selected.text, selected.department].filter(Boolean).join(' - ') : '';
+      return (<div className="space-y-1.5">
               <Label htmlFor="notification-reported-by" className="text-xs">Reported By (QMNAM)</Label>
-              {reporterOptions.length > 0 && !isDisplayMode ? (() => {
-                const current = reportedBy.trim();
-                const opts = !current || reporterOptions.some(o => o.value === current) ? reporterOptions : [{ value: current, text: '' }, ...reporterOptions];
-                const selected = opts.find(o => o.value === current);
-                const label = (o: SapF4Option) => [o.value, o.text, o.department].filter(Boolean).join(' - ');
-                return (
+              <div className="flex gap-2">
+                <Input id="notification-reported-by" placeholder="Enter reporter" value={reportedBy} onChange={e => setReportedBy(e.target.value)} readOnly={isDisplayMode} />
+                {!isDisplayMode && (
                   <Popover open={reporterOpen} onOpenChange={setReporterOpen}>
                     <PopoverTrigger asChild>
-                      <Button id="notification-reported-by" type="button" variant="outline" role="combobox" className="w-full justify-between font-normal">
-                        <span className="truncate">{selected ? label(selected) : 'Select reporter'}</span>
-                        <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                      <Button type="button" variant="outline" size="icon" aria-label="Select reporter" title="Select reporter" className="shrink-0 text-muted-foreground hover:text-primary" disabled={reporterOptionsLoading}>
+                        <ChevronsUpDown className="h-4 w-4" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                    <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
                       <Command>
                         <CommandInput placeholder="Search user, name or department…" />
                         <CommandList>
                           <CommandEmpty>No reporter found.</CommandEmpty>
                           <CommandGroup>
-                            {opts.map(o => (
-                              <CommandItem key={o.value} value={label(o)} onSelect={() => { setReportedBy(o.value); setReporterOpen(false); }}>
-                                {label(o)}
+                            {reporterOptions.map(o => (
+                              <CommandItem key={o.value} value={reporterLabel(o)} onSelect={() => { setReportedBy(o.value); setReporterOpen(false); }}>
+                                {reporterLabel(o)}
                               </CommandItem>
                             ))}
                           </CommandGroup>
@@ -1548,12 +1560,18 @@ const CreateNotification = () => {
                       </Command>
                     </PopoverContent>
                   </Popover>
-                );
-              })() : (
-                <Input id="notification-reported-by" placeholder="Enter reporter name" value={reportedBy} onChange={e => setReportedBy(e.target.value)} />
+                )}
+              </div>
+              {selectedText && <p className="text-xs text-muted-foreground">{selectedText}</p>}
+              {!isDisplayMode && reporterOptionsLoading && <p className="text-xs text-muted-foreground">Loading reporters…</p>}
+              {!isDisplayMode && reporterOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{reporterOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadReporterOptions}>Retry</Button>
+                </div>
               )}
-              {!isDisplayMode && (reporterOptionsLoading ? <p className="text-xs text-muted-foreground">Loading reporters…</p> : reporterOptionsError ? <p className="text-xs text-destructive">{reporterOptionsError}</p> : null)}
-            </div>),
+            </div>);
+    })(),
     notificationDate: (<div className="space-y-1.5">
               <Label htmlFor="notification-start-date" className="text-xs">Notification Start Date (QMDAT)</Label>
               <Popover>
