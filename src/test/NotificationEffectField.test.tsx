@@ -98,20 +98,17 @@ describe('Notification Effect field', () => {
     openCreate();
     fireEvent.change(screen.getByPlaceholderText('Enter notification type'), { target: { value: 'R1' } });
     fireEvent.change(screen.getByPlaceholderText('Describe the issue'), { target: { value: 'Date test' } });
-    fireEvent.click(screen.getByLabelText('Notification Start Date (QMDAT)'));
-    const day = screen.getByRole('grid').querySelector<HTMLButtonElement>('button[name="day"]:not(.day-outside)');
-    if (!day) throw new Error('Missing selectable calendar day');
-    fireEvent.click(day);
-    const label = screen.getByLabelText('Notification Start Date (QMDAT)').textContent;
-    expect(label).not.toContain('Pick a date');
+    expect(screen.getByLabelText('Notification Start Date (QMDAT)')).not.toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Notification Start Date (QMDAT)'), { target: { value: '15.10.2026' } });
+    fireEvent.blur(screen.getByLabelText('Notification Start Date (QMDAT)'));
+    const label = '15.10.2026';
     fireEvent.change(screen.getByLabelText('Notification Start Time (MZEIT)'), { target: { value: '09:30:15' } });
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     openMalfunctionData();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
-    expect(screen.getByLabelText('Notification Start Date (QMDAT)').textContent).toBe(label);
+    expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveValue(label);
     expect(screen.getByLabelText('Notification Start Time (MZEIT)')).toHaveValue('09:30:15');
     const payload = await savedPayload();
-    expect(payload.QMDAT).toMatch(/^\d{8}$/);
+    expect(payload.QMDAT).toBe('20261015');
     expect(payload.MZEIT).toBe('093015');
   });
   it('hydrates existing start fields and Effect in Edit and saves changes inside the configured CHANGE shape', async () => {
@@ -122,7 +119,7 @@ describe('Notification Effect field', () => {
     vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMART: 'R1', QMTXT: 'Live description', QMDAT: '20261012', MZEIT: '081530', EFFECT: '4' }]) });
     render(<TooltipProvider><MemoryRouter initialEntries={['/notifications/456']}><Routes><Route path="/notifications/:notificationNumber" element={<CreateNotification />} /><Route path="/notifications" element={<div>Notifications list</div>} /></Routes></MemoryRouter></TooltipProvider>);
     await waitFor(() => expect(screen.getByLabelText('Effect')).toHaveValue('4'));
-    expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveTextContent('October 12th, 2026');
+    expect(screen.getByLabelText('Notification Start Date (QMDAT)')).toHaveValue('12.10.2026');
     expect(screen.getByLabelText('Notification Start Time (MZEIT)')).toHaveValue('08:15:30');
     fireEvent.click(screen.getByLabelText('Notification Start Date (QMDAT)'));
     const firstDay = screen.getByRole('grid').querySelector<HTMLButtonElement>('button[name="day"]:not(.day-outside)');
