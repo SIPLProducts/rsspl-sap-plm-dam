@@ -24,7 +24,16 @@ export function getNotificationReleaseConfigs(
     && (!environment || !config.system?.trim() || config.system.trim().toUpperCase() === environment));
   const dedicated = matches.filter(config => notificationReleaseActionOf(config) === action);
   if (dedicated.length) return dedicated;
-  const generic = matches.filter(config => notificationReleaseActionOf(config) === '');
+  // Task actions: never borrow the other task action's card; prefer the card named for this action.
+  const isTaskComplete = (c: SapApiConfig) => /task[\s_-]*complet/i.test(c.name);
+  const isTaskRelease = (c: SapApiConfig) => /task[\s_-]*release/i.test(c.name);
+  const generic = matches.filter(config => notificationReleaseActionOf(config) === ''
+    && (action !== 'TASK_RELEASE' || !isTaskComplete(config))
+    && (action !== 'PUT_IN_PROCESS' || (!isTaskComplete(config) && !isTaskRelease(config))));
+  if (action === 'TASK_RELEASE') {
+    const named = generic.filter(isTaskRelease);
+    if (named.length) return named;
+  }
   const changes = generic.filter(config => /change notification/i.test(config.name));
   return changes.length ? changes : generic;
 }
