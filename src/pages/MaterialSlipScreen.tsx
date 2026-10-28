@@ -67,7 +67,7 @@ const SlipDocument = ({ kind, r }: { kind: SlipKind; r: Reservation }) => {
                     <td className="border border-foreground/60 px-1 py-1 font-mono">{it.materialCode}</td>
                     <td className="border border-foreground/60 px-1 py-1 break-words">{it.materialDescription}</td>
                     <td className="border border-foreground/60 px-1 py-1">{it.uom}</td>
-                    <td className="border border-foreground/60 px-1 py-1 text-right">{kind === 'issue' ? it.requiredQty : ''}</td>
+                    <td className="border border-foreground/60 px-1 py-1 text-right">{it.requiredQty}</td>
                     {c.extra.map(e => <td key={e} className="border border-foreground/60 px-1 py-1" />)}
                   </tr>
                 ))}
@@ -175,7 +175,7 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
             <p className="text-sm text-muted-foreground">
               {kind === 'issue'
                 ? 'Issued Qty, SAP DOC NO and Remarks are left blank — data source awaiting business/API confirmation.'
-                : 'Returned Qty, Received Qty, MRIS NO/Date, SAP DOC NO and Remarks are left blank — data source awaiting business/API confirmation.'}
+                : 'Received Qty, MRIS NO/Date, SAP DOC NO and Remarks are left blank — data source awaiting business/API confirmation.'}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setReservation(null)}><ArrowLeft className="h-4 w-4" />Back</Button>

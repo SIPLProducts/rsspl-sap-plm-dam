@@ -87,7 +87,7 @@ export const parseMaterialSlipResponse = (kind: SlipKind, rsnum: string, raw: un
         materialCode: str(getCI(i, 'MATNR')),
         materialDescription: str(getCI(i, 'MAKTX')),
         uom: str(getCI(i, 'MEINS')),
-        requiredQty: str(getCI(i, qtyKey) ?? getCI(i, 'REQUIRED_QTY') ?? getCI(i, 'RETURNED_QTY')),
+        requiredQty: str(getCI(i, qtyKey) ?? getCI(i, 'REQUIRED_QTY') ?? getCI(i, 'RETURNED_QTY') ?? getCI(i, 'MENGE') ?? getCI(i, 'BDMNG')),
         movementType: str(getCI(i, 'BWART')) || bwart,
       })),
   };
