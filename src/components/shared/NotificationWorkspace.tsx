@@ -18,6 +18,9 @@ type Props = {
   onTabChange: (tab: string) => void;
   durationUnit?: string;
   durationUnitControl?: ReactNode;
+  revisionEditable?: boolean;
+  revisionValue?: string;
+  onRevisionChange?: (value: string) => void;
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items'];
@@ -31,7 +34,7 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl }: Props) {
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange }: Props) {
   const [innerTab, setInnerTab] = useState('items');
   useEffect(() => { if (activeTab === 'Tasks') setInnerTab('tasks'); else if (activeTab === 'Activities') setInnerTab('activities'); }, [activeTab]);
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
@@ -51,6 +54,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     const accepted = [words, ...(aliases[words] || [])];
     const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));
     if (!exists && words === 'breakdowndurationunit' && durationUnitControl) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label>{durationUnitControl}</div>;
+    if (!exists && words === 'revision' && revisionEditable && onRevisionChange) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={revisionValue || ''} onChange={event => onRevisionChange(event.target.value)} /></div>;
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={words === 'breakdowndurationunit' ? durationUnit || '' : ''} readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
   const topTab = activeTab === 'Tasks' || activeTab === 'Activities' ? 'Items' : activeTab;

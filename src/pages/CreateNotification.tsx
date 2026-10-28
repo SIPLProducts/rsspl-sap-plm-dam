@@ -176,6 +176,8 @@ const CreateNotification = () => {
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
   const isDisplayMode = isEditMode && /\/display\/?$/.test(location.pathname);
+  // Screen-only Revision: never part of formData or SAP requests.
+  const [screenRevision, setScreenRevision] = useState('');
   const displayRegion = useRef<HTMLDivElement>(null);
   const hydratingEdit = useRef(false);
   const editChanged = useRef(false);
@@ -1693,6 +1695,7 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
+        revisionEditable={!isDisplayMode} revisionValue={screenRevision} onRevisionChange={setScreenRevision}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">
