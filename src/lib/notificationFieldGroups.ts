@@ -55,3 +55,28 @@ export const orderedMalfunctionFields = (fields: NotificationField[]) => {
 /** Screen values for the fields actually shown, so an empty box never falls back to a saved template sample. */
 export const screenValues = (fields: NotificationField[], values: Record<string, unknown>) =>
   Object.fromEntries(fields.map(field => [field.key, String(values[field.key] ?? '')]));
+
+const START_FIELD = /^(ausvn|auztv|strmlfndate|strmlfntime|strmlfdate|strmlftime|malfunctionstartdate|malfunctionstarttime|startofmalfunctiondate|startofmalfunctiontime)$/;
+const END_TIME_FIELD = /^(endmlfntime|endmlftime|ausbs|auztb|endofmalfunctiontime|malfunctionendtime)$/;
+const START_FIXED = /^(ausvn|auztv|malfunctionstartdate|malfunctionstarttime)$/;
+
+/**
+ * Splits malfunction fields into SAP's Start date / End boxes and drops repeats
+ * (same key or same label), plus start fields already rendered by the screen.
+ */
+export const splitMalfunctionFields = (fields: NotificationField[]) => {
+  // Keep the last field for a repeated key/label (the live mapping), in original order.
+  const seen = new Set<string>();
+  const unique = [...fields].reverse().filter(field => {
+    const ids = [normalize(field.key), normalize(field.label)];
+    if (ids.some(id => START_FIXED.test(id) || seen.has(id))) return false;
+    ids.forEach(id => seen.add(id));
+    return true;
+  }).reverse();
+  const matches = (field: NotificationField, re: RegExp) => re.test(normalize(field.key)) || re.test(normalize(field.label));
+  const start = unique.filter(field => matches(field, START_FIELD));
+  const endDate = unique.filter(field => !start.includes(field) && isMalfunctionEndDate(field));
+  const endTime = unique.filter(field => !start.includes(field) && matches(field, END_TIME_FIELD));
+  const other = unique.filter(field => !start.includes(field) && !endDate.includes(field) && !endTime.includes(field));
+  return { start, endDate, endTime, other };
+};
