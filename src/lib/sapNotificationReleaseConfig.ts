@@ -28,8 +28,7 @@ export function getNotificationReleaseConfigs(
   const isTaskComplete = (c: SapApiConfig) => /task[\s_-]*complet/i.test(c.name);
   const isTaskRelease = (c: SapApiConfig) => /task[\s_-]*release/i.test(c.name);
   const generic = matches.filter(config => notificationReleaseActionOf(config) === ''
-    && (action !== 'TASK_RELEASE' || !isTaskComplete(config))
-    && (action !== 'PUT_IN_PROCESS' || (!isTaskComplete(config) && !isTaskRelease(config))));
+    && (action !== 'TASK_RELEASE' || !isTaskComplete(config)));
   if (action === 'TASK_RELEASE') {
     const named = generic.filter(isTaskRelease);
     if (named.length) return named;
