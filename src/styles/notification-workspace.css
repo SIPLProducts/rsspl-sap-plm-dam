@@ -228,3 +228,5 @@
 @media (min-width: 768px) {
   .notification-screen .notification-section-grid > div:has(> label:first-child) { grid-template-columns: 9.5rem minmax(0, 1fr); }
 }
+
+.notification-screen .notification-task-checkbox { width: 1rem; height: 1rem; border-radius: 3px !important; appearance: none; }
