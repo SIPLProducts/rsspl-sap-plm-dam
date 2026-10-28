@@ -51,7 +51,7 @@ const SlipDocument = ({ kind, r }: { kind: SlipKind; r: Reservation }) => {
               {pages.length > 1 && <div className="text-[10px] text-right">Page {p + 1} of {pages.length}</div>}
             </header>
             <div className="grid grid-cols-2 gap-x-6 gap-y-1 mb-3">
-              {[['Plant', r.plant], ['Plant Name', r.plantName], ['Date', r.date], ['Reservation No', r.reservationNo], ['Maintenance Order No', r.maintenanceOrder], ['Movement Type', mt]].map(([l, v]) => (
+              {[['Plant', r.plant], ['Plant Name', r.plantName], ['Date', r.date.replace(/^(\d{4})-?(\d{2})-?(\d{2})$/, '$3-$2-$1')], ['Reservation No', r.reservationNo], ['Maintenance Order No', r.maintenanceOrder], ['Movement Type', mt]].map(([l, v]) => (
                 <div key={l} className="flex gap-2"><span className="font-semibold w-40 shrink-0">{l}:</span><span>{v}</span></div>
               ))}
             </div>
