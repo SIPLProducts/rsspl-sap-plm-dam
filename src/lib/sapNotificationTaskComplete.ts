@@ -13,8 +13,11 @@ export function selectNotificationTaskCompleteConfig(configs = getActiveConfigs(
     try { return String(field(record(JSON.parse(config.bodyTemplate || '{}')), 'ACTION') ?? '').trim().toUpperCase(); }
     catch { return undefined; }
   };
-  const dedicated = matches.filter(config => actionOf(config) === 'TASK_COMPLETE');
+  const dedicated = matches.filter(config => actionOf(config) === 'TASK_COMPLETE' && !/task[\s_-]*release/i.test(config.name));
   if (dedicated.length === 1) return dedicated[0];
+  // A card named for Task Complete is used even if its sample ACTION was miscopied.
+  const misnamed = matches.filter(config => /task[\s_-]*complet/i.test(config.name) && actionOf(config) !== 'TASK_COMPLETE');
+  if (!dedicated.length && misnamed.length === 1) return misnamed[0];
   if (dedicated.length > 1) throw new Error('Multiple Task Complete APIs are active. Keep one active for the selected SAP system.');
   // Never borrow a dedicated Postpone, Set, or other action API.
   const generic = matches.filter(config => actionOf(config) === '' && !/task[\s_-]*release/i.test(config.name));

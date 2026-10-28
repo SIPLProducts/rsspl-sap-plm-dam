@@ -23,6 +23,10 @@ export function getNotificationReleaseConfigs(
     && /notification/i.test(`${config.name} ${config.endpointPath}`)
     && (!environment || !config.system?.trim() || config.system.trim().toUpperCase() === environment));
   const dedicated = matches.filter(config => notificationReleaseActionOf(config) === action);
+  if (action === 'TASK_RELEASE') {
+    const releaseOnly = dedicated.filter(config => !/task[\s_-]*complet/i.test(config.name));
+    if (releaseOnly.length) return releaseOnly;
+  }
   if (dedicated.length) return dedicated;
   // Task actions: never borrow the other task action's card; prefer the card named for this action.
   const isTaskComplete = (c: SapApiConfig) => /task[\s_-]*complet/i.test(c.name);
