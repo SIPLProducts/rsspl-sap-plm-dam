@@ -10,3 +10,12 @@ describe('sapTestError', () => {
     expect(parseProxyText('<html>offline</html>', 404)).toEqual({ status: 404, body: '<html>offline</html>' });
   });
 });
+import { proxySecretHint } from '@/lib/sapTestError';
+describe('proxySecretHint', () => {
+  it('blames the card override only when the card has its own password', () => {
+    const body = '{"error":"Invalid or missing x-proxy-secret"}';
+    expect(proxySecretHint(401, body, true)).toContain('overrides');
+    expect(proxySecretHint(401, body, false)).toContain('Middleware settings');
+    expect(proxySecretHint(200, body, true)).toBe('');
+  });
+});

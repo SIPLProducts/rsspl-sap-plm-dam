@@ -1,4 +1,4 @@
-import { describeTestNetworkError, parseProxyText } from '@/lib/sapTestError';
+import { describeTestNetworkError, parseProxyText, proxySecretHint } from '@/lib/sapTestError';
 import { useState, useEffect } from 'react';
 import {
   Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
@@ -1134,6 +1134,11 @@ export default function SapIntegration() {
       setTestStatus(statusCode);
       setTestTime(Math.round(performance.now() - start));
       try { setTestResponse(JSON.stringify(JSON.parse(result.body), null, 2)); } catch { setTestResponse(createWorkOrderDisplayMessage || orderConfirmationDisplayMessage || workOrderDisplayMessage || result.body || JSON.stringify(result, null, 2)); }
+      const secretHint = proxySecretHint(statusCode, responseBody, Boolean(String(editingConfig.connectionModePassword || '').trim()));
+      if (secretHint) {
+        setTestResponse(`${responseBody}\n\nProxy password source: ${String(editingConfig.connectionModePassword || '').trim() ? 'this card' : 'Middleware settings'}\n${secretHint}`);
+        toast.error(secretHint);
+      }
       if (isChangeEquipmentConfig(editingConfig) && statusCode >= 500 && /required entry fields/i.test(responseBody)) {
         const hint = 'SAP says required entry fields are missing. For Change Equipment, the request body must be { "CHANGE": { "EQUNR", "EQTYP", "EQART", "IWERK", "KTX01", "SWERK", "PMLOC", "KOSTL", "BUKRS" } }. Click Edit on this config again to load the correct sample body, then Send Request.';
         setTestResponse(`${responseBody}\n\n${hint}`);
