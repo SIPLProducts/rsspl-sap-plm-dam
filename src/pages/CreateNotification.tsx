@@ -7,6 +7,7 @@ import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selec
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
 import { useRole } from '@/lib/roles';
 import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
+import { isTaskStatusKey, taskStatusText } from '@/lib/notificationTaskStatus';
 import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
 import { fillNotificationSortNumbers } from '@/lib/notificationSortNumbers';
 import '@/styles/notification-workspace.css';
@@ -92,6 +93,7 @@ const REQUEST_FIELD_LABELS: Record<string, string> = {
   ENDMLFNDATE: 'End of Malfunction Date', ENDMLFENDATE: 'End of Malfunction Date', STRMLFNTIME: 'Start of Malfunction Time', ENDMLFNTIME: 'End of Malfunction Time',
   CAUSETEXT: 'Cause Text', CAUSE_CODEGRP: 'Cause Code Group', CAUSE_CODE: 'Cause Code', ITEM_SORT_NO: 'Item Sort Number',
   TASK_SORT_NO: 'Task Sort Number', TASK_TEXT: 'Task Text', TASK_CODEGRP: 'Task Code Group', TASK_CODE: 'Task Code',
+  TASK_CODE_TEXT: 'Task Code Text', TASK_STATUS: 'Task Status',
   ACTTEXT: 'Activity Text', ACT_CODEGRP: 'Activity Code Group', ACT_CODE: 'Activity Code',
 };
 
@@ -1205,7 +1207,8 @@ const CreateNotification = () => {
         const fallbackConfig = isEditMode ? findCreateNotificationConfigFromCache() : undefined;
         const schema = notificationArraySchema(configuredTemplate, section, createConfig?.fields, rows,
           parseConfiguredCreatePayload(fallbackConfig), fallbackConfig?.fields, REQUEST_FIELD_LABELS);
-        const columns = [...schema.columns];
+        const columns = schema.columns.map(column => REQUEST_FIELD_LABELS[column.key.toUpperCase()] && normalizedSapKey(column.label) === normalizedSapKey(column.key)
+          ? { ...column, label: REQUEST_FIELD_LABELS[column.key.toUpperCase()] } : column);
         const serialKey = section === 'TASK' ? 'TASK_SORT_NO' : 'ITEM_SORT_NO';
         const canAdd = columns.some(column => column.writable && normalizedSapKey(column.key) !== normalizedSapKey(serialKey));
         if (!columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
@@ -1283,7 +1286,9 @@ const CreateNotification = () => {
                                 </SelectContent>
                               </Select>
                             );
-                          })() : (
+                          })() : section === 'TASK' && isTaskStatusKey(column.key) ? (
+                            <Input readOnly aria-label={`Task Status ${displayIndex + 1}`} className="h-8 min-w-32 text-sm" value={taskStatusText(row)} />
+                          ) : (
                             <Input readOnly={!column.writable} className="h-8 min-w-32 text-sm" value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, column.key)]: event.target.value } : item))} />
                           )}
                         </TableCell>
