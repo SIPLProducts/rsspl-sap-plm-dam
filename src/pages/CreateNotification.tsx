@@ -228,13 +228,16 @@ const CreateNotification = () => {
   const [headerMappings, setHeaderMappings] = useState<SapFieldMapping[]>([]);
   const [causes, setCauses] = useFormState<DynamicRow[]>([]);
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
-  const [selectedTask, setSelectedTask] = useState<string>();
+  const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
+  const selectedTask = selectedTasks.length ? selectedTasks.join(', ') : undefined;
   const [taskActionPending, setTaskActionPending] = useState(false);
   const taskActionLock = useRef(false);
   const taskBaseline = useRef('[]');
   const verifiedTasks = useRef<DynamicRow[]>([]);
   const currentTaskContext = useRef({ number: editNotifNumber, tasks, selectedTask, isReadOnly });
   currentTaskContext.current = { number: editNotifNumber, tasks, selectedTask, isReadOnly };
+  const currentSelectedTasks = useRef<string[]>([]);
+  currentSelectedTasks.current = selectedTasks;
   const collectTasks = (sap: Record<string, unknown>, rows: Record<string, unknown>[] = []) =>
     (rows.length ? rows : [sap]).flatMap(row => {
       const key = Object.keys(row).find(key => key.toUpperCase() === 'TASK');
@@ -247,13 +250,26 @@ const CreateNotification = () => {
   const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending || notificationActionPending
     || verifiedEditNumber.current !== editNotifNumber || taskRowsDirty;
   useEffect(() => {
-    if (!taskExistsOnce(tasks, selectedTask) || !taskExistsOnce(verifiedTasks.current, selectedTask)) setSelectedTask(undefined);
-  }, [tasks, selectedTask, loadingLiveNotification]);
+    setSelectedTasks(prev => { const next = prev.filter(id => taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id)); return next.length === prev.length ? prev : next; });
+  }, [tasks, selectedTasks, loadingLiveNotification]);
+  const runSelectedTaskAction = async (action: 'release' | 'complete', number: string, joined: string, apiId?: string) => {
+    const ids = joined.split(',').map(id => id.trim()).filter(Boolean);
+    const messages: string[] = []; const refresh: string[] = [];
+    let last: Awaited<ReturnType<typeof runTaskAction>> | undefined;
+    for (const id of ids) {
+      const result = await runTaskAction(action, number, id, apiId);
+      last = result;
+      messages.push(ids.length > 1 ? `Task ${id}: ${result.message}` : result.message);
+      const r = (result as { refreshMessage?: string }).refreshMessage; if (r) refresh.push(r);
+      if (!result.success) break;
+    }
+    return { success: Boolean(last?.success), message: messages.join('\n'), data: last?.data, ...(refresh.length ? { refreshMessage: refresh.join('\n') } : {}) } as Awaited<ReturnType<typeof runTaskAction>>;
+  };
 
   const runTaskAction = async (action: 'release' | 'complete' | 'postpone' | 'setDeletion' | 'resetDeletion', number: string, taskNumber: string, apiId?: string) => {
     const current = currentTaskContext.current;
     if (current.isReadOnly || submissionPending.current || loadingLiveNotification || taskActionLock.current || notificationActionBusy.current
-      || number !== current.number || verifiedEditNumber.current !== number || taskNumber !== current.selectedTask
+      || number !== current.number || verifiedEditNumber.current !== number || !currentSelectedTasks.current.includes(taskNumber)
       || JSON.stringify(current.tasks) !== taskBaseline.current || !taskExistsOnce(current.tasks, taskNumber)
       || !taskExistsOnce(verifiedTasks.current, taskNumber)) throw new Error('Select a verified saved task. Save task changes before running an action.');
     const config = action === 'release' ? selectNotificationTaskReleaseConfig(undefined, apiId) : selectNotificationTaskCompleteConfig();
@@ -276,10 +292,10 @@ const CreateNotification = () => {
           try { setTasks(verifiedTasks.current); taskBaseline.current = JSON.stringify(verifiedTasks.current); }
           finally { hydratingEdit.current = false; }
         }
-        if (!taskExistsOnce(verifiedTasks.current, taskNumber)) setSelectedTask(undefined);
+        if (!taskExistsOnce(verifiedTasks.current, taskNumber)) setSelectedTasks(prev => prev.filter(id => id !== taskNumber));
         return result;
       } catch (error) {
-        if (currentTaskContext.current.number === number) { verifiedTasks.current = []; setSelectedTask(undefined); }
+        if (currentTaskContext.current.number === number) { verifiedTasks.current = []; setSelectedTasks([]); }
         return { ...result, refreshMessage: `The task action was confirmed, but task data could not be refreshed: ${error instanceof Error ? error.message : 'Refresh the notification before another task action.'}` };
       }
     } finally { taskActionLock.current = false; }
@@ -314,10 +330,10 @@ const CreateNotification = () => {
           setHeaderRow(live.row);
         }
         verifiedTasks.current = collectTasks(live.row, live.rows || []);
-        setSelectedTask(undefined);
+        setSelectedTasks([]);
         return result;
       } catch (error) {
-        if (stillSelected()) { verifiedEditNumber.current = ''; verifiedTasks.current = []; setSelectedTask(undefined); }
+        if (stillSelected()) { verifiedEditNumber.current = ''; verifiedTasks.current = []; setSelectedTasks([]); }
         return { ...result, refreshMessage: `The notification action was confirmed, but data could not be refreshed: ${error instanceof Error ? error.message : 'Reopen the notification before another action.'}` };
       }
     } finally { notificationActionLock.current = false; }
@@ -734,7 +750,7 @@ const CreateNotification = () => {
     let cancelled = false;
     verifiedEditNumber.current = '';
     verifiedTasks.current = [];
-    setSelectedTask(undefined);
+    setSelectedTasks([]);
     hydratingEdit.current = true;
     try {
       setApiFieldValues({});
@@ -1240,8 +1256,8 @@ const CreateNotification = () => {
               <NotificationActionToolbar notificationNumber={editNotifNumber || undefined} taskMode taskSortNumber={selectedTask}
                 actionKeys={['TASK_RELEASE', 'TASK_COMPLETE']} disabled={taskActionsDisabled} onBusyChange={setTaskActionPending}
                 getTaskReleaseApis={() => getNotificationTaskReleaseConfigs().map(({ id, name, system }) => ({ id, name, system }))}
-                onTaskRelease={(number, task, apiId) => runTaskAction('release', number, task, apiId)}
-                onTaskComplete={(number, task) => runTaskAction('complete', number, task)} />
+                onTaskRelease={(number, task, apiId) => runSelectedTaskAction('release', number, task, apiId)}
+                onTaskComplete={(number, task) => runSelectedTaskAction('complete', number, task)} />
               {taskRowsDirty && <p role="status" className="mt-2 text-xs text-muted-foreground">Save task changes before releasing or completing a task.</p>}
             </div>}
             <div className="notification-table-scroll">
@@ -1251,11 +1267,11 @@ const CreateNotification = () => {
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
-                    <TableRow key={rowIndex} data-state={selectableTasks && notificationTaskSortNumber(row) === selectedTask ? 'selected' : undefined}>
+                    <TableRow key={rowIndex} data-state={selectableTasks && selectedTasks.includes(notificationTaskSortNumber(row) || '') ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
-                        checked={Boolean(selectedTask && notificationTaskSortNumber(row) === selectedTask)}
+                        className="rounded-sm" checked={selectedTasks.includes(notificationTaskSortNumber(row) || '')}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskSortNumber(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskSortNumber(row))}
-                        onCheckedChange={checked => setSelectedTask(checked === true ? notificationTaskSortNumber(row) : undefined)} /></TableCell>}
+                        onCheckedChange={checked => { const id = notificationTaskSortNumber(row); if (!id) return; setSelectedTasks(prev => checked === true ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter(x => x !== id)); }} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>
                           {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
