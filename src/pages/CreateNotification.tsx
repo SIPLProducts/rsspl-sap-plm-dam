@@ -194,6 +194,7 @@ const CreateNotification = () => {
   }
 
   const [activeTab, setActiveTab] = useState('Notification');
+  const [itemsSubTab, setItemsSubTab] = useState<'object' | 'damage'>('object');
   const [formError, setFormError] = useState('');
   const [items, setItems] = useFormState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useFormState(false);
