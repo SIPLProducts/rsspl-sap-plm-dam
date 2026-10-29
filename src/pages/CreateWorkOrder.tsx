@@ -1002,9 +1002,6 @@ const CreateWorkOrder = () => {
                 <Button size="sm" variant="outline" title="Add operation" onClick={addOperation}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
             </div>
-            <div className="mb-2 flex flex-wrap gap-1" role="tablist" aria-label="Operation views">
-              {OPERATION_SUB_TABS.map(tab => <Button key={tab} type="button" role="tab" aria-selected={operationView === tab} size="sm" variant={operationView === tab ? 'default' : 'outline'} className="h-7 px-3 text-xs" onClick={() => setOperationView(tab)}>{tab}</Button>)}
-            </div>
             {operationView !== 'General' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
             <div className="work-order-table-scroll">
               <Table className="min-w-max text-xs">
@@ -1054,9 +1051,6 @@ const CreateWorkOrder = () => {
                 <h2 className="work-order-section-title mb-0"><span aria-hidden="true" />Components</h2>
                 <Button size="sm" variant="outline" title="Add component" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
-            </div>
-            <div className="mb-2 flex flex-wrap gap-1" role="tablist" aria-label="Component views">
-              {COMPONENT_SUB_TABS.map(tab => <Button key={tab} type="button" role="tab" aria-selected={componentView === tab} size="sm" variant={componentView === tab ? 'default' : 'outline'} className="h-7 px-3 text-xs" onClick={() => setComponentView(tab)}>{tab}</Button>)}
             </div>
             {componentView !== 'Gen. Data' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
             <div className="work-order-table-scroll">
