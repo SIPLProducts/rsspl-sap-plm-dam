@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { Eye, AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -508,7 +508,6 @@ const WorkOrders = () => {
             <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow>
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
-                <TableHead className="w-12 text-[10px] uppercase">View</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
                     {field.uiFieldName || field.sapParameter}
@@ -519,13 +518,13 @@ const WorkOrders = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-10">
+                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 2} className="py-10">
+                  <TableCell colSpan={displayFields.length + 1} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
@@ -535,7 +534,7 @@ const WorkOrders = () => {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-8">
                     {workOrders.length ? 'No work orders match the selected filters.' : 'SAP returned no work orders.'}
                   </TableCell>
                 </TableRow>
@@ -546,9 +545,6 @@ const WorkOrders = () => {
                   <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="w-12" onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select work order ${wo.OrderNumber}`} checked={selectedOrder === wo.OrderNumber} onCheckedChange={checked => setSelectedOrder(checked === true ? wo.OrderNumber : null)} />
-                    </TableCell>
-                    <TableCell className="w-12" onClick={event => event.stopPropagation()}>
-                      <Button variant="ghost" size="sm" aria-label={`Display work order ${wo.OrderNumber}`} title="Display" className="h-7 w-7 p-0" onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}/display`, { state: { workOrder: wo } })}><Eye className="h-4 w-4" /></Button>
                     </TableCell>
                      {displayFields.map(field => {
                        const path = String(field.sapParameter || '');
