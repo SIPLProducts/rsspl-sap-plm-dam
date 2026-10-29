@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
 import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
@@ -163,6 +164,7 @@ const CreateWorkOrder = () => {
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
+  const [operationView, setOperationView] = useState<string>('General');
   const [releasing, setReleasing] = useState(false);
   const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
   const [techCompleting, setTechCompleting] = useState(false);
@@ -723,6 +725,7 @@ const CreateWorkOrder = () => {
     gstrp: { value: form.StartDate, update: value => updateForm('StartDate', value) },
     gltrp: { value: form.EndDate, update: value => updateForm('EndDate', value) },
   };
+  const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
     WORKHOURS: 'WorkHours', ANZZL: 'NumberOfPersons', ARBEH: 'Unit',
@@ -1012,6 +1015,7 @@ const CreateWorkOrder = () => {
                 </TableBody>
               </Table>
             </div>
+            )}
           </section>
         </TabsContent>
 
