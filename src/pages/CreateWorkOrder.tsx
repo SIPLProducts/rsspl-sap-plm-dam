@@ -418,17 +418,12 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(operationsRef.current);
       setComponents(componentsRef.current);
-      const changeTemplate = changeConfig ? buildRequestBody(changeConfig) : undefined;
       const changeRootKey = String(changeConfig?.bodyRootKey || '').trim();
-      const changeRoot = changeRootKey && changeTemplate && typeof changeTemplate === 'object' && !Array.isArray(changeTemplate)
-        ? (changeTemplate as Record<string, unknown>)[changeRootKey]
-        : changeTemplate;
-      const changePayload = Array.isArray(changeRoot)
-        ? (changeRoot[0] && typeof changeRoot[0] === 'object' ? changeRoot[0] as Record<string, unknown> : {})
-        : (changeRoot && typeof changeRoot === 'object' ? changeRoot as Record<string, unknown> : {});
+      // The template row is already the base inside the builder; passing it again as
+      // "configured" would let its blank defaults overwrite live SAP values.
       const hydratedChange = changeConfig ? buildChangeWorkOrderPayload(changeConfig, {
         ...nextForm,
-        ConfiguredPayload: changePayload,
+        ConfiguredPayload: {},
         SapResponse: payload,
         Operations: sapRow.Operations,
         Components: sapRow.Components,
