@@ -27,6 +27,7 @@ import WorkOrders from "./pages/WorkOrders";
 import CreateWorkOrder from "./pages/CreateWorkOrder";
 import Notifications from "./pages/Notifications";
 import NotificationNumberEntry from "./pages/NotificationNumberEntry";
+import WorkOrderNumberEntry from "./pages/WorkOrderNumberEntry";
 import CreateNotification from "./pages/CreateNotification";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import EquipmentPage from "./pages/EquipmentPage";
@@ -120,6 +121,9 @@ const App = () => {
             {/* Work Orders */}
             <Route path="/work-orders" element={<WorkOrders />} />
             <Route path="/work-orders/create" element={<CreateWorkOrder />} />
+            <Route path="/work-orders/edit" element={<WorkOrderNumberEntry mode="edit" />} />
+            <Route path="/work-orders/display" element={<WorkOrderNumberEntry mode="display" />} />
+            <Route path="/work-orders/:orderNumber/display" element={<CreateWorkOrder />} />
             <Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} />
 
             {/* Notifications */}
