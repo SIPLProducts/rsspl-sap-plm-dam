@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { FilePlus2, Pencil, Eye, List } from 'lucide-react';
+import { FilePlus2, Pencil, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type WorkOrderMode = 'list' | 'create' | 'edit' | 'display';
@@ -32,8 +32,5 @@ export function WorkOrderModeTabs({ mode, number, state }: { mode: WorkOrderMode
         <Icon aria-hidden="true" className="h-4 w-4" />{label}
       </button>)}
     </div>
-    {mode !== 'list' && <button type="button" onClick={() => go('list')} className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-      <List aria-hidden="true" className="h-4 w-4" />Work order list
-    </button>}
   </nav>;
 }
