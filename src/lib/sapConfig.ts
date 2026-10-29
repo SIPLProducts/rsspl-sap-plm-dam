@@ -248,6 +248,9 @@ export const getActiveSapSystemRecord = (): SapSystem | undefined => {
  * Merge the globally-managed SAP system + middleware settings into an endpoint
  * config. Endpoint-level values always win; blanks inherit from globals.
  */
+export const isPlaceholderSapBaseUrl = (url: string | undefined) =>
+  /^https?:\/\/sap-server:8000\/?$/i.test(String(url || '').trim());
+
 export const resolveConfig = <T extends SapApiConfig>(cfg: T): T => {
   const sys = getActiveSapSystemRecord();
   const mw = loadMiddlewareSettings();
@@ -256,7 +259,8 @@ export const resolveConfig = <T extends SapApiConfig>(cfg: T): T => {
 
   return {
     ...cfg,
-    baseUrl: pick(cfg.baseUrl, sys?.baseUrl),
+    // The built-in sample host is a placeholder, never a real SAP server — inherit the active SAP System instead.
+    baseUrl: pick(isPlaceholderSapBaseUrl(cfg.baseUrl) ? '' : cfg.baseUrl, sys?.baseUrl),
     sapClient: pick(cfg.sapClient, sys?.sapClient),
     username: pick(cfg.username, sys?.username),
     password: pick(cfg.password, sys?.password),
