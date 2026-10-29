@@ -7,7 +7,6 @@ export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Work ctr', title: 'Work center', aliases: ['ARBPL', 'WORK_CNTR'], width: 110 },
   { label: 'Plant', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 80 },
   { label: 'Cont...', title: 'Control key', aliases: ['STEUS', 'CONTROL_KEY'], width: 80 },
-  { label: 'StTextK', title: 'Standard text key', aliases: ['KTSCH', 'STANDARD_TEXT_KEY'], width: 90 },
   { label: 'Operation short text', title: 'Operation short text', aliases: ['LTXA1', 'DESCRIPTION'], width: 220 },
   { label: 'Actual work', title: 'Actual work', aliases: ['ISMNW', 'ACTUAL_WORK'], width: 100 },
   { label: 'Work', title: 'Work', aliases: ['WORKHOURS', 'ARBEI', 'WORK_ACTIVITY'], width: 90 },
@@ -18,6 +17,9 @@ export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'C.Key', title: 'Calculation key', aliases: ['INDET', 'CALC_KEY'], width: 130 },
   { label: 'ActTyp', title: 'Activity type', aliases: ['LARNT', 'ACTTYPE'], width: 100 },
 ];
+
+/** Hidden from the table only; their configured values still go to SAP. */
+export const HIDDEN_OPERATION_KEYS = ['KTSCH', 'STANDARD_TEXT_KEY', 'VSTTXT', 'RUECK', 'OFMNW'];
 
 export const OPERATION_SUB_TABS = ['General', 'Internal', 'External', 'Dates', 'Act. Data', 'Enhancement'] as const;
 
@@ -36,6 +38,6 @@ export function arrangeOperationColumns(fields: WorkOrderConfiguredField[]): Ope
     if (field) used.add(field);
     return { id: field?.path ?? `sap-layout.${i}`, label: col.label, title: col.title, width: col.width, field };
   });
-  fields.filter(f => !used.has(f)).forEach(f => columns.push({ id: f.path, label: humanise(f), title: f.key, width: 130, field: f }));
+  fields.filter(f => !used.has(f) && !HIDDEN_OPERATION_KEYS.includes(f.key.toUpperCase())).forEach(f => columns.push({ id: f.path, label: humanise(f), title: f.key, width: 130, field: f }));
   return columns;
 }
