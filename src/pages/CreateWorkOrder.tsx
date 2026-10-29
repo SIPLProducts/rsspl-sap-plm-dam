@@ -341,6 +341,16 @@ const CreateWorkOrder = () => {
   const operationsRef = useRef(operations);
   const componentsRef = useRef(components);
 
+  // Edit/Display load the Create configuration for layout only; it is never used for their writes.
+  const [createLayoutConfig, setCreateLayoutConfig] = useState<SapApiConfig>();
+  useEffect(() => {
+    if (!isEditMode) return;
+    let active = true;
+    fetchSapConfigs().then(configs => { if (active) setCreateLayoutConfig(findCreateWorkOrderConfig(configs) || undefined); })
+      .catch(error => console.error('Failed to load Create Work Order layout:', error));
+    return () => { active = false; };
+  }, [isEditMode]);
+
   useEffect(() => {
     if (isEditMode) return;
     let active = true;
@@ -588,10 +598,12 @@ const CreateWorkOrder = () => {
     }
   };
 
-  const configuredFields = useMemo(
-    () => getConfiguredWorkOrderFields({ fields: isEditMode ? detailFields : createConfig?.fields || [] }, configuredPayload),
-    [createConfig, configuredPayload, detailFields, isEditMode],
-  );
+  const configuredFields = useMemo(() => {
+    if (!isEditMode) return getConfiguredWorkOrderFields({ fields: createConfig?.fields || [] }, configuredPayload);
+    const detail = getConfiguredWorkOrderFields({ fields: detailFields }, configuredPayload);
+    if (!createLayoutConfig?.fields?.length) return detail;
+    return alignEditFieldsToCreate(getConfiguredWorkOrderFields({ fields: createLayoutConfig.fields }, createTemplate), detail);
+  }, [createConfig, createLayoutConfig, createTemplate, configuredPayload, detailFields, isEditMode]);
   const runEquipmentLookup = async (equipment: string) => {
     const entered = equipment.trim();
     if (!entered || lookupPending.current === entered || saving) return;
