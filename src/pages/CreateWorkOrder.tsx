@@ -332,6 +332,8 @@ const CreateWorkOrder = () => {
   const touchedForm = useRef(new Set<keyof WorkOrderForm>());
   const touchedOperations = useRef(false);
   const touchedComponents = useRef(false);
+  // First-row operation/component fields the user changed, keyed by SAP field name, for the Change request.
+  const rowEdits = useRef<{ operations: Record<string, unknown>; components: Record<string, unknown> }>({ operations: {}, components: {} });
   const [saving, setSaving] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
