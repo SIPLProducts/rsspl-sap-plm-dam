@@ -49,7 +49,7 @@ export const workOrderGroups = [
 ] as const;
 // SAP screen layout catalog (presentation only). Aliases locate configured fields or live values;
 // they are never used as request keys.
-export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; kind?: 'checkbox'; size?: 'xs' | 'sm' | 'md' | 'lg' }
+export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; inline?: { label: string; aliases: string[]; size?: 'xs' | 'sm' | 'md' | 'lg' }; kind?: 'checkbox'; size?: 'xs' | 'sm' | 'md' | 'lg' }
 export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows' }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
 export const workOrderSapSections: WorkOrderSapSection[] = [
@@ -78,8 +78,22 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Priority', aliases: ['CMC_PRIO'], size: 'xs' },
     { label: 'Prio.Manually Chgd', aliases: ['PRIO_MANUAL'], kind: 'checkbox' },
   ] },
-  { key: 'sap-location', tab: 'location', title: 'Location data', slots: [s('MaintPlant', 'SWERK'), s('Location', 'STORT'), s('Room', 'MSGRP'), s('Plant Section', 'BEBER'), s('Work center', 'GEWRK_LOC', 'ARBPL_LOC'), s('ABC Indicator', 'ABCKZ'), s('Sort Field', 'EQFNR')] },
-  { key: 'sap-account', tab: 'location', title: 'Account assignment', slots: [s('Company Code', 'BUKRS'), s('Asset', 'ANLNR'), s('Sub-number', 'ANLUN'), s('Business Area', 'GSBER'), s('Cost Center', 'KOSTL'), s('CO Area', 'KOKRS'), s('WBS Element', 'PSPEL')] },
+  { key: 'sap-location', tab: 'location', title: 'Location data', layout: 'sap-rows', slots: [
+    { label: 'MaintPlant', aliases: ['SWERK'], textAliases: ['SWERK_TXT', 'PLANT_NAME', 'NAME1'], size: 'xs' },
+    { label: 'Location', aliases: ['STORT'], size: 'sm' },
+    { label: 'Room', aliases: ['MSGRP'], size: 'sm' },
+    { label: 'Plant Section', aliases: ['BEBER'], size: 'xs' },
+    { label: 'Work center', aliases: ['GEWRK_LOC', 'ARBPL_LOC'], textAliases: ['GEWRK_LOC_TXT', 'ARBPL_TXT', 'WORK_CENTER_TXT'], size: 'sm' },
+    { label: 'ABC Indicator', aliases: ['ABCKZ'], textAliases: ['ABCTX', 'ABCKZ_TXT'], size: 'xs' },
+    { label: 'Sort Field', aliases: ['EQFNR'], size: 'lg' },
+  ] },
+  { key: 'sap-account', tab: 'location', title: 'Account assignment', layout: 'sap-rows', slots: [
+    { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'ORT01'], size: 'xs' },
+    { label: 'Asset', aliases: ['ANLNR'], pairAliases: ['ANLUN'], size: 'sm' },
+    { label: 'Business Area', aliases: ['GSBER'], size: 'xs' },
+    { label: 'Cost Center', aliases: ['KOSTL'], textAliases: ['KOSTL_TXT', 'KOSTL_TEXT'], size: 'sm', inline: { label: 'CO Area', aliases: ['KOKRS'] } },
+    { label: 'WBS Element', aliases: ['PSPEL'], size: 'md' },
+  ] },
   { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Last order', 'LAST_ORDER'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
   { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY'), s('Group', 'PLNNR'), s('Group Counter', 'PLNAL')] },
   { key: 'sap-admin', tab: 'control', title: 'Administrative data', slots: [s('Created by', 'ERNAM'), s('Created on', 'ERDAT'), s('Changed by', 'AENAM'), s('Changed on', 'AEDAT'), s('Costing sheet', 'KALSM'), s('Overhead key', 'ZSCHL'), s('Status profile', 'STSMA')] },

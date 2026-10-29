@@ -774,6 +774,7 @@ const CreateWorkOrder = () => {
         {sapSlotControl(slot.aliases, slot.label, id, slot.size ?? 'md', false, slot.kind === 'checkbox')}
         {slot.pairAliases && <><span className="text-xs text-muted-foreground">/</span>{sapSlotControl(slot.pairAliases, `${slot.label} operation`, `${id}-pair`, 'xs')}</>}
         {slot.textAliases && sapSlotControl(slot.textAliases, `${slot.label} description`, `${id}-text`, 'lg', true)}
+        {slot.inline && <><Label htmlFor={`${id}-inline`} className="text-xs ml-4">{slot.inline.label}</Label>{sapSlotControl(slot.inline.aliases, slot.inline.label, `${id}-inline`, slot.inline.size ?? 'xs')}</>}
         {lookupFeedback(slot.aliases[0].toUpperCase())}
       </div>;
     })}</div>
