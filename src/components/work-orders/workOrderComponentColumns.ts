@@ -17,6 +17,9 @@ export const COMPONENT_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Proc. Cat.', title: 'Procurement category', aliases: ['PROC_CAT', 'BEIKZ', 'PROCUREMENT_CATEGORY'], width: 90 },
 ];
 
+/** Hidden from the table only; their configured values still go to SAP. */
+export const HIDDEN_COMPONENT_KEYS = ['PRODUCTTYPE', 'BDTER'];
+
 export const COMPONENT_SUB_TABS = ['Gen. Data', 'Purch.', 'List', 'Graphics', 'Assy', 'Material Where-Used', 'Repl.', 'Catalog'] as const;
 
 export interface ComponentColumn { id: string; label: string; title: string; width: number; field?: WorkOrderConfiguredField }
@@ -34,6 +37,6 @@ export function arrangeComponentColumns(fields: WorkOrderConfiguredField[]): Com
     if (field) used.add(field);
     return { id: field?.path ?? `sap-component.${i}`, label: col.label, title: col.title, width: col.width, field };
   });
-  fields.filter(f => !used.has(f)).forEach(f => columns.push({ id: f.path, label: humanise(f), title: f.key, width: 130, field: f }));
+  fields.filter(f => !used.has(f) && !HIDDEN_COMPONENT_KEYS.includes(f.key.toUpperCase())).forEach(f => columns.push({ id: f.path, label: humanise(f), title: f.key, width: 130, field: f }));
   return columns;
 }
