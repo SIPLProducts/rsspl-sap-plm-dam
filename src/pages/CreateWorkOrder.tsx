@@ -27,7 +27,14 @@ import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteC
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { alignEditFieldsToCreate } from '@/components/work-orders/workOrderEditLayout';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
-import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
+import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult, type ChangeWorkOrderEdits } from '@/lib/sapWorkOrderChange';
+
+const OPERATION_SAP_KEYS: Partial<Record<keyof Operation, string>> = {
+  OperationNumber: 'ACTIVITY', OperationText: 'LTXA1', ActivityType: 'LARNT', WorkHours: 'WORKHOURS', NumberOfPersons: 'ANZZL', Unit: 'ARBEH',
+};
+const COMPONENT_SAP_KEYS: Partial<Record<keyof Component, string>> = {
+  ItemNumber: 'ITEMNO', ComponentNumber: 'MATNR', Description: 'MATXT', Quantity: 'MENGE', Unit: 'EINHEIT', ProductType: 'PRODUCTTYPE', StorageLocation: 'LGORT',
+};
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
@@ -332,6 +339,8 @@ const CreateWorkOrder = () => {
   const touchedForm = useRef(new Set<keyof WorkOrderForm>());
   const touchedOperations = useRef(false);
   const touchedComponents = useRef(false);
+  // First-row operation/component fields the user changed, keyed by SAP field name, for the Change request.
+  const rowEdits = useRef<{ operations: Record<string, unknown>; components: Record<string, unknown> }>({ operations: {}, components: {} });
   const [saving, setSaving] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
@@ -457,6 +466,8 @@ const CreateWorkOrder = () => {
 
   const updateOperation = (idx: number, field: keyof Operation, value: string | number) => {
     touchedOperations.current = true;
+    const sapKey = OPERATION_SAP_KEYS[field];
+    if (idx === 0 && sapKey) rowEdits.current.operations[sapKey] = value;
     setOperations(prev => {
       const next = prev.map((op, i) => i === idx ? { ...op, [field]: value } : op);
       operationsRef.current = next;
@@ -467,6 +478,7 @@ const CreateWorkOrder = () => {
   const updateConfiguredValue = (section: WorkOrderConfiguredField['section'], key: string, value: string | number, rowIndex = 0) => {
     noteField(key);
     if (section === 'header') hydrationOverlays.current[key] = value;
+    else if (rowIndex === 0) rowEdits.current[section === 'operations' ? 'operations' : 'components'][key] = value;
     setConfiguredPayload(previous => {
       const next = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       if (section === 'header') next[key] = value;
@@ -483,11 +495,29 @@ const CreateWorkOrder = () => {
 
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
     touchedComponents.current = true;
+    const sapKey = COMPONENT_SAP_KEYS[field];
+    if (idx === 0 && sapKey) rowEdits.current.components[sapKey] = value;
     setComponents(prev => {
       const next = prev.map((comp, i) => i === idx ? { ...comp, [field]: value } : comp);
       componentsRef.current = next;
       return next;
     });
+  };
+
+  /** Only the fields the user changed on the Edit screen, keyed by their SAP screen names. */
+  const collectChangeEdits = (): ChangeWorkOrderEdits => {
+    const header: Record<string, unknown> = { ...hydrationOverlays.current };
+    const operations: Record<string, unknown> = { ...rowEdits.current.operations };
+    const components: Record<string, unknown> = { ...rowEdits.current.components };
+    Object.entries(uiFields).forEach(([key, value]) => {
+      const row = key.match(/^(operations|components)\.(\d+)\.(.+)$/);
+      if (row) {
+        if (row[2] === '0') (row[1] === 'operations' ? operations : components)[row[3]] = value;
+        return;
+      }
+      if (key !== 'ORDER_ID') header[key] = value;
+    });
+    return { header, operations, components };
   };
 
   const addOperation = () => {
@@ -573,6 +603,7 @@ const CreateWorkOrder = () => {
       OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
       ConfiguredPayload: configuredPayload,
       SapResponse: configuredPayload,
+      Edits: collectChangeEdits(),
       Operations: latestOperations,
       Components: latestComponents,
     });
