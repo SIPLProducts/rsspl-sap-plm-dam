@@ -690,7 +690,10 @@ const CreateWorkOrder = () => {
     const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
     return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
   };
+  // Work center and unit fields accept free text even when the configured sample value looks numeric.
+  const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE'].includes(key.toUpperCase());
   const fieldInputType = (field: WorkOrderConfiguredField) => {
+    if (isFreeTextKey(field.key)) return 'text';
     if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER'].includes(field.key)) return 'date';
     if (/int|decimal|number|float/i.test(field.dataType)) return 'number';
     return 'text';
@@ -701,7 +704,7 @@ const CreateWorkOrder = () => {
   };
   const normalizedFieldValue = (field: WorkOrderConfiguredField, value: string) => {
     if (fieldInputType(field) === 'date') return value.replace(/-/g, '');
-    if (/int|decimal|number|float/i.test(field.dataType)) return value === '' ? '' : Number(value);
+    if (!isFreeTextKey(field.key) && /int|decimal|number|float/i.test(field.dataType)) return value === '' ? '' : Number(value);
     return value;
   };
   const headerBindings: Record<string, { value: unknown; update: (value: string) => void }> = {
