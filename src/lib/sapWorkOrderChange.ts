@@ -37,7 +37,7 @@ const readCaseInsensitive = (source: Record<string, unknown>, ...keys: string[])
   const entries = Object.entries(source);
   for (const key of keys) {
     const found = entries.find(([candidate]) => candidate.toLowerCase() === key.toLowerCase());
-    if (found && found[1] !== undefined && found[1] !== null) return found[1];
+    if (found && found[1] !== undefined && found[1] !== null && found[1] !== '') return found[1];
   }
   return undefined;
 };
@@ -45,7 +45,15 @@ const readCaseInsensitive = (source: Record<string, unknown>, ...keys: string[])
 const setConfiguredKey = (target: Record<string, unknown>, aliases: string[], value: unknown) => {
   if (value === undefined || value === null) return;
   const key = Object.keys(target).find(candidate => aliases.some(alias => candidate.toLowerCase() === alias.toLowerCase()));
-  if (key) target[key] = typeof value === 'string' ? value.trim() : value;
+  if (!key) return;
+  const next = typeof value === 'string' ? value.trim() : value;
+  // Keep SAP number fields numeric when the configured template declares them as numbers.
+  if (typeof target[key] === 'number' && typeof next === 'string' && next !== '' && Number.isFinite(Number(next))) {
+    target[key] = Number(next);
+    return;
+  }
+  if (typeof target[key] === 'number' && next === '') return;
+  target[key] = next;
 };
 
 const sapDate = (value: unknown) => typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
