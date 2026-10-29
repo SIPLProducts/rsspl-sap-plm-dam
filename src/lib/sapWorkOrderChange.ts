@@ -58,11 +58,26 @@ const setConfiguredKey = (target: Record<string, unknown>, aliases: string[], va
 
 const sapDate = (value: unknown) => typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
 
+const ACTION_WRAPPER_KEYS = /^(TECHCOMPLETED|CANCELBUSINESSCOMPLETED|BUSINESSCOMPLETED|RELEASE|AUTO|KEY)$/i;
+
+/** True only for the Change Work Order row-shaped template (a row with a `number` key), never an action wrapper. */
+export const isChangeWorkOrderTemplate = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>) => {
+  const template = asRecord(parseTemplate(config));
+  if (Object.keys(template).some(key => ACTION_WRAPPER_KEYS.test(key))) return false;
+  const { row } = templateTarget(config);
+  return Object.keys(row).some(key => key.toLowerCase() === 'number');
+};
+
+export const selectChangeWorkOrderConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const candidates = configs.filter(config =>
+    config.status === 'Active' && config.method.toUpperCase() === 'PUT' && isChangeWorkOrderTemplate(config));
+  return candidates.find(config => /(change|update).*work\s*order|work\s*order.*(change|update)/i.test(config.name || ''))
+    || candidates.find(config => /\/dam\/workorder\/order/i.test(config.endpointPath || ''));
+};
+
 export const getChangeWorkOrderConfig = async (): Promise<SapApiConfig | undefined> => {
   const [configs] = await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  const active = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT');
-  return active.find(config => /\/dam\/workorder\/order/i.test(config.endpointPath || ''))
-    || active.find(config => /(change|update).*work\s*order|work\s*order.*(change|update)/i.test(config.name || ''));
+  return selectChangeWorkOrderConfig(configs);
 };
 
 /** Build the configured PUT shape and overlay current live/display values without adding keys. */
@@ -71,11 +86,20 @@ export const buildChangeWorkOrderPayload = (
   screen: ChangeScreenValues,
 ) => {
   const { template, rootKey, isArray, row } = templateTarget(config);
+  const placeholders = clonePayload(row);
   const configured = asRecord(screen.ConfiguredPayload);
   Object.keys(row).forEach(key => {
     const value = readCaseInsensitive(configured, key);
     if (value !== undefined) row[key] = value;
   });
+  // A configured value equal to the template's own blank default is a placeholder, not data:
+  // live SAP values must win over it (e.g. template anzzl 0 vs SAP ANZZL 2).
+  const preferLive = (key: string, live: unknown) => {
+    const value = readCaseInsensitive(configured, key);
+    const placeholder = readCaseInsensitive(placeholders, key);
+    if (value !== undefined && value !== placeholder) return value;
+    return live ?? value;
+  };
 
   const sap = asRecord(screen.SapResponse);
   const operation = asRecord(Array.isArray(sap.OPERATIONS) ? sap.OPERATIONS[0] : {});
@@ -94,19 +118,19 @@ export const buildChangeWorkOrderPayload = (
   setConfiguredKey(row, ['ilart'], screen.MaintenanceActivityType ?? readCaseInsensitive(sap, 'ILART'));
   setConfiguredKey(row, ['gstrp'], sapDate(screen.StartDate ?? readCaseInsensitive(sap, 'GSTRP')));
   setConfiguredKey(row, ['gltrp'], sapDate(screen.EndDate ?? readCaseInsensitive(sap, 'GLTRP')));
-  setConfiguredKey(row, ['kostl'], readCaseInsensitive(configured, 'kostl') ?? readCaseInsensitive(sap, 'KOSTL'));
-  setConfiguredKey(row, ['bukrs'], readCaseInsensitive(configured, 'bukrs') ?? readCaseInsensitive(sap, 'BUKRS'));
+  setConfiguredKey(row, ['kostl'], preferLive('kostl', readCaseInsensitive(sap, 'KOSTL')));
+  setConfiguredKey(row, ['bukrs'], preferLive('bukrs', readCaseInsensitive(sap, 'BUKRS')));
 
-  setConfiguredKey(row, ['wek_centr'], readCaseInsensitive(configured, 'wek_centr') ?? readCaseInsensitive(operation, 'ARBPL'));
+  setConfiguredKey(row, ['wek_centr'], preferLive('wek_centr', readCaseInsensitive(operation, 'ARBPL')));
   setConfiguredKey(row, ['oprttext'], firstOperation?.OperationText ?? readCaseInsensitive(operation, 'LTXA1'));
   setConfiguredKey(row, ['nmbrper'], firstOperation?.NumberOfPersons ?? readCaseInsensitive(operation, 'ANZZL'));
   setConfiguredKey(row, ['unit_work'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
   setConfiguredKey(row, ['arbei'], firstOperation?.WorkHours ?? readCaseInsensitive(operation, 'WORKHOURS'));
   setConfiguredKey(row, ['arbeh'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
   setConfiguredKey(row, ['activity'], firstOperation?.OperationNumber ?? readCaseInsensitive(operation, 'ACTIVITY'));
-  setConfiguredKey(row, ['op_werks'], readCaseInsensitive(configured, 'op_werks') ?? readCaseInsensitive(operation, 'WERKS'));
+  setConfiguredKey(row, ['op_werks'], preferLive('op_werks', readCaseInsensitive(operation, 'WERKS')));
   ['anzzl', 'indet', 'dauno', 'daune', 'larnt', 'steus', 'vsttxt', 'rueck', 'ofmnw'].forEach(key =>
-    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(operation, key)),
+    setConfiguredKey(row, [key], preferLive(key, readCaseInsensitive(operation, key))),
   );
 
   setConfiguredKey(row, ['itemno'], firstComponent?.ItemNumber ?? readCaseInsensitive(component, 'ITEMNO'));
@@ -117,7 +141,7 @@ export const buildChangeWorkOrderPayload = (
   setConfiguredKey(row, ['einheit'], firstComponent?.Unit ?? readCaseInsensitive(component, 'EINHEIT'));
   setConfiguredKey(row, ['producttype'], firstComponent?.ProductType ?? readCaseInsensitive(component, 'PRODUCTTYPE'));
   ['comp_werks', 'item_cat', 'bdter', 'audisp'].forEach(key =>
-    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(component, key)),
+    setConfiguredKey(row, [key], preferLive(key, readCaseInsensitive(component, key))),
   );
 
   const shaped = isArray ? [row] : row;
@@ -172,4 +196,14 @@ export const callChangeWorkOrder = async (
     business: getSapWorkOrderBusinessResult(result.body),
     displayMessage: formatChangeWorkOrderSuccessMessage(result.body, normalizedPayload),
   };
+};
+/** Plain-language Save failure text; never "[object Object]" or blank. */
+export const describeChangeWorkOrderFailure = (status: number, business: ReturnType<typeof getSapWorkOrderBusinessResult>) => {
+  if (status === 504 || /timed out|timeout/i.test(business.message)) {
+    return 'SAP did not answer in time, so the app cannot confirm the change. Open the order to check it before saving again.';
+  }
+  if (status === 502 || /could not reach sap/i.test(business.message)) {
+    return 'The connection server could not reach SAP. Check that it is running, then try again.';
+  }
+  return business.message || `SAP Error (${status})`;
 };

@@ -27,7 +27,7 @@ import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteC
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { alignEditFieldsToCreate } from '@/components/work-orders/workOrderEditLayout';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
-import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
+import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
@@ -418,17 +418,12 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(operationsRef.current);
       setComponents(componentsRef.current);
-      const changeTemplate = changeConfig ? buildRequestBody(changeConfig) : undefined;
       const changeRootKey = String(changeConfig?.bodyRootKey || '').trim();
-      const changeRoot = changeRootKey && changeTemplate && typeof changeTemplate === 'object' && !Array.isArray(changeTemplate)
-        ? (changeTemplate as Record<string, unknown>)[changeRootKey]
-        : changeTemplate;
-      const changePayload = Array.isArray(changeRoot)
-        ? (changeRoot[0] && typeof changeRoot[0] === 'object' ? changeRoot[0] as Record<string, unknown> : {})
-        : (changeRoot && typeof changeRoot === 'object' ? changeRoot as Record<string, unknown> : {});
+      // The template row is already the base inside the builder; passing it again as
+      // "configured" would let its blank defaults overwrite live SAP values.
       const hydratedChange = changeConfig ? buildChangeWorkOrderPayload(changeConfig, {
         ...nextForm,
-        ConfiguredPayload: changePayload,
+        ConfiguredPayload: {},
         SapResponse: payload,
         Operations: sapRow.Operations,
         Components: sapRow.Components,
@@ -590,11 +585,11 @@ const CreateWorkOrder = () => {
         toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
         navigate('/work-orders');
       } else {
-        toast.error(business.message || `SAP Error (${result.status})`);
+        toast.error(describeChangeWorkOrderFailure(result.status, business));
       }
     } catch (err) {
       console.error('Change Work Order failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to update work order');
+      toast.error(err instanceof Error && /abort|failed to fetch|network/i.test(err.message) ? 'The connection server did not respond. Check that it is running, then open the order to confirm before saving again.' : err instanceof Error ? err.message : 'Failed to update work order');
     } finally {
       setSaving(false);
     }
