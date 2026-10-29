@@ -87,7 +87,7 @@ const createFormFromCreatePayload = (payload: Record<string, unknown>): WorkOrde
   Status: '' as OrderStatus,
   PlanningPlant: String(payload.IWERK || payload.VAWRK || ''),
   PlannerGroup: String(payload.INGPR || ''),
-  WorkCenter: String(payload.VAPLZ || ''),
+  WorkCenter: String(payload.VAPLZ || payload.GEWRK || ''),
   FunctionalLocation: String(payload.TPLNR || ''),
   Equipment: String(payload.EQUNR || ''),
   StartDate: String(payload.GSTRP || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),
@@ -731,6 +731,8 @@ const CreateWorkOrder = () => {
     INGPR: { value: form.PlannerGroup, update: value => updateForm('PlannerGroup', value) },
     IWERK: { value: form.PlanningPlant, update: value => updateForm('PlanningPlant', value) },
     VAPLZ: { value: form.WorkCenter, update: value => updateForm('WorkCenter', value) },
+    // Main Work Center shows the selected order's live value; edits still update the configured GEWRK key.
+    GEWRK: { value: form.WorkCenter, update: value => { updateForm('WorkCenter', value); if (Object.keys(configuredPayload).some(key => key.toUpperCase() === 'GEWRK')) updateConfiguredValue('header', 'GEWRK', value); } },
     ILART: { value: form.MaintenanceActivityType, update: value => updateForm('MaintenanceActivityType', value) },
     GSTRP: { value: form.StartDate, update: value => updateForm('StartDate', value) },
     GLTRP: { value: form.EndDate, update: value => updateForm('EndDate', value) },
