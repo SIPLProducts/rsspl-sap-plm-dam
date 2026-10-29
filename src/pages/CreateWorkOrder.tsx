@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
 import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
@@ -752,7 +753,32 @@ const CreateWorkOrder = () => {
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
-  const renderSapSection = (section: typeof workOrderSapSections[number]) => <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
+  const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false) => {
+    const field = readOnlyText ? undefined : fieldForAliases(aliases);
+    const mapped = field && !field.path.startsWith('ui.');
+    const draftKey = aliases[0].toUpperCase();
+    const binding = mapped ? headerBindings[field.key] : undefined;
+    const raw = mapped ? binding?.value ?? configuredPayload[field.key] : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
+    const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
+    const onChange = (next: string) => mapped ? (binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next))) : changeUiField(draftKey, next);
+    if (checkbox) return <Checkbox id={id} aria-label={label} checked={['X', 'TRUE', '1'].includes(value.toUpperCase())} onCheckedChange={checked => onChange(checked ? 'X' : '')} />;
+    const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
+    return <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
+  };
+  const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
+    <h2 className="work-order-section-title">{section.title}</h2>
+    <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
+      const id = `work-order-sap-${section.key}-${index}`;
+      return <div key={id} className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>
+        {sapSlotControl(slot.aliases, slot.label, id, slot.size ?? 'md', false, slot.kind === 'checkbox')}
+        {slot.pairAliases && <><span className="text-xs text-muted-foreground">/</span>{sapSlotControl(slot.pairAliases, `${slot.label} operation`, `${id}-pair`, 'xs')}</>}
+        {slot.textAliases && sapSlotControl(slot.textAliases, `${slot.label} description`, `${id}-text`, 'lg', true)}
+        {lookupFeedback(slot.aliases[0].toUpperCase())}
+      </div>;
+    })}</div>
+  </section>;
+  const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
