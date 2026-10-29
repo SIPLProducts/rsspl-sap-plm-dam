@@ -118,19 +118,19 @@ export const buildChangeWorkOrderPayload = (
   setConfiguredKey(row, ['ilart'], screen.MaintenanceActivityType ?? readCaseInsensitive(sap, 'ILART'));
   setConfiguredKey(row, ['gstrp'], sapDate(screen.StartDate ?? readCaseInsensitive(sap, 'GSTRP')));
   setConfiguredKey(row, ['gltrp'], sapDate(screen.EndDate ?? readCaseInsensitive(sap, 'GLTRP')));
-  setConfiguredKey(row, ['kostl'], readCaseInsensitive(configured, 'kostl') ?? readCaseInsensitive(sap, 'KOSTL'));
-  setConfiguredKey(row, ['bukrs'], readCaseInsensitive(configured, 'bukrs') ?? readCaseInsensitive(sap, 'BUKRS'));
+  setConfiguredKey(row, ['kostl'], preferLive('kostl', readCaseInsensitive(sap, 'KOSTL')));
+  setConfiguredKey(row, ['bukrs'], preferLive('bukrs', readCaseInsensitive(sap, 'BUKRS')));
 
-  setConfiguredKey(row, ['wek_centr'], readCaseInsensitive(configured, 'wek_centr') ?? readCaseInsensitive(operation, 'ARBPL'));
+  setConfiguredKey(row, ['wek_centr'], preferLive('wek_centr', readCaseInsensitive(operation, 'ARBPL')));
   setConfiguredKey(row, ['oprttext'], firstOperation?.OperationText ?? readCaseInsensitive(operation, 'LTXA1'));
   setConfiguredKey(row, ['nmbrper'], firstOperation?.NumberOfPersons ?? readCaseInsensitive(operation, 'ANZZL'));
   setConfiguredKey(row, ['unit_work'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
   setConfiguredKey(row, ['arbei'], firstOperation?.WorkHours ?? readCaseInsensitive(operation, 'WORKHOURS'));
   setConfiguredKey(row, ['arbeh'], firstOperation?.Unit ?? readCaseInsensitive(operation, 'ARBEH'));
   setConfiguredKey(row, ['activity'], firstOperation?.OperationNumber ?? readCaseInsensitive(operation, 'ACTIVITY'));
-  setConfiguredKey(row, ['op_werks'], readCaseInsensitive(configured, 'op_werks') ?? readCaseInsensitive(operation, 'WERKS'));
+  setConfiguredKey(row, ['op_werks'], preferLive('op_werks', readCaseInsensitive(operation, 'WERKS')));
   ['anzzl', 'indet', 'dauno', 'daune', 'larnt', 'steus', 'vsttxt', 'rueck', 'ofmnw'].forEach(key =>
-    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(operation, key)),
+    setConfiguredKey(row, [key], preferLive(key, readCaseInsensitive(operation, key))),
   );
 
   setConfiguredKey(row, ['itemno'], firstComponent?.ItemNumber ?? readCaseInsensitive(component, 'ITEMNO'));
@@ -141,7 +141,7 @@ export const buildChangeWorkOrderPayload = (
   setConfiguredKey(row, ['einheit'], firstComponent?.Unit ?? readCaseInsensitive(component, 'EINHEIT'));
   setConfiguredKey(row, ['producttype'], firstComponent?.ProductType ?? readCaseInsensitive(component, 'PRODUCTTYPE'));
   ['comp_werks', 'item_cat', 'bdter', 'audisp'].forEach(key =>
-    setConfiguredKey(row, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(component, key)),
+    setConfiguredKey(row, [key], preferLive(key, readCaseInsensitive(component, key))),
   );
 
   const shaped = isArray ? [row] : row;
