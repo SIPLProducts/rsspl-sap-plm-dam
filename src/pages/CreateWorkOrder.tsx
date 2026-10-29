@@ -982,7 +982,7 @@ const CreateWorkOrder = () => {
               <Table className="min-w-max text-xs">
                 <TableHeader>
                   <TableRow>
-                    {operationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}{col.field?.required ? ' *' : ''}</TableHead>)}
+                    {operationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
