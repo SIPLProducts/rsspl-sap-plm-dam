@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -163,6 +164,7 @@ const CreateWorkOrder = () => {
   const location = useLocation();
   const { orderNumber } = useParams();
   const isEditMode = Boolean(orderNumber);
+  const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
@@ -861,12 +863,14 @@ const CreateWorkOrder = () => {
   };
 
   return (
-    <div className="work-order-screen min-w-0">
+    <div className="work-order-screen min-w-0 space-y-3">
+      <WorkOrderModeTabs mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={decodedOrderNumber || undefined} state={location.state} />
+      <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1>{isEditMode ? 'Change Work Order' : 'Create Work Order'}</h1>
+          <h1>{isDisplayMode ? 'Display Work Order' : isEditMode ? 'Change Work Order' : 'Create Work Order'}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           {isEditMode && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -917,8 +921,11 @@ const CreateWorkOrder = () => {
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-        </div>
+        </div>}
       </div>
+      {isEditMode && <dl className="work-order-summary" aria-label="Order summary">
+        {([['Order', form.OrderNumber || decodedOrderNumber], ['Description', form.Description], ['Order Type', form.OrderType], ['Priority', form.Priority], ['System Status', form.Status], ['Equipment', form.Equipment], ['Functional Location', form.FunctionalLocation]] as [string, unknown][]).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}
+      </dl>}
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
@@ -926,6 +933,7 @@ const CreateWorkOrder = () => {
         </div>
       )}
 
+      <fieldset disabled={isDisplayMode} className="work-order-readonly">
       <div className="work-order-central-header" aria-label="Order Details">
         <div className="work-order-central-fields">{centralFields.map(field => renderHeaderField(field))}</div>
         {isEditMode && <section className="work-order-section" aria-label="Order Status">
@@ -949,6 +957,7 @@ const CreateWorkOrder = () => {
           </div>
         </section>}
       </div>
+      </fieldset>
 
       <Tabs defaultValue="header" className="work-order-tab-workspace">
         <div className="work-order-tabs-scroll">
@@ -958,6 +967,7 @@ const CreateWorkOrder = () => {
             })}
           </TabsList>
         </div>
+        <fieldset disabled={isDisplayMode} className="work-order-readonly">
         <TabsContent value="header" className="work-order-tab-content">
           {renderGroups('header')}
         {isEditMode && !configuredFields.length && <section className="work-order-section" aria-label="Order Details">
@@ -1095,7 +1105,9 @@ const CreateWorkOrder = () => {
             )}
           </section>
         </TabsContent>
+        </fieldset>
       </Tabs>
+      </div>
     </div>
   );
 };

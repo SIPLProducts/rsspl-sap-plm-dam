@@ -108,3 +108,25 @@
   .work-order-screen .work-order-sap-box .work-order-section-grid { grid-template-columns: 1fr !important; }
 }
 @media (max-width: 380px) { .work-order-screen .work-order-sap-box .work-order-field { grid-template-columns: 1fr; } .work-order-screen .work-order-sap-box .work-order-field > :not(label) { grid-column: 1; } }
+
+/* Modern card redesign (presentation only) */
+.work-order-screen { --background: 210 25% 97%; --card: 0 0% 100%; --muted: 210 25% 95%; --border: 214 22% 86%; --sap-title: 0 0% 100%; --sap-active: 0 0% 100%; border-radius: .75rem; }
+.work-order-screen .work-order-page-heading { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: .75rem .75rem 0 0; }
+.work-order-screen .work-order-summary { display: flex; flex-wrap: wrap; gap: .75rem 2rem; padding: .75rem 1rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-top: 0; }
+.work-order-screen .work-order-summary dt { font-size: .6875rem; color: hsl(var(--muted-foreground)); text-transform: uppercase; letter-spacing: .03em; }
+.work-order-screen .work-order-summary dd { font-size: .8125rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.work-order-screen .work-order-central-header { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-top: 0; }
+.work-order-screen .work-order-tabs-scroll { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-top: 0; padding: 0 .75rem; }
+.work-order-screen .work-order-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: hsl(var(--muted-foreground)); padding: .625rem .75rem; }
+.work-order-screen .work-order-tab[data-state='active'] { background: transparent; color: hsl(var(--primary)); border-top: 0; border-bottom-color: hsl(var(--primary)); padding-top: .625rem; }
+.work-order-screen .work-order-tab-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .875rem; align-items: start; }
+.work-order-screen .work-order-tab-content > * { margin-bottom: 0 !important; }
+.work-order-screen .work-order-tab-content > .work-order-subtabs, .work-order-screen .work-order-tab-content > section:has(table) { grid-column: 1 / -1; }
+.work-order-screen .work-order-section { border: 1px solid hsl(var(--border)); border-radius: .625rem; overflow: hidden; background: hsl(var(--card)); box-shadow: 0 1px 2px hsl(var(--foreground) / .04); }
+.work-order-screen .work-order-section-title { background: transparent; color: hsl(var(--primary)); font-size: .8125rem; padding: .625rem .75rem .25rem; }
+.work-order-screen .work-order-section > .mb-4 { background: transparent; padding: .25rem .5rem; }
+.work-order-screen .work-order-table-scroll { border: 0; border-top: 1px solid hsl(var(--border)); }
+.work-order-screen table th { background: hsl(var(--muted)); border-right: 0; font-size: .6875rem; }
+.work-order-screen table td { border-right: 0; border-bottom: 1px solid hsl(var(--border) / .6); }
+.work-order-screen .work-order-tab-content .work-order-section-grid { grid-template-columns: 1fr; max-width: none; }
+.work-order-screen fieldset.work-order-readonly { display: contents; }

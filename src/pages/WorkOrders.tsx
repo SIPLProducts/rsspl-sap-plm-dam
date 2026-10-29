@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
+import { Eye, AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { useRole } from '@/lib/roles';
 import type { WorkOrder } from '@/types/sap';
 import type { SapFieldMapping } from '@/lib/sapConfig';
@@ -321,6 +321,7 @@ const WorkOrders = () => {
 
   return (
     <div className="space-y-6">
+      <WorkOrderModeTabs mode="list" />
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
         <Button variant="outline" onClick={fetchWorkOrders} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
@@ -412,72 +413,6 @@ const WorkOrders = () => {
         </CardContent>
       </Card>
 
-      {/* Summary Count Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <Card className="glass-card border-l-4 border-l-primary">
-          <CardContent className="p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
-            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
-          </CardContent>
-        </Card>
-        {statusData.map(s => (
-          <Card key={s.name} className="glass-card">
-            <CardContent className="p-3">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{s.name}</p>
-              <p className="text-2xl font-bold" style={{ color: s.fill }}>{s.count}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Charts - react to filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Status ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={statusData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
-                  {statusData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Priority ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={priorityData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
-                  {priorityData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Order Type ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={orderTypeData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
-                  {orderTypeData.map((_, i) => <Cell key={i} fill={`hsl(${210 + i * 40}, 70%, 55%)`} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Selected Order Toolbar */}
       <Card className="glass-card" aria-label="Selected work order">
@@ -570,9 +505,10 @@ const WorkOrders = () => {
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow>
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
+                <TableHead className="w-12 text-[10px] uppercase">View</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
                     {field.uiFieldName || field.sapParameter}
@@ -583,13 +519,13 @@ const WorkOrders = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-10">
+                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="py-10">
+                  <TableCell colSpan={displayFields.length + 2} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
@@ -599,7 +535,7 @@ const WorkOrders = () => {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-8">
                     {workOrders.length ? 'No work orders match the selected filters.' : 'SAP returned no work orders.'}
                   </TableCell>
                 </TableRow>
@@ -610,6 +546,9 @@ const WorkOrders = () => {
                   <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="w-12" onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select work order ${wo.OrderNumber}`} checked={selectedOrder === wo.OrderNumber} onCheckedChange={checked => setSelectedOrder(checked === true ? wo.OrderNumber : null)} />
+                    </TableCell>
+                    <TableCell className="w-12" onClick={event => event.stopPropagation()}>
+                      <Button variant="ghost" size="sm" aria-label={`Display work order ${wo.OrderNumber}`} title="Display" className="h-7 w-7 p-0" onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}/display`, { state: { workOrder: wo } })}><Eye className="h-4 w-4" /></Button>
                     </TableCell>
                      {displayFields.map(field => {
                        const path = String(field.sapParameter || '');
