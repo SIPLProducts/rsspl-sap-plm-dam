@@ -728,7 +728,12 @@ const CreateWorkOrder = () => {
   };
   const configuredRows = (section: 'operations' | 'components') => {
     const key = section === 'operations' ? 'OPERATIONS' : 'COMPONENTS';
-    return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
+    const configured = Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
+    if (!isEditMode) return configured;
+    // Edit/Display: the Change template is flat, so live SAP rows supply cell values; screen edits stay on top.
+    const live = pickByAliases(liveDetails, [key]);
+    const liveRows = Array.isArray(live) ? live as Record<string, unknown>[] : [];
+    return Array.from({ length: Math.max(configured.length, liveRows.length) }, (_, i) => ({ ...(liveRows[i] || {}), ...(configured[i] || {}) }));
   };
   // Work center and unit fields accept free text even when the configured sample value looks numeric.
   const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE', 'UN_WORK', 'DURATION_NORMAL_UNIT'].includes(key.toUpperCase());
@@ -1057,7 +1062,7 @@ const CreateWorkOrder = () => {
                         if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = operationBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
-                        const value = boundKey ? op[boundKey] : configuredRows('operations')[idx]?.[field.key];
+                        const value = boundKey ? op[boundKey] : (configuredRows('operations')[idx]?.[field.key] ?? pickByAliases(configuredRows('operations')[idx] || {}, [field.key]));
                          return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
@@ -1109,7 +1114,7 @@ const CreateWorkOrder = () => {
                         if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = componentBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
-                        const value = boundKey ? comp[boundKey] : configuredRows('components')[idx]?.[field.key];
+                        const value = boundKey ? comp[boundKey] : (configuredRows('components')[idx]?.[field.key] ?? pickByAliases(configuredRows('components')[idx] || {}, [field.key]));
                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
