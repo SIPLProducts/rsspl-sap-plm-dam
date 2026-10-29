@@ -753,7 +753,7 @@ const CreateWorkOrder = () => {
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
-  const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false) => {
+  const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false, choice?: { kind: 'radio' | 'select'; options: { value: string; label: string }[] }) => {
     const field = readOnlyText ? undefined : fieldForAliases(aliases);
     const mapped = field && !field.path.startsWith('ui.');
     const draftKey = aliases[0].toUpperCase();
@@ -762,16 +762,18 @@ const CreateWorkOrder = () => {
     const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
     const onChange = (next: string) => mapped ? (binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next))) : changeUiField(draftKey, next);
     if (checkbox) return <Checkbox id={id} aria-label={label} checked={['X', 'TRUE', '1'].includes(value.toUpperCase())} onCheckedChange={checked => onChange(checked ? 'X' : '')} />;
+    if (choice?.kind === 'radio') return <div role="radiogroup" aria-label={label} className="grid gap-1">{choice.options.map(option => <label key={option.value} className="flex items-center gap-2 text-xs"><input type="radio" name={id} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />{option.label}</label>)}</div>;
+    if (choice?.kind === 'select') return <select id={id} aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-48 rounded-md border border-input bg-background px-2"><option value="" />{choice.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
     const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
     return <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
   };
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
-    <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
+    <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="flex flex-wrap items-center gap-2">
-        <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>
-        {sapSlotControl(slot.aliases, slot.label, id, slot.size ?? 'md', false, slot.kind === 'checkbox')}
+        {slot.kind !== 'radio' && <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>}
+        {sapSlotControl(slot.aliases, slot.label, id, slot.size ?? 'md', false, slot.kind === 'checkbox', (slot.kind === 'radio' || slot.kind === 'select') && slot.options ? { kind: slot.kind, options: slot.options } : undefined)}
         {slot.pairAliases && <><span className="text-xs text-muted-foreground">/</span>{sapSlotControl(slot.pairAliases, `${slot.label} operation`, `${id}-pair`, 'xs')}</>}
         {slot.textAliases && sapSlotControl(slot.textAliases, `${slot.label} description`, `${id}-text`, 'lg', true)}
         {slot.inline && <><Label htmlFor={`${id}-inline`} className="text-xs ml-4">{slot.inline.label}</Label>{sapSlotControl(slot.inline.aliases, slot.inline.label, `${id}-inline`, slot.inline.size ?? 'xs')}</>}

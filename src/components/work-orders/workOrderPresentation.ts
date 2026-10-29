@@ -21,7 +21,7 @@ export function workOrderFieldGroup(field: WorkOrderConfiguredField): string {
   if (['SWERK', 'STORT', 'MSGRP', 'BEBER', 'GEWRK', 'ABCKZ', 'EQFNR'].includes(key)) return 'location';
   if (['KOSTL', 'ANLNR', 'ANLUN', 'GSBER'].includes(key)) return 'account';
   if (['WARPL', 'WAPOS', 'ABNUM', 'PLNTY', 'PLNNR', 'PLNAL'].includes(key)) return 'maintenance';
-  if (['ERNAM', 'ERDAT', 'AENAM', 'AEDAT', 'KALSM', 'ZSCHL', 'STSMA', 'AUTYP', 'AUFKT', 'IPHAS'].includes(key)) return 'control';
+  if (['ERNAM', 'ERDAT', 'AENAM', 'AEDAT', 'KALSM', 'ZSCHL', 'STSMA', 'AUTYP', 'AUFKT', 'IPHAS', 'PLKNZ', 'KLVARP', 'KLVARI', 'ABGSL', 'OP_INCR', 'ARTPR', 'MAINT_PROFILE', 'EXT_PROFILE', 'MAT_PROFILE', 'RSORD'].includes(key)) return 'control';
   if (['TPLNR', 'EQUNR', 'EQUIPMET', 'FUNCT_LOC', 'ASSEMBLY', 'BAUTL'].includes(key)) return 'reference';
   if (['IWERK', 'INGPR', 'VAPLZ', 'ILART', 'VAWRK', 'PLNGRP', 'MWRK_CENT', 'PLANT', 'QMNUM', 'PERNR'].includes(key)) return 'responsibility';
   if (['PRIOK', 'REVNR', 'GSTRP', 'GLTRP', 'GSUZP', 'GLUZP'].includes(key) || /date/i.test(field.dataType)) return 'dates';
@@ -49,8 +49,8 @@ export const workOrderGroups = [
 ] as const;
 // SAP screen layout catalog (presentation only). Aliases locate configured fields or live values;
 // they are never used as request keys.
-export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; inline?: { label: string; aliases: string[]; size?: 'xs' | 'sm' | 'md' | 'lg' }; kind?: 'checkbox'; size?: 'xs' | 'sm' | 'md' | 'lg' }
-export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows' }
+export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; inline?: { label: string; aliases: string[]; size?: 'xs' | 'sm' | 'md' | 'lg' }; kind?: 'checkbox' | 'radio' | 'select'; options?: { value: string; label: string }[]; size?: 'xs' | 'sm' | 'md' | 'lg' }
+export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows'; rowCols?: 2 }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
 export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-person', tab: 'header', title: 'Person responsible', cols: 2, slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Notifctn', 'QMNUM'), s('Planning Plant', 'IWERK'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Currency', 'WAERS'), s('Work Center Plant', 'VAWRK'), s('PMActType', 'ILART'), s('Person respons.', 'PERNR'), s('SystCond.', 'ANLZU')] },
@@ -96,7 +96,32 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
   ] },
   { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Last order', 'LAST_ORDER'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
   { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY'), s('Group', 'PLNNR'), s('Group Counter', 'PLNAL')] },
-  { key: 'sap-admin', tab: 'control', title: 'Administrative data', slots: [s('Created by', 'ERNAM'), s('Created on', 'ERDAT'), s('Changed by', 'AENAM'), s('Changed on', 'AEDAT'), s('Costing sheet', 'KALSM'), s('Overhead key', 'ZSCHL'), s('Status profile', 'STSMA')] },
+  { key: 'sap-admin', tab: 'control', title: 'Administrative data', layout: 'sap-rows', slots: [
+    { label: 'Entered By', aliases: ['ERNAM'], size: 'sm' },
+    { label: 'Created On', aliases: ['ERDAT'], size: 'sm' },
+    { label: 'Changed By', aliases: ['AENAM'], size: 'sm' },
+    { label: 'Changed On', aliases: ['AEDAT'], size: 'sm' },
+  ] },
+  { key: 'sap-planning-indicator', tab: 'control', title: 'Planning indicator', layout: 'sap-rows', slots: [
+    { label: 'Planning indicator', aliases: ['PLKNZ', 'IPHAS'], kind: 'radio', options: [{ value: '1', label: 'Planned order' }, { value: '2', label: 'Immediate order' }, { value: '3', label: 'Unplanned order' }] },
+  ] },
+  { key: 'sap-parameters', tab: 'control', title: 'Parameters', layout: 'sap-rows', rowCols: 2, slots: [
+    { label: 'Costing Sheet', aliases: ['KALSM'], size: 'xs' },
+    { label: 'Status Profile', aliases: ['STSMA'], size: 'sm' },
+    { label: 'Overhead key', aliases: ['ZSCHL'], size: 'xs' },
+    { label: 'PriorityType', aliases: ['ARTPR'], size: 'xs' },
+    { label: 'Plnd Costing Va', aliases: ['KLVARP'], size: 'xs' },
+    { label: 'Category', aliases: ['AUTYP'], size: 'xs' },
+    { label: 'Act. Costing Va', aliases: ['KLVARI'], size: 'xs' },
+    { label: 'MaintProfile', aliases: ['MAINT_PROFILE'], size: 'sm' },
+    { label: 'RA Key', aliases: ['ABGSL'], size: 'xs' },
+    { label: 'ExternProfile', aliases: ['EXT_PROFILE'], size: 'sm' },
+    { label: 'Op./act. incrmt', aliases: ['OP_INCR', 'AUFKT'], size: 'xs' },
+    { label: 'Mat.Profile', aliases: ['MAT_PROFILE'], size: 'sm' },
+  ] },
+  { key: 'sap-reservations', tab: 'control', title: 'Reservations/purchase requisitions', layout: 'sap-rows', slots: [
+    { label: 'Res./Purc. req.', aliases: ['RSORD'], kind: 'select', options: [{ value: '1', label: 'Never' }, { value: '2', label: 'From release' }, { value: '3', label: 'Immediately' }] },
+  ] },
 ];
 
 export interface WorkOrderSapTable { tab: string; title: string; aliases: string[]; columns: WorkOrderSapSlot[]; empty: string }
