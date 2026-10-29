@@ -49,8 +49,8 @@ export const workOrderGroups = [
 ] as const;
 // SAP screen layout catalog (presentation only). Aliases locate configured fields or live values;
 // they are never used as request keys.
-export interface WorkOrderSapSlot { label: string; aliases: string[] }
-export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string }
+export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; kind?: 'checkbox'; size?: 'xs' | 'sm' | 'md' | 'lg' }
+export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows' }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
 export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-person', tab: 'header', title: 'Person responsible', cols: 2, slots: [s('PlannerGrp', 'INGPR', 'PLNGRP'), s('Notifctn', 'QMNUM'), s('Planning Plant', 'IWERK'), s('Costs', 'USER4', 'ESTIMATED_COSTS'), s('Mn.wk.ctr', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Currency', 'WAERS'), s('Work Center Plant', 'VAWRK'), s('PMActType', 'ILART'), s('Person respons.', 'PERNR'), s('SystCond.', 'ANLZU')] },
@@ -61,8 +61,23 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-notif-dates', tab: 'header', title: 'Notif. dates', subTab: 'notif-dates', cols: 2, slots: [s('Notif. date', 'QMDAT'), s('Time', 'MZEIT'), s('Required start', 'STRMN'), s('Required end', 'LTRMN')] },
   { key: 'sap-first-operation', tab: 'header', title: 'First operation', cols: 3, slots: [s('Operation', 'LTXA1'), s('Calc. key', 'INDET'), s('Acty Type', 'LARNT'), s('WkCtr/Plnt', 'ARBPL'), s('Ctrl key', 'STEUS'), s('Number', 'ANZZL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Oprtn dur.', 'DAUNO'), s('Person. no', 'OP_PERNR')] },
   { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
-  { key: 'sap-organization', tab: 'additional', title: 'Organization', slots: [s('Company Code', 'BUKRS'), s('Controlling Area', 'KOKRS'), s('Responsible CCtr', 'KOSTV'), s('Profit Center', 'PRCTR'), s('Object Class', 'SCOPE', 'CLAS'), s('Processing group', 'PLGKZ'), s('WBS Element', 'PSPEL'), s('Project Definition', 'PSPID', 'PROJN'), s('Subnetwork of', 'AUFNT'), s('Ref. Element PM/PS', 'PSPRF')] },
-  { key: 'sap-cockpit', tab: 'additional', title: 'Component Maintenance Cockpit Control', slots: [s('Order Code', 'ORDER_CODE'), s('Priority', 'CMC_PRIO'), s('Prio.Manually Chgd', 'PRIO_MANUAL')] },
+  { key: 'sap-organization', tab: 'additional', title: 'Organization', layout: 'sap-rows', slots: [
+    { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT'], size: 'xs' },
+    { label: 'Controlling Area', aliases: ['KOKRS'], textAliases: ['KOKRS_TXT', 'KOKRS_TEXT'], size: 'xs' },
+    { label: 'Responsible CCtr', aliases: ['KOSTV'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT'], size: 'sm' },
+    { label: 'Profit Center', aliases: ['PRCTR'], textAliases: ['PRCTR_TXT', 'PRCTR_TEXT'], size: 'sm' },
+    { label: 'Object Class', aliases: ['SCOPE', 'CLAS'], size: 'sm' },
+    { label: 'Processing group', aliases: ['PLGKZ'], size: 'xs' },
+    { label: 'WBS Element', aliases: ['PSPEL'], size: 'md' },
+    { label: 'Project Definition', aliases: ['PSPID', 'PROJN'], size: 'md' },
+    { label: 'Subnetwrk of/Oprtn.', aliases: ['AUFNT'], pairAliases: ['APLZT'], size: 'sm' },
+    { label: 'Ref. Element PM/PS', aliases: ['PSPRF'], size: 'lg' },
+  ] },
+  { key: 'sap-cockpit', tab: 'additional', title: 'Component Maintenance Cockpit Control', layout: 'sap-rows', slots: [
+    { label: 'Order Code', aliases: ['ORDER_CODE'], size: 'xs' },
+    { label: 'Priority', aliases: ['CMC_PRIO'], size: 'xs' },
+    { label: 'Prio.Manually Chgd', aliases: ['PRIO_MANUAL'], kind: 'checkbox' },
+  ] },
   { key: 'sap-location', tab: 'location', title: 'Location data', slots: [s('MaintPlant', 'SWERK'), s('Location', 'STORT'), s('Room', 'MSGRP'), s('Plant Section', 'BEBER'), s('Work center', 'GEWRK_LOC', 'ARBPL_LOC'), s('ABC Indicator', 'ABCKZ'), s('Sort Field', 'EQFNR')] },
   { key: 'sap-account', tab: 'location', title: 'Account assignment', slots: [s('Company Code', 'BUKRS'), s('Asset', 'ANLNR'), s('Sub-number', 'ANLUN'), s('Business Area', 'GSBER'), s('Cost Center', 'KOSTL'), s('CO Area', 'KOKRS'), s('WBS Element', 'PSPEL')] },
   { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Last order', 'LAST_ORDER'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
