@@ -3,12 +3,54 @@ import type { Component, Operation, WorkOrder } from '@/types/sap';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
+export type ChangeWorkOrderEdits = Partial<Record<'header' | 'operations' | 'components', Record<string, unknown>>>;
+
 type ChangeScreenValues = Partial<WorkOrder> & {
   MaintenanceActivityType?: unknown;
   ConfiguredPayload?: unknown;
   SapResponse?: unknown;
   Operations?: Operation[];
   Components?: Component[];
+  /** Only the fields the user touched, keyed by screen (Create layout) field name. */
+  Edits?: ChangeWorkOrderEdits;
+};
+
+/** Screen (Create layout / SAP) field name → Change Work Order request key(s), per section. */
+export const CHANGE_WORK_ORDER_EDIT_ALIASES: Record<'header' | 'operations' | 'components', Record<string, string[]>> = {
+  header: {
+    AUFNR: ['number'], NUMBER: ['number'], KTEXT: ['text'], TEXT: ['text'],
+    INGPR: ['plngrp'], INGRP: ['plngrp'], PLNGRP: ['plngrp'],
+    VAPLZ: ['mwrk_cent'], GEWRK: ['mwrk_cent'], MWRK_CENT: ['mwrk_cent'],
+    IWERK: ['plant'], PLANT: ['plant'], PRIOK: ['priok'],
+    EQUNR: ['equipmet'], EQUIPMET: ['equipmet'], TPLNR: ['funct_loc'], FUNCT_LOC: ['funct_loc'],
+    ILART: ['ilart'], GSTRP: ['gstrp'], GLTRP: ['gltrp'], KOSTL: ['kostl'], BUKRS: ['bukrs'],
+    ARBPL: ['wek_centr'], STEUS: ['steus'], LTXA1: ['oprttext'], LARNT: ['larnt'],
+    ANZZL: ['nmbrper', 'anzzl'], WORKHOURS: ['arbei'], ARBEI: ['arbei'], ARBEH: ['unit_work', 'arbeh'],
+    DAUNO: ['dauno'], DAUNE: ['daune'],
+  },
+  operations: {
+    ACTIVITY: ['activity'], VORNR: ['activity'], LTXA1: ['oprttext'], LARNT: ['larnt'],
+    WORKHOURS: ['arbei'], ARBEI: ['arbei'], ANZZL: ['nmbrper', 'anzzl'], ARBEH: ['unit_work', 'arbeh'],
+    ARBPL: ['wek_centr'], WERKS: ['op_werks'], STEUS: ['steus'], DAUNO: ['dauno'], DAUNE: ['daune'],
+    INDET: ['indet'], VSTTXT: ['vsttxt'], RUECK: ['rueck'], OFMNW: ['ofmnw'],
+  },
+  components: {
+    ITEMNO: ['itemno'], POSNR: ['itemno'], MATNR: ['material'], MENGE: ['req_quan'], LGORT: ['str_loc'],
+    MATXT: ['matxt'], EINHEIT: ['einheit'], MEINS: ['einheit'], PRODUCTTYPE: ['producttype'],
+    WERKS: ['comp_werks'], POSTP: ['item_cat'], ITEM_CAT: ['item_cat'], BDTER: ['bdter'], AUDISP: ['audisp'],
+  },
+};
+
+const applyChangeWorkOrderEdits = (row: Record<string, unknown>, edits?: ChangeWorkOrderEdits) => {
+  if (!edits) return;
+  (['header', 'operations', 'components'] as const).forEach(section => {
+    Object.entries(edits[section] || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || typeof value === 'object') return;
+      const targets = CHANGE_WORK_ORDER_EDIT_ALIASES[section][key.toUpperCase()] || [key];
+      const next = /^(gstrp|gltrp)$/i.test(targets[0]) && typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
+      targets.forEach(target => setConfiguredKey(row, [target], next));
+    });
+  });
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -143,6 +185,10 @@ export const buildChangeWorkOrderPayload = (
   ['comp_werks', 'item_cat', 'bdter', 'audisp'].forEach(key =>
     setConfiguredKey(row, [key], preferLive(key, readCaseInsensitive(component, key))),
   );
+
+  // Fields the user actually changed on the Edit screen win last. They are keyed by the Create
+  // layout's SAP names (KTEXT, INGPR, STEUS…), so translate them onto existing Change keys only.
+  applyChangeWorkOrderEdits(row, screen.Edits);
 
   const shaped = isArray ? [row] : row;
   if (!rootKey) return shaped;
