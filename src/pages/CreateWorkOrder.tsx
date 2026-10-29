@@ -971,22 +971,29 @@ const CreateWorkOrder = () => {
                 <Button size="sm" variant="outline" title="Add operation" onClick={addOperation}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
             </div>
+            <div className="mb-2 flex flex-wrap gap-1" role="tablist" aria-label="Operation views">
+              {OPERATION_SUB_TABS.map(tab => <Button key={tab} type="button" role="tab" aria-selected={operationView === tab} size="sm" variant={operationView === tab ? 'default' : 'outline'} className="h-7 px-3 text-xs" onClick={() => setOperationView(tab)}>{tab}</Button>)}
+            </div>
+            {operationView !== 'General' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
             <div className="work-order-table-scroll">
-              <Table className="min-w-max">
+              <Table className="min-w-max text-xs">
                 <TableHeader>
                   <TableRow>
-                    {fieldsBySection('operations').map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
+                    {operationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}{col.field?.required ? ' *' : ''}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {operations.map((op, idx) => (
                     <TableRow key={idx}>
-                      {fieldsBySection('operations').map(field => {
+                      {operationColumns.map((col, ci) => {
+                        const field = col.field;
+                        const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
+                        if (!field) return <TableCell key={col.id} className={cellClass}><Input disabled aria-label={`${col.title} ${idx + 1}`} title="No mapped API field" value="" className="h-7 text-xs bg-muted" /></TableCell>;
                         const boundKey = operationBindings[field.key];
-                        if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={field.path}><WorkOrderDraftInput id={key} label={`${field.label} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
+                        if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? op[boundKey] : configuredRows('operations')[idx]?.[field.key];
-                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-8 text-sm min-w-[120px]" /></TableCell>;
+                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove operation ${idx + 1}`} title="Remove operation" onClick={() => {
