@@ -3,6 +3,8 @@ import { Input } from '@/components/ui/input';
 
 export function workOrderDraftType(label: string): 'text' | 'date' | 'time' | 'number' | 'checkbox' {
   if (/^(breakdown|prio\.manually chgd)$/i.test(label)) return 'checkbox';
+  // Unit columns (e.g. "Duration unit") hold free text such as H, HR or MIN, never numbers only.
+  if (/\bunit\b/i.test(label)) return 'text';
   if (/date|created on|changed on|bsc start|basic fin/i.test(label)) return 'date';
   if (/time/i.test(label)) return 'time';
   if (/cost|duration|dur\.|durtn|actual value/i.test(label) && !/sheet/i.test(label)) return 'number';
