@@ -123,8 +123,8 @@ const App = () => {
             <Route path="/work-orders/create" element={<CreateWorkOrder />} />
             <Route path="/work-orders/edit" element={<WorkOrderNumberEntry mode="edit" />} />
             <Route path="/work-orders/display" element={<WorkOrderNumberEntry mode="display" />} />
-            <Route path="/work-orders/:orderNumber/display" element={<CreateWorkOrder />} />
-            <Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} />
+            <Route path="/work-orders/:orderNumber/display" element={<CreateWorkOrder key="work-order-display" />} />
+            <Route path="/work-orders/:orderNumber" element={<CreateWorkOrder key="work-order-edit" />} />
 
             {/* Notifications */}
             <Route path="/notifications" element={<Notifications />} />

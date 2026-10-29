@@ -754,7 +754,12 @@ const CreateWorkOrder = () => {
       if (!centralFields.some(field => aliases.some(alias => alias === field.key.toUpperCase()))) centralFields.push({ key, label, path: `ui.header.${key}`, section: 'header', dataType: 'string', required: false });
     }
   }
-  const liveSource: Record<string, unknown> = { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...(isEditMode ? liveDetails : {}), ...configuredPayload };
+  // Edit and Display both show the live SAP detail row; template values only fill gaps and user edits win.
+  const editedHeader = Object.fromEntries(Object.keys(hydrationOverlays.current).map(key => [key, configuredPayload[key]]));
+  const liveSource: Record<string, unknown> = isEditMode
+    ? { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload, ...liveDetails, ...editedHeader }
+    : { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
+  const headerValue = (key: string) => isEditMode && !(key in hydrationOverlays.current) ? pickByAliases(liveDetails, [key]) ?? configuredPayload[key] : configuredPayload[key];
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
@@ -763,7 +768,7 @@ const CreateWorkOrder = () => {
     const mapped = field && !field.path.startsWith('ui.');
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;
-    const raw = mapped ? binding?.value ?? configuredPayload[field.key] : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
+    const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
     const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
     const onChange = (next: string) => mapped ? (binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next))) : changeUiField(draftKey, next);
     if (checkbox) return <Checkbox id={id} aria-label={label} checked={['X', 'TRUE', '1'].includes(value.toUpperCase())} onCheckedChange={checked => onChange(checked ? 'X' : '')} />;
@@ -843,7 +848,7 @@ const CreateWorkOrder = () => {
               const identity = isEditMode && ['AUFNR', 'NUMBER'].includes(field.key.toUpperCase());
               const uiOnly = field.path.startsWith('ui.');
               const draftKey = identity ? 'ORDER_ID' : field.key.toUpperCase();
-              const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? configuredPayload[field.key];
+              const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? headerValue(field.key);
               const onChange = (next: string) => identity || uiOnly ? changeUiField(draftKey, next) : binding
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
