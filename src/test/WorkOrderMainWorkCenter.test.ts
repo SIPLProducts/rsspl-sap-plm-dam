@@ -7,3 +7,10 @@ describe('Work Order Main Work Center', () => {
     expect(rows[0].WorkCenter).toBe('3750EL');
   });
 });
+
+describe('Work Order detail Main Work Center source', () => {
+  it('detail reply exposes the work center code in VAPLZ, not numeric GEWRK', () => {
+    const rows = normalizeWorkOrderRows(JSON.stringify([{ AUFNR: '210000000280', GEWRK: 3750, VAPLZ: '3750EL' }]));
+    expect(rows[0].SapResponse?.VAPLZ).toBe('3750EL');
+  });
+});

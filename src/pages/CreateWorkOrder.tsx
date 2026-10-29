@@ -401,7 +401,8 @@ const CreateWorkOrder = () => {
         Status: sapRow.Status,
         PlanningPlant: sapRow.PlanningPlant,
         PlannerGroup: sapRow.PlannerGroup,
-        WorkCenter: sapRow.WorkCenter,
+        // Detail replies carry the Main Work Center code in VAPLZ; GEWRK there is SAP's internal numeric object ID.
+        WorkCenter: String(pickByAliases(payload, ['VAPLZ', 'MWRK_CENT']) ?? '') || sapRow.WorkCenter,
         FunctionalLocation: sapRow.FunctionalLocation,
         Equipment: sapRow.Equipment,
         StartDate: sapRow.StartDate,
