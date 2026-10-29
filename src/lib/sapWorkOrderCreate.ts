@@ -297,6 +297,26 @@ export const loadCreateWorkOrderTemplate = () => {
 
 export const loadCreateWorkOrderLastResponse = () => localStorage.getItem(CREATE_WORK_ORDER_RESPONSE_KEY) || JSON.stringify(CREATE_WORK_ORDER_SAMPLE_RESPONSE, null, 2);
 
+const readableSapReply = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (typeof value !== 'object') return String(value).replace(/^"|"$/g, '').trim();
+  const obj = value as Record<string, unknown>;
+  for (const key of ['MSGTXT', 'message', 'MESSAGE', 'error', 'details', 'detail']) {
+    const v = obj[key];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+    if (v && typeof v === 'object') {
+      const nested = readableSapReply(v);
+      if (nested) return nested;
+    }
+  }
+  try {
+    const text = JSON.stringify(value);
+    return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+  } catch {
+    return '';
+  }
+};
+
 export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
   const rows = getSapResponseRows(body);
@@ -310,7 +330,7 @@ export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const successRow = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '').trim() === '200');
   const createdMessage = messages.find(message => /created successfully|saved with number/i.test(message));
   const first = rows[0] || {};
-  const message = String(failureRow?.MSGTXT || '').trim() || createdMessage || messages[0] || String(parsed || '').replace(/^"|"$/g, '').trim();
+  const message = String(failureRow?.MSGTXT || '').trim() || createdMessage || messages[0] || readableSapReply(parsed);
   const status = String(failureRow?.STATUS || successRow?.STATUS || first.STATUS || '').toUpperCase();
   const number = String(failureRow?.NUMBER || successRow?.NUMBER || first.NUMBER || '').trim();
 
