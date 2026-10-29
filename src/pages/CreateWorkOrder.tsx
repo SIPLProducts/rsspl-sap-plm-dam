@@ -603,6 +603,7 @@ const CreateWorkOrder = () => {
       OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
       ConfiguredPayload: configuredPayload,
       SapResponse: configuredPayload,
+      Edits: collectChangeEdits(),
       Operations: latestOperations,
       Components: latestComponents,
     });
