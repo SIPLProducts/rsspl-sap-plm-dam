@@ -1,5 +1,15 @@
 # Fix the "SAP request timed out" error on Create Work Order
 
+## Postman vs app
+Postman sends to the same address and gets an answer in 0.6 seconds ("Order was saved with number 210000000276"). The app's request waits the full 30 seconds. There are two differences:
+- The app first asks SAP for a security token (CSRF) and then sends the order in that same SAP session. Postman sends the order directly.
+- The app's request body differs from Postman's. For example, the app sends `GEWRK` as the number `3750` where Postman probably sends text.
+
+Note: your Postman test already created order 210000000276.
+
+## Step 1 — find the exact difference (no SAP write)
+Compare the app's request body with the Postman body field by field, plus the request headers (token, cookie and content type). Fix whatever differs: field types, and the token step if SAP hangs on the session-based request. Field names, values and the shape of the request stay unchanged.
+
 ## What the new error means
 The previous block (403) is gone. The request now gets through the middleware to your SAP server (`10.150.1.21:8103`). But SAP didn't answer within the 30-second limit, so the middleware stopped waiting and returned 504. SAP may still have finished the work after that, so **an order may already have been created**. Check in SAP (IW33/IW39, description "Maintenance Test") before you send the request again.
 
