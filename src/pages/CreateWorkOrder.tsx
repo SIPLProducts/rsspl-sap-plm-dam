@@ -25,6 +25,7 @@ import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from 
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
+import { alignEditFieldsToCreate } from '@/components/work-orders/workOrderEditLayout';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult } from '@/lib/sapWorkOrderChange';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
@@ -694,7 +695,7 @@ const CreateWorkOrder = () => {
   };
   const fieldsBySection = (section: WorkOrderConfiguredField['section']): WorkOrderConfiguredField[] => {
     const configured = configuredFields.filter(field => field.section === section);
-    if (!isEditMode || section === 'header') return configured;
+    if (!isEditMode || section === 'header' || createLayoutConfig?.fields?.length) return configured;
     const missing = referenceColumns[section].filter(([key]) => !configured.some(field => field.key.toUpperCase() === key));
     return [...configured, ...missing.map(([key, label]) => ({ key, label, path: `ui.${section}.${key}`, section, dataType: key === 'BDTER' ? 'date' : 'string', required: false }))];
   };
@@ -761,7 +762,7 @@ const CreateWorkOrder = () => {
   const centralOrder = ['AUART', 'AUFNR', 'NUMBER', 'KTEXT', 'TEXT'];
   const centralFields = headerFields.filter(field => workOrderFieldGroup(field) === 'central')
     .sort((a, b) => centralOrder.indexOf(a.key.toUpperCase()) - centralOrder.indexOf(b.key.toUpperCase()));
-  if (isEditMode) {
+  if (isEditMode && !createLayoutConfig?.fields?.length) {
     for (const [key, label, aliases] of [['AUART', 'Order Type', ['AUART']], ['AUFNR', 'Order Number', ['AUFNR', 'NUMBER']], ['KTEXT', 'Description', ['KTEXT', 'TEXT']]] as const) {
       if (!centralFields.some(field => aliases.some(alias => alias === field.key.toUpperCase()))) centralFields.push({ key, label, path: `ui.header.${key}`, section: 'header', dataType: 'string', required: false });
     }
@@ -953,26 +954,6 @@ const CreateWorkOrder = () => {
       <fieldset disabled={isDisplayMode} className="work-order-readonly">
       <div className="work-order-central-header" aria-label="Order Details">
         <div className="work-order-central-fields">{centralFields.map(field => renderHeaderField(field))}</div>
-        {isEditMode && <section className="work-order-section" aria-label="Order Status">
-          <h2 className="work-order-section-title"><span aria-hidden="true" />Order Status</h2>
-          <div className="work-order-section-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {isEditMode && (
-              <div className="space-y-1.5">
-                <Label htmlFor="work-order-status" className="text-xs">Sys.Status</Label>
-                <Select value={form.Status} onValueChange={value => updateForm('Status', value as OrderStatus)}><SelectTrigger id="work-order-status"><SelectValue placeholder="Select status" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CRTD">Created</SelectItem>
-                    <SelectItem value="REL">Released</SelectItem>
-                    <SelectItem value="PCNF">Partially Confirmed</SelectItem>
-                    <SelectItem value="CNF">Confirmed</SelectItem>
-                    <SelectItem value="TECO">Tech. Complete</SelectItem>
-                    <SelectItem value="CLSD">Closed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-        </section>}
       </div>
       </fieldset>
 
