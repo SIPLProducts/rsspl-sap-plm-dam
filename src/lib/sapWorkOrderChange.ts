@@ -58,11 +58,26 @@ const setConfiguredKey = (target: Record<string, unknown>, aliases: string[], va
 
 const sapDate = (value: unknown) => typeof value === 'string' ? value.replace(/-/g, '').trim() : value;
 
+const ACTION_WRAPPER_KEYS = /^(TECHCOMPLETED|CANCELBUSINESSCOMPLETED|BUSINESSCOMPLETED|RELEASE|AUTO|KEY)$/i;
+
+/** True only for the Change Work Order row-shaped template (a row with a `number` key), never an action wrapper. */
+export const isChangeWorkOrderTemplate = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>) => {
+  const template = asRecord(parseTemplate(config));
+  if (Object.keys(template).some(key => ACTION_WRAPPER_KEYS.test(key))) return false;
+  const { row } = templateTarget(config);
+  return Object.keys(row).some(key => key.toLowerCase() === 'number');
+};
+
+export const selectChangeWorkOrderConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const candidates = configs.filter(config =>
+    config.status === 'Active' && config.method.toUpperCase() === 'PUT' && isChangeWorkOrderTemplate(config));
+  return candidates.find(config => /(change|update).*work\s*order|work\s*order.*(change|update)/i.test(config.name || ''))
+    || candidates.find(config => /\/dam\/workorder\/order/i.test(config.endpointPath || ''));
+};
+
 export const getChangeWorkOrderConfig = async (): Promise<SapApiConfig | undefined> => {
   const [configs] = await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  const active = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT');
-  return active.find(config => /\/dam\/workorder\/order/i.test(config.endpointPath || ''))
-    || active.find(config => /(change|update).*work\s*order|work\s*order.*(change|update)/i.test(config.name || ''));
+  return selectChangeWorkOrderConfig(configs);
 };
 
 /** Build the configured PUT shape and overlay current live/display values without adding keys. */
@@ -71,11 +86,20 @@ export const buildChangeWorkOrderPayload = (
   screen: ChangeScreenValues,
 ) => {
   const { template, rootKey, isArray, row } = templateTarget(config);
+  const placeholders = clonePayload(row);
   const configured = asRecord(screen.ConfiguredPayload);
   Object.keys(row).forEach(key => {
     const value = readCaseInsensitive(configured, key);
     if (value !== undefined) row[key] = value;
   });
+  // A configured value equal to the template's own blank default is a placeholder, not data:
+  // live SAP values must win over it (e.g. template anzzl 0 vs SAP ANZZL 2).
+  const preferLive = (key: string, live: unknown) => {
+    const value = readCaseInsensitive(configured, key);
+    const placeholder = readCaseInsensitive(placeholders, key);
+    if (value !== undefined && value !== placeholder) return value;
+    return live ?? value;
+  };
 
   const sap = asRecord(screen.SapResponse);
   const operation = asRecord(Array.isArray(sap.OPERATIONS) ? sap.OPERATIONS[0] : {});
