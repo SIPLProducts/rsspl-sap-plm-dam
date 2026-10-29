@@ -923,9 +923,6 @@ const CreateWorkOrder = () => {
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}
       </div>
-      {isEditMode && <dl className="work-order-summary" aria-label="Order summary">
-        {([['Order', form.OrderNumber || decodedOrderNumber], ['Description', form.Description], ['Order Type', form.OrderType], ['Priority', form.Priority], ['System Status', form.Status], ['Equipment', form.Equipment], ['Functional Location', form.FunctionalLocation]] as [string, unknown][]).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}
-      </dl>}
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
