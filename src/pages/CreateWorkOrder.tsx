@@ -691,7 +691,7 @@ const CreateWorkOrder = () => {
     return Array.isArray(configuredPayload[key]) ? configuredPayload[key] as Record<string, unknown>[] : [];
   };
   // Work center and unit fields accept free text even when the configured sample value looks numeric.
-  const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE'].includes(key.toUpperCase());
+  const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE', 'UN_WORK', 'DURATION_NORMAL_UNIT'].includes(key.toUpperCase());
   const fieldInputType = (field: WorkOrderConfiguredField) => {
     if (isFreeTextKey(field.key)) return 'text';
     if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER'].includes(field.key)) return 'date';
