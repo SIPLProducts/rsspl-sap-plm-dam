@@ -197,3 +197,13 @@ export const callChangeWorkOrder = async (
     displayMessage: formatChangeWorkOrderSuccessMessage(result.body, normalizedPayload),
   };
 };
+/** Plain-language Save failure text; never "[object Object]" or blank. */
+export const describeChangeWorkOrderFailure = (status: number, business: ReturnType<typeof getSapWorkOrderBusinessResult>) => {
+  if (status === 504 || /timed out|timeout/i.test(business.message)) {
+    return 'SAP did not answer in time, so the app cannot confirm the change. Open the order to check it before saving again.';
+  }
+  if (status === 502 || /could not reach sap/i.test(business.message)) {
+    return 'The connection server could not reach SAP. Check that it is running, then try again.';
+  }
+  return business.message || `SAP Error (${status})`;
+};
