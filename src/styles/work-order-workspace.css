@@ -130,3 +130,11 @@
 .work-order-screen table td { border-right: 0; border-bottom: 1px solid hsl(var(--border) / .6); }
 .work-order-screen .work-order-tab-content .work-order-section-grid { grid-template-columns: 1fr; max-width: none; }
 .work-order-screen fieldset.work-order-readonly { display: contents; }
+
+/* Spacing fixes: hide inactive tab panels and keep one continuous card */
+.work-order-screen [role='tabpanel'][hidden], .work-order-screen [role='tabpanel'][data-state='inactive'] { display: none !important; }
+.work-order-screen .work-order-central-header { padding: .75rem 1rem .625rem; }
+.work-order-screen .work-order-tab-content, .work-order-screen [role='tabpanel'] { padding: .75rem; gap: .75rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-top: 0; border-radius: 0 0 .75rem .75rem; }
+.work-order-screen .work-order-tab-workspace > [role='tabpanel'] > .work-order-section:last-child { margin-bottom: 0; }
+.work-order-screen .work-order-section > .mb-4 > div { min-height: 2.25rem; align-items: center; }
+.work-order-screen .work-order-section > .mb-4 .work-order-section-title { padding-top: .375rem; padding-bottom: .375rem; }
