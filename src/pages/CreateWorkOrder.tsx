@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
+import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
@@ -165,6 +166,7 @@ const CreateWorkOrder = () => {
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
   const [operationView, setOperationView] = useState<string>('General');
+  const [componentView, setComponentView] = useState<string>('Gen. Data');
   const [releasing, setReleasing] = useState(false);
   const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
   const [techCompleting, setTechCompleting] = useState(false);
@@ -726,6 +728,7 @@ const CreateWorkOrder = () => {
     gltrp: { value: form.EndDate, update: value => updateForm('EndDate', value) },
   };
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
+  const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
     WORKHOURS: 'WorkHours', ANZZL: 'NumberOfPersons', ARBEH: 'Unit',
@@ -1027,24 +1030,31 @@ const CreateWorkOrder = () => {
                 <Button size="sm" variant="outline" title="Add component" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
             </div>
+            <div className="mb-2 flex flex-wrap gap-1" role="tablist" aria-label="Component views">
+              {COMPONENT_SUB_TABS.map(tab => <Button key={tab} type="button" role="tab" aria-selected={componentView === tab} size="sm" variant={componentView === tab ? 'default' : 'outline'} className="h-7 px-3 text-xs" onClick={() => setComponentView(tab)}>{tab}</Button>)}
+            </div>
+            {componentView !== 'Gen. Data' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
             <div className="work-order-table-scroll">
-              <Table className="min-w-[1100px]">
+              <Table className="min-w-max text-xs">
                 <TableHeader>
                   <TableRow>
-                    {fieldsBySection('components').map(field => <TableHead key={field.path} className="min-w-[130px]">{field.label}{field.required ? ' *' : ''}</TableHead>)}
+                    {componentColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {components.length === 0 ? (
-                    <TableRow><TableCell colSpan={fieldsBySection('components').length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={componentColumns.length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
-                      {fieldsBySection('components').map(field => {
+                      {componentColumns.map((col, ci) => {
+                        const field = col.field;
+                        const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
+                        if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = componentBindings[field.key];
-                        if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={field.path}><WorkOrderDraftInput id={key} label={`${field.label} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
+                        if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? comp[boundKey] : configuredRows('components')[idx]?.[field.key];
-                         return <TableCell key={field.path}><Input type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-9 text-sm min-w-[120px]" /></TableCell>;
+                        return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
@@ -1063,6 +1073,7 @@ const CreateWorkOrder = () => {
                 </TableBody>
               </Table>
             </div>
+            )}
           </section>
         </TabsContent>
       </Tabs>
