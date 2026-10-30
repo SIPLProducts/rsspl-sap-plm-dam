@@ -291,3 +291,5 @@
 .work-order-screen .work-order-subtabs .work-order-field { grid-template-columns: 5.5rem minmax(0, 1fr); }
 .work-order-screen .work-order-subtabs [role='tablist'] { height: auto; }
 .work-order-screen .work-order-subtabs [role='tab'] { font-size: 11px; padding: .25rem .5rem; }
+.work-order-screen .work-order-central-header .work-order-field > label { overflow: visible; text-overflow: clip; }
+.work-order-screen .work-order-central-fields { grid-template-columns: auto auto minmax(0, 1fr); }
