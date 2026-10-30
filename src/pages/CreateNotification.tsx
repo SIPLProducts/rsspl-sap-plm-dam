@@ -1263,7 +1263,7 @@ const CreateNotification = () => {
             <div className="mb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle className="text-sm font-bold leading-6">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
-                <Button type="button" size="sm" variant="outline" disabled={!canAdd} onClick={() => {
+                <Button variant="success" type="button" size="sm" disabled={!canAdd} onClick={() => {
                   if (!canAdd) return;
                   setRows(current => [...current, { ...schema.blankRow }]);
                 }}>

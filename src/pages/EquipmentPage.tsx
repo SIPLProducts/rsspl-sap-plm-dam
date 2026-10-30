@@ -176,7 +176,7 @@ const EquipmentPage = () => {
           Refresh
         </Button>
         {!isReadOnly && (
-          <Button onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
+          <Button variant="success" onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
             <Plus className="h-4 w-4 mr-1" /> Create Equipment
           </Button>
         )}
@@ -338,7 +338,7 @@ const EquipmentPage = () => {
                         <span className="inline-flex items-center gap-2 text-destructive">
                           <AlertTriangle className="h-4 w-4" /> {loadError}
                         </span>
-                        <Button variant="outline" size="sm" onClick={() => fetchEquipment(true)}>
+                        <Button variant="info" size="sm" onClick={() => fetchEquipment(true)}>
                           <RefreshCw className="h-3 w-3 mr-1" /> Retry
                         </Button>
                       </span>
@@ -411,10 +411,10 @@ const EquipmentPage = () => {
                 <p className="text-[10px] text-muted-foreground">{selectedQREquipment.FunctionalLocation} | Plant {selectedQREquipment.MaintenancePlant}</p>
               </div>
               <div className="flex gap-2 w-full">
-                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => downloadQR(selectedQREquipment)}>
+                <Button variant="teal" size="sm" className="flex-1 text-xs" onClick={() => downloadQR(selectedQREquipment)}>
                   <Download className="h-3 w-3 mr-1" /> Download
                 </Button>
-                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => printQR(selectedQREquipment)}>
+                <Button variant="teal" size="sm" className="flex-1 text-xs" onClick={() => printQR(selectedQREquipment)}>
                   <Printer className="h-3 w-3 mr-1" /> Print
                 </Button>
               </div>

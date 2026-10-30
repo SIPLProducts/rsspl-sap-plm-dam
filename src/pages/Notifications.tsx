@@ -266,7 +266,7 @@ const Notifications = () => {
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
           {!isReadOnly && (
-            <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
+            <Button variant="success" onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
               <Plus className="h-4 w-4 mr-1" /> Create Notification
             </Button>
           )}

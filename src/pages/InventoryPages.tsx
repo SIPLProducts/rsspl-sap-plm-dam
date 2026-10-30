@@ -31,7 +31,7 @@ export const Permits = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Permits" description="Work permits management">
-        <Button onClick={() => navigate('/permits/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Add Permit</Button>
+        <Button variant="success" onClick={() => navigate('/permits/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Add Permit</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0">
         <Table><TableHeader><TableRow><TableHead>Permit No.</TableHead><TableHead>Description</TableHead><TableHead>Category</TableHead><TableHead className="hidden md:table-cell">Order Release</TableHead><TableHead className="hidden md:table-cell">Completion</TableHead></TableRow></TableHeader>
@@ -55,7 +55,7 @@ export const CreatePermit = () => {
     <div className="space-y-6">
       <PageHeader title="Create Permit">
         <Button variant="teal"><Printer className="h-4 w-4 mr-1" /> Print</Button>
-        <Button onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/permits')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -299,7 +299,7 @@ export const PurchaseRequisitionPage = () => {
             <RotateCcw className={cn("h-3.5 w-3.5 mr-1", loading && "animate-spin")} /> Refresh
           </Button>
         )}
-        <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
+        <Button variant="success" onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
       </PageHeader>
 
       {/* Filters */}
@@ -576,7 +576,7 @@ export const CreatePurchaseRequisition = () => {
         </div>
       </CardContent></Card>
       <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-sm">Item Overview</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setItems([...items, blankPRRow(items.length)])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
+        <Button variant="success" size="sm" onClick={() => setItems([...items, blankPRRow(items.length)])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
       </div></CardHeader><CardContent className="p-0">
         <div className="overflow-x-auto">
           <Table><TableHeader><TableRow>
@@ -818,7 +818,7 @@ export const ChangePurchaseRequisition = () => {
         <Badge variant="outline" className={cn("text-xs", prStatusColors[status])}>{PR_STATUS_LABELS[status as PRStatus]}</Badge>
         {canApprove && <Button onClick={handleApprove} className="bg-green-600 hover:bg-green-700 text-white border-0 text-xs h-9">✓ Approve</Button>}
         {canReject && <Button onClick={handleReject} variant="destructive" className="text-xs h-9">✗ Reject</Button>}
-        <Button onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
@@ -1390,8 +1390,7 @@ export const PRApprovals = () => {
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="outline" size="sm"
+                        <Button variant="danger" size="sm"
                           disabled={busy === r.BANFN}
                           onClick={() => setPending({ type: 'reject', row: r })}
                         >

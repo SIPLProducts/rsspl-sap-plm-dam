@@ -72,7 +72,7 @@ const MeasuringPoints = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Measuring Points" description="Manage equipment measuring positions">
-        <Button onClick={() => navigate('/measuring-points/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Point</Button>
+        <Button variant="success" onClick={() => navigate('/measuring-points/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Point</Button>
       </PageHeader>
 
       {/* Filters */}

@@ -179,7 +179,7 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
             </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setReservation(null)}><ArrowLeft className="h-4 w-4" />Back</Button>
-              <Button onClick={() => window.print()}><Printer className="h-4 w-4" />Print</Button>
+              <Button variant="teal" onClick={() => window.print()}><Printer className="h-4 w-4" />Print</Button>
             </div>
           </div>
           <div className="slip-print overflow-x-auto">

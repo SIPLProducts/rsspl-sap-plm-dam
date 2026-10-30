@@ -118,7 +118,7 @@ const FunctionalLocations = () => {
         <Button variant="info" onClick={loadFunctionalLocations} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
         </Button>
-        <Button onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
+        <Button variant="success" onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Create Location
         </Button>
       </PageHeader>

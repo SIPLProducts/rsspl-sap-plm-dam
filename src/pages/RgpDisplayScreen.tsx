@@ -182,7 +182,7 @@ const RgpDisplayScreen = () => {
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => navigate('/gate-pass/rgp')}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
-          <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
+          <Button variant="teal" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
         </div>
       </>)}
     </div>

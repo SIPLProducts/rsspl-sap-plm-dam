@@ -13,7 +13,7 @@ const CreateMeasuringPoint = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Measuring Point" description="Add a new measuring point">
-        <Button onClick={() => { toast.success('Measuring point created (mock)'); navigate('/measuring-points'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('Measuring point created (mock)'); navigate('/measuring-points'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-points')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Measuring Point Details</CardTitle></CardHeader><CardContent>

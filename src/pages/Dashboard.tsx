@@ -132,12 +132,12 @@ const Dashboard = () => {
           )}
         </Button>
         {!isReadOnly && hasAccess('/work-orders/create') && (
-          <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
+          <Button variant="success" onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
             <Plus className="h-4 w-4 mr-1" /> Work Order
           </Button>
         )}
         {!isReadOnly && hasAccess('/notifications/create') && (
-          <Button onClick={() => navigate('/notifications/create')} variant="outline">
+          <Button variant="success" onClick={() => navigate('/notifications/create')}>
             <Plus className="h-4 w-4 mr-1" /> Notification
           </Button>
         )}
