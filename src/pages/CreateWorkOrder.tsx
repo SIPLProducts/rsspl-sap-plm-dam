@@ -923,7 +923,14 @@ const CreateWorkOrder = () => {
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1>{isDisplayMode ? 'Display Work Order' : isEditMode ? 'Change Work Order' : 'Create Work Order'}</h1>
+          <p className="work-order-kicker">{isDisplayMode ? 'Display Maintenance Order' : isEditMode ? 'Change Maintenance Order' : 'Create Maintenance Order'}</p>
+          <h1><span className="work-order-number">{decodedOrderNumber || 'New'}</span>{String(headerValue('KTEXT') ?? '').trim() && <span className="work-order-title-text">{String(headerValue('KTEXT'))}</span>}</h1>
+          <dl className="work-order-facts">
+            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Equipment', 'EQUNR'], ['Functional Location', 'TPLNR']].map(([label, key]) => {
+              const v = String(headerValue(key) ?? '').trim();
+              return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
+            })}
+          </dl>
         </div>
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           {isEditMode && (
@@ -995,7 +1002,8 @@ const CreateWorkOrder = () => {
         <div className="work-order-tabs-scroll">
           <TabsList className="work-order-tabs">
             {workOrderTabs.map(tab => {
-              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{tab.label}</TabsTrigger>;
+              const count = tab.key === 'operations' ? operations.length : tab.key === 'components' ? components.length : null;
+              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{tab.label}{count ? ` (${count})` : ''}</TabsTrigger>;
             })}
           </TabsList>
         </div>
