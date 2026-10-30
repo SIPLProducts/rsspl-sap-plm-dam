@@ -172,5 +172,5 @@
 .work-order-screen .work-order-remove { width: 1.5rem; height: 1.5rem; }
 .work-order-screen .work-order-section > .mb-4 > div { min-height: 1.875rem; }
 @media (min-width: 1024px) {
-  .work-order-screen .work-order-tab-workspace [role='tabpanel'] { max-height: calc(100vh - 19rem); overflow: auto; scrollbar-width: thin; }
+  .work-order-screen .work-order-tab-workspace [role='tabpanel'] { max-height: calc(100vh - 21.5rem); overflow: auto; scrollbar-width: thin; }
 }
