@@ -926,12 +926,20 @@ const CreateWorkOrder = () => {
           <p className="work-order-kicker">{isDisplayMode ? 'Display Maintenance Order' : isEditMode ? 'Change Maintenance Order' : 'Create Maintenance Order'}</p>
           <h1><span className="work-order-number">{decodedOrderNumber || 'New'}</span>{String(headerValue('KTEXT') ?? '').trim() && <span className="work-order-title-text">{String(headerValue('KTEXT'))}</span>}</h1>
           <dl className="work-order-facts">
-            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Equipment', 'EQUNR'], ['Functional Location', 'TPLNR']].map(([label, key]) => {
+            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']].map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
               return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
             })}
           </dl>
         </div>
+        {(String(headerValue('EQUNR') ?? '').trim() || String(headerValue('TPLNR') ?? '').trim()) && (
+          <dl className="work-order-reference">
+            {[['Equipment', 'EQUNR'], ['Functional Location', 'TPLNR']].map(([label, key]) => {
+              const v = String(headerValue(key) ?? '').trim();
+              return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
+            })}
+          </dl>
+        )}
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           {isEditMode && (
             <Tooltip>
