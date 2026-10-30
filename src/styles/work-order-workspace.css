@@ -316,3 +316,14 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
   --background: 162 45% 6% / 0; --card: 160 30% 14% / 0.55; --muted: 160 22% 18% / 0.55;
   --border: 150 40% 80% / 0.14; --sap-title: 160 30% 14% / 0.4; --sap-active: 160 25% 20% / 0.6;
 }
+
+/* Header Data: one row split in two halves — tabbed malfunction box | first operation + other fields */
+.work-order-screen .work-order-split-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: start; }
+.work-order-screen .work-order-split-left > .work-order-subtabs { margin: 0; }
+.work-order-screen .work-order-split-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: start; }
+.work-order-screen .work-order-split-right > section { margin: 0; min-width: 0; }
+.work-order-screen .work-order-split-right > section:first-child { grid-column: 1 / -1; }
+.work-order-screen .work-order-split-row .work-order-section-grid { grid-template-columns: 1fr !important; }
+.work-order-screen .work-order-split-row .work-order-field { grid-template-columns: 7rem minmax(0, 1fr) !important; }
+@media (max-width: 1023px) { .work-order-screen .work-order-split-row { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .work-order-screen .work-order-split-right { grid-template-columns: 1fr; } }

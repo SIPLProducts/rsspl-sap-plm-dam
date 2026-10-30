@@ -870,17 +870,17 @@ const CreateWorkOrder = () => {
     placedPaths.clear();
     const tabSections = workOrderSapSections.filter(section => section.tab === tab);
     const subSections = tabSections.filter(section => section.subTab);
-    const sixRowMode = tab === 'header' && subSections.length > 0;
-    const subTabs = subSections.length && !sixRowMode ? <Tabs key="sub-tabs" defaultValue={subSections[0].subTab} className="work-order-subtabs">
+    const splitMode = tab === 'header' && subSections.length > 0;
+    const subTabs = subSections.length ? <Tabs key="sub-tabs" defaultValue={subSections[0].subTab} className="work-order-subtabs">
       <TabsList className="work-order-tabs">{subSections.map(section => <TabsTrigger key={section.key} value={section.subTab!} className="work-order-tab">{section.title}</TabsTrigger>)}</TabsList>
       {subSections.map(section => <TabsContent key={section.key} value={section.subTab!} className="mt-0">{renderSapSection(section)}</TabsContent>)}
     </Tabs> : null;
     const sections: ReactNode[] = [];
-    const sixRow: ReactNode[] = [];
+    const rightHalf: ReactNode[] = [];
     tabSections.forEach(section => {
-      if (sixRowMode && (section.subTab || section.key === 'sap-first-operation')) sixRow.push(renderSapSection(section));
+      if (splitMode && section.key === 'sap-first-operation') rightHalf.push(renderSapSection(section));
       else if (!section.subTab) sections.push(renderSapSection(section));
-      else if (section === subSections[0]) sections.push(subTabs);
+      else if (section === subSections[0] && !splitMode) sections.push(subTabs);
     });
     const tables = workOrderSapTables.filter(table => table.tab === tab).map(renderSapTable);
     const extras = workOrderGroups.filter(group => group.tab === tab).map(group => {
@@ -891,7 +891,10 @@ const CreateWorkOrder = () => {
         <div className="work-order-section-grid">{fields.map(field => renderHeaderField(field))}</div>
       </section>;
     });
-    if (sixRowMode) return <>{sections}<div key="six-row" className="work-order-six-row">{sixRow}{extras}</div>{tables}</>;
+    if (splitMode) return <>{sections}<div key="split-row" className="work-order-split-row">
+      <div className="work-order-split-left">{subTabs}</div>
+      <div className="work-order-split-right">{rightHalf}{extras}</div>
+    </div>{tables}</>;
     return <>{sections}{tables}{extras}</>;
   };
   const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string) => {
