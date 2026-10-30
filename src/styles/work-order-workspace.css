@@ -171,6 +171,32 @@
 .work-order-screen table input { height: 1.5rem; }
 .work-order-screen .work-order-remove { width: 1.5rem; height: 1.5rem; }
 .work-order-screen .work-order-section > .mb-4 > div { min-height: 1.875rem; }
-@media (min-width: 1024px) {
-  .work-order-screen .work-order-tab-workspace [role='tabpanel'] { max-height: calc(100vh - 21.5rem); overflow: auto; scrollbar-width: thin; }
+
+/* Reference (SAP Fiori Maintenance Order) look — no inner scroll areas */
+.work-order-screen .work-order-tab-workspace [role='tabpanel'] { max-height: none; overflow: visible; }
+.work-order-screen .work-order-page-heading { align-items: flex-start; }
+.work-order-screen .work-order-page-heading > div:last-child { flex-wrap: wrap; justify-content: flex-end; gap: .375rem; }
+.work-order-screen .work-order-page-heading button { height: 1.625rem; padding: 0 .5rem; font-size: .6875rem; border-radius: 4px; }
+.work-order-screen .work-order-page-heading button svg { width: .8125rem; height: .8125rem; }
+.work-order-screen .work-order-facts { gap: .25rem 2.25rem; margin-top: .375rem; }
+.work-order-screen .work-order-reference { display: grid; gap: .25rem; margin: 0; min-width: 12rem; }
+.work-order-screen .work-order-reference dt { font-size: .6875rem; color: hsl(var(--muted-foreground)); }
+.work-order-screen .work-order-reference dd { margin: 0; font-size: .75rem; font-weight: 600; color: hsl(var(--primary)); }
+.work-order-screen .work-order-central-header { padding: .375rem .875rem .5rem; }
+.work-order-screen .work-order-central-fields { display: grid; grid-template-columns: 8rem 12rem minmax(0, 1fr); align-items: end; }
+.work-order-screen .work-order-tabs-scroll { overflow: visible; padding: 0 .5rem; }
+.work-order-screen .work-order-tabs { flex-wrap: wrap; width: 100%; gap: 0 .25rem; }
+.work-order-screen .work-order-tab { padding: .375rem .625rem; }
+.work-order-screen .work-order-tab-content { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; padding: .5rem; }
+.work-order-screen .work-order-sap-box .work-order-field, .work-order-screen .work-order-tab-content .work-order-field { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; column-gap: .375rem; }
+.work-order-screen .work-order-tab-content .work-order-section-grid { gap: .25rem; padding: .25rem .5rem .5rem; }
+.work-order-screen .work-order-tab-content .work-order-field > label { color: hsl(var(--foreground)); font-size: .6875rem; margin: 0; }
+.work-order-screen .work-order-tab-content .work-order-field > :not(label) { grid-column: 2; }
+.work-order-screen .work-order-section-title { color: hsl(var(--foreground)); font-weight: 700; padding: .375rem .5rem .125rem; }
+.work-order-screen .work-order-tab-content textarea { grid-column: 1 / -1; }
+@media (max-width: 1279px) { .work-order-screen .work-order-tab-content { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .work-order-screen .work-order-tab-content { grid-template-columns: 1fr; }
+  .work-order-screen .work-order-central-fields { grid-template-columns: 1fr; }
+  .work-order-screen .work-order-reference { min-width: 0; }
 }
