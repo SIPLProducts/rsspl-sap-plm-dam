@@ -19,17 +19,17 @@ export const workOrderModePath = (mode: WorkOrderMode, number?: string) => {
 };
 
 /** Presentation-only navigation between Work Order screens. */
-export function WorkOrderModeTabs({ mode, number, state }: { mode: WorkOrderMode; number?: string; state?: unknown }) {
+export function WorkOrderModeTabs({ mode, number, state, compact }: { mode: WorkOrderMode; number?: string; state?: unknown; compact?: boolean }) {
   const navigate = useNavigate();
   const go = (target: WorkOrderMode) => {
     if (target !== mode) navigate(workOrderModePath(target, target === 'create' || target === 'list' ? undefined : number), { state });
   };
   return <nav aria-label="Work order mode" className="flex flex-wrap items-center gap-2">
-    <div className="inline-flex rounded-lg border border-border bg-card p-1 shadow-sm">
+    <div className={cn('inline-flex border border-border bg-card', compact ? 'rounded-md p-0.5' : 'rounded-lg p-1 shadow-sm')}>
       {modes.map(({ key, label, icon: Icon }) => <button key={key} type="button" aria-current={key === mode ? 'page' : undefined} onClick={() => go(key)}
-        className={cn('inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors',
+        className={cn('inline-flex items-center rounded-md font-semibold transition-colors', compact ? 'h-6 gap-1 px-2 text-[11px]' : 'h-9 gap-2 px-4 text-sm',
           key === mode ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-        <Icon aria-hidden="true" className="h-4 w-4" />{label}
+        <Icon aria-hidden="true" className={compact ? 'h-3 w-3' : 'h-4 w-4'} />{label}
       </button>)}
     </div>
   </nav>;
