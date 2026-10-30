@@ -283,8 +283,8 @@
 .work-order-screen .work-order-tab-content, .work-order-screen [role='tabpanel'] { padding: .375rem 0; }
 .work-order-screen .work-order-tab-content { gap: .375rem; }
 @media (min-width: 1024px) {
-  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:has(> .work-order-subtabs) { grid-template-columns: 1.7fr 1fr 1fr 1.3fr; align-items: start; }
-  .work-order-screen .work-order-tab-content > .work-order-subtabs { grid-column: auto; }
+  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:has(> .work-order-subtabs) { grid-template-columns: 1.7fr 1fr 1fr; align-items: start; }
+  .work-order-screen .work-order-tab-content > .work-order-subtabs { grid-column: 1 / -1; }
   .work-order-screen .work-order-tab-content:has(> .work-order-subtabs) > .work-order-section:first-child .work-order-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .work-order-screen .work-order-tab-content:has(> .work-order-subtabs) > .work-order-section:first-child .work-order-field { grid-template-columns: 5.5rem minmax(0, 1fr); }
 }
