@@ -321,16 +321,11 @@ const WorkOrders = () => {
 
   return (
     <div className="space-y-6">
-      <WorkOrderModeTabs mode="list" />
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
+        <WorkOrderModeTabs mode="list" />
         <Button variant="info" onClick={fetchWorkOrders} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
         </Button>
-        {!isReadOnly && (
-          <Button variant="success" onClick={() => navigate('/work-orders/create')}>
-            <Plus className="h-4 w-4 mr-1" /> Create Work Order
-          </Button>
-        )}
       </PageHeader>
 
       {/* Filters */}
