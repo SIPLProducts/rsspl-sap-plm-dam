@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -181,7 +182,7 @@ html.glass .bg-card, html.glass .glass-card { box-shadow: 0 8px 32px -12px hsl(1
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -267,4 +268,22 @@ html.glass .bg-card, html.glass .glass-card { box-shadow: 0 8px 32px -12px hsl(1
       font-size: 1.25rem;
     }
   }
+}
+
+/* SAP Fiori-style tables, app-wide (screen only) */
+@media screen {
+  table { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; }
+  table thead th {
+    height: 2rem !important; padding: .375rem .75rem !important;
+    background: hsl(var(--muted) / .6) !important; color: hsl(var(--muted-foreground)) !important;
+    font-size: 13px !important; font-weight: 400 !important;
+    text-transform: none !important; letter-spacing: normal !important; white-space: nowrap;
+    border-right: 0 !important;
+  }
+  table tbody td { padding: .375rem .75rem !important; font-size: 13px; color: hsl(var(--foreground)); }
+  table tbody tr { border-bottom: 1px solid hsl(var(--border) / .7); }
+  table tbody tr:nth-child(even) { background: transparent !important; }
+  table tbody tr:hover { background: hsl(var(--primary) / .05) !important; }
+  table tbody tr[data-state='selected'] { background: hsl(var(--primary) / .1) !important; }
+  table td.text-right, table th.text-right { text-align: right; }
 }
