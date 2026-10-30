@@ -893,7 +893,7 @@ const CreateWorkOrder = () => {
     });
     if (splitMode) return <>{sections}<div key="split-row" className="work-order-split-row">
       <div className="work-order-split-left">{subTabs}</div>
-      <div className="work-order-split-right">{rightHalf}{extras}</div>
+      <div className="work-order-split-right">{rightHalf}</div>
     </div>{tables}</>;
     return <>{sections}{tables}{extras}</>;
   };
