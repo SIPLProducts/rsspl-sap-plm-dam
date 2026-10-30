@@ -307,7 +307,7 @@
 
 /* App looks: Work Order screens follow the global emerald/dark/glass colors. */
 .work-order-screen { --primary: 161 94% 30%; --ring: 161 94% 30%; }
-html.dark .work-order-screen, html.dark .work-order-screen * {
+html:is(.dark,.glass) .work-order-screen, html:is(.dark,.glass) .work-order-screen * {
   --background: 160 40% 5%; --card: 160 32% 9%; --foreground: 150 20% 95%;
   --muted: 160 22% 14%; --muted-foreground: 150 12% 65%; --border: 160 20% 20%;
   --primary: 160 84% 42%; --ring: 160 84% 42%; --sap-title: 160 32% 11%; --sap-active: 160 25% 16%;
