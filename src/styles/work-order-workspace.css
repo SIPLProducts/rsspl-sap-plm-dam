@@ -200,3 +200,27 @@
   .work-order-screen .work-order-central-fields { grid-template-columns: 1fr; }
   .work-order-screen .work-order-reference { min-width: 0; }
 }
+
+/* High-density card layout (restyle spec) — overrides earlier blocks */
+.work-order-screen { --background: 220 14% 96%; --card: 0 0% 100%; --muted: 210 40% 98%; --border: 214 32% 85%; --primary: 221 83% 45%; background: hsl(var(--background)); padding: .5rem; }
+.work-order-screen .work-order-page-heading { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: hsl(var(--card)); border: 0; border-bottom: 1px solid hsl(var(--border)); border-radius: .375rem .375rem 0 0; padding: .625rem 1rem; }
+.work-order-screen .work-order-facts { gap: .375rem; }
+.work-order-screen .work-order-facts > div { display: inline-flex; gap: .25rem; align-items: center; padding: .125rem .5rem; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--muted)); }
+.work-order-screen .work-order-facts dt::after { content: ':'; }
+.work-order-screen .work-order-tabs-scroll { border: 0; border-bottom: 1px solid hsl(var(--border)); padding: 0 .75rem; background: hsl(var(--card)); }
+.work-order-screen .work-order-tab { font-size: .75rem; padding: .5rem .75rem; color: hsl(var(--muted-foreground)); border: 0; border-bottom: 2px solid transparent; font-weight: 500; }
+.work-order-screen .work-order-tab:hover { color: hsl(var(--foreground)); }
+.work-order-screen .work-order-tab[data-state='active'] { color: hsl(var(--primary)); border-bottom-color: hsl(var(--primary)); font-weight: 600; padding-top: .5rem; }
+.work-order-screen .work-order-tab-content, .work-order-screen [role='tabpanel'] { background: transparent; border: 0; padding: .75rem 0; }
+.work-order-screen .work-order-tab-content { display: grid; grid-template-columns: 1fr; gap: .75rem; }
+@media (min-width: 768px) { .work-order-screen .work-order-tab-content { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .work-order-screen .work-order-tab-content { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.work-order-screen .work-order-section, .work-order-screen .work-order-sap-box { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: .375rem; box-shadow: 0 1px 2px hsl(var(--foreground) / .05); padding: 1rem; }
+.work-order-screen .work-order-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--foreground) / .8); border-bottom: 1px solid hsl(var(--border) / .6); padding: 0 0 .5rem; margin: 0 0 .75rem; background: transparent; }
+.work-order-screen .work-order-section-grid, .work-order-screen .work-order-tab-content .work-order-section-grid, .work-order-screen .work-order-sap-box .work-order-section-grid { display: grid; grid-template-columns: 1fr; gap: .75rem; padding: 0; }
+.work-order-screen .work-order-field, .work-order-screen .work-order-sap-box .work-order-field, .work-order-screen .work-order-tab-content .work-order-field { display: block; }
+.work-order-screen .work-order-field > label, .work-order-screen .work-order-tab-content .work-order-field > label { display: block; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); margin: 0 0 .25rem; }
+.work-order-screen input:not([type='checkbox']):not([type='radio']), .work-order-screen [role='combobox'] { height: 2rem; font-size: .75rem; padding: 0 .625rem; background: hsl(var(--muted)); border-color: hsl(var(--border)); border-radius: 2px; }
+.work-order-screen input:not([type='checkbox']):not([type='radio']):focus, .work-order-screen [role='combobox']:focus { background: hsl(var(--card)); border-color: hsl(var(--primary)); box-shadow: 0 0 0 1px hsl(var(--primary)); outline: none; }
+.work-order-screen .work-order-tab-content > .work-order-subtabs, .work-order-screen .work-order-tab-content > section:has(table), .work-order-screen .work-order-tab-content > section:has(textarea) { grid-column: 1 / -1; }
+.work-order-screen .work-order-section:has(table) { padding: .75rem; }
