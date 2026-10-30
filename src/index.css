@@ -268,3 +268,38 @@ html.glass .bg-card, html.glass .glass-card { box-shadow: 0 8px 32px -12px hsl(1
     }
   }
 }
+
+/* Radiant gradient buttons and sidebar */
+:root {
+  --gradient-primary: linear-gradient(135deg, hsl(152 76% 42%), hsl(166 84% 32%));
+  --gradient-info: linear-gradient(135deg, hsl(210 92% 62%), hsl(221 83% 50%));
+  --gradient-teal: linear-gradient(135deg, hsl(174 72% 42%), hsl(188 86% 34%));
+  --gradient-warning: linear-gradient(135deg, hsl(42 96% 56%), hsl(24 95% 50%));
+  --gradient-danger: linear-gradient(135deg, hsl(0 84% 62%), hsl(350 78% 46%));
+  --gradient-sidebar: linear-gradient(180deg, hsl(215 40% 13%) 0%, hsl(190 45% 13%) 45%, hsl(162 70% 14%) 100%);
+  --gradient-sidebar-active: linear-gradient(135deg, hsl(152 76% 40% / .95), hsl(174 72% 36% / .95));
+  --shadow-glow-primary: 0 4px 14px -4px hsl(152 76% 40% / .55);
+  --shadow-glow-info: 0 4px 14px -4px hsl(215 90% 55% / .55);
+  --shadow-glow-teal: 0 4px 14px -4px hsl(180 80% 38% / .55);
+  --shadow-glow-warning: 0 4px 14px -4px hsl(30 95% 52% / .55);
+  --shadow-glow-danger: 0 4px 14px -4px hsl(0 84% 58% / .55);
+}
+html.glass { --gradient-sidebar: linear-gradient(180deg, hsl(215 40% 13% / .55), hsl(162 70% 14% / .45)); }
+
+@layer components {
+  .btn-radiant { color: hsl(0 0% 100%); border: 0; transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+  .btn-radiant:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn-radiant:active { transform: translateY(0); }
+  .btn-primary-grad { background-image: var(--gradient-primary); box-shadow: var(--shadow-glow-primary); }
+  .btn-info-grad { background-image: var(--gradient-info); box-shadow: var(--shadow-glow-info); }
+  .btn-teal-grad { background-image: var(--gradient-teal); box-shadow: var(--shadow-glow-teal); }
+  .btn-warning-grad { background-image: var(--gradient-warning); box-shadow: var(--shadow-glow-warning); }
+  .btn-danger-grad { background-image: var(--gradient-danger); box-shadow: var(--shadow-glow-danger); }
+}
+
+.app-sidebar [data-sidebar='sidebar'] { background-image: var(--gradient-sidebar); }
+html.glass .app-sidebar [data-sidebar='sidebar'] { backdrop-filter: blur(18px) saturate(140%); }
+.app-sidebar [data-sidebar='menu-button'][data-active='true'] { background-image: var(--gradient-sidebar-active) !important; color: hsl(0 0% 100%) !important; box-shadow: var(--shadow-glow-primary); }
+.app-sidebar [data-sidebar='menu-button']:not([data-active='true']):hover { background-color: hsl(0 0% 100% / .08) !important; }
+.app-sidebar [data-sidebar='footer'] > div, .app-sidebar [data-sidebar='footer'] .rounded-md.border { background-color: hsl(0 0% 100% / .06); backdrop-filter: blur(10px); }
+@media print { .btn-radiant { background-image: none !important; box-shadow: none !important; color: inherit !important; } }

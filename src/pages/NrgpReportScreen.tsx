@@ -85,7 +85,7 @@ const NrgpReportScreen = () => {
             <RangeField label="Purchase Order" low={f.poLow} high={f.poHigh} onLow={set('poLow')} onHigh={set('poHigh')} max={10} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={reset} disabled={loading}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
+            <Button variant="warning" onClick={reset} disabled={loading}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
             <Button onClick={search} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{loading ? 'Searching…' : 'Search'}</Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}

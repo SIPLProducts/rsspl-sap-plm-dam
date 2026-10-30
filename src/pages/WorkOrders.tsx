@@ -528,7 +528,7 @@ const WorkOrders = () => {
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
-                      <Button variant="outline" size="sm" onClick={fetchWorkOrders}><RefreshCw className="h-4 w-4 mr-1" /> Retry</Button>
+                      <Button variant="info" size="sm" onClick={fetchWorkOrders}><RefreshCw className="h-4 w-4 mr-1" /> Retry</Button>
                     </div>
                   </TableCell>
                 </TableRow>
