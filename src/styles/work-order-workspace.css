@@ -335,3 +335,16 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
   .work-order-screen .work-order-tab-content:has(> .work-order-split-row) > .work-order-section .work-order-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr) !important; align-items: center; }
   .work-order-screen .work-order-tab-content:has(> .work-order-split-row) > .work-order-section .work-order-field > :not(label) { grid-column: 2; min-width: 0; width: 100%; }
 }
+
+/* Other Work Order tabs: same 12-column card row look as Header Data */
+@media (min-width: 1024px) {
+  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:not(:has(> .work-order-split-row)) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: stretch; }
+  .work-order-screen .work-order-tab-content:not(:has(> .work-order-split-row)) > * { grid-column: span 12; min-width: 0; margin: 0; }
+  .work-order-screen .work-order-tab-content > section:is([aria-label='Organization'],[aria-label='Component Maintenance Cockpit Control'],[aria-label='Location data'],[aria-label='Account assignment'],[aria-label='Generating Maintenance Plan'],[aria-label='Task Lists'],[aria-label='Parameters']) { grid-column: span 6; }
+  .work-order-screen .work-order-tab-content > section:is([aria-label='Administrative data'],[aria-label='Planning indicator']) { grid-column: span 3; }
+  .work-order-screen .work-order-tab-content:not(:has(> .work-order-split-row)) > section .work-order-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; }
+  .work-order-screen .work-order-tab-content > section:is([aria-label='Costs'],[aria-label='Partner'],[aria-label='Object list']) .work-order-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:not(:has(> .work-order-split-row)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+}
