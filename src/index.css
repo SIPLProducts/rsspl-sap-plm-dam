@@ -4,111 +4,131 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 220 30% 10%;
-
+    --background: 150 25% 97%;
+    --foreground: 160 40% 8%;
     --card: 0 0% 100%;
-    --card-foreground: 220 30% 10%;
-
+    --card-foreground: 160 40% 8%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 30% 10%;
-
-    --primary: 215 80% 48%;
+    --popover-foreground: 160 40% 8%;
+    --primary: 161 94% 30%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 25% 93%;
-    --secondary-foreground: 220 30% 20%;
-
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 15% 50%;
-
-    --accent: 200 70% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 72% 51%;
+    --secondary: 152 30% 92%;
+    --secondary-foreground: 160 40% 14%;
+    --muted: 150 20% 94%;
+    --muted-foreground: 160 12% 40%;
+    --accent: 38 92% 50%;
+    --accent-foreground: 30 60% 8%;
+    --destructive: 0 78% 52%;
     --destructive-foreground: 0 0% 100%;
-
-    --success: 142 71% 45%;
+    --success: 160 84% 39%;
     --success-foreground: 0 0% 100%;
-
     --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
-
-    --info: 199 89% 48%;
+    --warning-foreground: 30 60% 8%;
+    --info: 189 90% 40%;
     --info-foreground: 0 0% 100%;
-
-    --border: 214 20% 90%;
-    --input: 214 20% 90%;
-    --ring: 215 80% 48%;
-
+    --border: 150 18% 87%;
+    --input: 150 18% 85%;
+    --ring: 161 94% 30%;
     --radius: 0.75rem;
+    --sidebar-background: 162 70% 14%;
+    --sidebar-foreground: 150 30% 97%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 160 60% 8%;
+    --sidebar-accent: 160 60% 22%;
+    --sidebar-accent-foreground: 150 30% 97%;
+    --sidebar-border: 158 40% 32%;
+    --sidebar-ring: 43 96% 56%;
+    --sidebar-surface: 161 84% 24%;
+    --sidebar-highlight: 160 70% 26%;
 
-    --sidebar-background: 189 44% 26%;
-    --sidebar-foreground: 180 20% 98%;
-    --sidebar-primary: 174 32% 65%;
-    --sidebar-primary-foreground: 180 20% 98%;
-    --sidebar-accent: 188 36% 35%;
-    --sidebar-accent-foreground: 180 20% 98%;
-    --sidebar-border: 177 25% 58%;
-    --sidebar-ring: 174 32% 65%;
-    --sidebar-surface: 189 38% 32%;
-    --sidebar-highlight: 188 36% 35%;
-
-    --gradient-start: 215 85% 55%;
-    --gradient-end: 200 75% 45%;
-    --gradient-accent: 260 60% 55%;
-    --action-alert-overlay: 220 30% 10% / 0.5;
+    --gradient-start: 161 94% 30%;
+    --gradient-end: 160 84% 39%;
+    --gradient-accent: 38 92% 50%;
+    --action-alert-overlay: 160 40% 6% / 0.55;
+    --glow-primary: 160 84% 39%;
+    --glow-accent: 38 92% 50%;
+    --glass-blur: 0px;
   }
 
   .dark {
-    --background: 220 30% 6%;
-    --foreground: 210 20% 95%;
-
-    --card: 220 25% 10%;
-    --card-foreground: 210 20% 95%;
-
-    --popover: 220 25% 10%;
-    --popover-foreground: 210 20% 95%;
-
-    --primary: 215 80% 55%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 220 25% 18%;
-    --secondary-foreground: 210 20% 90%;
-
-    --muted: 220 20% 15%;
-    --muted-foreground: 215 15% 55%;
-
-    --accent: 200 70% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62% 30%;
+    --background: 160 40% 5%;
+    --foreground: 150 20% 95%;
+    --card: 160 32% 9%;
+    --card-foreground: 150 20% 95%;
+    --popover: 160 32% 10%;
+    --popover-foreground: 150 20% 95%;
+    --primary: 160 84% 42%;
+    --primary-foreground: 160 60% 6%;
+    --secondary: 160 25% 16%;
+    --secondary-foreground: 150 20% 92%;
+    --muted: 160 22% 14%;
+    --muted-foreground: 150 12% 65%;
+    --accent: 43 96% 56%;
+    --accent-foreground: 30 60% 8%;
+    --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
-
-    --success: 142 71% 35%;
+    --success: 160 84% 40%;
     --success-foreground: 0 0% 100%;
-
-    --warning: 38 92% 45%;
-    --warning-foreground: 0 0% 100%;
-
-    --info: 199 89% 40%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 30 60% 8%;
+    --info: 189 85% 48%;
     --info-foreground: 0 0% 100%;
+    --border: 160 20% 20%;
+    --input: 160 20% 22%;
+    --ring: 160 84% 42%;
+    --sidebar-background: 162 60% 7%;
+    --sidebar-foreground: 150 30% 97%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 160 60% 8%;
+    --sidebar-accent: 160 60% 22%;
+    --sidebar-accent-foreground: 150 30% 97%;
+    --sidebar-border: 158 40% 32%;
+    --sidebar-ring: 43 96% 56%;
+    --sidebar-surface: 161 70% 14%;
+    --sidebar-highlight: 160 70% 26%;
 
-    --border: 220 20% 20%;
-    --input: 220 20% 20%;
-    --ring: 215 80% 55%;
-
-    --sidebar-background: 189 44% 26%;
-    --sidebar-foreground: 180 20% 98%;
-    --sidebar-primary: 174 32% 65%;
-    --sidebar-primary-foreground: 180 20% 98%;
-    --sidebar-accent: 188 36% 35%;
-    --sidebar-accent-foreground: 180 20% 98%;
-    --sidebar-border: 177 25% 58%;
-    --sidebar-ring: 174 32% 65%;
-    --sidebar-surface: 189 38% 32%;
-    --sidebar-highlight: 188 36% 35%;
+    --gradient-start: 160 84% 36%;
+    --gradient-end: 158 64% 46%;
+    --gradient-accent: 43 96% 56%;
+    --action-alert-overlay: 160 50% 3% / 0.65;
   }
+
+  .glass {
+    --background: 162 45% 6%;
+    --card: 160 30% 14% / 0.55;
+    --popover: 160 30% 12% / 0.82;
+    --secondary: 160 25% 20% / 0.6;
+    --muted: 160 22% 18% / 0.55;
+    --border: 150 40% 80% / 0.14;
+    --input: 150 40% 80% / 0.18;
+    --sidebar-background: 162 60% 8% / 0.55;
+    --sidebar-surface: 161 70% 18% / 0.55;
+    --glass-blur: 18px;
+  }
+}
+
+/* Glass look: frosted surfaces over a glowing backdrop. */
+html.glass body {
+  background:
+    radial-gradient(circle at 12% 8%, hsl(var(--glow-primary) / 0.35), transparent 42%),
+    radial-gradient(circle at 88% 18%, hsl(var(--glow-accent) / 0.22), transparent 40%),
+    radial-gradient(circle at 50% 100%, hsl(161 94% 30% / 0.3), transparent 50%),
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+html.glass #root > * , html.glass .bg-background { background-color: transparent; }
+html.glass .bg-card, html.glass .glass-card, html.glass [role="dialog"], html.glass [role="menu"],
+html.glass [data-radix-popper-content-wrapper] > *, html.glass header > div, html.glass .app-sidebar,
+html.glass [data-sidebar="sidebar"], html.glass .swal2-popup {
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+}
+html.glass .bg-card, html.glass .glass-card { box-shadow: 0 8px 32px -12px hsl(160 60% 2% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.06); }
+
+@media print {
+  html.dark, html.glass { color-scheme: light; }
+  html.dark *, html.glass * { backdrop-filter: none !important; }
+  html.dark body, html.glass body { background: #fff !important; color: #000 !important; }
 }
 
 /* SweetAlert results share the application theme, including nested Tasks dialogs. */
