@@ -31,11 +31,11 @@ export function WorkOrderModeTabs({ mode, number, state, compact }: { mode: Work
     if (target !== mode) navigate(workOrderModePath(target, target === 'create' || target === 'list' ? undefined : number), { state });
   };
   return <nav aria-label="Work order mode" className="flex flex-wrap items-center gap-2">
-    <div className={cn('inline-flex', compact ? 'gap-1' : 'gap-2')}>
+    <div className={cn('inline-flex', compact ? 'gap-1.5' : 'gap-2')}>
       {modes.map(({ key, label, icon: Icon }) => <button key={key} type="button" aria-current={key === mode ? 'page' : undefined} onClick={() => go(key)}
-        className={cn('inline-flex items-center rounded-md font-semibold text-white bg-gradient-to-br transition-all hover:brightness-110', compact ? 'h-6 gap-1 px-2 text-[11px]' : 'h-10 gap-2 px-4 text-sm',
+        className={cn('inline-flex items-center rounded-md font-semibold text-white bg-gradient-to-br transition-all hover:brightness-110', compact ? 'h-7 gap-1.5 px-2.5 text-[13px]' : 'h-10 gap-2 px-4 text-sm',
           modeColors[key], key === mode ? 'ring-2 ring-offset-1 ring-offset-background shadow-lg' : 'opacity-85 shadow-sm')}>
-        <Icon aria-hidden="true" className={compact ? 'h-3 w-3' : 'h-4 w-4'} />{label}
+        <Icon aria-hidden="true" className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />{label}
       </button>)}
     </div>
   </nav>;
