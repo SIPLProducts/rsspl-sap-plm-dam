@@ -107,26 +107,44 @@
   }
 
   .glass {
-    --background: 162 45% 6%;
-    --card: 160 30% 14% / 0.55;
-    --popover: 160 30% 12% / 0.82;
-    --secondary: 160 25% 20% / 0.6;
-    --muted: 160 22% 18% / 0.55;
-    --border: 150 40% 80% / 0.14;
-    --input: 150 40% 80% / 0.18;
-    --sidebar-background: 162 60% 8% / 0.55;
-    --sidebar-surface: 161 70% 18% / 0.55;
+    --background: 236 80% 22%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 100% / 0.08;
+    --card-foreground: 0 0% 100%;
+    --popover: 238 70% 26% / 0.92;
+    --popover-foreground: 0 0% 100%;
+    --primary: 211 100% 62%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 100% / 0.1;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 100% / 0.08;
+    --muted-foreground: 220 90% 85%;
+    --accent: 0 0% 100% / 0.14;
+    --accent-foreground: 0 0% 100%;
+    --border: 0 0% 100% / 0.16;
+    --input: 0 0% 100% / 0.2;
+    --ring: 211 100% 62%;
+    --sidebar-background: 240 70% 40% / 0.35;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 211 100% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 100% / 0.14;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 100% / 0.14;
+    --sidebar-surface: 0 0% 100% / 0.1;
+    --sidebar-highlight: 0 0% 100% / 0.18;
+    --glow-primary: 211 100% 62%;
+    --glow-accent: 262 80% 60%;
     --glass-blur: 18px;
   }
 }
 
-/* Glass look: frosted surfaces over a glowing backdrop. */
+/* Glass look: frosted surfaces over a royal blue/violet backdrop. */
 html.glass body {
   background:
-    radial-gradient(circle at 12% 8%, hsl(var(--glow-primary) / 0.35), transparent 42%),
-    radial-gradient(circle at 88% 18%, hsl(var(--glow-accent) / 0.22), transparent 40%),
-    radial-gradient(circle at 50% 100%, hsl(161 94% 30% / 0.3), transparent 50%),
-    hsl(var(--background));
+    radial-gradient(circle at 15% 10%, hsl(220 100% 60% / 0.35), transparent 45%),
+    radial-gradient(circle at 85% 85%, hsl(262 80% 60% / 0.35), transparent 45%),
+    linear-gradient(135deg, #0b1a8c 0%, #2a1fa8 55%, #3b2bbf 100%);
   background-attachment: fixed;
 }
 html.glass #root > * , html.glass .bg-background { background-color: transparent; }
@@ -136,7 +154,12 @@ html.glass [data-sidebar="sidebar"], html.glass .swal2-popup {
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
 }
-html.glass .bg-card, html.glass .glass-card { box-shadow: 0 8px 32px -12px hsl(160 60% 2% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.06); }
+html.glass .bg-card, html.glass .glass-card { border-color: hsl(0 0% 100% / 0.16); box-shadow: 0 8px 32px -12px hsl(240 80% 8% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.1); }
+html.glass [data-sidebar="sidebar"], html.glass .app-sidebar { background: hsl(240 70% 45% / 0.28) !important; border-right: 1px solid hsl(0 0% 100% / 0.14); }
+html.glass [data-sidebar="menu-button"] { border-radius: 0.5rem; }
+html.glass [data-sidebar="menu-button"][data-active="true"] { background: hsl(0 0% 100% / 0.18) !important; color: #fff !important; }
+html.glass [data-sidebar="menu-button"]:hover { background: hsl(0 0% 100% / 0.12) !important; }
+html.glass [data-sidebar="menu-button"] > svg { padding: 4px; box-sizing: content-box; border-radius: 6px; background: hsl(0 0% 100% / 0.1); border: 1px solid hsl(0 0% 100% / 0.14); }
 
 @media print {
   html.dark, html.glass { color-scheme: light; }
