@@ -336,28 +336,39 @@ const WorkOrders = () => {
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
-              <Input
-                placeholder="Enter SAP work order number"
-                value={sapOrderNumber}
-                onChange={(e) => setSapOrderNumber(e.target.value)}
-              />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Load from SAP</label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">#</span>
+                  <Input
+                    placeholder="Enter SAP work order number"
+                    value={sapOrderNumber}
+                    onChange={(e) => setSapOrderNumber(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !loading) fetchSingleWorkOrder(); }}
+                    className="pl-8"
+                  />
+                </div>
+                <Button variant="outline" onClick={fetchSingleWorkOrder} disabled={loading} className="shrink-0">
+                  {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
+                </Button>
+              </div>
             </div>
-            <Button variant="outline" onClick={fetchSingleWorkOrder} disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
-            </Button>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search by order number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Filter list</label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search by order number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+                </div>
+                {hasActiveFilters && (
+                  <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground shrink-0 h-10">
+                    <RotateCcw className="h-3 w-3 mr-1" /> Reset
+                  </Button>
+                )}
+              </div>
             </div>
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
-                <RotateCcw className="h-3 w-3 mr-1" /> Reset
-              </Button>
-            )}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
