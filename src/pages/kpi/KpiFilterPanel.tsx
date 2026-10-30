@@ -121,7 +121,7 @@ export default function KpiFilterPanel({
         </div>
         <div className="flex gap-2 mt-4">
           <Button size="sm" className="text-xs"><Filter className="h-3.5 w-3.5 mr-1" /> Apply Filters</Button>
-          <Button size="sm" variant="outline" className="text-xs" onClick={handleReset}><RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset</Button>
+          <Button size="sm" variant="warning" className="text-xs" onClick={handleReset}><RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset</Button>
         </div>
       </CardContent>
     </Card>
