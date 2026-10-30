@@ -104,7 +104,7 @@ const App = () => {
   }, []);
 
   return (
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} value={{ light: "light", dark: "dark", glass: "dark glass" }} storageKey="app-look">
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} storageKey="app-look">
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />

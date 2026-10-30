@@ -50,7 +50,7 @@
     --glass-blur: 0px;
   }
 
-  .dark {
+  .dark, .glass {
     --background: 160 40% 5%;
     --foreground: 150 20% 95%;
     --card: 160 32% 9%;
