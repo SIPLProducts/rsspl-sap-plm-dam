@@ -107,7 +107,7 @@
   }
 
   .glass {
-    --background: 236 80% 22%;
+    --background: 238 86% 28%;
     --foreground: 0 0% 100%;
     --card: 0 0% 100% / 0.08;
     --card-foreground: 0 0% 100%;
@@ -142,9 +142,9 @@
 /* Glass look: frosted surfaces over a royal blue/violet backdrop. */
 html.glass body {
   background:
-    radial-gradient(circle at 15% 10%, hsl(220 100% 60% / 0.35), transparent 45%),
-    radial-gradient(circle at 85% 85%, hsl(262 80% 60% / 0.35), transparent 45%),
-    linear-gradient(135deg, #0b1a8c 0%, #2a1fa8 55%, #3b2bbf 100%);
+    radial-gradient(circle at 18% 20%, #1533a2 0%, transparent 45%),
+    radial-gradient(circle at 60% 60%, #281f91 0%, transparent 55%),
+    #0a0d85;
   background-attachment: fixed;
 }
 html.glass #root > * , html.glass .bg-background { background-color: transparent; }
@@ -155,11 +155,13 @@ html.glass [data-sidebar="sidebar"], html.glass .swal2-popup {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
 }
 html.glass .bg-card, html.glass .glass-card { border-color: hsl(0 0% 100% / 0.16); box-shadow: 0 8px 32px -12px hsl(240 80% 8% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.1); }
-html.glass [data-sidebar="sidebar"], html.glass .app-sidebar { background: hsl(240 70% 45% / 0.28) !important; border-right: 1px solid hsl(0 0% 100% / 0.14); }
+html.glass [data-sidebar="sidebar"], html.glass .app-sidebar { background: linear-gradient(180deg, #203295 0%, #2c2e9d 100%) !important; border: 1px solid hsl(0 0% 100% / 0.14); }
+html.glass .bg-card, html.glass .glass-card { background-color: rgb(58 58 174 / 0.35) !important; }
+html.glass header, html.glass header > div { background: transparent !important; }
 html.glass [data-sidebar="menu-button"] { border-radius: 0.5rem; }
-html.glass [data-sidebar="menu-button"][data-active="true"] { background: hsl(0 0% 100% / 0.18) !important; color: #fff !important; }
+html.glass [data-sidebar="menu-button"][data-active="true"] { background: #4965b0 !important; color: #fff !important; }
 html.glass [data-sidebar="menu-button"]:hover { background: hsl(0 0% 100% / 0.12) !important; }
-html.glass [data-sidebar="menu-button"] > svg { padding: 4px; box-sizing: content-box; border-radius: 6px; background: hsl(0 0% 100% / 0.1); border: 1px solid hsl(0 0% 100% / 0.14); }
+html.glass [data-sidebar="menu-button"] > svg { padding: 4px; box-sizing: content-box; border-radius: 6px; background: #2a3a9e; border: 1px solid hsl(0 0% 100% / 0.18); }
 
 @media print {
   html.dark, html.glass { color-scheme: light; }
