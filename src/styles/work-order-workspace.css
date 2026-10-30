@@ -327,3 +327,11 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
 .work-order-screen .work-order-split-row .work-order-field { grid-template-columns: 7rem minmax(0, 1fr) !important; }
 @media (max-width: 1023px) { .work-order-screen .work-order-split-row { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .work-order-screen .work-order-split-right { grid-template-columns: 1fr; } }
+
+/* Header Data top row: Person responsible | Dates | Reference object across full width */
+@media (min-width: 1024px) {
+  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:has(> .work-order-split-row) { grid-template-columns: 2fr 1.5fr 1.5fr; align-items: stretch; }
+  .work-order-screen .work-order-tab-content:has(> .work-order-split-row) > .work-order-section:first-child .work-order-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 1rem; }
+  .work-order-screen .work-order-tab-content:has(> .work-order-split-row) > .work-order-section .work-order-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr) !important; align-items: center; }
+  .work-order-screen .work-order-tab-content:has(> .work-order-split-row) > .work-order-section .work-order-field > :not(label) { grid-column: 2; min-width: 0; width: 100%; }
+}
