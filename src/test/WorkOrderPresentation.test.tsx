@@ -68,7 +68,7 @@ describe('Work Order visual-only presentation', () => {
         await waitFor(() => expect(removals()).toBe(base));
       }
       expect(description).toHaveValue('Retained edit');
-      expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
+      expect(screen.getAllByRole('tab').map(tab => tab.getAttribute('aria-label'))).toEqual(['HeaderData', 'Operations', 'Components', 'Costs', 'Partner', 'Objects', 'Additional Data', 'Location', 'Planning', 'Control']);
       expect(screen.getByRole('tab', { name: 'Costs' })).not.toBeDisabled();
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'Costs' }), { button: 0, ctrlKey: false });
       expect(screen.getByText('The order has no costs')).toBeInTheDocument();
