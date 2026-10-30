@@ -72,7 +72,7 @@ export default function InstallApp() {
         <Card className="border-primary/30 bg-primary/5">
           <CardContent className="flex flex-col items-center gap-4 py-8">
             <Download className="h-12 w-12 text-primary" />
-            <Button size="lg" onClick={handleInstall} className="gap-2">
+            <Button variant="teal" size="lg" onClick={handleInstall} className="gap-2">
               <Download className="h-4 w-4" />
               Install Now
             </Button>

@@ -161,11 +161,11 @@ const UserRoleManagement = () => {
     <div className="space-y-6">
       <PageHeader title="User & Role Management" description="Admin — Manage users and roles per plant">
         {activeTab === 'users' ? (
-          <Button onClick={openCreateUser} className="gradient-primary border-0 text-white">
+          <Button variant="success" onClick={openCreateUser}>
             <Plus className="h-4 w-4 mr-1" /> Create User
           </Button>
         ) : (
-          <Button onClick={openCreateRole} className="gradient-primary border-0 text-white">
+          <Button variant="success" onClick={openCreateRole}>
             <Plus className="h-4 w-4 mr-1" /> Create Role
           </Button>
         )}
@@ -352,7 +352,7 @@ const UserRoleManagement = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUserDialogOpen(false)}>Cancel</Button>
-            <Button onClick={saveUser} className="gradient-primary border-0 text-white">{editingUser ? 'Update' : 'Create'}</Button>
+            <Button variant="success" onClick={saveUser}>{editingUser ? 'Update' : 'Create'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -393,7 +393,7 @@ const UserRoleManagement = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRoleDialogOpen(false)}>Cancel</Button>
-            <Button onClick={saveRole} className="gradient-primary border-0 text-white">{editingRole ? 'Update' : 'Create'}</Button>
+            <Button variant="success" onClick={saveRole}>{editingRole ? 'Update' : 'Create'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -210,8 +210,8 @@ const OrderConfirmation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
-        <Button variant="outline" onClick={handleFetchDetails} disabled={fetchingDetails || saving}><Search className="h-4 w-4 mr-1" /> {fetchingDetails ? 'Fetching...' : 'Fetch Details'}</Button>
-        <Button onClick={handleConfirm} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>
+        <Button variant="info" onClick={handleFetchDetails} disabled={fetchingDetails || saving}><Search className="h-4 w-4 mr-1" /> {fetchingDetails ? 'Fetching...' : 'Fetch Details'}</Button>
+        <Button variant="success" onClick={handleConfirm} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 

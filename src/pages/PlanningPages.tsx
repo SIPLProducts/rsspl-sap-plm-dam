@@ -102,7 +102,7 @@ export const BOMPage = () => {
           <div className="space-y-1.5"><Label className="text-xs">Date</Label><Input type="date" /></div>
           <div className="space-y-1.5"><Label className="text-xs">Equipment</Label><Input placeholder="Equipment" /></div>
           <div className="space-y-1.5"><Label className="text-xs">BOM Usage</Label><Input placeholder="Usage" /></div>
-          <div className="flex items-end"><Button className="w-full"><Search className="h-4 w-4 mr-1" /> Fetch</Button></div>
+          <div className="flex items-end"><Button variant="info" className="w-full"><Search className="h-4 w-4 mr-1" /> Fetch</Button></div>
         </div>
       </CardContent></Card>
       {mockBOMs.map(bom => (
@@ -197,7 +197,7 @@ export const ClassManagement = () => {
     <div className="space-y-6">
       <PageHeader title="Class Management" description="Manage classification system">
         {searched && (
-          <Button variant="outline" onClick={searchClasses} disabled={loading}>
+          <Button variant="info" onClick={searchClasses} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
           </Button>
         )}
@@ -371,7 +371,7 @@ export const CreateClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Class">
-        <Button onClick={submitClass} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitClass} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -477,7 +477,7 @@ export const ChangeClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Change Class">
-        <Button onClick={submitChange} disabled={loading || saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitChange} disabled={loading || saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 mr-2 inline animate-spin" />Loading class data from SAP...</CardContent></Card> : <>
@@ -676,7 +676,7 @@ export const CreateTaskList = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Task List">
-        <Button onClick={handleSaveTaskList} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+        <Button variant="success" onClick={handleSaveTaskList} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/task-lists')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">

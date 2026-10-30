@@ -1246,7 +1246,7 @@ export default function SapIntegration() {
                   className="pl-9"
                 />
               </div>
-              <Button className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
+              <Button variant="success" className="gap-2" onClick={openNew}><Plus className="h-4 w-4" /> Add API Configuration</Button>
             </div>
 
             {loading && (

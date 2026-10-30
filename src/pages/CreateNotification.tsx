@@ -1719,7 +1719,7 @@ const CreateNotification = () => {
         <div className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-sm font-bold leading-6">{itemsSubTab === 'object' ? 'Items – Object Parts' : 'Items – Damage Parts'}</CardTitle>
-            <Button size="sm" variant="outline" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
+            <Button variant="success" size="sm" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
           {itemsSubTab === 'object' && f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
           {itemsSubTab === 'damage' && f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
@@ -1795,7 +1795,7 @@ const CreateNotification = () => {
               />
             </div>
             <div className="flex gap-2">
-              <Button className="flex-1 bg-primary text-primary-foreground" onClick={handleQrScan} disabled={!qrInput.trim()}>
+              <Button variant="success" className="flex-1 bg-primary text-primary-foreground" onClick={handleQrScan} disabled={!qrInput.trim()}>
                 <CheckCircle className="h-4 w-4 mr-1" /> Apply
               </Button>
               <Button variant="outline" onClick={() => { setShowQrDialog(false); setQrInput(''); }}>

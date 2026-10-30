@@ -261,7 +261,7 @@ const CreateWorkCentre = () => {
         title={isEdit ? 'Edit Work Centre' : 'Create Work Centre'}
         description={isEdit ? 'Update this work centre directly in SAP' : 'Create a work centre directly in SAP'}
       >
-        <Button onClick={handleSave} disabled={saving || loading} className="gradient-primary border-0 text-white">
+        <Button variant="success" onClick={handleSave} disabled={saving || loading}>
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save
         </Button>
         <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> Cancel</Button>

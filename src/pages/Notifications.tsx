@@ -534,7 +534,7 @@ const Notifications = () => {
                           <pre className="mt-2 whitespace-pre-wrap break-all" aria-label="Notification request details">{JSON.stringify(readDiagnostic, null, 2)}</pre>
                         </details>
                       )}
-                      <Button variant="outline" size="sm" onClick={fetchNotifications}>
+                      <Button variant="info" size="sm" onClick={fetchNotifications}>
                         <RefreshCw className="h-4 w-4 mr-1" /> Retry
                       </Button>
                     </div>

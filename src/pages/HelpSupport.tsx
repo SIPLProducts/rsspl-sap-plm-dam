@@ -212,7 +212,7 @@ const HelpSupport = () => {
                       ))}
                     </div>
                   </div>
-                  <Button onClick={submitTicket} className="w-full gradient-primary border-0 text-white gap-1.5">
+                  <Button variant="success" onClick={submitTicket} className="w-full  gap-1.5">
                     <Send className="h-4 w-4" /> Submit Ticket
                   </Button>
                 </div>

@@ -476,7 +476,7 @@ const CreateFunctionalLocation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title={isEditMode ? 'Change Functional Location' : 'Create Functional Location'} description={isEditMode ? 'Update functional location master data in SAP' : 'Add a new location to the hierarchy'}>
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
