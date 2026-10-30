@@ -307,14 +307,15 @@
 
 /* App looks: Work Order screens follow the global emerald/dark/glass colors. */
 .work-order-screen { --primary: 161 94% 30%; --ring: 161 94% 30%; }
-html:is(.dark,.glass) .work-order-screen, html:is(.dark,.glass) .work-order-screen * {
+html.dark .work-order-screen, html.dark .work-order-screen * {
   --background: 160 40% 5%; --card: 160 32% 9%; --foreground: 150 20% 95%;
   --muted: 160 22% 14%; --muted-foreground: 150 12% 65%; --border: 160 20% 20%;
   --primary: 160 84% 42%; --ring: 160 84% 42%; --sap-title: 160 32% 11%; --sap-active: 160 25% 16%;
 }
 html.glass .work-order-screen, html.glass .work-order-screen * {
-  --background: 162 45% 6% / 0; --card: 160 30% 14% / 0.55; --muted: 160 22% 18% / 0.55;
-  --border: 150 40% 80% / 0.14; --sap-title: 160 30% 14% / 0.4; --sap-active: 160 25% 20% / 0.6;
+  --background: 0 0% 0% / 0; --card: 36 40% 92% / 0.35; --foreground: 30 27% 13%; --muted: 36 30% 96% / 0.35;
+  --muted-foreground: 30 21% 35%; --border: 0 0% 100% / 0.55; --primary: 0 0% 10%; --ring: 0 0% 10%;
+  --sap-title: 36 40% 96% / 0.4; --sap-active: 36 40% 98% / 0.55;
 }
 
 /* Header Data: one row split in two halves — tabbed malfunction box | first operation + other fields */
