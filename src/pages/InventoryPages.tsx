@@ -54,7 +54,7 @@ export const CreatePermit = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Permit">
-        <Button variant="teal"><Printer className="h-4 w-4 mr-1" /> Print</Button>
+        <Button variant="outline"><Printer className="h-4 w-4 mr-1" /> Print</Button>
         <Button onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/permits')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
