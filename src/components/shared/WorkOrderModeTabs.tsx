@@ -10,6 +10,12 @@ const modes: { key: Exclude<WorkOrderMode, 'list'>; label: string; icon: typeof 
   { key: 'display', label: 'Display', icon: Eye },
 ];
 
+const modeColors: Record<Exclude<WorkOrderMode, 'list'>, string> = {
+  create: 'from-btn-success to-btn-success-2 ring-btn-success shadow-btn-success/40',
+  edit: 'from-btn-violet to-btn-violet-2 ring-btn-violet shadow-btn-violet/40',
+  display: 'from-btn-info to-btn-info-2 ring-btn-info shadow-btn-info/40',
+};
+
 export const workOrderModePath = (mode: WorkOrderMode, number?: string) => {
   if (mode === 'list') return '/work-orders';
   if (mode === 'create') return '/work-orders/create';
@@ -25,10 +31,10 @@ export function WorkOrderModeTabs({ mode, number, state, compact }: { mode: Work
     if (target !== mode) navigate(workOrderModePath(target, target === 'create' || target === 'list' ? undefined : number), { state });
   };
   return <nav aria-label="Work order mode" className="flex flex-wrap items-center gap-2">
-    <div className={cn('inline-flex border border-border bg-card', compact ? 'rounded-md p-0.5' : 'rounded-lg p-1 shadow-sm')}>
+    <div className={cn('inline-flex', compact ? 'gap-1' : 'gap-2')}>
       {modes.map(({ key, label, icon: Icon }) => <button key={key} type="button" aria-current={key === mode ? 'page' : undefined} onClick={() => go(key)}
-        className={cn('inline-flex items-center rounded-md font-semibold transition-colors', compact ? 'h-6 gap-1 px-2 text-[11px]' : 'h-9 gap-2 px-4 text-sm',
-          key === mode ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+        className={cn('inline-flex items-center rounded-md font-semibold text-white bg-gradient-to-br transition-all hover:brightness-110', compact ? 'h-6 gap-1 px-2 text-[11px]' : 'h-10 gap-2 px-4 text-sm',
+          modeColors[key], key === mode ? 'ring-2 ring-offset-1 ring-offset-background shadow-lg' : 'opacity-85 shadow-sm')}>
         <Icon aria-hidden="true" className={compact ? 'h-3 w-3' : 'h-4 w-4'} />{label}
       </button>)}
     </div>
