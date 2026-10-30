@@ -14,6 +14,18 @@ export default {
     },
     extend: {
       colors: {
+        "btn-info": "hsl(var(--btn-info))",
+        "btn-info-2": "hsl(var(--btn-info-2))",
+        "btn-success": "hsl(var(--btn-success))",
+        "btn-success-2": "hsl(var(--btn-success-2))",
+        "btn-teal": "hsl(var(--btn-teal))",
+        "btn-teal-2": "hsl(var(--btn-teal-2))",
+        "btn-violet": "hsl(var(--btn-violet))",
+        "btn-violet-2": "hsl(var(--btn-violet-2))",
+        "btn-warning": "hsl(var(--btn-warning))",
+        "btn-warning-2": "hsl(var(--btn-warning-2))",
+        "btn-danger": "hsl(var(--btn-danger))",
+        "btn-danger-2": "hsl(var(--btn-danger-2))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

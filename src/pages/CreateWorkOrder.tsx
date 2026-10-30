@@ -952,7 +952,7 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled={!releaseAvailable || releasing || saving} variant="outline" aria-label="Release work order" onClick={handleRelease}>
+                  <Button disabled={!releaseAvailable || releasing || saving} variant="success" aria-label="Release work order" onClick={handleRelease}>
                     {releasing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />} Release
                   </Button>
                 </span>
@@ -964,7 +964,7 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled={!techCompleteAvailable || techCompleting || saving} variant="outline" aria-label="Technically complete work order" onClick={handleTechComplete}>
+                  <Button disabled={!techCompleteAvailable || techCompleting || saving} variant="teal" aria-label="Technically complete work order" onClick={handleTechComplete}>
                     {techCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Technical Completion
                   </Button>
                 </span>
@@ -976,7 +976,7 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled={!businessCompleteAvailable || businessCompleting || saving} variant="outline" aria-label="Business complete work order" onClick={handleBusinessComplete}>
+                  <Button disabled={!businessCompleteAvailable || businessCompleting || saving} variant="violet" aria-label="Business complete work order" onClick={handleBusinessComplete}>
                     {businessCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Business Completion
                   </Button>
                 </span>
@@ -988,7 +988,7 @@ const CreateWorkOrder = () => {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={0}>
-                  <Button disabled={!cancelBusinessAvailable || cancellingBusiness || saving} variant="outline" aria-label="Cancel business completion of work order" onClick={handleCancelBusinessComplete}>
+                  <Button disabled={!cancelBusinessAvailable || cancellingBusiness || saving} variant="warning" aria-label="Cancel business completion of work order" onClick={handleCancelBusinessComplete}>
                     {cancellingBusiness ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <XCircle className="h-4 w-4 mr-1" />} Cancel Business Completion
                   </Button>
                 </span>
@@ -996,7 +996,7 @@ const CreateWorkOrder = () => {
               <TooltipContent>{cancelBusinessAvailable ? 'Cancel the business completion of this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
             </Tooltip>
           )}
-          <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+          <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>

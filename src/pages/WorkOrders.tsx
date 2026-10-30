@@ -323,11 +323,11 @@ const WorkOrders = () => {
     <div className="space-y-6">
       <WorkOrderModeTabs mode="list" />
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
-        <Button variant="outline" onClick={fetchWorkOrders} disabled={loading}>
+        <Button variant="info" onClick={fetchWorkOrders} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
         </Button>
         {!isReadOnly && (
-          <Button onClick={() => navigate('/work-orders/create')} className="gradient-primary border-0 text-white">
+          <Button variant="success" onClick={() => navigate('/work-orders/create')}>
             <Plus className="h-4 w-4 mr-1" /> Create Work Order
           </Button>
         )}
@@ -350,7 +350,7 @@ const WorkOrders = () => {
                     className="pl-8"
                   />
                 </div>
-                <Button variant="outline" onClick={fetchSingleWorkOrder} disabled={loading} className="shrink-0">
+                <Button variant="info" onClick={fetchSingleWorkOrder} disabled={loading} className="shrink-0">
                   {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
                 </Button>
               </div>
@@ -363,7 +363,7 @@ const WorkOrders = () => {
                   <Input placeholder="Search by order number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
                 </div>
                 {hasActiveFilters && (
-                  <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground shrink-0 h-10">
+                  <Button variant="warning" size="sm" onClick={resetFilters} className="text-xs shrink-0 h-10">
                     <RotateCcw className="h-3 w-3 mr-1" /> Reset
                   </Button>
                 )}
@@ -539,7 +539,7 @@ const WorkOrders = () => {
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
-                      <Button variant="outline" size="sm" onClick={fetchWorkOrders}><RefreshCw className="h-4 w-4 mr-1" /> Retry</Button>
+                      <Button variant="info" size="sm" onClick={fetchWorkOrders}><RefreshCw className="h-4 w-4 mr-1" /> Retry</Button>
                     </div>
                   </TableCell>
                 </TableRow>
