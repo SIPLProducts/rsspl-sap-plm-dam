@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "next-themes";
+import { GlassDarkSync } from "@/components/theme/GlassDarkSync";
 import GatePass from "./pages/GatePass";
 import MaterialSlipScreen from "./pages/MaterialSlipScreen";
 import RgpInputScreen from "./pages/RgpInputScreen";
@@ -104,7 +105,8 @@ const App = () => {
   }, []);
 
   return (
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} value={{ light: "light", dark: "dark", glass: "dark glass" }} storageKey="app-look">
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} storageKey="app-look">
+  <GlassDarkSync />
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
