@@ -919,7 +919,6 @@ const CreateWorkOrder = () => {
 
   return (
     <div className="work-order-screen min-w-0 space-y-3">
-      <WorkOrderModeTabs mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={decodedOrderNumber || undefined} state={location.state} />
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -940,6 +939,7 @@ const CreateWorkOrder = () => {
             })}
           </dl>
         )}
+        <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2"><WorkOrderModeTabs compact mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={decodedOrderNumber || undefined} state={location.state} />
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           {isEditMode && (
             <Tooltip>
@@ -991,7 +991,7 @@ const CreateWorkOrder = () => {
           )}
           <Button onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-        </div>}
+        </div>}</div>
       </div>
 
       {loadingDetails && (
