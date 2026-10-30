@@ -266,7 +266,7 @@ const Notifications = () => {
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
           {!isReadOnly && (
-            <Button onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
+            <Button variant="success" onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
               <Plus className="h-4 w-4 mr-1" /> Create Notification
             </Button>
           )}
@@ -534,7 +534,7 @@ const Notifications = () => {
                           <pre className="mt-2 whitespace-pre-wrap break-all" aria-label="Notification request details">{JSON.stringify(readDiagnostic, null, 2)}</pre>
                         </details>
                       )}
-                      <Button variant="outline" size="sm" onClick={fetchNotifications}>
+                      <Button variant="info" size="sm" onClick={fetchNotifications}>
                         <RefreshCw className="h-4 w-4 mr-1" /> Retry
                       </Button>
                     </div>

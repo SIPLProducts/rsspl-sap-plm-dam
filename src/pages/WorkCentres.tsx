@@ -98,10 +98,10 @@ const WorkCentres = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Work Centres" description="Manage maintenance work centres">
-        <Button variant="outline" onClick={loadWorkCenters} disabled={loading}>
+        <Button variant="info" onClick={loadWorkCenters} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
         </Button>
-        <Button onClick={() => navigate('/work-centres/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
+        <Button variant="success" onClick={() => navigate('/work-centres/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
 
       {/* Filters */}

@@ -553,7 +553,7 @@ const CreateEquipment = () => {
   return (
     <div className="space-y-6">
       <PageHeader title={isEditMode ? 'Change Equipment' : 'Create Equipment'} description={isEditMode ? 'Update equipment master data in SAP' : 'Register new equipment in the system'}>
-        <Button onClick={handleSave} disabled={saving || loadingEquipment} className="gradient-primary border-0 text-white">
+        <Button variant="success" onClick={handleSave} disabled={saving || loadingEquipment}>
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : loadingEquipment ? 'Loading...' : 'Save'}
         </Button>
@@ -848,10 +848,10 @@ const CreateEquipment = () => {
                     Scan this QR code to quickly create notifications for this equipment.
                   </p>
                   <div className="flex gap-2 w-full">
-                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={downloadQR}>
+                    <Button variant="teal" size="sm" className="flex-1 text-xs" onClick={downloadQR}>
                       <Download className="h-3 w-3 mr-1" /> Download
                     </Button>
-                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={printQR}>
+                    <Button variant="teal" size="sm" className="flex-1 text-xs" onClick={printQR}>
                       <Printer className="h-3 w-3 mr-1" /> Print
                     </Button>
                   </div>

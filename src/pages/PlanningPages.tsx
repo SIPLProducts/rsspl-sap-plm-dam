@@ -48,7 +48,7 @@ export const Characteristics = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Characteristics" description="Manage measurement characteristics">
-        <Button onClick={() => navigate('/characteristics/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
+        <Button variant="success" onClick={() => navigate('/characteristics/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0">
         <Table><TableHeader><TableRow><TableHead>ID</TableHead><TableHead>Description</TableHead><TableHead>Group</TableHead><TableHead>Data Type</TableHead><TableHead className="hidden md:table-cell">Status</TableHead></TableRow></TableHeader>
@@ -70,7 +70,7 @@ export const CreateCharacteristic = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Characteristic">
-        <Button onClick={() => { toast.success('Created (mock)'); navigate('/characteristics'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('Created (mock)'); navigate('/characteristics'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/characteristics')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -95,14 +95,14 @@ export const BOMPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Bill of Materials" description="Equipment BOM management">
-        <Button onClick={() => navigate('/bom/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create BOM</Button>
+        <Button variant="success" onClick={() => navigate('/bom/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create BOM</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Equipment BOM Lookup</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div className="space-y-1.5"><Label className="text-xs">Date</Label><Input type="date" /></div>
           <div className="space-y-1.5"><Label className="text-xs">Equipment</Label><Input placeholder="Equipment" /></div>
           <div className="space-y-1.5"><Label className="text-xs">BOM Usage</Label><Input placeholder="Usage" /></div>
-          <div className="flex items-end"><Button className="w-full"><Search className="h-4 w-4 mr-1" /> Fetch</Button></div>
+          <div className="flex items-end"><Button variant="info" className="w-full"><Search className="h-4 w-4 mr-1" /> Fetch</Button></div>
         </div>
       </CardContent></Card>
       {mockBOMs.map(bom => (
@@ -126,7 +126,7 @@ export const CreateBOM = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create BOM">
-        <Button onClick={() => { toast.success('BOM created (mock)'); navigate('/bom'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('BOM created (mock)'); navigate('/bom'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/bom')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -138,7 +138,7 @@ export const CreateBOM = () => {
         </div>
       </CardContent></Card>
       <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Items</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setItems([...items, { ItemNumber: String((items.length+1)*10).padStart(4,'0'), ItemCategory:'', Material:'', Description:'', UOM:'EA', Quantity:1 }])}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+        <Button variant="success" size="sm" onClick={() => setItems([...items, { ItemNumber: String((items.length+1)*10).padStart(4,'0'), ItemCategory:'', Material:'', Description:'', UOM:'EA', Quantity:1 }])}><Plus className="h-3 w-3 mr-1" /> Add</Button>
       </div></CardHeader><CardContent className="p-0">
         <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Category</TableHead><TableHead>Material</TableHead><TableHead>UOM</TableHead><TableHead>Qty</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
           <TableBody>{items.map((_, idx) => (
@@ -197,11 +197,11 @@ export const ClassManagement = () => {
     <div className="space-y-6">
       <PageHeader title="Class Management" description="Manage classification system">
         {searched && (
-          <Button variant="outline" onClick={searchClasses} disabled={loading}>
+          <Button variant="info" onClick={searchClasses} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
           </Button>
         )}
-        <Button onClick={() => navigate('/classes/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Class</Button>
+        <Button variant="success" onClick={() => navigate('/classes/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Class</Button>
       </PageHeader>
 
       <Card className="glass-card">
@@ -371,7 +371,7 @@ export const CreateClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Class">
-        <Button onClick={submitClass} disabled={saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitClass} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -385,7 +385,7 @@ export const CreateClass = () => {
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs" htmlFor="create-class-description">Description</Label><Textarea id="create-class-description" rows={2} value={form.DESC} onChange={event => updateField('DESC', event.target.value)} /></div>
         </div>
       </CardContent></Card>
-      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button size="sm" variant="outline" onClick={() => setForm(previous => ({ ...previous, char: [...(previous.char ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
+      <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button variant="success" size="sm" onClick={() => setForm(previous => ({ ...previous, char: [...(previous.char ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
         {(form.char ?? []).map((item, index) => <div key={index} className="flex items-end gap-2"><div className="flex-1 space-y-1.5"><Label className="text-xs" htmlFor={`class-characteristic-${index}`}>Characteristics</Label><Input id={`class-characteristic-${index}`} value={item.NAME_CHAR} onChange={event => updateCharacteristic(index, event.target.value)} /></div><Button variant="ghost" size="icon" aria-label={`Remove characteristic ${index + 1}`} disabled={(form.char ?? []).length === 1} onClick={() => setForm(previous => ({ ...previous, char: (previous.char ?? []).filter((_, itemIndex) => itemIndex !== index) }))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}
       </CardContent></Card>
       {error && <Card className="glass-card border-l-4 border-l-destructive"><CardContent className="p-4 flex items-start gap-3"><AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" /><p className="text-sm text-muted-foreground whitespace-pre-line break-all">{error}</p></CardContent></Card>}
@@ -477,7 +477,7 @@ export const ChangeClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Change Class">
-        <Button onClick={submitChange} disabled={loading || saving} className="gradient-primary border-0 text-white">{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitChange} disabled={loading || saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 mr-2 inline animate-spin" />Loading class data from SAP...</CardContent></Card> : <>
@@ -490,7 +490,7 @@ export const ChangeClass = () => {
           <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-valid-to">VALID TO</Label><Input id="change-class-valid-to" type="date" value={form.VALID_TO} onChange={event => updateField('VALID_TO', event.target.value)} /></div>
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label className="text-xs" htmlFor="change-class-description">Description</Label><Textarea id="change-class-description" rows={2} value={form.DESC} onChange={event => updateField('DESC', event.target.value)} /></div>
         </div></CardContent></Card>
-        <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button size="sm" variant="outline" onClick={() => setForm(previous => ({ ...previous, CHAR: [...(previous.CHAR ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
+        <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-base">Characteristics</CardTitle><Button variant="success" size="sm" onClick={() => setForm(previous => ({ ...previous, CHAR: [...(previous.CHAR ?? []), { NAME_CHAR: '' }] }))}><Plus className="h-3 w-3 mr-1" /> Add</Button></div></CardHeader><CardContent className="space-y-3">
           {(form.CHAR ?? []).map((item, index) => <div key={index} className="flex items-end gap-2"><div className="flex-1 space-y-1.5"><Label className="text-xs" htmlFor={`change-class-characteristic-${index}`}>Characteristics</Label><Input id={`change-class-characteristic-${index}`} value={item.NAME_CHAR} onChange={event => setForm(previous => ({ ...previous, CHAR: (previous.CHAR ?? []).map((entry, itemIndex) => itemIndex === index ? { NAME_CHAR: event.target.value } : entry) }))} /></div><Button variant="ghost" size="icon" aria-label={`Remove characteristic ${index + 1}`} disabled={(form.CHAR ?? []).length === 1} onClick={() => setForm(previous => ({ ...previous, CHAR: (previous.CHAR ?? []).filter((_, itemIndex) => itemIndex !== index) }))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}
         </CardContent></Card>
       </>}
@@ -506,7 +506,7 @@ export const MaintenancePlans = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Maintenance Plans" description="Preventive maintenance scheduling">
-        <Button onClick={() => navigate('/maintenance-plans/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Plan</Button>
+        <Button variant="success" onClick={() => navigate('/maintenance-plans/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Plan</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0">
         <Table><TableHeader><TableRow><TableHead>Plan No.</TableHead><TableHead>Description</TableHead><TableHead className="hidden md:table-cell">Category</TableHead><TableHead className="hidden md:table-cell">Strategy</TableHead><TableHead className="hidden lg:table-cell">Period</TableHead><TableHead className="hidden lg:table-cell">Location</TableHead></TableRow></TableHeader>
@@ -523,7 +523,7 @@ export const CreateMaintenancePlan = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Maintenance Plan">
-        <Button onClick={() => { toast.success('Plan created (mock)'); navigate('/maintenance-plans'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('Plan created (mock)'); navigate('/maintenance-plans'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/maintenance-plans')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -594,7 +594,7 @@ export const TaskLists = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="General Task Lists" description="Standardized maintenance procedures">
-        <Button onClick={() => navigate('/task-lists/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
+        <Button variant="success" onClick={() => navigate('/task-lists/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
         <Table><TableHeader><TableRow><TableHead>Task List</TableHead><TableHead>Description</TableHead><TableHead>Planning Plant</TableHead><TableHead>Work Center</TableHead><TableHead>Usage</TableHead><TableHead>Status</TableHead><TableHead>Maintenance Strategy</TableHead><TableHead>Field Combination</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
@@ -676,7 +676,7 @@ export const CreateTaskList = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Task List">
-        <Button onClick={handleSaveTaskList} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+        <Button variant="success" onClick={handleSaveTaskList} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/task-lists')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">

@@ -148,7 +148,7 @@ export default function SharviAI() {
           </div>
         </div>
         {messages.length > 0 && (
-          <Button variant="outline" size="sm" onClick={clear} className="gap-2">
+          <Button variant="danger" size="sm" onClick={clear} className="gap-2">
             <Trash2 className="h-4 w-4" /> Clear chat
           </Button>
         )}

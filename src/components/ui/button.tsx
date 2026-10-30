@@ -14,6 +14,12 @@ const buttonVariants = cva(
         outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        info: "bg-gradient-to-br from-btn-info to-btn-info-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-info)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-info)/0.7)] transition-all",
+        success: "bg-gradient-to-br from-btn-success to-btn-success-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-success)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-success)/0.7)] transition-all",
+        teal: "bg-gradient-to-br from-btn-teal to-btn-teal-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-teal)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-teal)/0.7)] transition-all",
+        violet: "bg-gradient-to-br from-btn-violet to-btn-violet-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-violet)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-violet)/0.7)] transition-all",
+        warning: "bg-gradient-to-br from-btn-warning to-btn-warning-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-warning)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-warning)/0.7)] transition-all",
+        danger: "bg-gradient-to-br from-btn-danger to-btn-danger-2 text-white border-0 shadow-[0_4px_14px_-4px_hsl(var(--btn-danger)/0.6)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_hsl(var(--btn-danger)/0.7)] transition-all",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

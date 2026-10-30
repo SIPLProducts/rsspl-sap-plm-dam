@@ -115,10 +115,10 @@ const FunctionalLocations = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Functional Locations" description="Manage functional location hierarchy">
-        <Button variant="outline" onClick={loadFunctionalLocations} disabled={loading}>
+        <Button variant="info" onClick={loadFunctionalLocations} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh SAP
         </Button>
-        <Button onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
+        <Button variant="success" onClick={() => navigate('/functional-locations/create')} className="gradient-primary border-0 text-white">
           <Plus className="h-4 w-4 mr-1" /> Create Location
         </Button>
       </PageHeader>
@@ -128,7 +128,7 @@ const FunctionalLocations = () => {
           <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
             <p className="text-sm text-muted-foreground flex-1 break-all">{loadError}</p>
-            <Button variant="outline" size="sm" onClick={loadFunctionalLocations}>
+            <Button variant="info" size="sm" onClick={loadFunctionalLocations}>
               <RefreshCw className="h-3.5 w-3.5 mr-1" /> Retry
             </Button>
           </CardContent>

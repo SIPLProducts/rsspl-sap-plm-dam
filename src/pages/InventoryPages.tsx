@@ -31,7 +31,7 @@ export const Permits = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Permits" description="Work permits management">
-        <Button onClick={() => navigate('/permits/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Add Permit</Button>
+        <Button variant="success" onClick={() => navigate('/permits/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Add Permit</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="p-0">
         <Table><TableHeader><TableRow><TableHead>Permit No.</TableHead><TableHead>Description</TableHead><TableHead>Category</TableHead><TableHead className="hidden md:table-cell">Order Release</TableHead><TableHead className="hidden md:table-cell">Completion</TableHead></TableRow></TableHeader>
@@ -54,8 +54,8 @@ export const CreatePermit = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Permit">
-        <Button variant="outline"><Printer className="h-4 w-4 mr-1" /> Print</Button>
-        <Button onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="teal"><Printer className="h-4 w-4 mr-1" /> Print</Button>
+        <Button variant="success" onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/permits')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -295,11 +295,11 @@ export const PurchaseRequisitionPage = () => {
           {usingLive ? (loading ? 'Loading…' : 'Live SAP') : 'Mock Data'}
         </Badge>
         {usingLive && (
-          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="text-xs mr-2">
+          <Button variant="warning" size="sm" onClick={handleRefresh} disabled={loading} className="text-xs mr-2">
             <RotateCcw className={cn("h-3.5 w-3.5 mr-1", loading && "animate-spin")} /> Refresh
           </Button>
         )}
-        <Button onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
+        <Button variant="success" onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
       </PageHeader>
 
       {/* Filters */}
@@ -555,7 +555,7 @@ export const CreatePurchaseRequisition = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Purchase Requisition (ME51N)" description="Create a new purchase requisition">
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+        <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
@@ -576,7 +576,7 @@ export const CreatePurchaseRequisition = () => {
         </div>
       </CardContent></Card>
       <Card className="glass-card"><CardHeader className="pb-2"><div className="flex items-center justify-between"><CardTitle className="text-sm">Item Overview</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setItems([...items, blankPRRow(items.length)])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
+        <Button variant="success" size="sm" onClick={() => setItems([...items, blankPRRow(items.length)])}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
       </div></CardHeader><CardContent className="p-0">
         <div className="overflow-x-auto">
           <Table><TableHeader><TableRow>
@@ -676,7 +676,7 @@ const LiveChangePR = ({ initialDetail, onClose, onSaved }: {
     <div className="space-y-6">
       <PageHeader title={`Change PR: ${header.BANFN} (ME52N)`} description="Live SAP — edit header & items, then Save">
         <Badge variant="outline" className="text-xs bg-blue-100 text-blue-700">Live SAP</Badge>
-        <Button onClick={handleSave} disabled={saving} className="gradient-primary border-0 text-white">
+        <Button variant="success" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}
         </Button>
         <Button variant="outline" onClick={onClose}><X className="h-4 w-4 mr-1" /> Cancel</Button>
@@ -818,7 +818,7 @@ export const ChangePurchaseRequisition = () => {
         <Badge variant="outline" className={cn("text-xs", prStatusColors[status])}>{PR_STATUS_LABELS[status as PRStatus]}</Badge>
         {canApprove && <Button onClick={handleApprove} className="bg-green-600 hover:bg-green-700 text-white border-0 text-xs h-9">✓ Approve</Button>}
         {canReject && <Button onClick={handleReject} variant="destructive" className="text-xs h-9">✗ Reject</Button>}
-        <Button onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
@@ -1015,7 +1015,7 @@ export const StockLookup = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52">
-        <Button variant="outline" onClick={loadStockFromSap} disabled={isLoadingStock}>
+        <Button variant="warning" onClick={loadStockFromSap} disabled={isLoadingStock}>
           <RotateCcw className={cn("h-4 w-4 mr-1", isLoadingStock && "animate-spin")} />
           {isLoadingStock ? 'Loading SAP...' : 'Display Stock'}
         </Button>
@@ -1344,7 +1344,7 @@ export const PRApprovals = () => {
         <Badge variant="outline" className={cn('text-[10px] mr-2', usingLive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-muted text-muted-foreground')}>
           {usingLive ? (loading ? 'Loading…' : 'Live SAP') : 'Mock Data'}
         </Badge>
-        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+        <Button variant="warning" size="sm" onClick={handleRefresh} disabled={loading}>
           <RotateCcw className={cn('h-4 w-4 mr-1', loading && 'animate-spin')} /> Refresh
         </Button>
       </PageHeader>
@@ -1390,8 +1390,7 @@ export const PRApprovals = () => {
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="outline" size="sm"
+                        <Button variant="danger" size="sm"
                           disabled={busy === r.BANFN}
                           onClick={() => setPending({ type: 'reject', row: r })}
                         >

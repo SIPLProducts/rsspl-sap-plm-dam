@@ -13,7 +13,7 @@ const CreateMeasuringDocument = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Measuring Document" description="Record a new measurement reading">
-        <Button onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Measurement Details</CardTitle></CardHeader><CardContent>
