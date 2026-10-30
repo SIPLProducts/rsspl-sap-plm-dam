@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DEMO_ROLES, useRole, clearRole } from '@/lib/roles';
 import { toast } from 'sonner';
+import { ThemeMenu } from '@/components/theme/ThemeMenu';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -42,6 +43,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
 
               <div className="flex items-center gap-1.5">
+                <ThemeMenu />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
