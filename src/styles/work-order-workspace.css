@@ -348,3 +348,17 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
 @media (min-width: 641px) and (max-width: 1023px) {
   .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:not(:has(> .work-order-split-row)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 }
+
+/* Control tab: 3 | 2 | 5 | 2 card row, labels beside inputs */
+@media (min-width: 1024px) {
+  .work-order-screen .work-order-tab-content > section[aria-label='Administrative data'] { grid-column: span 3; }
+  .work-order-screen .work-order-tab-content > section[aria-label='Planning indicator'] { grid-column: span 2; }
+  .work-order-screen .work-order-tab-content > section[aria-label='Parameters'] { grid-column: span 5; }
+  .work-order-screen .work-order-tab-content > section[aria-label='Reservations/purchase requisitions'] { grid-column: span 2; }
+}
+.work-order-screen section:is([aria-label='Administrative data'],[aria-label='Parameters'],[aria-label='Reservations/purchase requisitions']) .flex.flex-wrap.items-center { display: grid; grid-template-columns: 7rem minmax(0, 1fr); flex-wrap: nowrap; gap: .375rem; }
+.work-order-screen section:is([aria-label='Administrative data'],[aria-label='Parameters'],[aria-label='Reservations/purchase requisitions']) .flex.flex-wrap.items-center > label { width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work-order-screen section:is([aria-label='Administrative data'],[aria-label='Parameters'],[aria-label='Reservations/purchase requisitions']) .flex.flex-wrap.items-center > :not(label) { width: 100% !important; min-width: 0 !important; max-width: none !important; }
+.work-order-screen section[aria-label='Parameters'] .grid { column-gap: .75rem !important; }
+.work-order-screen section[aria-label='Reservations/purchase requisitions'] .flex.flex-wrap.items-center { grid-template-columns: 1fr; }
+.work-order-screen section[aria-label='Planning indicator'] [role='radiogroup'] { gap: .25rem; }
