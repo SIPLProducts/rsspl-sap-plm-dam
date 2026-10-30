@@ -442,7 +442,7 @@ const WorkOrders = () => {
               <span tabIndex={0}>
                 <Button
                   disabled={!selectedOrder || !releaseAvailable || releasing}
-                  variant="outline"
+                  variant="success"
                   size="sm"
                   aria-label="Release selected work order"
                   onClick={handleRelease}
@@ -460,7 +460,7 @@ const WorkOrders = () => {
               <span tabIndex={0}>
                 <Button
                   disabled={!selectedOrder || !techCompleteAvailable || techCompleting}
-                  variant="outline"
+                  variant="teal"
                   size="sm"
                   aria-label="Technically complete selected work order"
                   onClick={handleTechComplete}
@@ -478,7 +478,7 @@ const WorkOrders = () => {
               <span tabIndex={0}>
                 <Button
                   disabled={!selectedOrder || !businessCompleteAvailable || businessCompleting}
-                  variant="outline"
+                  variant="violet"
                   size="sm"
                   aria-label="Business complete selected work order"
                   onClick={handleBusinessComplete}
@@ -496,7 +496,7 @@ const WorkOrders = () => {
               <span tabIndex={0}>
                 <Button
                   disabled={!selectedOrder || !cancelBusinessAvailable || cancellingBusiness}
-                  variant="outline"
+                  variant="warning"
                   size="sm"
                   aria-label="Cancel business completion of selected work order"
                   onClick={handleCancelBusinessComplete}
