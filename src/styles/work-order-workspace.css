@@ -257,3 +257,8 @@
 @media (max-width: 767px) {
   .work-order-screen .work-order-field, .work-order-screen .work-order-tab-content .work-order-field { grid-template-columns: 6rem minmax(0, 1fr); }
 }
+.work-order-screen .work-order-central-header .work-order-field { display: flex; align-items: center; gap: .375rem; }
+.work-order-screen .work-order-central-header .work-order-field > label { white-space: nowrap; }
+.work-order-screen .work-order-central-fields { grid-template-columns: auto auto minmax(0, 1fr); gap: .375rem 1rem; align-items: center; }
+.work-order-screen .work-order-central-fields textarea { min-height: 1.5rem; height: 1.5rem; flex: 1; }
+.work-order-screen .work-order-field > button[role='checkbox'], .work-order-screen .work-order-field > button[role='switch'] { height: 1rem; min-height: 1rem; width: auto; justify-self: start; }
