@@ -296,3 +296,11 @@
 /* Person responsible card: two columns of 5 fields */
 .work-order-screen section.work-order-sap-box.work-order-cols-2[aria-label="Person responsible"] .work-order-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .work-order-screen section.work-order-sap-box.work-order-cols-2[aria-label="Person responsible"] .work-order-section-grid { grid-template-columns: 1fr; } }
+/* Header Data: six cards in one row */
+.work-order-screen .work-order-six-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.work-order-screen .work-order-six-row > section { min-width: 0; margin: 0; }
+.work-order-screen .work-order-six-row .work-order-section-grid { grid-template-columns: 1fr !important; }
+.work-order-screen .work-order-six-row .work-order-field { display: grid !important; grid-template-columns: 1fr !important; row-gap: .125rem; }
+.work-order-screen .work-order-six-row .work-order-field > :not(label) { grid-column: 1 !important; }
+@media (max-width: 1280px) { .work-order-screen .work-order-six-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .work-order-screen .work-order-six-row { grid-template-columns: 1fr; } }
