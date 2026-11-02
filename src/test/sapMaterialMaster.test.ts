@@ -12,3 +12,11 @@ describe('materials by plant', () => {
   it('no auto-fill for a code outside the plant', () => expect(getPlantMaterial('100000017', '3741')).toBeUndefined());
   it('auto-fills within the plant', () => expect(getPlantMaterial('100000017', '3750')?.uom).toBe('TO'));
 });
+
+import { getMaterials as gm3741, getPlantMaterial as gpm3741 } from "@/lib/sapMaterialMaster";
+describe("plant 3741 materials", () => {
+  it("lists 7 materials for plant 3741", () => { expect(gm3741("3741")).toHaveLength(7); });
+  it("fills description and unit for 500001903", () => {
+    expect(gpm3741("500001903", "3741")).toMatchObject({ desc: "Backhoe Loader", uom: "NOS" });
+  });
+});
