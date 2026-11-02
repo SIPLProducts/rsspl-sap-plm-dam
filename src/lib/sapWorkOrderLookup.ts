@@ -16,6 +16,21 @@ export type WorkOrderLookupData = { row: SapWorkOrder; fields: SapFieldMapping[]
 
 export const WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD = { order: '000001000043' };
 
+/**
+ * Identify the read-only Work Order detail API (GET with `{ order }` body).
+ * Matched by address with any prefix (e.g. /dam/workorder/order), so a name
+ * spelling such as "Work Order Ftech" does not decide it. Write APIs excluded.
+ */
+export const isWorkOrderLookupApi = (cfg: { name?: string; endpointPath?: string; method?: string }) => {
+  const name = String(cfg.name || '').toLowerCase().trim();
+  // Release / completion / change APIs share this address with POST/PUT.
+  if (cfg.method && cfg.method.toUpperCase() !== 'GET') return false;
+  const path = String(cfg.endpointPath || '').split('?')[0].replace(/\/+$/, '');
+  if (/(create|change|update|add|edit|modify)/i.test(name)) return false;
+  return /\/workorder\/order$/i.test(path)
+    || /(get|fetch|lookup|display|detail)\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get|fetch)/i.test(name);
+};
+
 export const normalizeWorkOrderLookupPayload = (payload: unknown) => {
   const source = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
   const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? '').trim();

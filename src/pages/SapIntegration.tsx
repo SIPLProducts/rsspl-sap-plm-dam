@@ -36,7 +36,7 @@ import { CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, CHANGE_WORK_CENTER_SAMPLE_RESPONSE }
 import { DISPLAY_CLASS_MASTER_SAMPLE_PAYLOAD, DISPLAY_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMaster';
 import { CREATE_CLASS_MASTER_SAMPLE_PAYLOAD, CREATE_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMasterCreate';
 import { CHANGE_CLASS_MASTER_SAMPLE_PAYLOAD, CHANGE_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMasterChange';
-import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
+import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, isWorkOrderLookupApi, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
 import { callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
@@ -120,11 +120,7 @@ const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
 const isCreateTaskListConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name.toLowerCase().trim());
-const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
-  !/(create|change|update|add|edit|modify)/i.test(cfg.name.toLowerCase().trim()) && (
-    /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
-    /(get|fetch|lookup|display|detail)\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get|fetch)/i.test(cfg.name.toLowerCase().trim())
-  );
+const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'> & { method?: string }) => isWorkOrderLookupApi(cfg);
 const isStockLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
   /(stock|mb52|warehouse)/i.test(`${cfg.name || ''} ${cfg.endpointPath || ''}`);
 
