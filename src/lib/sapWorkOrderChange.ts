@@ -253,3 +253,51 @@ export const describeChangeWorkOrderFailure = (status: number, business: ReturnT
   }
   return business.message || `SAP Error (${status})`;
 };
+
+/** Change request key → key in the live Work Order detail reply, for header readback checks. */
+const CHANGE_WORK_ORDER_READBACK_KEYS: Record<string, string> = {
+  text: 'KTEXT', plngrp: 'INGPR', mwrk_cent: 'VAPLZ', plant: 'IWERK', priok: 'PRIOK',
+  equipmet: 'EQUNR', funct_loc: 'TPLNR', ilart: 'ILART', kostl: 'KOSTL', bukrs: 'BUKRS',
+  gstrp: 'GSTRP', gltrp: 'GLTRP',
+};
+
+const comparableValue = (value: unknown) => {
+  const text = String(value ?? '').trim();
+  if (/^\d{4}-?\d{2}-?\d{2}$/.test(text)) return text.replace(/-/g, '');
+  if (/^-?\d+(\.\d+)?$/.test(text)) return String(Number(text));
+  return text.toLowerCase();
+};
+
+/**
+ * After SAP reports "updated successfully", confirm the header fields the user
+ * touched actually read back with the sent values. SAP can answer success while
+ * ignoring changes (e.g. on technically completed orders).
+ */
+export const verifyChangeWorkOrderApplied = (
+  edits: ChangeWorkOrderEdits | undefined,
+  payload: unknown,
+  live: unknown,
+): { applied: boolean; mismatched: string[] } => {
+  const sent = asRecord(Array.isArray(payload) ? payload[0] : payload);
+  const liveRow = asRecord(Array.isArray(live) ? live[0] : live);
+  const liveValue = (key: string) => {
+    const match = Object.keys(liveRow).find(k => k.toLowerCase() === key.toLowerCase());
+    return match ? liveRow[match] : undefined;
+  };
+  const sentValue = (key: string) => {
+    const match = Object.keys(sent).find(k => k.toLowerCase() === key.toLowerCase());
+    return match ? sent[match] : undefined;
+  };
+  const checked = new Set<string>();
+  Object.keys(edits?.header || {}).forEach(editKey => {
+    const targets = CHANGE_WORK_ORDER_EDIT_ALIASES.header[editKey.toUpperCase()] || [editKey.toLowerCase()];
+    targets.forEach(target => { if (CHANGE_WORK_ORDER_READBACK_KEYS[target]) checked.add(target); });
+  });
+  const mismatched = [...checked].filter(target =>
+    comparableValue(sentValue(target)) !== comparableValue(liveValue(CHANGE_WORK_ORDER_READBACK_KEYS[target])))
+    .map(target => CHANGE_WORK_ORDER_READBACK_KEYS[target]);
+  return { applied: mismatched.length === 0, mismatched };
+};
+
+/** SAP system status contains TECO (technically completed). */
+export const isTechnicallyCompletedStatus = (status: unknown) => /(^|\s)TECO(\s|$)/i.test(String(status ?? ''));
