@@ -70,7 +70,7 @@ const NrgpReportScreen = () => {
       <Card className="glass-card">
         <CardHeader><CardTitle className="text-base">Filters</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid max-w-xl gap-4">
             <RangeField label="Plant" low={f.plantLow} high={f.plantHigh} onLow={set('plantLow')} onHigh={set('plantHigh')} max={4} list="report-plant-list" hint={getPlantName} />
             <datalist id="report-plant-list">{SAP_PLANTS.map(pl => <option key={pl.code} value={pl.code}>{pl.name}</option>)}</datalist>
             <RangeField label="Date" type="date" low={f.dateLow} high={f.dateHigh} onLow={set('dateLow')} onHigh={set('dateHigh')} />
@@ -87,7 +87,7 @@ const NrgpReportScreen = () => {
             <RangeField label="Maintenance Order" low={f.orderLow} high={f.orderHigh} onLow={set('orderLow')} onHigh={set('orderHigh')} max={12} />
             <RangeField label="Purchase Order" low={f.poLow} high={f.poHigh} onLow={set('poLow')} onHigh={set('poHigh')} max={10} />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex max-w-xl justify-end gap-2">
             <Button variant="warning" onClick={reset} disabled={loading}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
             <Button onClick={search} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{loading ? 'Searching…' : 'Search'}</Button>
           </div>
