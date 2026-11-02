@@ -11,20 +11,22 @@ import { toast } from 'sonner';
 import { RGP_DEPARTMENTS } from './RgpCreateScreen';
 import { EMPTY_REPORT_FILTERS, fetchRgpReport, findRlReportConfig, validateRgpReportFilters, type RgpReportFilters } from '@/lib/sapRgpReport';
 import type { RgpRecord } from '@/lib/sapRgpChange';
+import { SAP_PLANTS, getPlantName } from '@/lib/sapPlantMaster';
 
 const PAGE = 20;
 const ALL = '__all__';
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const STATUS: Record<string, string> = { P: 'Pending', A: 'Approved', R: 'Rejected' };
 
-const RangeField = ({ label, low, high, onLow, onHigh, type = 'text', max }: { label: string; low: string; high: string; onLow: (v: string) => void; onHigh: (v: string) => void; type?: string; max?: number }) => (
+const RangeField = ({ label, low, high, onLow, onHigh, type = 'text', max, list, hint }: { label: string; low: string; high: string; onLow: (v: string) => void; onHigh: (v: string) => void; type?: string; max?: number; list?: string; hint?: (v: string) => string }) => (
   <div className="space-y-1.5">
     <Label>{label}</Label>
     <div className="flex items-center gap-2">
-      <Input type={type} maxLength={max} placeholder="From" value={low} onChange={e => onLow(e.target.value)} aria-label={`${label} from`} />
+      <Input type={type} maxLength={max} list={list} placeholder="From" value={low} onChange={e => onLow(e.target.value)} aria-label={`${label} from`} />
       <span className="text-xs text-muted-foreground">to</span>
-      <Input type={type} maxLength={max} placeholder="To" value={high} onChange={e => onHigh(e.target.value)} aria-label={`${label} to`} />
+      <Input type={type} maxLength={max} list={list} placeholder="To" value={high} onChange={e => onHigh(e.target.value)} aria-label={`${label} to`} />
     </div>
+    {hint && (hint(low) || hint(high)) && <div className="flex gap-2 text-xs text-muted-foreground"><span className="flex-1 truncate">{hint(low)}</span><span className="w-4" /><span className="flex-1 truncate">{hint(high)}</span></div>}
   </div>
 );
 
@@ -69,7 +71,8 @@ const RgpReportScreen = () => {
         <CardHeader><CardTitle className="text-base">Filters</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <RangeField label="Plant" low={f.plantLow} high={f.plantHigh} onLow={set('plantLow')} onHigh={set('plantHigh')} max={4} />
+            <RangeField label="Plant" low={f.plantLow} high={f.plantHigh} onLow={set('plantLow')} onHigh={set('plantHigh')} max={4} list="report-plant-list" hint={getPlantName} />
+            <datalist id="report-plant-list">{SAP_PLANTS.map(pl => <option key={pl.code} value={pl.code}>{pl.name}</option>)}</datalist>
             <RangeField label="Date" type="date" low={f.dateLow} high={f.dateHigh} onLow={set('dateLow')} onHigh={set('dateHigh')} />
             <div className="space-y-1.5">
               <Label>Department</Label>
@@ -105,7 +108,7 @@ const RgpReportScreen = () => {
                   <tbody>{shown.map(r => (
                     <tr key={r.rlNo} className="border-b last:border-0 align-top">
                       <td className="p-2 font-mono">{r.rlNo}</td>
-                      <td className="p-2">{r.plant}{r.plantName && <div className="text-xs text-muted-foreground">{r.plantName}</div>}</td>
+                      <td className="p-2">{r.plant}{(r.plantName || getPlantName(r.plant)) && <div className="text-xs text-muted-foreground">{r.plantName || getPlantName(r.plant)}</div>}</td>
                       <td className="p-2">{r.department}</td>
                       <td className="p-2 whitespace-nowrap">{toDDMMYYYY(r.passDate)}</td>
                       <td className="p-2">{r.reqName}</td>
