@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { SAP_PLANTS, getPlantName } from '@/lib/sapPlantMaster';
+import { getMaintenanceOrders, getMaintenanceOrderDesc } from '@/lib/sapMaintenanceOrderMaster';
 
 export const NRGP_DEPARTMENTS = [
   'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operation Department',
@@ -95,7 +96,7 @@ const NrgpCreateScreen = () => {
 
       <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        Plant Name fills in automatically from the Plant Code. SAP lookups for Maintenance Order, Purchase Order, Material and UOM are not configured yet — enter values manually.
+        Plant Name fills in automatically from the Plant Code, and Maintenance Orders are suggested for the chosen plant. SAP lookups for Purchase Order, Material and UOM are not configured yet — enter values manually.
       </div>
 
       <Card className="glass-card">
@@ -110,7 +111,7 @@ const NrgpCreateScreen = () => {
             </Select>
           </Field>
           <Field label="Date"><Input value={toDDMMYYYY(date)} readOnly /></Field>
-          <Field label="Maintenance Order"><Input maxLength={12} value={f.order} onChange={e => set('order', e.target.value)} /></Field>
+          <Field label="Maintenance Order"><><Input list="sap-order-list" maxLength={12} placeholder={getMaintenanceOrders(f.plant).length ? 'Type or pick an order' : undefined} value={f.order} onChange={e => set('order', e.target.value)} /><datalist id="sap-order-list">{getMaintenanceOrders(f.plant).map(o => <option key={o.order} value={o.order}>{o.desc}</option>)}</datalist>{getMaintenanceOrderDesc(f.plant, f.order) && <p className="text-xs text-muted-foreground">{getMaintenanceOrderDesc(f.plant, f.order)}</p>}</></Field>
           <Field label="Purchase Order"><Input maxLength={10} value={f.po} onChange={e => set('po', e.target.value)} /></Field>
         </CardContent>
       </Card>
