@@ -112,7 +112,22 @@ export const fetchWorkOrderLookupData = async (order: string): Promise<WorkOrder
 
   const rows = normalizeWorkOrderRows(result.body);
   const row = rows[0];
-  if (!row) throw new Error(`SAP returned no data for Work Order ${normalizedOrder}`);
+  if (!row) {
+    let sapText = '';
+    try {
+      const parsed = JSON.parse(result.body);
+      if (typeof parsed === 'string') sapText = parsed;
+      else if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const p = parsed as Record<string, unknown>;
+        sapText = String(p.MSGTXT ?? p.MESSAGE ?? p.message ?? p.error ?? '');
+      }
+    } catch {
+      sapText = String(result.body || '').slice(0, 200);
+    }
+    throw new Error(sapText.trim()
+      ? `SAP replied for Work Order ${normalizedOrder}: ${sapText.trim()}`
+      : `SAP returned no data for Work Order ${normalizedOrder}`);
+  }
   const response = row.SapResponse || {};
   const configuredByPath = new Map((config.fields || []).map(field => [String(field.sapParameter || '').toLowerCase(), field]));
   const fields: SapFieldMapping[] = [];

@@ -743,8 +743,11 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
   if ((config as any)._csrfCookie) {
     headers['Cookie'] = (config as any)._csrfCookie;
   }
-  // Request CSRF token on GET calls
-  if (config.method === 'GET') {
+  // Request CSRF token on bodyless GET calls only. Read-only GETs that carry a
+  // JSON body (e.g. Work Order detail) must match Postman: SAP can ignore the
+  // body in token-fetch mode and reply "Data is not available".
+  const hasGetBody = String((config as any).bodyTemplate ?? '').trim().length > 0;
+  if (config.method === 'GET' && !hasGetBody) {
     headers['X-CSRF-Token'] = 'Fetch';
   }
   return headers;
