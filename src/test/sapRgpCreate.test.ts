@@ -20,3 +20,14 @@ describe('RGP create', () => {
     expect(ok.rlNo).toBe('1000000004');
   });
 });
+
+import { getRgpCreateResult as liveResult } from '@/lib/sapRgpCreate';
+describe('RGP create nested MESSAGES reply', () => {
+  it('treats nested TYPE S message with RL_NO as success', () => {
+    const body = '{"RL_NO":"1000000005","GP_TYPE":"RGP","STATUS":"P","MESSAGES":[{"FIELD":"RL_NO","TYPE":"S","MESSAGE":"Requisition Letter 1000000005 created and sent for HOD approval"}]}';
+    expect(liveResult(body)).toEqual({ success: true, message: 'Requisition Letter 1000000005 created and sent for HOD approval', rlNo: '1000000005' });
+  });
+  it('treats nested TYPE E message as failure', () => {
+    expect(liveResult({ STATUS: 'P', MESSAGES: [{ TYPE: 'E', MESSAGE: 'Plant missing' }] }).success).toBe(false);
+  });
+});
