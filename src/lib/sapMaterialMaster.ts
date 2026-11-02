@@ -5,3 +5,7 @@ export const SAP_MATERIALS: SapMaterial[] = RAW.map(([code, desc, uom]) => ({ co
 const norm = (c: string) => String(c ?? "").trim().replace(/^0+(?=\d)/, "").toUpperCase();
 const INDEX = new Map(SAP_MATERIALS.map(m => [norm(m.code), m]));
 export const getMaterial = (code: string): SapMaterial | undefined => INDEX.get(norm(code));
+// Materials per plant (WERKS). Only plants with an SAP MATERIAL_FETCH response are listed.
+export const SAP_PLANT_MATERIALS: Record<string, SapMaterial[]> = { '3750': SAP_MATERIALS };
+export const getMaterials = (plant: string): SapMaterial[] => SAP_PLANT_MATERIALS[String(plant ?? '').trim()] ?? [];
+export const getPlantMaterial = (code: string, plant: string): SapMaterial | undefined => getMaterials(plant).find(m => norm(m.code) === norm(code));
