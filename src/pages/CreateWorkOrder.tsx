@@ -1156,6 +1156,7 @@ const CreateWorkOrder = () => {
                       {componentColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
+                        if (col.readOnly) { const row = configuredRows('components')[idx] || {}; const v = pickByAliases(row, col.aliases ?? []); return <TableCell key={col.id} className={`${cellClass} text-xs text-muted-foreground`} style={{ minWidth: col.width }}>{v === undefined || v === null || v === '' ? '—' : String(v)}</TableCell>; }
                         if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = componentBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
