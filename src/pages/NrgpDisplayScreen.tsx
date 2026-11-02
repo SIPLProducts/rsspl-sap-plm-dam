@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
+import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
 import { RlRecordList } from '@/components/shared/RlRecordList';
 import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,8 +55,10 @@ const NrgpDisplayScreen = () => {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState('');
   const loadList = async () => {
+    setListLoading(true);
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]).catch(() => undefined);
     const config = findRlDisplayConfig();
-    if (!config) { setListError('No active "RL Display" API found in SAP API Settings.'); return; }
+    if (!config) { setListLoading(false); setListError('No active "RL Display" API found in SAP API Settings.'); return; }
     setListLoading(true); setListError('');
     try { setList(await fetchRgpRecords(config, 'NRGP')); }
     catch (err) { setListError(err instanceof Error ? err.message : String(err)); }
