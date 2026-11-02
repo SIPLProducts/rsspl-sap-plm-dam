@@ -1,3 +1,4 @@
+import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
@@ -171,7 +172,7 @@ const RgpDisplayScreen = () => {
         <Card id="rgp-letter" className="glass-card">
           <CardHeader><CardTitle className="text-base">Requisition Letter</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm leading-relaxed">
-            <img src="/renvion-logo.png" alt="Renvion" className="h-10 w-auto object-contain" />
+            <RlLetterHeader plant={rec.plant} />
             <div className="flex justify-between gap-4"><span>RL No.: {v(rec.rlNo)}</span><span>Date: {v(toDDMMYYYY(rec.passDate))}</span></div>
             <div><p>To,</p><p>The Store In Charge,</p><p>Hyderabad MSW Energy Solutions (P) Ltd.,</p><p>Jawahar Nagar Site.</p></div>
             <p><span className="font-semibold">Subject:</span> Request for issue Gate Pass.</p>
