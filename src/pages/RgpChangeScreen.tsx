@@ -1,3 +1,4 @@
+import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getMaterial, SAP_MATERIALS } from '@/lib/sapMaterialMaster';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -155,7 +156,7 @@ const RgpChangeScreen = () => {
             <Field label="Status"><Input value={rec.status} readOnly disabled /></Field>
             <Field label="From"><Input value={rec.reqName || '—'} readOnly disabled /></Field>
             <Field label="Maintenance Order"><Input maxLength={12} disabled={dis} value={f.order} onChange={e => set('order', e.target.value)} /></Field>
-            <Field label="Purchase Order"><Input maxLength={10} disabled={dis} value={f.po} onChange={e => set('po', e.target.value)} /></Field>
+            <Field label="Purchase Order"><Input list="sap-po-list" maxLength={10} disabled={dis} value={f.po} onChange={e => set('po', e.target.value)} /><datalist id="sap-po-list">{getPurchaseOrders(rec.plant || '').map(po => <option key={po} value={po} />)}</datalist></Field>
           </CardContent>
         </Card>
 
