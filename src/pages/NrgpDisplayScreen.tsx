@@ -102,8 +102,8 @@ const NrgpDisplayScreen = () => {
           </div>
           <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
           {rec && <Button variant="outline" onClick={backToList}><ArrowLeft className="mr-2 h-4 w-4" />Back to List</Button>}
-        {rec && <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"><p className="text-sm text-muted-foreground">HOD actions for RL {rec.rlNo}</p><RlApprovalActions rlNo={rec.rlNo} onDone={async () => { await search(rec.rlNo); void loadList(); }} /></div>}
         </CardContent>
+        {rec && <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"><p className="text-sm text-muted-foreground">HOD actions for RL {rec.rlNo}</p><RlApprovalActions rlNo={rec.rlNo} onDone={async () => { await search(rec.rlNo); void loadList(); }} /></div>}
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
 

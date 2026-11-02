@@ -35,7 +35,7 @@ export function RlApprovalActions({ rlNo, onDone }: Props) {
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="success" onClick={() => run('Approve')} disabled={!!busy}>{icon('Approve', CheckCircle2)}Approve</Button>
-      <Button variant="destructive" onClick={() => run('Reject')} disabled={!!busy}>{icon('Reject', XCircle)}Reject</Button>
+      <Button variant="danger" onClick={() => run('Reject')} disabled={!!busy}>{icon('Reject', XCircle)}Reject</Button>
       <Button variant="outline" onClick={() => run('Revoke')} disabled={!!busy}>{icon('Revoke', RotateCcw)}Revoke</Button>
     </div>
   );
