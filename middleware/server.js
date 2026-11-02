@@ -321,6 +321,8 @@ app.post('/proxy', async (req, res) => {
     }
 
     capture(context, 'SAP REQUEST PAYLOAD', { method: upperMethod, url: redactLogUrl(url), headers: outHeaders, timeout }, body);
+    const forwardedBodySize = body === undefined ? 0 : (typeof body === 'string' ? body : JSON.stringify(body)).length;
+    log(`[${context.id}] BODY FORWARDED: ${body === undefined ? 'no' : 'yes'} (${forwardedBodySize} chars, ${upperMethod})`);
     const response = await axios.request({
       url,
       method: upperMethod,
