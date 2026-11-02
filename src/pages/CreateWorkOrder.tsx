@@ -1016,6 +1016,12 @@ const CreateWorkOrder = () => {
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
+      {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (
+        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
+          This order is technically completed (TECO) — SAP may not accept changes until technical completion is cancelled.
+        </p>
+      )}
+
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
