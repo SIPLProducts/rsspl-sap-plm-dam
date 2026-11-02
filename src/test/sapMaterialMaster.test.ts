@@ -8,7 +8,7 @@ describe('material master', () => {
 import { getMaterials, getPlantMaterial } from '@/lib/sapMaterialMaster';
 describe('materials by plant', () => {
   it('plant 3750 lists its 2085 materials', () => expect(getMaterials('3750').length).toBe(2085));
-  it('other plant lists none', () => expect(getMaterials('3741')).toEqual([]));
+  it('other plant lists none', () => expect(getMaterials('9999')).toEqual([]));
   it('no auto-fill for a code outside the plant', () => expect(getPlantMaterial('100000017', '3741')).toBeUndefined());
   it('auto-fills within the plant', () => expect(getPlantMaterial('100000017', '3750')?.uom).toBe('TO'));
 });
