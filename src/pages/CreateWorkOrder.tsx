@@ -894,7 +894,7 @@ const CreateWorkOrder = () => {
     const sections: ReactNode[] = [];
     const rightHalf: ReactNode[] = [];
     tabSections.forEach(section => {
-      if (splitMode && section.key === 'sap-first-operation') rightHalf.push(renderSapSection(section));
+      if (section.key === 'sap-first-operation') return; // hidden from Header Data; values unchanged
       else if (!section.subTab) sections.push(renderSapSection(section));
       else if (section === subSections[0] && !splitMode) sections.push(subTabs);
     });
@@ -907,9 +907,9 @@ const CreateWorkOrder = () => {
         <div className="work-order-section-grid">{fields.map(field => renderHeaderField(field))}</div>
       </section>;
     });
-    if (splitMode) return <>{sections}<div key="split-row" className="work-order-split-row">
+    if (splitMode) return <>{sections}<div key="split-row" className="work-order-split-row" style={rightHalf.length ? undefined : { gridTemplateColumns: '1fr' }}>
       <div className="work-order-split-left">{subTabs}</div>
-      <div className="work-order-split-right">{rightHalf}</div>
+      {rightHalf.length > 0 && <div className="work-order-split-right">{rightHalf}</div>}
     </div>{tables}</>;
     return <>{sections}{tables}{extras}</>;
   };
