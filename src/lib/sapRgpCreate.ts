@@ -41,14 +41,22 @@ export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>
 /** Success only when SAP affirms it (STATUS true / NUMBER 200 / MSG_TYPE S); never from HTTP 200 alone. */
 export const getRgpCreateResult = (body: unknown) => {
   const parsed = parseSapBody(body);
-  const rows = (Array.isArray(parsed) ? parsed : [parsed]).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  const top = (Array.isArray(parsed) ? parsed : [parsed]).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
   const get = (r: Record<string, unknown>, k: string) => {
     const key = Object.keys(r).find(x => x.toLowerCase() === k.toLowerCase());
     return key ? String(r[key] ?? '').trim() : '';
   };
+  // SAP may nest its business messages in a MESSAGES array ({ TYPE, MESSAGE }).
+  const nested = top.flatMap(r => {
+    const key = Object.keys(r).find(x => x.toLowerCase() === 'messages');
+    const list = key ? r[key] : undefined;
+    return Array.isArray(list) ? list.filter((m): m is Record<string, unknown> => !!m && typeof m === 'object') : [];
+  });
+  const rows = [...top, ...nested];
+  const type = (r: Record<string, unknown>) => get(r, 'MSG_TYPE') || (nested.includes(r) ? get(r, 'TYPE') : '');
   const message = rows.map(r => get(r, 'MSGTXT') || get(r, 'MESSAGE')).filter(Boolean).join('\n');
-  const failed = rows.some(r => /^(e|a)$/i.test(get(r, 'MSG_TYPE')) || /^false$/i.test(get(r, 'STATUS')));
-  const ok = rows.some(r => /^true$/i.test(get(r, 'STATUS')) || get(r, 'NUMBER') === '200' || /^s$/i.test(get(r, 'MSG_TYPE')));
+  const failed = rows.some(r => /^(e|a)$/i.test(type(r)) || /^false$/i.test(get(r, 'STATUS')));
+  const ok = rows.some(r => /^true$/i.test(get(r, 'STATUS')) || get(r, 'NUMBER') === '200' || /^s$/i.test(type(r)));
   const rlNo = rows.map(r => get(r, 'RL_NO')).find(Boolean) || (message.match(/\b(\d{8,})\b/) || [])[1] || '';
   return { success: ok && !failed && !!message, message, rlNo };
 };
