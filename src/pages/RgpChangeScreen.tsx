@@ -1,5 +1,5 @@
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
-import { getMaterial, SAP_MATERIALS } from '@/lib/sapMaterialMaster';
+import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, X, Search, Loader2, Lock } from 'lucide-react';
@@ -171,14 +171,14 @@ const RgpChangeScreen = () => {
               <tbody>{rows.map((r, i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
-                  <td className="p-2"><Input maxLength={40} disabled={dis} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getMaterial(c); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
+                  <td className="p-2"><Input maxLength={40} disabled={dis} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, rec.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                   <td className="p-2"><Input maxLength={40} disabled={dis} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
                   <td className="p-2"><Input maxLength={3} disabled={dis} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                   <td className="p-2">
                     <Input inputMode="decimal" maxLength={10} disabled={dis} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/[^\d.]/g, ''))} />
                     {errors[`qty${i}`] && <p className="mt-1 text-xs text-destructive">{errors[`qty${i}`]}</p>}
                   </td>
-                </tr>))}</tbody><datalist id="sap-material-list">{SAP_MATERIALS.map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
+                </tr>))}</tbody><datalist id="sap-material-list">{getMaterials(rec.plant).map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
             </table>
           </CardContent>
         </Card>
