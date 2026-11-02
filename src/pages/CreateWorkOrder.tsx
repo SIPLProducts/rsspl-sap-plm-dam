@@ -1017,7 +1017,7 @@ const CreateWorkOrder = () => {
         </div>}</div>
       </div>
       {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (
-        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
+        <p role="note" className="rounded-md border border-btn-warning/40 bg-btn-warning/10 px-3 py-1.5 text-xs text-foreground">
           This order is technically completed (TECO) — SAP may not accept changes until technical completion is cancelled.
         </p>
       )}
