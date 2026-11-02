@@ -1,3 +1,4 @@
+import RlHodActionsScreen from './pages/RlHodActionsScreen';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "next-themes";
 import GatePass from "./pages/GatePass";
@@ -189,6 +190,8 @@ const App = () => {
             <Route path="/gate-pass/nrgp/change" element={<NrgpChangeScreen />} />
             <Route path="/gate-pass/nrgp/display" element={<NrgpDisplayScreen />} />
             <Route path="/gate-pass/nrgp/report" element={<NrgpReportScreen />} />
+            <Route path="/gate-pass/rgp/hod-actions" element={<RlHodActionsScreen key="rgp" type="rgp" />} />
+            <Route path="/gate-pass/nrgp/hod-actions" element={<RlHodActionsScreen key="nrgp" type="nrgp" />} />
             <Route path="/material-slip/issue" element={<MaterialSlipScreen key="issue" kind="issue" />} />
             <Route path="/material-slip/return" element={<MaterialSlipScreen key="return" kind="return" />} />
             <Route path="/permits/create" element={<CreatePermit />} />
