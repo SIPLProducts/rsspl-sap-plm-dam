@@ -1,3 +1,4 @@
+import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getMaterial, SAP_MATERIALS } from '@/lib/sapMaterialMaster';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -99,7 +100,7 @@ const RgpCreateScreen = () => {
 
       <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        Plant Name fills in automatically from the Plant Code, and Maintenance Orders are suggested for the chosen plant. SAP lookups for Purchase Order, Material and UOM are not configured yet — enter values manually.
+        Plant Name fills in automatically from the Plant Code, and Maintenance Orders are suggested for the chosen plant. Purchase Orders are suggested for the chosen plant, and Material Code fills Description and UOM.
       </div>
 
       <Card className="glass-card">
@@ -115,7 +116,7 @@ const RgpCreateScreen = () => {
           </Field>
           <Field label="Date"><Input value={toDDMMYYYY(date)} readOnly /></Field>
           <Field label="Maintenance Order"><><Input list="sap-order-list" maxLength={12} placeholder={getMaintenanceOrders(f.plant).length ? 'Type or pick an order' : undefined} value={f.order} onChange={e => set('order', e.target.value)} /><datalist id="sap-order-list">{getMaintenanceOrders(f.plant).map(o => <option key={o.order} value={o.order}>{o.desc}</option>)}</datalist>{getMaintenanceOrderDesc(f.plant, f.order) && <p className="text-xs text-muted-foreground">{getMaintenanceOrderDesc(f.plant, f.order)}</p>}</></Field>
-          <Field label="Purchase Order"><Input maxLength={10} value={f.po} onChange={e => set('po', e.target.value)} /></Field>
+          <Field label="Purchase Order"><Input list="sap-po-list" maxLength={10} value={f.po} onChange={e => set('po', e.target.value)} /><datalist id="sap-po-list">{getPurchaseOrders(f.plant || '').map(po => <option key={po} value={po} />)}</datalist></Field>
         </CardContent>
       </Card>
 
