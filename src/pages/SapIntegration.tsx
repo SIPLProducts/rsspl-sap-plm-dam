@@ -1368,7 +1368,6 @@ export default function SapIntegration() {
           <TabsTrigger value="api-details">API Details</TabsTrigger>
           <TabsTrigger value="request">Request</TabsTrigger>
           <TabsTrigger value="response">Response</TabsTrigger>
-          <TabsTrigger value="credentials">Credentials</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="test-api">Test API</TabsTrigger>
         </TabsList>
@@ -1492,41 +1491,6 @@ export default function SapIntegration() {
             className="font-mono text-xs min-h-[360px] bg-muted/30"
             placeholder='Paste sample response JSON here…'
           />
-        </TabsContent>
-
-        {/* ---- Credentials ---- */}
-        <TabsContent value="credentials" className="mt-6 space-y-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Username</Label>
-              <Input value={editingConfig.username} onChange={e => update({ username: e.target.value })} placeholder="SAP_USER" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Password</Label>
-              <div className="relative">
-                <Input
-                  type={showPass ? 'text' : 'password'}
-                  value={editingConfig.password}
-                  onChange={e => update({ password: e.target.value })}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <Button type="button" size="icon" variant="ghost" className="absolute right-0 top-0 h-full w-10" onClick={() => setShowPass(p => !p)}>
-                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
-          </div>
-          {editingConfig.authType === 'OAuth 2.0' && (
-            <>
-              <Separator />
-              <div className="grid gap-6 sm:grid-cols-2">
-                <div className="space-y-1.5"><Label>Client ID</Label><Input placeholder="OAuth Client ID" /></div>
-                <div className="space-y-1.5"><Label>Client Secret</Label><Input type="password" placeholder="••••••••" /></div>
-                <div className="space-y-1.5 sm:col-span-2"><Label>Token URL</Label><Input placeholder="https://sap-server/sap/bc/sec/oauth2/token" /></div>
-              </div>
-            </>
-          )}
         </TabsContent>
 
         {/* ---- Settings ---- */}
