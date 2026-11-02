@@ -163,6 +163,7 @@ const RgpCreateScreen = () => {
         <CardContent>
           <div className="mx-auto max-w-3xl space-y-4 rounded-lg border bg-card p-6 text-sm leading-relaxed">
             <div className="flex justify-between"><span>Date: {toDDMMYYYY(date)}</span><span>Plant: {f.plant} {f.plantName}</span></div>
+            <p>Department: {f.department}</p>
             <p><strong>To</strong><br />The Store In Charge,<br />Hyderabad MSW Energy Solutions (P) Ltd.,<br />Jawahar Nagar Site.</p>
             <p><strong>Subject: Request for issue Gate Pass.</strong></p>
             <p>Dear Sir / Madam,</p>
@@ -174,7 +175,7 @@ const RgpCreateScreen = () => {
               )) : <tr><td colSpan={5} className="border p-3 text-center text-muted-foreground">No materials entered</td></tr>}</tbody>
             </table>
             <div className="grid gap-1 sm:grid-cols-2">
-              <p>Department: {f.department}</p><p>Purpose: {f.purpose}</p>
+              <p>Purpose: {f.purpose}</p>
               <p>Sending to: {f.address}</p><p>Expected return: {toDDMMYYYY(f.returnDate)}</p>
               <p>Vehicle No.: {f.vehicle}</p><p>Remarks: {f.remarks}</p>
             </div>
