@@ -16,7 +16,7 @@ import { SAP_PLANTS, getPlantName } from '@/lib/sapPlantMaster';
 import { getMaintenanceOrders, getMaintenanceOrderDesc } from '@/lib/sapMaintenanceOrderMaster';
 
 export const RGP_DEPARTMENTS = [
-  'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operation Department',
+  'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operations Department',
   'HSE Department', 'IT Department', 'Civil Department',
 ];
 
