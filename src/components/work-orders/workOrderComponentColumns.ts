@@ -22,11 +22,6 @@ export const COMPONENT_SUB_TABS = ['Gen. Data', 'Purch.', 'List', 'Graphics', 'A
 
 export interface ComponentColumn { id: string; label: string; title: string; width: number; field?: WorkOrderConfiguredField; readOnly?: boolean; aliases?: string[] }
 
-const humanise = (field: WorkOrderConfiguredField) => {
-  const raw = field.label.replace(/^COMPONENTS\[\]\./i, '');
-  return raw === field.label ? field.label : raw.replace(/_/g, ' ');
-};
-
 /** Orders configured component fields in SAP layout; unmatched SAP columns have no field (screen-only). */
 export function arrangeComponentColumns(fields: WorkOrderConfiguredField[]): ComponentColumn[] {
   const used = new Set<WorkOrderConfiguredField>();
