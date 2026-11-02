@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
-import { fetchRgpRecord, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
+import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
+import { RlRecordList } from '@/components/shared/RlRecordList';
+import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,6 +51,23 @@ const RgpDisplayScreen = () => {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally { setSearching(false); }
   };
+  const [list, setList] = useState<RgpRecord[] | null>(null);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState('');
+  const loadList = async () => {
+    setListLoading(true);
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]).catch(() => undefined);
+    const config = findRlDisplayConfig();
+    if (!config) { setListLoading(false); setListError('No active "RL Display" API found in SAP API Settings.'); return; }
+    setListLoading(true); setListError('');
+    try { setList(await fetchRgpRecords(config, 'RGP')); }
+    catch (err) { setListError(err instanceof Error ? err.message : String(err)); }
+    finally { setListLoading(false); }
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void loadList(); }, []);
+  const select = (r: RgpRecord) => { setRec(r); setRlNo(r.rlNo); setMsg(''); window.scrollTo({ top: 0 }); };
+  const backToList = () => { setRec(null); setMsg(''); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 
@@ -81,9 +100,12 @@ const RgpDisplayScreen = () => {
             <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
           <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
+          {rec && <Button variant="outline" onClick={backToList}><ArrowLeft className="mr-2 h-4 w-4" />Back to List</Button>}
         </CardContent>
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
+
+      {!rec && <RlRecordList records={list} loading={listLoading} error={listError} onRefresh={loadList} onSelect={select} />}
 
       {rec && (<>
         <Card className="glass-card">

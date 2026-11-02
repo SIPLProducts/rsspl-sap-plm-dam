@@ -87,6 +87,22 @@ export const fetchRgpRecord = async (config: SapApiConfig, rlNo: string, want: G
   return findRgpRecord(res.body, rlNo, want);
 };
 
+/** Every record of the requested pass type from an RL Display response, newest RL number first. */
+export const listRgpRecords = (body: unknown, want: GatePassType = 'RGP'): RgpRecord[] => {
+  const parsed = parseSapBody(body);
+  const list = Array.isArray(parsed) ? parsed : isObj(parsed) ? (Array.isArray(get(parsed, 'RECORDS')) ? get(parsed, 'RECORDS') as unknown[] : [parsed]) : [];
+  return list.filter(isObj)
+    .filter(r => str(get(r, 'RL_NO')) && matchesGatePassType(str(get(r, 'GP_TYPE')), want))
+    .map(normalizeRgpRecord)
+    .sort((a, b) => b.rlNo.localeCompare(a.rlNo, undefined, { numeric: true }));
+};
+
+export const fetchRgpRecords = async (config: SapApiConfig, want: GatePassType = 'RGP') => {
+  const res = await callSapViaProxy({ ...config, method: 'GET' });
+  if (res.status < 200 || res.status >= 300) throw new Error(sapMessage(res.body) || `SAP returned HTTP ${res.status}.`);
+  return listRgpRecords(res.body, want);
+};
+
 export interface RgpChangeInput { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string }
 export interface RgpChangeRow { code: string; desc: string; uom: string; qty: string }
 
