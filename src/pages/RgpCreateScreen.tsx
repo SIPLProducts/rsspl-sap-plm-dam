@@ -20,7 +20,7 @@ export const RGP_DEPARTMENTS = [
   'HSE Department', 'IT Department', 'Civil Department',
 ];
 
-const ROWS = 8;
+const ROWS = 5;
 const toDDMMYYYY = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
@@ -140,6 +140,7 @@ const RgpCreateScreen = () => {
                 </td>
               </tr>))}</tbody><datalist id="sap-material-list">{getMaterials(f.plant).map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
           </table>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '' }])}>+ Add Row</Button>
         </CardContent>
       </Card>
 
