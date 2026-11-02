@@ -1,3 +1,4 @@
+import { getMaterial, SAP_MATERIALS } from '@/lib/sapMaterialMaster';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Send, X, Info, Loader2 } from 'lucide-react';
@@ -127,14 +128,14 @@ const NrgpCreateScreen = () => {
             <tbody>{rows.map((r, i) => (
               <tr key={i} className="border-b last:border-0">
                 <td className="p-2 text-muted-foreground">{i + 1}</td>
-                <td className="p-2"><Input maxLength={40} value={r.code} onChange={e => setRow(i, 'code', e.target.value)} /></td>
+                <td className="p-2"><Input maxLength={40} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getMaterial(c); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                 <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
                 <td className="p-2"><Input maxLength={3} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                 <td className="p-2">
                   <Input inputMode="numeric" maxLength={6} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/\D/g, ''))} />
                   {errors[`qty${i}`] && <p className="mt-1 text-xs text-destructive">{errors[`qty${i}`]}</p>}
                 </td>
-              </tr>))}</tbody>
+              </tr>))}</tbody><datalist id="sap-material-list">{SAP_MATERIALS.map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
           </table>
         </CardContent>
       </Card>
