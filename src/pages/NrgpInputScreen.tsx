@@ -1,4 +1,4 @@
-import { FilePlus2, FilePen, Eye, FileBarChart, type LucideIcon } from 'lucide-react';
+import { FilePlus2, FilePen, Eye, FileBarChart, UserCheck, type LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +15,7 @@ const options: RgpOption[] = [
   { key: 'change', label: 'Change', description: 'Change an existing requisition letter', icon: FilePen },
   { key: 'display', label: 'Display', description: 'Display a requisition letter', icon: Eye },
   { key: 'report', label: 'Report', description: 'View the requisition letter report', icon: FileBarChart },
+  { key: 'hod-actions', label: 'Hod Actions', description: 'HOD actions on requisition letters', icon: UserCheck },
 ];
 
 const NrgpInputScreen = () => {
@@ -28,7 +29,7 @@ const NrgpInputScreen = () => {
       </div>
       <Badge variant="secondary" className="w-fit font-mono">T-Code: ZPM_NRGPRL</Badge>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {options.map(({ key, label, description, icon: Icon }) => (
         <button
           key={key}
