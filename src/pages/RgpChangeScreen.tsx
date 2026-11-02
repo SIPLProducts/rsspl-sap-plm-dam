@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-const ROWS = 8;
+const ROWS = 5;
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 interface Row { code: string; desc: string; uom: string; qty: string }
 type Form = { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string };
