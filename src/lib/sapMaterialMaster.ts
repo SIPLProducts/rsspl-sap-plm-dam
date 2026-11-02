@@ -6,6 +6,7 @@ const norm = (c: string) => String(c ?? "").trim().replace(/^0+(?=\d)/, "").toUp
 const INDEX = new Map(SAP_MATERIALS.map(m => [norm(m.code), m]));
 export const getMaterial = (code: string): SapMaterial | undefined => INDEX.get(norm(code));
 // Materials per plant (WERKS). Only plants with an SAP MATERIAL_FETCH response are listed.
-export const SAP_PLANT_MATERIALS: Record<string, SapMaterial[]> = { '3750': SAP_MATERIALS };
+const RAW_3741: [string, string, string][] = [["500001903","Backhoe Loader","NOS"],["500002027","Tractor 60HP","NOS"],["500002618","Concrete Weigh Bridge 12Mx3M 60Mt","NOS"],["500002988","20 T - Excavator with Telematic System","NOS"],["500003919","Equip / device 1x300 TPD 6 MW min WTE Bo","LS"],["500003920","Equip / device 1x300 TPD 6 MW min WTE BO","NOS"],["500004080","Front Loader Attachment For Tractor","NOS"]];
+export const SAP_PLANT_MATERIALS: Record<string, SapMaterial[]> = { '3750': SAP_MATERIALS, '3741': RAW_3741.map(([code, desc, uom]) => ({ code, desc, uom })) };
 export const getMaterials = (plant: string): SapMaterial[] => SAP_PLANT_MATERIALS[String(plant ?? '').trim()] ?? [];
 export const getPlantMaterial = (code: string, plant: string): SapMaterial | undefined => getMaterials(plant).find(m => norm(m.code) === norm(code));
