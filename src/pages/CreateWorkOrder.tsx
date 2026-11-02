@@ -27,7 +27,7 @@ import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteC
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { alignEditFieldsToCreate } from '@/components/work-orders/workOrderEditLayout';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
-import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult, type ChangeWorkOrderEdits } from '@/lib/sapWorkOrderChange';
+import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult, verifyChangeWorkOrderApplied, isTechnicallyCompletedStatus, type ChangeWorkOrderEdits } from '@/lib/sapWorkOrderChange';
 
 const OPERATION_SAP_KEYS: Partial<Record<keyof Operation, string>> = {
   OperationNumber: 'ACTIVITY', OperationText: 'LTXA1', ActivityType: 'LARNT', WorkHours: 'WORKHOURS', NumberOfPersons: 'ANZZL', Unit: 'ARBEH',
@@ -598,12 +598,13 @@ const CreateWorkOrder = () => {
       return;
     }
 
+    const edits = collectChangeEdits();
     const payload = buildChangeWorkOrderPayload(postConfig, {
       ...latestForm,
       OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
       ConfiguredPayload: configuredPayload,
       SapResponse: configuredPayload,
-      Edits: collectChangeEdits(),
+      Edits: edits,
       Operations: latestOperations,
       Components: latestComponents,
     });
@@ -613,8 +614,23 @@ const CreateWorkOrder = () => {
       const result = await callChangeWorkOrder(postConfig as any, payload);
       const business = getSapWorkOrderBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && business.success && !business.failed) {
-        toast.success(formatChangeWorkOrderSuccessMessage(result.body, payload));
-        navigate('/work-orders');
+        const sapMessage = formatChangeWorkOrderSuccessMessage(result.body, payload);
+        const order = String(latestForm.OrderNumber || decodedOrderNumber || '').trim();
+        let readback: { applied: boolean; mismatched: string[] } | undefined;
+        try {
+          const { row } = await fetchWorkOrderLookupData(order);
+          readback = verifyChangeWorkOrderApplied(edits, payload, row.SapResponse);
+        } catch (readError) {
+          console.warn('Change Work Order readback failed:', readError);
+        }
+        if (!readback) {
+          toast.warning(`${sapMessage} — but the order could not be re-read to confirm the change. Open it again to check before saving again.`);
+        } else if (!readback.applied) {
+          toast.warning(`SAP replied "${sapMessage}" but the order still shows the old value (${readback.mismatched.join(', ')}). SAP did not apply the change${isTechnicallyCompletedStatus(headerValue('TXT04')) ? ' — the order is technically completed (TECO)' : ''}.`, { duration: 10000 });
+        } else {
+          toast.success(sapMessage);
+          navigate('/work-orders');
+        }
       } else {
         toast.error(describeChangeWorkOrderFailure(result.status, business));
       }
@@ -1000,6 +1016,12 @@ const CreateWorkOrder = () => {
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
+      {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (
+        <p role="note" className="rounded-md border border-btn-warning/40 bg-btn-warning/10 px-3 py-1.5 text-xs text-foreground">
+          This order is technically completed (TECO) — SAP may not accept changes until technical completion is cancelled.
+        </p>
+      )}
+
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
