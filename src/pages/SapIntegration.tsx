@@ -120,11 +120,7 @@ const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(change|update)/i.test(cfg.name.toLowerCase().trim());
 const isCreateTaskListConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /create\s+task\s*list|create\s+tasklist|task\s*list\s+create/i.test(cfg.name.toLowerCase().trim());
-const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
-  !/(create|change|update|add|edit|modify)/i.test(cfg.name.toLowerCase().trim()) && (
-    /analytics\/workorder\/order/i.test(cfg.endpointPath || '') ||
-    /(get|fetch|lookup|display|detail)\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get|fetch)/i.test(cfg.name.toLowerCase().trim())
-  );
+const isWorkOrderLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) => isWorkOrderLookupApi(cfg);
 const isStockLookupConfig = (cfg: Pick<ApiConfig, 'name' | 'endpointPath'>) =>
   /(stock|mb52|warehouse)/i.test(`${cfg.name || ''} ${cfg.endpointPath || ''}`);
 
