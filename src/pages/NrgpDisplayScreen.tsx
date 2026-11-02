@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
 import { RlRecordList } from '@/components/shared/RlRecordList';
-import { RlApprovalActions } from '@/components/shared/RlApprovalActions';
 import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -103,7 +102,6 @@ const NrgpDisplayScreen = () => {
           <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
           {rec && <Button variant="outline" onClick={backToList}><ArrowLeft className="mr-2 h-4 w-4" />Back to List</Button>}
         </CardContent>
-        {rec && <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"><p className="text-sm text-muted-foreground">HOD actions for RL {rec.rlNo}</p><RlApprovalActions rlNo={rec.rlNo} onDone={async () => { await search(rec.rlNo); void loadList(); }} /></div>}
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
 
