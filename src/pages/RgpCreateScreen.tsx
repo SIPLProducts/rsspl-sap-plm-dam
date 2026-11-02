@@ -177,7 +177,6 @@ const RgpCreateScreen = () => {
               )) : <tr><td colSpan={5} className="border p-3 text-center text-muted-foreground">No materials entered</td></tr>}</tbody>
             </table>
             <div className="space-y-1">
-              <p>Purchase: {f.po}</p>
               <p>Purpose: {f.purpose}</p>
               <p>Sending to: {f.address}</p>
               <p>Expected return: {toDDMMYYYY(f.returnDate)}</p>
