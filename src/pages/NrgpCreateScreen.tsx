@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { SAP_PLANTS, getPlantName } from '@/lib/sapPlantMaster';
 
 export const NRGP_DEPARTMENTS = [
   'Electrical Department', 'Mechanical Department', 'C&I Department', 'Operation Department',
@@ -94,13 +95,13 @@ const NrgpCreateScreen = () => {
 
       <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        SAP lookups for Plant, Maintenance Order, Purchase Order, Material and UOM are not configured yet — enter values manually.
+        Plant Name fills in automatically from the Plant Code. SAP lookups for Maintenance Order, Purchase Order, Material and UOM are not configured yet — enter values manually.
       </div>
 
       <Card className="glass-card">
         <CardHeader><CardTitle className="text-base">Basic Details</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Plant Code" required error={errors.plant}><Input maxLength={4} value={f.plant} onChange={e => set('plant', e.target.value)} /></Field>
+          <Field label="Plant Code" required error={errors.plant}><><Input list="sap-plant-list" maxLength={4} placeholder="Type or pick a plant" value={f.plant} onChange={e => { const c = e.target.value; setF(p => ({ ...p, plant: c, plantName: getPlantName(c) })); }} /><datalist id="sap-plant-list">{SAP_PLANTS.map(pl => <option key={pl.code} value={pl.code}>{pl.name}</option>)}</datalist></></Field>
           <Field label="Plant Name"><Input maxLength={30} value={f.plantName} onChange={e => set('plantName', e.target.value)} /></Field>
           <Field label="Department" required error={errors.department}>
             <Select value={f.department} onValueChange={v => set('department', v)}>
