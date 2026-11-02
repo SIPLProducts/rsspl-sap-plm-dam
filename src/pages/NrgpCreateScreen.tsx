@@ -1,3 +1,4 @@
+import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useMemo, useRef, useState } from 'react';
@@ -156,6 +157,7 @@ const NrgpCreateScreen = () => {
         <CardHeader><CardTitle className="text-base">Requisition Letter Preview</CardTitle></CardHeader>
         <CardContent>
           <div className="mx-auto max-w-3xl space-y-4 rounded-lg border bg-card p-6 text-sm leading-relaxed">
+            <RlLetterHeader plant={f.plant} />
             <div className="flex justify-between"><span>Date: {toDDMMYYYY(date)}</span><span>Plant: {f.plant} {f.plantName}</span></div>
             <p>Department: {f.department}</p>
             <p><strong>To</strong><br />The Store In Charge,<br />Hyderabad MSW Energy Solutions (P) Ltd.,<br />Jawahar Nagar Site.</p>
