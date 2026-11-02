@@ -174,10 +174,13 @@ const RgpCreateScreen = () => {
                 <tr key={r.n}><td className="border p-1.5 text-center">{r.n}</td><td className="border p-1.5">{r.code}</td><td className="border p-1.5">{r.desc}</td><td className="border p-1.5">{r.uom}</td><td className="border p-1.5 text-right">{r.qty}</td></tr>
               )) : <tr><td colSpan={5} className="border p-3 text-center text-muted-foreground">No materials entered</td></tr>}</tbody>
             </table>
-            <div className="grid gap-1 sm:grid-cols-2">
+            <div className="space-y-1">
+              <p>Purchase: {f.po}</p>
               <p>Purpose: {f.purpose}</p>
-              <p>Sending to: {f.address}</p><p>Expected return: {toDDMMYYYY(f.returnDate)}</p>
-              <p>Vehicle No.: {f.vehicle}</p><p>Remarks: {f.remarks}</p>
+              <p>Sending to: {f.address}</p>
+              <p>Expected return: {toDDMMYYYY(f.returnDate)}</p>
+              <p>Vehicle No.: {f.vehicle}</p>
+              <p>Remarks: {f.remarks}</p>
             </div>
             <div className="grid grid-cols-2 gap-8 pt-10">
               <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>Date: {toDDMMYYYY(date)}</p></div>
