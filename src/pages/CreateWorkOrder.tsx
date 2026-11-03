@@ -6,6 +6,7 @@ import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
+import { OperationExternalDialog } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -512,6 +513,7 @@ const CreateWorkOrder = () => {
     Object.entries(uiFields).forEach(([key, value]) => {
       const row = key.match(/^(operations|components)\.(\d+)\.(.+)$/);
       if (row) {
+        if (row[3].startsWith('ext.')) return; // External Processing popup drafts stay screen-only
         if (row[2] === '0') (row[1] === 'operations' ? operations : components)[row[3]] = value;
         return;
       }
@@ -798,6 +800,7 @@ const CreateWorkOrder = () => {
   };
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
   const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
+  const [externalOpIndex, setExternalOpIndex] = useState<number | null>(null);
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
     WORKHOURS: 'WorkHours', ANZZL: 'NumberOfPersons', ARBEH: 'Unit',
@@ -1108,7 +1111,7 @@ const CreateWorkOrder = () => {
                         const boundKey = operationBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? op[boundKey] : (configuredRows('operations')[idx]?.[field.key] ?? pickByAliases(configuredRows('operations')[idx] || {}, [field.key]));
-                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove operation ${idx + 1}`} title="Remove operation" onClick={() => {
