@@ -7,7 +7,8 @@ describe('Operation External Processing popup', () => {
     const onConfirm = vi.fn();
     render(<OperationExternalDialog open onOpenChange={() => {}} title="External Processing" shortText="Pump repair" quantity="1" unit="MIN"
       sapRow={{ EKORG: '3000', LIFNR: 'V100' }} drafts={{}} onConfirm={onConfirm} />);
-    expect(screen.getByLabelText('Opr. short text')).toHaveValue('Pump repair');
+    expect(screen.getByText('Tax Tariff Code')).toBeInTheDocument();
+    expect(screen.queryByText('Sort Term')).not.toBeInTheDocument();
     expect(screen.getByLabelText('EKORG')).toHaveValue('3000');
     fireEvent.change(screen.getByLabelText('MATKL'), { target: { value: 'MG01' } });
     fireEvent.click(screen.getByLabelText('OK'));
