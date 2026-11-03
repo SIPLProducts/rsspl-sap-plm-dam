@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Search, Loader2, CheckCircle2, XCircle, Undo2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
@@ -8,8 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { RlRecordList } from '@/components/shared/RlRecordList';
 import { fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems } from '@/lib/sapConfig';
-import { fetchRgpRecord, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
+import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { getPlantName } from '@/lib/sapPlantMaster';
 import { findRlHodActionConfig, submitRlHodAction, type HodAction } from '@/lib/sapRlHodAction';
 
@@ -33,6 +34,9 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   const [remarks, setRemarks] = useState('');
   const [busy, setBusy] = useState<HodAction | null>(null);
   const busyRef = useRef(false);
+  const [list, setList] = useState<RgpRecord[] | null>(null);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState('');
 
   const load = async (no: string) => {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]).catch(() => undefined);
@@ -40,6 +44,25 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
     if (!config) throw new Error('No active "RL Display" API found in SAP API Settings.');
     return fetchRgpRecord(config, no, gp);
   };
+
+  const loadList = async () => {
+    setListLoading(true); setListError('');
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]).catch(() => undefined);
+    const config = findRlDisplayConfig();
+    if (!config) { setListLoading(false); setListError('No active "RL Display" API found in SAP API Settings.'); return; }
+    try { setList(await fetchRgpRecords(config, gp)); }
+    catch (e) { setListError(e instanceof Error ? e.message : String(e)); }
+    finally { setListLoading(false); }
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void loadList(); }, []);
+
+  const view = async (r: RgpRecord) => {
+    setRec(r); setRlNo(r.rlNo); setMsg(''); setRemarks(''); window.scrollTo({ top: 0 });
+    const fresh = await load(r.rlNo).catch(() => null);
+    if (fresh) setRec(cur => (cur && cur.rlNo === r.rlNo ? fresh : cur));
+  };
+  const backToList = () => { setRec(null); setMsg(''); setRemarks(''); };
 
   const search = async () => {
     const no = rlNo.trim();
