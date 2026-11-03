@@ -78,7 +78,7 @@ const RgpDisplayScreen = () => {
   const reqDate = rec ? v(toDDMMYYYY(rec.reqDate || rec.passDate)) : NA;
   const hodName = rec && approval === 'approved' ? v(rec.hodName || rec.hodUser) : NA;
   const hodDate = rec && approval === 'approved' ? v(toDDMMYYYY(rec.hodDate)) : NA;
-  const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending' : v(rec?.status ?? '');
+  const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : v(rec?.status ?? '');
 
   return (
     <div className="space-y-6">
@@ -106,7 +106,7 @@ const RgpDisplayScreen = () => {
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}
       </Card>
 
-      {!rec && <RlRecordList records={list} loading={listLoading} error={listError} onRefresh={loadList} onSelect={select} />}
+      {!rec && <RlRecordList pendingLabel="Pending HOD" records={list} loading={listLoading} error={listError} onRefresh={loadList} onSelect={select} />}
 
       {rec && (<>
         <Card className="glass-card">
