@@ -50,10 +50,10 @@ type Props = {
 };
 
 export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, drafts, onConfirm }: Props) {
-  const initial = () => Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
+  const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
     const live = pickByAliases(sapRow, aliases);
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
-  }));
+  })) });
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initial);
   useEffect(() => { if (open) { setText(shortText); setValues(initial()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
