@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 import { ClipboardList, Timer, Layers, ListChecks, Activity, Box, ScanSearch, Users, CalendarDays, FileText, type LucideIcon } from 'lucide-react';
 import { groupFor, isBreakdownDuration, isHiddenHeaderField, orderedMalfunctionFields, splitMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
 
@@ -43,6 +44,14 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const effectFields = visibleFields(dynamicFields, 'effect');
   const { start: startFields, endDate: endDateFields, endTime: endTimeFields, other: otherEndFields } = splitMalfunctionFields(orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field) && groupFor(field) !== 'effect'));
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
+  const [localStartTime, setLocalStartTime] = useState('');
+  const [localEndTime, setLocalEndTime] = useState('');
+  // Render-only placement: the configured SAP time field keeps its own state and request binding.
+  const requiredTime = (label: string, keys: string[], local: string, setLocal: (value: string) => void) => {
+    const field = dynamicFields.find(f => keys.includes(f.key.toUpperCase()));
+    if (field) return <div className="min-w-0">{field.node}</div>;
+    return <div className="space-y-1.5"><Label className="text-xs">{label}</Label><SapTimeInput aria-label={label} value={local} onChange={setLocal} disabled={revisionEditable === false} /></div>;
+  };
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases: Record<string, string[]> = {
@@ -72,7 +81,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
           <Section title="Reference Object" icon={Box}>{fields.functionalLocation}{fields.equipment}</Section>
           <Section title="Notification Details" icon={ScanSearch}>{fields.type}{fields.description}{fields.notificationBreakdown}{fields.priority}</Section>
           <Section title="Planning & Responsibilities" icon={Users}>{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{effectFields.map(field => <div key={field.key}>{field.node}</div>)}{renderDynamic('notification')}</Section>
-          <Section title="Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.notificationDate}{fields.notificationTime}</div>{fields.requiredStart}{fields.requiredEnd}{referenceField('Revision')}</Section>
+          <Section title="Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.notificationDate}{fields.notificationTime}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredStart}{requiredTime('Required Start Time (DESSTTIME)', ['DESSTTIME'], localStartTime, setLocalStartTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredEnd}{requiredTime('Required End Time (DESENDTM)', ['DESENDTM', 'DESSENDTM'], localEndTime, setLocalEndTime)}</div>{referenceField('Revision')}</Section>
           <Section title="Long Text" icon={FileText} wide>{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}</Section>
         </div>
       </TabsContent>

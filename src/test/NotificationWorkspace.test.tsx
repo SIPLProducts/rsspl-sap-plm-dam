@@ -173,7 +173,7 @@ describe('Notification SAP tab presentation', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^General Information$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByLabelText('Existing description')).toHaveValue('User value');
   });
-  it('shows existing notification date/time before required dates while keeping other date-only controls hidden', () => {
+  it('shows required start/end times beside the required dates', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
       fields={{ requiredStart: <input aria-label="Required Start" defaultValue="2026-10-12" />, requiredEnd: <input aria-label="Required End" defaultValue="2026-10-13" />, notificationDate: <input aria-label="Notification Date" defaultValue="2026-10-11" />, notificationTime: <input aria-label="Notification Time" defaultValue="12:30" /> }}
       dynamicFields={[{ key: 'DESSTTIME', label: 'Required Start Time', node: <input aria-label="Required Start Time" defaultValue="09:00" /> }]}
@@ -182,7 +182,8 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.getByLabelText('Required End')).toHaveValue('2026-10-13');
     expect(screen.getByLabelText('Notification Date')).toHaveValue('2026-10-11');
     expect(screen.getByLabelText('Notification Time')).toHaveValue('12:30');
-    expect(screen.queryByLabelText('Required Start Time')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Required Start Time')).toHaveValue('09:00');
+    expect(screen.getByLabelText('Required End Time (DESENDTM)')).toBeInTheDocument();
   });
   it('groups live malfunction fields without adding a duplicate blank field', () => {
     render(<Harness />);
