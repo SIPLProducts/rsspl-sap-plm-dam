@@ -177,7 +177,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
             <Item label="HOD Date" value={state === 'approved' ? toDMY(rec.hodDate) : ''} />
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">Approval Status:</span>
-              <Badge variant={state === 'rejected' ? 'destructive' : state === 'approved' ? 'default' : 'secondary'}>{state === 'pending' ? 'Pending HOD' : STATE_LABEL[state] || rec.status || '—'}</Badge>
+              <Badge variant={state === 'rejected' ? 'destructive' : state === 'approved' ? 'default' : 'secondary'}>{state === 'pending' ? 'Pending' : STATE_LABEL[state] || rec.status || '—'}</Badge>
             </div>
             {state === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>

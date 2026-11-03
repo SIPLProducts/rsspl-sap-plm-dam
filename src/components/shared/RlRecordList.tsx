@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const statusOf = (s: string) => {
   const a = rgpApprovalState(s);
-  return a === 'approved' ? 'Approved' : a === 'rejected' ? 'Rejected' : a === 'pending' ? 'Pending HOD' : s || '—';
+  return a === 'approved' ? 'Approved' : a === 'rejected' ? 'Rejected' : a === 'pending' ? 'Pending' : s || '—';
 };
 
 interface Props { records: RgpRecord[] | null; loading: boolean; error: string; onRefresh: () => void; onSelect: (r: RgpRecord) => void }
