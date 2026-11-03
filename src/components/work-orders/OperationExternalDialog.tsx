@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { pickByAliases } from '@/components/work-orders/workOrderPresentation';
 
 /** SAP aliases for every popup box; values are screen-only drafts and never extend the write template. */
@@ -13,6 +12,29 @@ export const EXTERNAL_FIELD_ALIASES: Record<string, string[]> = {
   WEMPF: ['WEMPF'], ABLAD: ['ABLAD'], AFNAM: ['AFNAM'], BEDNR: ['BEDNR'], PLIFZ: ['PLIFZ'],
   LOSVG: ['LOSVG', 'SUBCONTRACTING'], FRAMEORDER: ['FRAMEORDER', 'KONNR_FW'], FRAMEITEM: ['FRAMEITEM', 'KTPNR_FW'],
 };
+
+type ServiceRow = Record<string, string>;
+export const SERVICE_COLUMNS: { key: string; label: string; aliases: string[] }[] = [
+  { key: 'LINE', label: 'Line', aliases: [] },
+  { key: 'SRVPOS', label: 'Service No.', aliases: ['SRVPOS', 'SERVICE_NO'] },
+  { key: 'KTEXT1', label: 'Short Text', aliases: ['KTEXT1', 'SHORT_TEXT'] },
+  { key: 'MENGE', label: 'Quantity', aliases: ['MENGE', 'QUANTITY'] },
+  { key: 'MEINS', label: 'Unit', aliases: ['MEINS', 'UNIT'] },
+  { key: 'BRTWR', label: 'Gross Price', aliases: ['BRTWR', 'GROSS_PRICE'] },
+  { key: 'WAERS', label: 'Currency', aliases: ['WAERS', 'CURRENCY'] },
+  { key: 'SAKTO', label: 'Cost Element', aliases: ['SAKTO', 'COST_ELEMENT'] },
+  { key: 'NETWR', label: 'Net Value', aliases: ['NETWR', 'NET_VALUE'] },
+  { key: 'TAXTARIFFCODE', label: 'Tax Tariff Code', aliases: ['TAXTARIFFCODE', 'TAX_TARIFF_CODE'] },
+];
+
+function parseServices(draft: string | undefined, sapRow?: Record<string, unknown>): ServiceRow[] {
+  if (draft) { try { const v = JSON.parse(draft); if (Array.isArray(v) && v.length) return v; } catch { /* ignore */ } }
+  const live = sapRow && (pickByAliases(sapRow, ['SERVICES', 'ESLL']) as unknown);
+  if (Array.isArray(live) && live.length) return live.map(r => Object.fromEntries(SERVICE_COLUMNS.filter(c => c.aliases.length).map(c => {
+    const v = pickByAliases(r as Record<string, unknown>, c.aliases); return [c.key, v == null ? '' : String(v)];
+  })));
+  return [{}];
+}
 
 type Props = {
   open: boolean;
@@ -39,39 +61,50 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
-  const lossFlag = /^(x|true|1)$/i.test(values.LOSVG || '');
+  const services = parseServices(values.SERVICES, sapRow);
+  const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next) }));
+  const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j === i ? { ...r, [key]: v } : r));
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="op-external-dialog max-w-3xl gap-0 overflow-hidden p-0 [&>button]:hidden">
+    <DialogContent className="op-external-dialog max-w-5xl gap-0 overflow-hidden p-0 [&>button]:hidden">
       <div className="flex items-center justify-between bg-primary px-3 py-1.5 text-primary-foreground">
         <DialogTitle className="text-xs font-semibold">{title}</DialogTitle>
         <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="rounded p-0.5 hover:bg-primary-foreground/20"><X className="h-3.5 w-3.5" /></button>
       </div>
-      <div className="space-y-2 p-3">
-        <div className="grid grid-cols-[130px_1fr] items-center gap-2">
-          <label htmlFor="op-ext-text" className="text-xs font-medium text-primary">Opr. short text</label>
-          <Input id="op-ext-text" value={text} readOnly={readOnly} onChange={e => setText(e.target.value)} className="h-6 max-w-md px-1.5 text-xs" />
-        </div>
-        <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-          <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
-            {row('Operation qty', <><Input aria-label="Operation qty" value={quantity} readOnly className="h-6 w-36 bg-muted/40 px-1.5 text-xs" /><Input aria-label="Operation unit" value={unit} readOnly className="h-6 w-14 bg-muted/40 px-1.5 text-xs" /></>)}
-            {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
-            {row('Material Group', box('MATKL', 'w-24'))}
-            {row('Purch. Group', <>{box('EKGRP', 'w-12')}{sep}{box('EKORG', 'w-16')}</>)}
-            {row('Agreement', <>{box('KONNR', 'w-28')}{sep}{box('KTPNR', 'w-16')}</>)}
-            {row('Recipient', box('WEMPF'))}
-            {row('Requisitioner', box('AFNAM'))}
-            {row('Pl. Deliv. Time', <>{box('PLIFZ', 'w-12')}<label className="ml-2 flex items-center gap-1 text-xs text-muted-foreground"><Checkbox checked={lossFlag} disabled={readOnly} onCheckedChange={c => setValues(p => ({ ...p, LOSVG: c ? 'X' : '' }))} className="h-3.5 w-3.5" />Subcontr.</label></>)}
+      <div className="space-y-3 p-3">
+        <div className="rounded border border-border">
+          <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
+          <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
+            <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
+              {row('Operation Qty', <><Input aria-label="Operation qty" value={quantity} readOnly className="h-6 w-36 bg-muted/40 px-1.5 text-xs" /><Input aria-label="Operation unit" value={unit} readOnly className="h-6 w-14 bg-muted/40 px-1.5 text-xs" /></>)}
+              {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
+              {row('Per', box('PEINH', 'w-20'))}
+              {row('Material Group', box('MATKL', 'w-24'))}
+              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{sep}{box('EKORG', 'w-16')}</>)}
+            </div>
+            <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
+              {row('Vendor', box('LIFNR'))}
+              {row('Cost Element', box('SAKTO'))}
+              {row('Requisitioner', box('AFNAM'))}
+              {row('Tracking Number', box('BEDNR'))}
+              {row('FW Order', <>{box('FRAMEORDER', 'w-28')}{sep}{box('FRAMEITEM', 'w-16')}</>)}
+            </div>
           </div>
-          <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
-            {row('Sort Term', box('SORTL'))}
-            {row('per', box('PEINH', 'w-20'))}
-            {row('Cost Element', box('SAKTO'))}
-            {row('Vendor', box('LIFNR'))}
-            {row('Info record', box('INFNR'))}
-            {row('Unloading Point', box('ABLAD', 'w-56'))}
-            {row('Tracking Number', box('BEDNR'))}
-            {row('FW Order', <>{box('FRAMEORDER', 'w-28')}{sep}{box('FRAMEITEM', 'w-16')}</>)}
+        </div>
+        <div className="rounded border border-border">
+          <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">Services</span></div>
+          <div className="overflow-x-auto p-2">
+            <table className="w-full border-collapse text-xs">
+              <thead><tr className="bg-muted/40">{SERVICE_COLUMNS.map(c => <th key={c.key} className="border border-border px-1.5 py-1 text-left font-medium">{c.label}</th>)}{!readOnly && <th className="w-6 border border-border" />}</tr></thead>
+              <tbody>{services.map((r, i) => <tr key={i}>
+                {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
+                  {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
+                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={readOnly} onChange={e => updateService(i, c.key, e.target.value)} className="h-6 min-w-16 px-1 text-xs" />}
+                </td>)}
+                {!readOnly && <td className="border border-border text-center"><button type="button" aria-label={`Remove line ${(i + 1) * 10}`} onClick={() => setServices(services.length > 1 ? services.filter((_, j) => j !== i) : [{}])} className="text-destructive"><Trash2 className="h-3 w-3" /></button></td>}
+              </tr>)}</tbody>
+            </table>
+            {!readOnly && <button type="button" onClick={() => setServices([...services, {}])} className="mt-1.5 flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="h-3 w-3" />Add line</button>}
           </div>
         </div>
       </div>
