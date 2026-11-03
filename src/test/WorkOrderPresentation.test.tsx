@@ -49,7 +49,7 @@ describe('Work Order visual-only presentation', () => {
       const description = screen.getByRole('textbox', { name: 'Description' });
       expect(screen.getByRole('textbox', { name: 'Custom Field' })).toHaveValue(create ? '' : 'Preserved');
       if (create) expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('');
-      expect(screen.getByRole('region', { name: 'Reference object' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Technical Object' })).toBeInTheDocument();
       if (mode !== 'create') {
         const order = screen.getByRole('textbox', { name: 'Order Number' });
         expect(order).not.toBeDisabled();
