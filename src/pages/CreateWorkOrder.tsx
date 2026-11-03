@@ -1047,6 +1047,23 @@ const CreateWorkOrder = () => {
             })}
           </TabsList>
         </div>
+        {externalOpIndex !== null && (() => {
+          const idx = externalOpIndex;
+          const op = operations[idx];
+          const row = configuredRows('operations')[idx] || {};
+          const prefix = `operations.${idx}.ext.`;
+          const drafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
+          const text = String(op?.OperationText ?? pickByAliases(row, ['LTXA1']) ?? '');
+          const number = String(op?.OperationNumber || pickByAliases(row, ['ACTIVITY', 'VORNR']) || (idx + 1) * 10).padStart(4, '0');
+          return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalOpIndex(null); }} readOnly={isDisplayMode}
+            title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Operation ${number}`}
+            shortText={text} quantity={String(op?.NumberOfPersons ?? pickByAliases(row, ['ANZZL', 'MENGE']) ?? '')} unit={String(op?.Unit ?? pickByAliases(row, ['ARBEH', 'MEINH']) ?? '')}
+            sapRow={row} drafts={drafts}
+            onConfirm={(nextText, values) => {
+              if (op && nextText !== text) updateOperation(idx, 'OperationText', nextText);
+              setUiFields(previous => { const next = { ...previous }; Object.entries(values).forEach(([k, v]) => { next[prefix + k] = v; }); return next; });
+            }} />;
+        })()}
         <fieldset disabled={isDisplayMode} className="work-order-readonly">
         <TabsContent value="header" className="work-order-tab-content">
           {renderGroups('header')}
