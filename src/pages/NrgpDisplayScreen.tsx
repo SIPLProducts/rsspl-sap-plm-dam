@@ -169,10 +169,10 @@ const NrgpDisplayScreen = () => {
 
 
         <Card id="rgp-letter" className="glass-card">
-          <CardHeader><CardTitle className="text-base">Requisition Letter</CardTitle></CardHeader>
-          <CardContent className="space-y-4 text-sm leading-relaxed">
+          <CardHeader className="print:hidden"><CardTitle className="text-base">Requisition Letter</CardTitle></CardHeader>
+          <CardContent className="space-y-4 text-sm leading-relaxed print:pt-6">
             <RlLetterHeader plant={rec.plant} />
-            <div className="flex justify-between gap-4"><span>RL No.: {v(rec.rlNo)}</span><span>Date: {v(toDDMMYYYY(rec.passDate))}</span></div>
+            <div className="flex items-center justify-between gap-4"><span>RL No.: {v(rec.rlNo)}</span><span className="text-center font-bold uppercase">REQUISITION LETTER NON-RETURNABLE GATE PASS</span><span>Date: {v(toDDMMYYYY(rec.passDate))}</span></div>
             <div><p>To,</p><p>The Store In Charge,</p><p>Hyderabad MSW Energy Solutions (P) Ltd.,</p><p>Jawahar Nagar Site.</p></div>
             <p><span className="font-semibold">Subject:</span> Request for issue Gate Pass.</p>
             <p>Request you to issue the Gate Pass (NRGP) as per the following details.</p>
