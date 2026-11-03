@@ -507,6 +507,7 @@ const CreateWorkOrder = () => {
   };
 
   const componentFetchSeq = useRef<Record<number, number>>({});
+  const componentFetchedMaterial = useRef<Record<number, string>>({});
   const componentCellValue = (idx: number, aliases: string[]) => {
     const col = componentColumns.find(c => c.aliases?.some(a => aliases.includes(a)));
     if (!col) return '';
@@ -528,13 +529,14 @@ const CreateWorkOrder = () => {
   const lookupComponent = async (idx: number) => {
     if (isDisplayMode) return;
     const matnr = componentCellValue(idx, ['MATNR']).trim();
-    if (!matnr) return;
+    if (!matnr || componentFetchedMaterial.current[idx] === matnr) return;
+    componentFetchedMaterial.current[idx] = matnr;
     const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
     componentFetchSeq.current[idx] = seq;
     try {
       const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']) });
       if (componentFetchSeq.current[idx] !== seq || componentCellValue(idx, ['MATNR']).trim() !== matnr) return;
-      if (!result.success) { toast.error(result.message); return; }
+      if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
       for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
     } catch (error) {
       if (componentFetchSeq.current[idx] === seq) toast.error(error instanceof Error ? error.message : 'Component fetch failed');
