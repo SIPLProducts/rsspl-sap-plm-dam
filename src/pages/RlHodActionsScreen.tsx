@@ -74,6 +74,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   };
 
   const state = rec ? rgpApprovalState(rec.status) : 'unknown';
+  const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, 5 - rec.rows.length) }, () => null)] : [];
   const icon = (a: HodAction, I: typeof CheckCircle2) => busy === a ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <I className="mr-1 h-4 w-4" />;
 
   return (
@@ -97,47 +98,64 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
 
       {rec && <>
         <Card className="glass-card">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-base">Requisition {rec.rlNo}</CardTitle>
-            <Badge variant={state === 'rejected' ? 'destructive' : state === 'approved' ? 'default' : 'secondary'}>{STATE_LABEL[state] || rec.status || 'Unknown'}</Badge>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Item label="Pass Type" value={rec.gpType || gp} />
-            <Item label="Plant" value={[rec.plant, rec.plantName || getPlantName(rec.plant)].filter(Boolean).join(' - ')} />
+          <CardHeader><CardTitle className="text-base">Basic Details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Item label="Requisition Letter No." value={rec.rlNo} />
+            <Item label="Plant Code" value={rec.plant} />
+            <Item label="Plant Name" value={rec.plantName || getPlantName(rec.plant)} />
             <Item label="Department" value={rec.department} />
-            <Item label="Pass Date" value={toDMY(rec.passDate)} />
+            <Item label="Date" value={toDMY(rec.passDate)} />
+            <Item label="Status" value={rec.status} />
             <Item label="Maintenance Order" value={rec.order} />
             <Item label="Purchase Order" value={rec.po} />
-            <Item label="Vehicle No." value={rec.vehicle} />
-            {gp === 'RGP' && <Item label="Expected Return Date" value={toDMY(rec.returnDate)} />}
-            <Item label="Requested By" value={rec.reqName} />
-            <Item label="Purpose" value={rec.purpose} />
-            <Item label="Send To Address" value={rec.address} />
-            <Item label="Remarks" value={rec.remarks} />
-            {(rec.hodName || rec.hodUser || rec.hodDate || rec.hodRemarks) && <>
-              <Item label="HOD" value={rec.hodName || rec.hodUser} />
-              <Item label="HOD Date" value={toDMY(rec.hodDate)} />
-              <Item label="HOD Remarks" value={rec.hodRemarks} />
-            </>}
           </CardContent>
         </Card>
 
         <Card className="glass-card">
-          <CardHeader><CardTitle className="text-base">Materials</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Material Details (Name &amp; Quantity)</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-muted-foreground">
-                <th className="p-2">Item</th><th className="p-2">Material Code</th><th className="p-2">Description</th><th className="p-2 text-right">Qty</th><th className="p-2">UOM</th>
+            <table className="w-full min-w-[640px] text-sm">
+              <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32 text-right">Quantity</th>
               </tr></thead>
-              <tbody>
-                {rec.rows.length === 0 && <tr><td colSpan={5} className="p-3 text-center text-muted-foreground">No materials</td></tr>}
-                {rec.rows.map((r, i) => <tr key={i} className="border-b last:border-0">
-                  <td className="p-2">{r.itemNo || i + 1}</td><td className="p-2">{r.code || '—'}</td><td className="p-2">{r.desc || '—'}</td><td className="p-2 text-right">{r.qty}</td><td className="p-2">{r.uom}</td>
-                </tr>)}
-              </tbody>
+              <tbody>{rows.map((r, i) => (
+                <tr key={i} className="border-b last:border-0">
+                  <td className="p-2 text-muted-foreground">{i + 1}</td>
+                  <td className="p-2">{r?.code || ''}</td>
+                  <td className="p-2">{r?.desc || ''}</td>
+                  <td className="p-2">{r?.uom || ''}</td>
+                  <td className="p-2 text-right">{r?.qty || ''}</td>
+                </tr>))}</tbody>
             </table>
           </CardContent>
         </Card>
+
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Additional Details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Item label="Remarks" value={rec.remarks} />
+            <Item label="Purpose of the Gate Pass" value={rec.purpose} />
+            <Item label="Sending to Address" value={rec.address} />
+            {gp === 'RGP' && <Item label="Expected Date to Return" value={toDMY(rec.returnDate)} />}
+            <Item label="Vehicle Number" value={rec.vehicle} />
+          </CardContent>
+        </Card>
+
+        <Card className="glass-card">
+          <CardHeader><CardTitle className="text-base">Requester and HOD Details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Item label="Requester Name & Signature" value={rec.reqName} />
+            <Item label="Requester Date" value={toDMY(rec.reqDate || rec.passDate)} />
+            <Item label="HOD Name & Signature" value={state === 'approved' ? (rec.hodName || rec.hodUser) : ''} />
+            <Item label="HOD Date" value={state === 'approved' ? toDMY(rec.hodDate) : ''} />
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Approval Status:</span>
+              <Badge variant={state === 'rejected' ? 'destructive' : state === 'approved' ? 'default' : 'secondary'}>{state === 'pending' ? 'Pending HOD' : STATE_LABEL[state] || rec.status || '—'}</Badge>
+            </div>
+            {state === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
+          </CardContent>
+        </Card>
+
 
         <Card className="glass-card">
           <CardHeader><CardTitle className="text-base">HOD Decision</CardTitle></CardHeader>
