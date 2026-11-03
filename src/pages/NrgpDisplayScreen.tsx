@@ -78,7 +78,7 @@ const NrgpDisplayScreen = () => {
   const reqDate = rec ? v(toDDMMYYYY(rec.reqDate || rec.passDate)) : NA;
   const hodName = rec && approval === 'approved' ? v(rec.hodName || rec.hodUser) : NA;
   const hodDate = rec && approval === 'approved' ? v(toDDMMYYYY(rec.hodDate)) : NA;
-  const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : v(rec?.status ?? '');
+  const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending' : v(rec?.status ?? '');
 
   return (
     <div className="space-y-6">
