@@ -19,6 +19,7 @@ import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import { fetchComponentDetails } from '@/lib/sapWorkOrderComponentFetch';
 import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
@@ -503,6 +504,43 @@ const CreateWorkOrder = () => {
       componentsRef.current = next;
       return next;
     });
+  };
+
+  const componentFetchSeq = useRef<Record<number, number>>({});
+  const componentFetchedMaterial = useRef<Record<number, string>>({});
+  const componentCellValue = (idx: number, aliases: string[]) => {
+    const col = componentColumns.find(c => c.aliases?.some(a => aliases.includes(a)));
+    if (!col) return '';
+    if (!col.field) return String(uiFields[`components.${idx}.${col.id}`] ?? '');
+    const bound = componentBindings[col.field.key];
+    if (bound) return String(components[idx]?.[bound] ?? '');
+    if (col.field.path.startsWith('ui.')) return String(uiFields[`components.${idx}.${col.field.key}`] ?? pickByAliases(configuredRows('components')[idx], [col.field.key]) ?? '');
+    return String(configuredRows('components')[idx]?.[col.field.key] ?? pickByAliases(configuredRows('components')[idx] || {}, [col.field.key]) ?? '');
+  };
+  const setComponentCell = (idx: number, alias: string, value: string) => {
+    const col = componentColumns.find(c => c.aliases?.includes(alias));
+    if (!col || col.readOnly) return;
+    if (!col.field) { const key = `components.${idx}.${col.id}`; setUiFields(prev => ({ ...prev, [key]: value })); return; }
+    const bound = componentBindings[col.field.key];
+    if (bound) updateComponent(idx, bound, value);
+    else if (col.field.path.startsWith('ui.')) { const key = `components.${idx}.${col.field.key}`; setUiFields(prev => ({ ...prev, [key]: value })); }
+    else updateConfiguredValue('components', col.field.key, normalizedFieldValue(col.field, value), idx);
+  };
+  const lookupComponent = async (idx: number) => {
+    if (isDisplayMode) return;
+    const matnr = componentCellValue(idx, ['MATNR']).trim();
+    if (!matnr || componentFetchedMaterial.current[idx] === matnr) return;
+    componentFetchedMaterial.current[idx] = matnr;
+    const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
+    componentFetchSeq.current[idx] = seq;
+    try {
+      const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']) });
+      if (componentFetchSeq.current[idx] !== seq || componentCellValue(idx, ['MATNR']).trim() !== matnr) return;
+      if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
+      for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
+    } catch (error) {
+      if (componentFetchSeq.current[idx] === seq) toast.error(error instanceof Error ? error.message : 'Component fetch failed');
+    }
   };
 
   /** Only the fields the user changed on the Edit screen, keyed by their SAP screen names. */
@@ -1182,7 +1220,8 @@ const CreateWorkOrder = () => {
                         if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? comp[boundKey] : (configuredRows('components')[idx]?.[field.key] ?? pickByAliases(configuredRows('components')[idx] || {}, [field.key]));
                         if (col.multiline) return <TableCell key={col.id} className={cellClass}><Textarea aria-label={`${col.title} ${idx + 1}`} rows={1} value={String(displayFieldValue(field, value) ?? '')} onChange={e => { e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px`; if (boundKey) updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number); else updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx); }} ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }} className="min-h-7 py-1 text-xs resize-none whitespace-pre-wrap break-words overflow-hidden" style={{ minWidth: col.width - 8 }} /></TableCell>;
-                        return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                        const isMaterialCell = col.aliases?.includes('MATNR');
+                        return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onKeyDown={isMaterialCell ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupComponent(idx); } } : undefined} onBlur={isMaterialCell ? () => { void lookupComponent(idx); } : undefined} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
