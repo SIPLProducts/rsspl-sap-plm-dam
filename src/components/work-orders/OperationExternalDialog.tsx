@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -47,9 +47,10 @@ type Props = {
   sapRow?: Record<string, unknown>;
   drafts: Record<string, string>;
   onConfirm: (shortText: string, values: Record<string, string>) => void;
+  onServiceLookup?: (row: { SERVICE_NUMBER: string; QUANTITY: string }) => Promise<Record<string, string> | null>;
 };
 
-export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, drafts, onConfirm }: Props) {
+export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, drafts, onConfirm, onServiceLookup }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
     const live = pickByAliases(sapRow, aliases);
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
@@ -64,6 +65,29 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const services = parseServices(values.SERVICES, sapRow);
   const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next) }));
   const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j === i ? { ...r, [key]: v } : r));
+  const lookupSeq = useRef<Record<number, number>>({});
+  const lastLookup = useRef<Record<number, string>>({});
+  const lookupService = async (i: number) => {
+    if (readOnly || !onServiceLookup) return;
+    const line = services[i] || {};
+    const srv = String(line.SRVPOS ?? '').trim();
+    const qty = String(line.MENGE ?? '').trim();
+    const sig = `${srv}|${qty}`;
+    if (!srv || lastLookup.current[i] === sig) return;
+    lastLookup.current[i] = sig;
+    const seq = (lookupSeq.current[i] ?? 0) + 1;
+    lookupSeq.current[i] = seq;
+    const result = await onServiceLookup({ SERVICE_NUMBER: srv, QUANTITY: qty });
+    if (lookupSeq.current[i] !== seq) return;
+    if (!result) { lastLookup.current[i] = ''; return; }
+    setValues(p => {
+      const current = parseServices(p.SERVICES, sapRow);
+      if (String(current[i]?.SRVPOS ?? '').trim() !== srv) return p;
+      const next = current.map((r, j) => j === i ? { ...r, ...result } : r);
+      lastLookup.current[i] = `${srv}|${String(next[i].MENGE ?? '').trim()}`;
+      return { ...p, SERVICES: JSON.stringify(next) };
+    });
+  };
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="op-external-dialog max-w-5xl gap-0 overflow-hidden p-0 [&>button]:hidden">
@@ -99,7 +123,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               <tbody>{services.map((r, i) => <tr key={i}>
                 {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
                   {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
-                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={readOnly} onChange={e => updateService(i, c.key, e.target.value)} className="h-6 min-w-16 px-1 text-xs" />}
+                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={readOnly} onChange={e => updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
                 </td>)}
                 {!readOnly && <td className="border border-border text-center"><button type="button" aria-label={`Remove line ${(i + 1) * 10}`} onClick={() => setServices(services.length > 1 ? services.filter((_, j) => j !== i) : [{}])} className="text-destructive"><Trash2 className="h-3 w-3" /></button></td>}
               </tr>)}</tbody>
