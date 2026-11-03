@@ -90,6 +90,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
         setRemarks('');
         const fresh = await load(rec.rlNo).catch(() => null);
         if (fresh) setRec(fresh);
+        void loadList();
       }
     } catch (e) {
       await Swal.fire({ icon: 'error', text: e instanceof Error ? e.message : String(e) });
@@ -115,9 +116,12 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
               onChange={e => setRlNo(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="e.g. 1000000005" />
           </div>
           <Button type="submit" disabled={searching}>{searching ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Search className="mr-1 h-4 w-4" />}Search</Button>
+          {rec && <Button type="button" variant="outline" onClick={backToList}><ArrowLeft className="mr-1 h-4 w-4" />Back to List</Button>}
         </form>
         {msg && <p className="mt-3 text-sm text-destructive">{msg}</p>}
       </CardContent></Card>
+
+      {!rec && <RlRecordList records={list} loading={listLoading} error={listError} onRefresh={loadList} onSelect={r => void view(r)} />}
 
       {rec && <>
         <Card className="glass-card">
