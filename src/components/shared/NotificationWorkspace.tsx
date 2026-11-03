@@ -50,7 +50,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const requiredTime = (label: string, keys: string[], local: string, setLocal: (value: string) => void) => {
     const field = dynamicFields.find(f => keys.includes(f.key.toUpperCase()));
     if (field) return <div className="min-w-0">{field.node}</div>;
-    return <div className="space-y-1.5"><Label className="text-xs">{label}</Label><SapTimeInput aria-label={label} value={local} onChange={setLocal} disabled={!revisionEditable && revisionEditable !== undefined ? false : false} /></div>;
+    return <div className="space-y-1.5"><Label className="text-xs">{label}</Label><SapTimeInput aria-label={label} value={local} onChange={setLocal} disabled={revisionEditable === false} /></div>;
   };
   const referenceField = (label: string) => {
     const words = label.toLowerCase().replace(/[^a-z0-9]/g, '');
