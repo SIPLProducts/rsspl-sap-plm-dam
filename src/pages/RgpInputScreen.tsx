@@ -15,7 +15,7 @@ const options: RgpOption[] = [
   { key: 'change', label: 'Change', description: 'Change an existing requisition letter', icon: FilePen },
   { key: 'display', label: 'Display', description: 'Display a requisition letter', icon: Eye },
   { key: 'report', label: 'Report', description: 'View the requisition letter report', icon: FileBarChart },
-  { key: 'hod-actions', label: 'Hod Actions', description: 'HOD actions on requisition letters', icon: UserCheck },
+  { key: 'hod-actions', label: 'HOD Actions', description: 'HOD actions on requisition letters', icon: UserCheck },
 ];
 
 const RgpInputScreen = () => {
