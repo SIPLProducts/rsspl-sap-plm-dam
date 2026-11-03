@@ -20,6 +20,7 @@ import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'luci
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { fetchComponentDetails } from '@/lib/sapWorkOrderComponentFetch';
+import { fetchServiceDetails } from '@/lib/sapWorkOrderServiceFetch';
 import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
@@ -1097,6 +1098,13 @@ const CreateWorkOrder = () => {
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Operation ${number}`}
             shortText={text} quantity={String(op?.NumberOfPersons ?? pickByAliases(row, ['ANZZL', 'MENGE']) ?? '')} unit={String(op?.Unit ?? pickByAliases(row, ['ARBEH', 'MEINH']) ?? '')}
             sapRow={row} drafts={drafts}
+            onServiceLookup={isDisplayMode ? undefined : async ({ SERVICE_NUMBER, QUANTITY }) => {
+              try {
+                const result = await fetchServiceDetails({ SERVICE_NUMBER, QUANTITY, ACTIVITY: number });
+                if (!result.success) { toast.error(result.message); return null; }
+                return result.values;
+              } catch (error) { toast.error(error instanceof Error ? error.message : 'Service fetch failed'); return null; }
+            }}
             onConfirm={(nextText, values) => {
               if (op && nextText !== text) updateOperation(idx, 'OperationText', nextText);
               setUiFields(previous => { const next = { ...previous }; Object.entries(values).forEach(([k, v]) => { next[prefix + k] = v; }); return next; });
