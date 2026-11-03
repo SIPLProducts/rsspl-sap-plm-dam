@@ -202,7 +202,7 @@ const NrgpChangeScreen = () => {
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">Approval Status:</span>
               <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${approval === 'approved' ? 'border-success/40 bg-success/10 text-success' : approval === 'rejected' ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-warning/40 bg-warning/10 text-warning'}`}>
-                {approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending' : (rec.status || '—')}
+                {approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : (rec.status || '—')}
               </span>
             </div>
             {approval === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}

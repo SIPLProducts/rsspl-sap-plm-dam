@@ -7,20 +7,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-const statusOf = (s: string) => {
+const statusOf = (s: string, pendingLabel = 'Pending') => {
   const a = rgpApprovalState(s);
-  return a === 'approved' ? 'Approved' : a === 'rejected' ? 'Rejected' : a === 'pending' ? 'Pending' : s || '—';
+  return a === 'approved' ? 'Approved' : a === 'rejected' ? 'Rejected' : a === 'pending' ? pendingLabel : s || '—';
 };
 
-interface Props { records: RgpRecord[] | null; loading: boolean; error: string; onRefresh: () => void; onSelect: (r: RgpRecord) => void }
+interface Props { pendingLabel?: string; records: RgpRecord[] | null; loading: boolean; error: string; onRefresh: () => void; onSelect: (r: RgpRecord) => void }
 
-export function RlRecordList({ records, loading, error, onRefresh, onSelect }: Props) {
+export function RlRecordList({ pendingLabel = 'Pending', records, loading, error, onRefresh, onSelect }: Props) {
   const [q, setQ] = useState('');
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!records) return [];
     if (!t) return records;
-    return records.filter(r => [r.rlNo, r.department, r.purpose, r.plant, r.plantName, statusOf(r.status)].some(x => x.toLowerCase().includes(t)));
+    return records.filter(r => [r.rlNo, r.department, r.purpose, r.plant, r.plantName, statusOf(r.status, pendingLabel)].some(x => x.toLowerCase().includes(t)));
   }, [records, q]);
 
   return (
@@ -54,7 +54,7 @@ export function RlRecordList({ records, loading, error, onRefresh, onSelect }: P
                       <td className="p-2">{[r.plant, r.plantName].filter(Boolean).join(' - ') || '—'}</td>
                       <td className="p-2">{r.department || '—'}</td>
                       <td className="p-2">{r.purpose || '—'}</td>
-                      <td className="p-2"><Badge variant={a === 'rejected' ? 'destructive' : a === 'approved' ? 'default' : 'secondary'}>{statusOf(r.status)}</Badge></td>
+                      <td className="p-2"><Badge variant={a === 'rejected' ? 'destructive' : a === 'approved' ? 'default' : 'secondary'}>{statusOf(r.status, pendingLabel)}</Badge></td>
                       <td className="p-2 text-right"><Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); onSelect(r); }}><Eye className="mr-1 h-4 w-4" />View</Button></td>
                     </tr>
                   );
