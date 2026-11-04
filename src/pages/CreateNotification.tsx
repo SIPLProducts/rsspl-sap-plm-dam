@@ -1,3 +1,4 @@
+import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
 import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
 import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
@@ -315,7 +316,7 @@ const CreateNotification = () => {
       || notificationActionLock.current || editChanged.current) {
       throw new Error('Select a verified saved notification. Save or discard changes before running this action.');
     }
-    const config = action === 'release' ? selectNotificationPutInProcessConfig(undefined, apiId) : action === 'postpone' ? selectNotificationPostponeConfig() : action === 'setDeletion' ? selectNotificationDeletionFlagConfig() : action === 'resetDeletion' ? selectNotificationResetDeletionFlagConfig() : selectNotificationCompleteConfig();
+    const config = action === 'release' ? selectNotificationPutInProcessConfig(undefined, apiId) : action === 'postpone' ? selectNotificationPostponeConfig(undefined, apiId) : action === 'setDeletion' ? selectNotificationDeletionFlagConfig(undefined, apiId) : action === 'resetDeletion' ? selectNotificationResetDeletionFlagConfig(undefined, apiId) : selectNotificationCompleteConfig(undefined, apiId);
     if (!config) throw new Error('Configure an active Notification PUT API for this action in API Settings.');
     notificationActionLock.current = true;
     const stillSelected = () => currentNotificationContext.current.number === number && currentNotificationContext.current.key === current.key;
@@ -1686,10 +1687,11 @@ const CreateNotification = () => {
             onBusyChange={busy => { notificationActionBusy.current = busy; setNotificationActionPending(busy); }}
             getNotificationReleaseApis={() => getNotificationPutInProcessConfigs().map(({ id, name, system }) => ({ id, name, system }))}
             onPutInProcess={(number, apiId) => runNotificationAction('release', number, apiId)}
-            onComplete={number => runNotificationAction('complete', number)}
-            onPostpone={number => runNotificationAction('postpone', number)}
-            onSetDeletionFlag={number => runNotificationAction('setDeletion', number)}
-            onResetDeletionFlag={number => runNotificationAction('resetDeletion', number)} />
+            getActionApis={key => getNotificationActionCandidates(key).map(({ id, name, system }) => ({ id, name, system }))}
+            onComplete={(number, apiId) => runNotificationAction('complete', number, apiId)}
+            onPostpone={(number, apiId) => runNotificationAction('postpone', number, apiId)}
+            onSetDeletionFlag={(number, apiId) => runNotificationAction('setDeletion', number, apiId)}
+            onResetDeletionFlag={(number, apiId) => runNotificationAction('resetDeletion', number, apiId)} />
             : ['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
           {!isEditMode && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
         </div>

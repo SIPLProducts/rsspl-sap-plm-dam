@@ -6,7 +6,7 @@ const field = (row: Record<string, unknown>, name: string) =>
   Object.entries(row).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
 const sameId = (value: unknown) => String(value ?? '').trim().replace(/^0+/, '');
 
-export function selectNotificationCompleteConfig(configs = getActiveConfigs('PUT')): SapApiConfig | undefined {
+export function selectNotificationCompleteConfig(configs = getActiveConfigs('PUT'), selectedId?: string): SapApiConfig | undefined {
   const matches = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT'
     && /notification/i.test(`${config.name} ${config.endpointPath}`));
   const actionOf = (config: SapApiConfig): string | undefined => {
@@ -15,6 +15,7 @@ export function selectNotificationCompleteConfig(configs = getActiveConfigs('PUT
   };
   const dedicated = matches.filter(config => actionOf(config) === 'COMPLETE');
   if (dedicated.length === 1) return dedicated[0];
+  if (dedicated.length > 1 && selectedId) { const chosen = dedicated.find(config => config.id === selectedId); if (chosen) return chosen; throw new Error('The selected API is no longer active. Close and reopen the dialog. No request was sent.'); }
   if (dedicated.length > 1) throw new Error('Multiple Complete APIs are active. Keep one active for the selected SAP system.');
   // Never borrow a dedicated Postpone, Set, or other action API.
   const generic = matches.filter(config => actionOf(config) === '');
