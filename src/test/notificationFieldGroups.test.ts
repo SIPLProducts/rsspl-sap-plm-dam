@@ -4,6 +4,10 @@ import { groupFor, isBreakdownDuration, isHiddenHeaderField, isMalfunctionEndDat
 const field = (key: string, label: string) => ({ key, label, node: null as never });
 
 describe('Notification field placement', () => {
+  it('hides the separate Start of Malfunction Time box', () => {
+    expect(isHiddenHeaderField(field('STRMLFNTIME', 'Start of Malfunction Time'))).toBe(true);
+    expect(isHiddenHeaderField(field('ENDMLFNTIME', 'End of Malfunction Time'))).toBe(false);
+  });
   it('matches duration by configured key or label without matching its unit', () => {
     expect(isBreakdownDuration(field('downtime', 'Custom label'))).toBe(true);
     expect(isBreakdownDuration(field('ZZ_DURATION', 'Breakdown Duration'))).toBe(true);
