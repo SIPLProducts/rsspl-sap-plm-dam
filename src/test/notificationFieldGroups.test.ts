@@ -4,6 +4,10 @@ import { groupFor, isBreakdownDuration, isHiddenHeaderField, isMalfunctionEndDat
 const field = (key: string, label: string) => ({ key, label, node: null as never });
 
 describe('Notification field placement', () => {
+  it('hides the separate Start of Malfunction Time box', () => {
+    expect(isHiddenHeaderField(field('STRMLFNTIME', 'Start of Malfunction Time'))).toBe(true);
+    expect(isHiddenHeaderField(field('ENDMLFNTIME', 'End of Malfunction Time'))).toBe(false);
+  });
   it('matches duration by configured key or label without matching its unit', () => {
     expect(isBreakdownDuration(field('downtime', 'Custom label'))).toBe(true);
     expect(isBreakdownDuration(field('ZZ_DURATION', 'Breakdown Duration'))).toBe(true);
@@ -32,7 +36,7 @@ describe('Notification field placement', () => {
       field('ENDMLFNDATE', 'End of Malfunction Date'),
       field('EFFECT', 'Effect'),
     ]).map(item => item.key);
-    expect(ordered).toEqual(['ENDMLFENDATE', 'STRMLFNTIME', 'ENDMLFNTIME', 'DOWNTIME', 'ENDMLFNDATE', 'EFFECT']);
+    expect(ordered).toEqual(['ENDMLFENDATE', 'ENDMLFNTIME', 'DOWNTIME', 'ENDMLFNDATE', 'EFFECT']);
   });
 
   it('still shows effect fields when no End of Malfunction Date box exists', () => {
@@ -79,6 +83,6 @@ describe('Notification field placement', () => {
       field('MALFUNCTION_EQUIPMENT', 'MALFUNCTION_EQUIPMENT'),
       field('STRMLFNTIME', 'Start of Malfunction Time'),
     ]).map(item => item.key);
-    expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME', 'STRMLFNTIME']);
+    expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME']);
   });
 });
