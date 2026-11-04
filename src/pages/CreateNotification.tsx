@@ -442,15 +442,7 @@ const CreateNotification = () => {
       if (r.malfStartDate) setMalfuncStartDate(r.malfStartDate);
       if (r.malfStartTime) setMalfuncStartTime(r.malfStartTime);
       setPriorityTimes({ start: r.reqStartTime, end: r.reqEndTime, seq });
-      setApiFieldValues(prev => {
-        const next = { ...prev };
-        // Configured time boxes can start empty on Create, so also match the configured field keys.
-        const candidates = [...Object.keys(prev), ...getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...prev }).map(f => f.key)];
-        const put = (keys: string[], v?: string) => { const k = v && candidates.find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
-        put(['DESSTTIME'], r.reqStartTime);
-        put(['DESENDTM', 'DESSENDTM'], r.reqEndTime);
-        return next;
-      });
+      setApiFieldValues(prev => applyPriorityTimes(prev, getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...prev }).map(f => f.key), r.reqStartTime, r.reqEndTime));
       setPriorityInfo({});
     } catch (e) {
       if (seq === prioritySeq.current) setPriorityInfo({ error: e instanceof Error ? e.message : 'Priority timing fetch failed' });

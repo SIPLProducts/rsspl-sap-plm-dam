@@ -53,3 +53,13 @@ export const fetchPriorityTiming = async (cfg: SapApiConfig, qmart: string, prio
   if (res.status < 200 || res.status >= 300) return { ok: false, message: res.body?.trim() || `SAP returned HTTP ${res.status}` };
   return parsePriorityTimingResult(res.body);
 };
+
+/** Writes SAP's required times into the configured DESSTTIME/DESENDTM boxes, even when they start empty. */
+export function applyPriorityTimes(prev: Record<string, unknown>, configuredKeys: string[], start?: string, end?: string): Record<string, unknown> {
+  const next = { ...prev };
+  const candidates = [...Object.keys(prev), ...configuredKeys];
+  const put = (keys: string[], v?: string) => { const k = v && candidates.find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
+  put(['DESSTTIME'], start);
+  put(['DESENDTM', 'DESSENDTM'], end);
+  return next;
+}
