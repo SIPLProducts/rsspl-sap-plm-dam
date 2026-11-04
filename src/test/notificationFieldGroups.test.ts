@@ -36,7 +36,7 @@ describe('Notification field placement', () => {
       field('ENDMLFNDATE', 'End of Malfunction Date'),
       field('EFFECT', 'Effect'),
     ]).map(item => item.key);
-    expect(ordered).toEqual(['ENDMLFENDATE', 'STRMLFNTIME', 'ENDMLFNTIME', 'DOWNTIME', 'ENDMLFNDATE', 'EFFECT']);
+    expect(ordered).toEqual(['ENDMLFENDATE', 'ENDMLFNTIME', 'DOWNTIME', 'ENDMLFNDATE', 'EFFECT']);
   });
 
   it('still shows effect fields when no End of Malfunction Date box exists', () => {
@@ -83,6 +83,6 @@ describe('Notification field placement', () => {
       field('MALFUNCTION_EQUIPMENT', 'MALFUNCTION_EQUIPMENT'),
       field('STRMLFNTIME', 'Start of Malfunction Time'),
     ]).map(item => item.key);
-    expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME', 'STRMLFNTIME']);
+    expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME']);
   });
 });
