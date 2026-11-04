@@ -33,17 +33,18 @@ type Props = {
   onClear?: () => void;
   getNotificationReleaseApis?: () => { id: string; name: string; system?: string }[];
   getTaskReleaseApis?: () => { id: string; name: string; system?: string }[];
+  getActionApis?: (actionKey: string) => { id: string; name: string; system?: string }[];
   onPutInProcess?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
-  onComplete?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
+  onComplete?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
   onTaskComplete?: (notificationNumber: string, taskSortNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
   onTaskRelease?: (notificationNumber: string, taskSortNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
-  onPostpone?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown }>;
-  onSetDeletionFlag?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
-  onResetDeletionFlag?: (notificationNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
+  onPostpone?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown }>;
+  onSetDeletionFlag?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
+  onResetDeletionFlag?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
 };
 
 /** Only explicitly connected actions can execute; other actions remain presentation-only. */
-export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, actionKeys, compact = false, disabledReason, onBusyChange, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis }: Props) {
+export function NotificationActionToolbar({ notificationNumber, description, status, taskMode = false, taskSortNumber, disabled, actionKeys, compact = false, disabledReason, onBusyChange, onClear, onPutInProcess, onComplete, onTaskComplete, onTaskRelease, onPostpone, onSetDeletionFlag, onResetDeletionFlag, getNotificationReleaseApis, getTaskReleaseApis, getActionApis }: Props) {
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toolbar = useRef<HTMLElement>(null);
@@ -58,10 +59,13 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
   const taskHandler = action?.key === 'TASK_COMPLETE' ? onTaskComplete : action?.key === 'TASK_RELEASE' ? onTaskRelease : undefined;
-  const handler = taskMode ? taskHandler ? (number: string) => action?.key === 'TASK_RELEASE' && apiId ? onTaskRelease?.(number, actionTaskNumber, apiId) : taskHandler(number, actionTaskNumber) : undefined : action?.key === 'PUT_IN_PROCESS' ? (apiId ? (number: string) => onPutInProcess?.(number, apiId) : onPutInProcess) : action?.key === 'COMPLETE' ? onComplete : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : action?.key === 'RESET_DELETE_FLAG' ? onResetDeletionFlag : undefined;
+  const withApi = (fn?: (number: string, apiId?: string) => Promise<NotificationActionResult>) => fn ? (number: string) => fn(number, apiId || undefined) : undefined;
+  const handler = taskMode ? taskHandler ? (number: string) => action?.key === 'TASK_RELEASE' && apiId ? onTaskRelease?.(number, actionTaskNumber, apiId) : taskHandler(number, actionTaskNumber) : undefined : action?.key === 'PUT_IN_PROCESS' ? (apiId ? (number: string) => onPutInProcess?.(number, apiId) : onPutInProcess) : withApi(action?.key === 'COMPLETE' ? onComplete : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : action?.key === 'RESET_DELETE_FLAG' ? onResetDeletionFlag : undefined);
   const connected = Boolean(handler);
-  const releaseProvider = action?.key === 'TASK_RELEASE' ? getTaskReleaseApis : action?.key === 'PUT_IN_PROCESS' ? getNotificationReleaseApis : undefined;
-  const needsApiChoice = Boolean(releaseProvider);
+  const providerFor = (key?: string) => key === 'TASK_RELEASE' ? getTaskReleaseApis : key === 'PUT_IN_PROCESS' ? getNotificationReleaseApis : key && !taskMode && getActionApis ? () => getActionApis(key) : undefined;
+  const releaseProvider = providerFor(action?.key);
+  const isRelease = action?.key === 'TASK_RELEASE' || action?.key === 'PUT_IN_PROCESS';
+  const needsApiChoice = isRelease ? Boolean(releaseProvider) : releaseApis.length > 1;
   const apiUnavailable = needsApiChoice && !releaseApis.some(api => api.id === apiId);
   const selectionChanged = actionNumber !== notificationNumber || (taskMode && actionTaskNumber !== taskSortNumber);
   const execute = async () => {
@@ -71,7 +75,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
     setBusy(true);
     let response: NotificationActionResult | undefined;
     try {
-      if (releaseProvider && !releaseProvider().some(api => api.id === apiId)) throw new Error('The selected Release API is no longer available. Close and reopen the dialog. No request was sent.');
+      if (needsApiChoice && releaseProvider && !releaseProvider().some(api => api.id === apiId)) throw new Error('The selected API is no longer available. Close and reopen the dialog. No request was sent.');
       response = await handler(actionNumber);
     }
     catch (error) { response = { success: false, message: error instanceof Error ? error.message : `${action?.detail || 'Action'} could not be confirmed. Check SAP before submitting again.`, data: null }; }
@@ -108,7 +112,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
         {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={unavailable && disabledReason ? disabledReason : item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={event => {
           if (submitting.current) return;
           returnFocus.current = event.currentTarget;
-          const provider = item.key === 'TASK_RELEASE' ? getTaskReleaseApis : item.key === 'PUT_IN_PROCESS' ? getNotificationReleaseApis : undefined;
+          const provider = providerFor(item.key);
           const apis = provider?.() || [];
           setReleaseApis(apis);
           setApiId(apis.length === 1 ? apis[0].id : '');
@@ -132,7 +136,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
         {action?.key === 'RESET_DELETE_FLAG' && <p className="text-sm leading-6 text-muted-foreground">This clears the deletion flag; it does not delete or recreate the notification.</p>}
         {connected ? <>
           {needsApiChoice && releaseApis.length > 1 && <div className="space-y-2">
-            <p className="text-sm font-medium" id="release-api-label">{taskMode ? 'Task Release API' : 'Notification Release API'}</p>
+            <p className="text-sm font-medium" id="release-api-label">{isRelease ? (taskMode ? 'Task Release API' : 'Notification Release API') : `${action?.detail} API`}</p>
             <Select value={apiId} onValueChange={setApiId} disabled={busy || selectionChanged}>
               <SelectTrigger aria-labelledby="release-api-label" className="w-full"><SelectValue placeholder="Select an API" /></SelectTrigger>
               <SelectContent>{releaseApis.map(api => <SelectItem key={api.id} value={api.id}>{api.name}{api.system ? ` · ${api.system}` : ''}</SelectItem>)}</SelectContent>
