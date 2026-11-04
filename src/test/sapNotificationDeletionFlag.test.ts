@@ -33,7 +33,7 @@ describe('Notification Set Deletion Flag', () => {
   it('fetches a CSRF session then writes once and retains complete returned statuses', async () => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
     expect(await callSetNotificationDeletionFlag(config, data.notificationNumber)).toMatchObject({ success: true, message: data.message, data });
-    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET', bodyTemplate: '' });
     expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'SET_DELETE_FLAG', QMNUM: '000987654321' });
     expect(callSapViaProxy).toHaveBeenCalledTimes(2);
   });
