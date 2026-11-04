@@ -6,7 +6,7 @@ const field = (row: Record<string, unknown>, name: string) =>
   Object.entries(row).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
 const sameId = (value: unknown) => String(value ?? '').trim().replace(/^0+/, '');
 
-export function selectNotificationPostponeConfig(configs = getActiveConfigs('PUT')): SapApiConfig | undefined {
+export function selectNotificationPostponeConfig(configs = getActiveConfigs('PUT'), selectedId?: string): SapApiConfig | undefined {
   const matches = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT'
     && /notification/i.test(`${config.name} ${config.endpointPath}`));
   const dedicated = matches.filter(config => {
@@ -14,6 +14,7 @@ export function selectNotificationPostponeConfig(configs = getActiveConfigs('PUT
     catch { return false; }
   });
   if (dedicated.length === 1) return dedicated[0];
+  if (dedicated.length > 1 && selectedId) { const chosen = dedicated.find(config => config.id === selectedId); if (chosen) return chosen; throw new Error('The selected API is no longer active. Close and reopen the dialog. No request was sent.'); }
   if (dedicated.length > 1) throw new Error('Multiple Postpone APIs are active. Keep one active for the selected SAP system.');
   const changes = matches.filter(config => /change notification/i.test(config.name));
   if (changes.length === 1) return changes[0];
