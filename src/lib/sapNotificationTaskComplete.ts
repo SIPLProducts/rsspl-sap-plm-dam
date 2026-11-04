@@ -41,7 +41,7 @@ export function buildNotificationTaskCompletePayload(notificationNumber: string,
 export async function callCompleteNotificationTask(config: SapApiConfig, notificationNumber: string, taskSortNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Task Complete requires a configured PUT API.');
   const body = buildNotificationTaskCompletePayload(notificationNumber, taskSortNumber);
-  const csrf = await callSapViaProxy({ ...config, method: 'GET' });
+  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
     throw new Error('SAP authorization token could not be fetched. No Task Complete request was sent.');

@@ -28,7 +28,7 @@ export async function callReleaseNotificationTask(config: SapApiConfig, notifica
   const configuredAction = notificationReleaseActionOf(config);
   if (configuredAction === undefined || (configuredAction && configuredAction !== 'TASK_RELEASE')) throw new Error('The selected API does not support Task Release. No request was sent.');
   const body = buildNotificationTaskReleasePayload(notificationNumber, taskSortNumber);
-  const csrf = await callSapViaProxy({ ...config, method: 'GET' });
+  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
     throw new Error('SAP authorization token could not be fetched. No Task Release request was sent.');
