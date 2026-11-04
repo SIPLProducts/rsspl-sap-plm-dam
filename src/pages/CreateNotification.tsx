@@ -1583,8 +1583,8 @@ const CreateNotification = () => {
             </div>);
     })(),
     notificationDate: (<div className="space-y-1.5">
-              <Label htmlFor="notification-start-date" className="text-xs">Notification Start Date (QMDAT)</Label>
-              <SapDateInput id="notification-start-date" aria-label="Notification Start Date (QMDAT)" value={notifDate} onChange={setNotifDate} disabled={isDisplayMode} />
+              <Label htmlFor="notification-start-date" className="text-xs">Notification Date (QMDAT)</Label>
+              <SapDateInput id="notification-start-date" aria-label="Notification Date (QMDAT)" value={notifDate} onChange={setNotifDate} disabled={isDisplayMode} />
             </div>),
     notificationTime: (<div className="space-y-1.5">
               <Label htmlFor="notification-start-time" className="text-xs">Notification Start Time (MZEIT)</Label>
