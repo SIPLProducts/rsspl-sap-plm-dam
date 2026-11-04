@@ -444,7 +444,9 @@ const CreateNotification = () => {
       setPriorityTimes({ start: r.reqStartTime, end: r.reqEndTime, seq });
       setApiFieldValues(prev => {
         const next = { ...prev };
-        const put = (keys: string[], v?: string) => { const k = v && Object.keys(prev).find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
+        // Configured time boxes can start empty on Create, so also match the configured field keys.
+        const candidates = [...Object.keys(prev), ...getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...prev }).map(f => f.key)];
+        const put = (keys: string[], v?: string) => { const k = v && candidates.find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
         put(['DESSTTIME'], r.reqStartTime);
         put(['DESENDTM', 'DESSENDTM'], r.reqEndTime);
         return next;
