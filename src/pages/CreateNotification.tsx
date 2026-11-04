@@ -1537,8 +1537,30 @@ const CreateNotification = () => {
               <Input placeholder="Enter work centre" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
             </div>),
     plannerGroup: (<div className="space-y-1.5">
-              <Label className="text-xs">Planner Group (INGRP)</Label>
-              <Input placeholder="Enter planner group" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
+              <Label className="text-xs">Planner Group / Planning Plant (INGRP / IWERK)</Label>
+              <div className="flex items-center gap-1.5">
+                <Input aria-label="Planner Group" placeholder="INGRP" className="w-24" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
+                <span className="text-muted-foreground">/</span>
+                <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
+                  <SelectTrigger aria-label="Planning Plant" className={`w-32 ${scannedFrom ? 'border-success/50 bg-success/5' : ''}`}>
+                    <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading...' : 'IWERK'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {displayedPlanningPlantOptions.map(option => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.text ? `${option.value} - ${option.text}` : option.value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(() => { const t = displayedPlanningPlantOptions.find(o => o.value === planningPlant)?.text; return t ? <span className="truncate text-xs text-muted-foreground">{t}</span> : null; })()}
+              </div>
+              {planningPlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{planningPlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadPlanningPlantOptions}>Retry</Button>
+                </div>
+              )}
             </div>),
     priority: (<div className="space-y-1.5">
               <Label htmlFor="notification-PRIOK" className="text-xs">Priority (PRIOK)</Label>
