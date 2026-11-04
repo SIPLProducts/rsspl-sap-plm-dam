@@ -45,7 +45,7 @@ import { buildCreateNotificationPayload, callCreateNotification, selectCreateNot
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
-import { selectPriorityTimingConfig, fetchPriorityTiming } from '@/lib/sapNotificationPriority';
+import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } from '@/lib/sapNotificationPriority';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
@@ -442,13 +442,7 @@ const CreateNotification = () => {
       if (r.malfStartDate) setMalfuncStartDate(r.malfStartDate);
       if (r.malfStartTime) setMalfuncStartTime(r.malfStartTime);
       setPriorityTimes({ start: r.reqStartTime, end: r.reqEndTime, seq });
-      setApiFieldValues(prev => {
-        const next = { ...prev };
-        const put = (keys: string[], v?: string) => { const k = v && Object.keys(prev).find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
-        put(['DESSTTIME'], r.reqStartTime);
-        put(['DESENDTM', 'DESSENDTM'], r.reqEndTime);
-        return next;
-      });
+      setApiFieldValues(prev => applyPriorityTimes(prev, getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...prev }).map(f => f.key), r.reqStartTime, r.reqEndTime));
       setPriorityInfo({});
     } catch (e) {
       if (seq === prioritySeq.current) setPriorityInfo({ error: e instanceof Error ? e.message : 'Priority timing fetch failed' });
