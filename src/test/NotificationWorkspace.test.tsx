@@ -133,10 +133,10 @@ describe('Notification SAP tab presentation', () => {
       { key: 'MALFUNCTION_EQUIPMENT', label: 'MALFUNCTION_EQUIPMENT' },
       { key: 'ZZ_MFLLOC', label: 'Malfunction Functional Location' },
       { key: 'ZZ_MFLEQUIP', label: 'Malfunction Equipment' },
+      { key: 'STRMLFNTIME', label: 'Start of Malfunction Time' },
     ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Configured value" /> }));
     const preserved = [
       { key: 'ENDMLFNTIME', label: 'End of Malfunction Time' },
-      { key: 'STRMLFNTIME', label: 'Start of Malfunction Time' },
       { key: 'DOWNTIME_UNIT', label: 'Breakdown Duration Unit' },
     ].map(field => ({ ...field, node: <input aria-label={field.label} defaultValue="Keep value" /> }));
     render(<NotificationWorkspace activeTab="Malfunction data" onTabChange={() => {}} fields={{}}
@@ -222,7 +222,7 @@ describe('Notification SAP tab presentation', () => {
     expect(screen.queryByLabelText('Configured end date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Malfunction Start Date')).toBeVisible();
     expect(screen.getByLabelText('Breakdown Duration')).toBeVisible();
-    expect(screen.getByLabelText('Start of Malfunction Time')).toBeVisible();
+    expect(screen.queryByLabelText('Start of Malfunction Time')).not.toBeInTheDocument();
   });
 });
 describe('Breakdown Duration Unit', () => {
