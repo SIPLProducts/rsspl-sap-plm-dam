@@ -426,6 +426,7 @@ const CreateNotification = () => {
   }, [downtimeKey, isDisplayMode]);
   const [priorityInfo, setPriorityInfo] = useState<{ loading?: boolean; error?: string }>({});
   const prioritySeq = useRef(0);
+  const [priorityTimes, setPriorityTimes] = useState<{ start?: string; end?: string; seq: number }>({ seq: 0 });
   const runPriorityTiming = async (priok: string) => {
     if (isDisplayMode || !priok || !notifType.trim()) return;
     const cfg = selectPriorityTimingConfig(loadSapConfigs());
@@ -440,9 +441,10 @@ const CreateNotification = () => {
       if (r.reqEndDate) setReqEndDate(r.reqEndDate);
       if (r.malfStartDate) setMalfuncStartDate(r.malfStartDate);
       if (r.malfStartTime) setMalfuncStartTime(r.malfStartTime);
+      setPriorityTimes({ start: r.reqStartTime, end: r.reqEndTime, seq });
       setApiFieldValues(prev => {
         const next = { ...prev };
-        const put = (keys: string[], v?: string) => { const k = v && Object.keys(prev).find(x => keys.includes(x.toUpperCase())); if (k) next[k] = v; };
+        const put = (keys: string[], v?: string) => { const k = v && Object.keys(prev).find(x => keys.includes(x.toUpperCase())); if (k && v) next[k] = v; };
         put(['DESSTTIME'], r.reqStartTime);
         put(['DESENDTM', 'DESSENDTM'], r.reqEndTime);
         return next;
@@ -1730,6 +1732,7 @@ const CreateNotification = () => {
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
         revisionEditable={!isDisplayMode} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
+        requiredTimes={priorityTimes}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">

@@ -23,6 +23,7 @@ type Props = {
   revisionValue?: string;
   onRevisionChange?: (value: string) => void;
   onItemsSubTabChange?: (tab: 'object' | 'damage') => void;
+  requiredTimes?: { start?: string; end?: string; seq: number };
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items'];
@@ -36,7 +37,7 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange }: Props) {
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes }: Props) {
   const [innerTab, setInnerTabState] = useState('object');
   const setInnerTab = (tab: string) => { setInnerTabState(tab); if ((tab === 'object' || tab === 'damage') && onItemsSubTabChange) onItemsSubTabChange(tab); };
   useEffect(() => { if (activeTab === 'Tasks') setInnerTabState('tasks'); else if (activeTab === 'Activities') setInnerTabState('activities'); }, [activeTab]);
@@ -46,6 +47,11 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
   const [localStartTime, setLocalStartTime] = useState('');
   const [localEndTime, setLocalEndTime] = useState('');
+  useEffect(() => {
+    if (!requiredTimes?.seq) return;
+    if (requiredTimes.start) setLocalStartTime(requiredTimes.start);
+    if (requiredTimes.end) setLocalEndTime(requiredTimes.end);
+  }, [requiredTimes?.seq, requiredTimes?.start, requiredTimes?.end]);
   // Render-only placement: the configured SAP time field keeps its own state and request binding.
   const requiredTime = (label: string, keys: string[], local: string, setLocal: (value: string) => void) => {
     const field = dynamicFields.find(f => keys.includes(f.key.toUpperCase()));
