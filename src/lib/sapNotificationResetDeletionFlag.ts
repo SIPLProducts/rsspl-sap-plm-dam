@@ -8,7 +8,9 @@ const sameId = (value: unknown) => String(value ?? '').trim().replace(/^0+/, '')
 
 export function selectNotificationResetDeletionFlagConfig(configs = getActiveConfigs('PUT'), selectedId?: string): SapApiConfig | undefined {
   const matches = configs.filter(config => config.status === 'Active' && config.method.toUpperCase() === 'PUT'
-    && /notification/i.test(`${config.name} ${config.endpointPath}`));
+    && /notification/i.test(`${config.name} ${config.endpointPath}`)
+    // A card named for another action is never a Reset candidate, even with a copied body.
+    && (/reset/i.test(config.name) || !/release|postpone|complet|set[\s_-]*delet/i.test(config.name)));
   const actionOf = (config: SapApiConfig): string | undefined => {
     try { return String(field(record(JSON.parse(config.bodyTemplate || '{}')), 'ACTION') ?? '').trim().toUpperCase(); }
     catch { return undefined; }

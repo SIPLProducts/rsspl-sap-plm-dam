@@ -1455,6 +1455,29 @@ export default function SapIntegration() {
             {bodyTemplateError && (
               <p className="text-[11px] text-destructive">Invalid JSON: {bodyTemplateError}</p>
             )}
+            {(() => {
+              const name = editingConfig.name ?? '';
+              if (!/notification/i.test(`${name} ${editingConfig.endpointPath ?? ''}`)) return null;
+              const expected = /reset/i.test(name) && /delet/i.test(name) ? 'RESET_DELETE_FLAG'
+                : /^(?!.*task).*release/i.test(name) ? 'PUT_IN_PROCESS' : '';
+              if (!expected) return null;
+              let action = '';
+              try {
+                const body = JSON.parse(editingConfig.bodyTemplate || '{}');
+                action = String(Object.entries(body ?? {}).find(([k]) => k.toUpperCase() === 'ACTION')?.[1] ?? '').trim().toUpperCase();
+              } catch { return null; }
+              if (!action || action === expected) return null;
+              const label = expected === 'PUT_IN_PROCESS' ? 'Release' : 'Reset Deletion Flag';
+              return (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-[11px]">
+                  <span className="text-destructive">This card is named for {label}, but its body uses ACTION "{action}".</span>
+                  <Button type="button" size="sm" variant="outline" className="h-6 text-[11px]"
+                    onClick={() => update({ bodyTemplate: JSON.stringify({ ACTION: expected, QMNUM: '' }, null, 2) })}>
+                    Use {label} payload
+                  </Button>
+                </div>
+              );
+            })()}
             <p className="text-[11px] text-muted-foreground">
               Every required SAP field lives in this one object — the app sends it as a single request.
             </p>

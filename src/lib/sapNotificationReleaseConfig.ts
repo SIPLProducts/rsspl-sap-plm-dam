@@ -21,7 +21,9 @@ export function getNotificationReleaseConfigs(
   const matches = configs.filter(config => config.status === 'Active'
     && config.method.toUpperCase() === 'PUT'
     && /notification/i.test(`${config.name} ${config.endpointPath}`)
-    && (!environment || !config.system?.trim() || config.system.trim().toUpperCase() === environment));
+    && (!environment || !config.system?.trim() || config.system.trim().toUpperCase() === environment)
+    // Put in Process never uses a card named for Reset/Set Deletion/Postpone/Complete.
+    && (action !== 'PUT_IN_PROCESS' || !/reset|delet|postpone|complet/i.test(config.name)));
   const dedicated = matches.filter(config => notificationReleaseActionOf(config) === action);
   if (action === 'TASK_RELEASE') {
     const releaseOnly = dedicated.filter(config => !/task[\s_-]*complet/i.test(config.name));
