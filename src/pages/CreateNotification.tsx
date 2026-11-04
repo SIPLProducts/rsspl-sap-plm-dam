@@ -203,6 +203,7 @@ const CreateNotification = () => {
   const [formError, setFormError] = useState('');
   const [items, setItems] = useFormState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useFormState(false);
+  const [breakdownError, setBreakdownError] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1028,6 +1029,13 @@ const CreateNotification = () => {
       return;
     }
 
+    if (!isEditMode && !snapshot.breakdown) {
+      setActiveTab('Notification');
+      setBreakdownError(true);
+      toast.error('Breakdown Indicator is required.');
+      return;
+    }
+
     setFormError('');
     submissionPending.current = true;
     setSaving(true);
@@ -1357,9 +1365,12 @@ const CreateNotification = () => {
         );
       };
   const renderBreakdown = (id: string) => (
-    <div className="flex min-h-10 items-center gap-3 sm:pt-6">
-      <Checkbox id={id} checked={breakdown} onCheckedChange={(v) => setBreakdown(v === true)} />
-      <Label htmlFor={id} className="text-xs">Breakdown Indicator (MSAUS)</Label>
+    <div className="sm:pt-6">
+      <div className="flex min-h-10 items-center gap-3">
+        <Checkbox id={id} checked={breakdown} aria-invalid={breakdownError && !breakdown} className={breakdownError && !breakdown ? 'border-destructive ring-1 ring-destructive' : undefined} onCheckedChange={(v) => { setBreakdown(v === true); if (v === true) setBreakdownError(false); }} />
+        <Label htmlFor={id} className="text-xs">Breakdown Indicator (MSAUS){!isEditMode && !isDisplayMode && <span className="text-destructive"> *</span>}</Label>
+      </div>
+      {breakdownError && !breakdown && <p role="alert" className="text-xs text-destructive">Breakdown Indicator is required.</p>}
     </div>
   );
   const workspaceFields = {
