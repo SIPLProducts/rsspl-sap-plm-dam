@@ -78,9 +78,9 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     <div className="min-h-96 pt-5">
       <TabsContent value="Notification" className="mt-0">
         <div className="notification-panel-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Section title="Reference Object" icon={Box}>{fields.functionalLocation}{fields.equipment}</Section>
+          <Section title="Reference Object" icon={Box}>{fields.functionalLocation}{fields.equipment}{effectFields.map(field => <div key={field.key}>{field.node}</div>)}</Section>
           <Section title="Notification Details" icon={ScanSearch}>{fields.type}{fields.description}{fields.notificationBreakdown}{fields.priority}</Section>
-          <Section title="Planning & Responsibilities" icon={Users}>{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{effectFields.map(field => <div key={field.key}>{field.node}</div>)}{renderDynamic('notification')}</Section>
+          <Section title="Planning & Responsibilities" icon={Users}>{fields.plannerGroup}{fields.planningPlant}{fields.workCentre}{fields.reportedBy}{renderDynamic('notification')}</Section>
           <Section title="Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.notificationDate}{fields.notificationTime}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredStart}{requiredTime('Required Start Time (DESSTTIME)', ['DESSTTIME'], localStartTime, setLocalStartTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredEnd}{requiredTime('Required End Time (DESENDTM)', ['DESENDTM', 'DESSENDTM'], localEndTime, setLocalEndTime)}</div>{referenceField('Revision')}</Section>
           <Section title="Long Text" icon={FileText} wide>{renderDynamic('longText')}{!dynamicFields.some(field => groupFor(field) === 'longText') && <div className="space-y-1.5"><Label htmlFor="notification-unmapped-long-text" className="text-xs">Long Text</Label><Textarea id="notification-unmapped-long-text" value="" readOnly rows={3} className="bg-muted/30" title="No mapped API field is available" /></div>}</Section>
         </div>

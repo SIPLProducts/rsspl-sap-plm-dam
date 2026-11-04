@@ -214,7 +214,7 @@ describe('Notification SAP tab presentation', () => {
     };
     const { rerender } = render(<NotificationWorkspace {...props} activeTab="Notification" />);
     const effect = screen.getByLabelText('Effect');
-    expect(effect.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Reported By'));
+    expect(screen.getByText('Reference Object').closest('section')?.contains(effect)).toBe(true);
     expect(screen.getAllByLabelText('Effect')).toHaveLength(1);
     rerender(<NotificationWorkspace {...props} activeTab="Malfunction data" />);
     expect(screen.queryByLabelText('Effect')).not.toBeInTheDocument();
