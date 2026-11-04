@@ -26,7 +26,7 @@ export async function callPutNotificationInProcess(config: SapApiConfig, notific
   const configuredAction = notificationReleaseActionOf(config);
   if (configuredAction === undefined || (configuredAction && configuredAction !== 'PUT_IN_PROCESS')) throw new Error('The selected API does not support Notification Release. No request was sent.');
   const body = buildNotificationPutInProcessPayload(notificationNumber);
-  const csrf = await callSapViaProxy({ ...config, method: 'GET' });
+  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
     throw new Error('SAP authorization token could not be fetched. No Put in Process request was sent.');

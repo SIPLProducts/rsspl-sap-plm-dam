@@ -28,7 +28,7 @@ describe('Notification Postpone', () => {
   it('fetches a token then submits exactly one PUT without a CHANGE wrapper and preserves live response values', async () => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
     const result = await callPostponeNotification(config, data.notificationNumber);
-    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET', bodyTemplate: '' });
     expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'POSTPONE', QMNUM: data.notificationNumber });
     expect(result).toMatchObject({ success: true, message: data.message, data });
     expect(config.bodyTemplate).toContain('CHANGE');

@@ -33,7 +33,7 @@ export function buildNotificationResetDeletionFlagPayload(notificationNumber: st
 export async function callResetNotificationDeletionFlag(config: SapApiConfig, notificationNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Reset Deletion Flag requires a configured PUT API.');
   const body = buildNotificationResetDeletionFlagPayload(notificationNumber);
-  const csrf = await callSapViaProxy({ ...config, method: 'GET' });
+  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
     throw new Error('SAP authorization token could not be fetched. No Reset Deletion Flag request was sent.');

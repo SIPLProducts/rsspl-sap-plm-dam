@@ -39,7 +39,7 @@ describe('Notification Task Release', () => {
   it('fetches a CSRF session then writes once and retains complete returned statuses', async () => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
     expect(await callReleaseNotificationTask(config, data.notificationNumber, '1')).toMatchObject({ success: true, message: data.message, data });
-    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET', bodyTemplate: '' });
     expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'TASK_RELEASE', QMNUM: '000987654321', TASK_SORT_NO: '1' });
     expect(callSapViaProxy).toHaveBeenCalledTimes(2);
   });

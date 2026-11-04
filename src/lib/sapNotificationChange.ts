@@ -176,7 +176,7 @@ export const callChangeNotification = async (
   const writeConfig = { ...config, method } as SapApiConfig;
 
   try {
-    const csrfResult = await callSapViaProxy({ ...writeConfig, method: 'GET' });
+    const csrfResult = await callSapViaProxy({ ...writeConfig, method: 'GET', bodyTemplate: '' });
     const csrfToken = csrfResult.headers?.['x-csrf-token'] || csrfResult.headers?.['X-CSRF-Token'] || '';
     const csrfCookie = extractSapCookieHeader(csrfResult.headers as Record<string, unknown>);
     if (csrfToken) (writeConfig as any)._csrfToken = csrfToken;

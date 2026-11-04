@@ -31,7 +31,7 @@ export function buildPostponeNotificationPayload(notificationNumber: string) {
 export async function callPostponeNotification(config: SapApiConfig, notificationNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Postpone requires a configured PUT API.');
   const body = buildPostponeNotificationPayload(notificationNumber);
-  const csrf = await callSapViaProxy({ ...config, method: 'GET' });
+  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = field(csrf.headers, 'x-csrf-token');
   if (csrf.status < 200 || csrf.status >= 300 || !token || String(token).toLowerCase() === 'required') {
     throw new Error('SAP authorization token could not be fetched. No Postpone request was sent.');
