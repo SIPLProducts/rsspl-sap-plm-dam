@@ -721,6 +721,11 @@ const CreateNotification = () => {
     setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
     setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
+    {
+      const unitEntry = Object.entries(sap).find(([key, value]) => ['unit', 'maueh'].includes(key.toLowerCase()) && String(value ?? '').trim());
+      const liveUnit = String(unitEntry?.[1] ?? '').trim();
+      if (liveUnit) setScreenUnit(liveUnit);
+    }
     setApiFieldValues(previous => {
       const next = { ...previous };
       const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
