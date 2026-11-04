@@ -1366,10 +1366,10 @@ const CreateNotification = () => {
     type: (<div className="space-y-1.5">
               <Label htmlFor="notification-type" className="text-xs">Notification Type (QMART) *</Label>
               <div className="flex gap-2">
-                <Input id="notification-type" placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} />
+                <Input id="notification-type" placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} disabled={isEditMode} readOnly={isEditMode} />
                 <Popover open={notifTypePickerOpen} onOpenChange={setNotifTypePickerOpen}>
                   <PopoverTrigger asChild>
-                    <Button type="button" variant="outline" size="icon" aria-label="Select notification type" className="shrink-0 text-muted-foreground hover:text-primary" title="Select notification type" disabled={notifTypeOptionsLoading}>
+                    <Button type="button" variant="outline" size="icon" aria-label="Select notification type" className="shrink-0 text-muted-foreground hover:text-primary" title="Select notification type" disabled={isEditMode || notifTypeOptionsLoading}>
                       <ChevronsUpDown className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
