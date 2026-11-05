@@ -776,7 +776,7 @@ const CreateNotification = () => {
         ITEM_CODE_TEXT: String(r[matchingRowKey(r, 'ITEM_CODE_TEXT')] ?? ''),
         DAMAGE_CODE_TEXT: String(r[matchingRowKey(r, 'DAMAGE_CODE_TEXT')] ?? ''),
       }));
-    setItems(itemRows);
+    setItems(itemRows); setSelectedItemIdx(0);
   };
 
   // Pre-fill from route state, then replace it with the live SAP row when editing.
