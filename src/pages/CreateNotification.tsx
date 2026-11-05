@@ -20,7 +20,6 @@ import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
 import { notificationHeaderValues } from '@/lib/notificationHeader';
 import { notificationItemOrder } from '@/lib/notificationItemOrder';
-import { filterRowsForItem, itemKeyOf, linkFieldFor } from '@/lib/notificationItemScope';
 import { notificationArraySchema } from '@/lib/notificationArraySchema';
 import { NotificationCreateResult, type NotificationCreateResultData } from '@/components/shared/NotificationCreateResult';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
@@ -205,7 +204,6 @@ const CreateNotification = () => {
   const [itemsSubTab, setItemsSubTab] = useState<'object' | 'damage'>('object');
   const [formError, setFormError] = useState('');
   const [items, setItems] = useFormState<SapNotificationItem[]>([]);
-  const [selectedItemIdx, setSelectedItemIdx] = useState<number | null>(0);
   const [breakdown, setBreakdown] = useFormState(false);
   const [breakdownError, setBreakdownError] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
@@ -776,7 +774,7 @@ const CreateNotification = () => {
         ITEM_CODE_TEXT: String(r[matchingRowKey(r, 'ITEM_CODE_TEXT')] ?? ''),
         DAMAGE_CODE_TEXT: String(r[matchingRowKey(r, 'DAMAGE_CODE_TEXT')] ?? ''),
       }));
-    setItems(itemRows); setSelectedItemIdx(0);
+    setItems(itemRows);
   };
 
   // Pre-fill from route state, then replace it with the live SAP row when editing.
@@ -1278,42 +1276,19 @@ const CreateNotification = () => {
           columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey], writable: false });
         }
         const selectableTasks = section === 'TASK' && isEditMode;
-        const orderedItems = notificationItemOrder(items as unknown as Record<string, unknown>[], 'QLFDPOS');
-        const selectedPos = selectedItemIdx === null ? -1 : orderedItems.findIndex(entry => entry.originalIndex === selectedItemIdx);
-        const selectedItem = selectedPos >= 0 ? orderedItems[selectedPos].row : null;
-        const selectedKey = selectedItem ? itemKeyOf(selectedItem, selectedPos) : null;
-        const pickText = (row: Record<string, unknown> | null, key: string) => row ? String(row[matchingRowKey(row, key)] ?? '') : '';
-        const allRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
-        const displayedRows = filterRowsForItem(allRows, selectedKey, section);
-        const sectionTitle = section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities';
+        const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
             <div className="mb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <CardTitle className="text-sm font-bold leading-6">{selectedKey ? `${sectionTitle} for Item` : sectionTitle}</CardTitle>
+                <CardTitle className="text-sm font-bold leading-6">{section === 'CAUSE' ? 'Causes' : section === 'TASK' ? 'Tasks' : 'Activities'}</CardTitle>
                 <Button variant="success" type="button" size="sm" disabled={!canAdd} onClick={() => {
                   if (!canAdd) return;
-                  const blank = { ...schema.blankRow } as Record<string, unknown>;
-                  if (selectedKey) blank[linkFieldFor(blank)] = selectedKey.padStart(4, '0');
-                  setRows(current => [...current, blank as typeof current[number]]);
+                  setRows(current => [...current, { ...schema.blankRow }]);
                 }}>
                   <Plus className="h-3 w-3 mr-1" /> Add {section === 'ACTIVITY' ? 'Activity' : section.charAt(0) + section.slice(1).toLowerCase()}
                 </Button>
               </div>
-              {items.length > 0 && (
-                <div className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs" aria-label="For item">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-semibold">{selectedItem ? `For item ${selectedPos + 1}` : 'All items'}</span>
-                    {selectedItem ? <Button type="button" size="sm" variant="outline" className="h-6 text-xs" onClick={() => setSelectedItemIdx(null)}>All items</Button>
-                      : <span className="text-muted-foreground">Select an item on the Items tab to see its rows only.</span>}
-                  </div>
-                  {selectedItem && <div className="grid gap-1.5 sm:grid-cols-[7rem_1fr]">
-                    <span className="text-muted-foreground">Object part</span><span className="font-mono">{pickText(selectedItem, 'OTGRP')} {pickText(selectedItem, 'OTEIL')} <span className="font-sans">{pickText(selectedItem, f4Targets('OBJECT_PART').codeTextField)}</span></span>
-                    <span className="text-muted-foreground">Damage</span><span className="font-mono">{pickText(selectedItem, 'FEGRP')} {pickText(selectedItem, 'FECOD')} <span className="font-sans">{pickText(selectedItem, f4Targets('DAMAGE').codeTextField)}</span></span>
-                    <span className="text-muted-foreground">Text</span><span>{pickText(selectedItem, 'FETXT')}</span>
-                  </div>}
-                </div>
-              )}
               {!canAdd && <p role="status" className="mt-2 text-xs text-muted-foreground">Adding rows requires editable {section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} fields in the active {isEditMode ? 'Change' : 'Create'} Notification configuration.</p>}
               {f4Error[section] && (
                 <div className="flex items-center gap-2 text-xs text-destructive">
@@ -1341,8 +1316,8 @@ const CreateNotification = () => {
                     onCheckedChange={checked => setSelectedTasks(checked === true ? ids : [])} />Select</div></TableHead>;
                 })()}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
-                  {displayedRows.length === 0 ? (
-                    <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">{rows.length > 0 && selectedKey ? 'No rows for this item.' : 'No rows added.'}</TableCell></TableRow>
+                  {rows.length === 0 ? (
+                    <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTasks.includes(notificationTaskSortNumber(row) || '') ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
@@ -1816,8 +1791,7 @@ const CreateNotification = () => {
               {items.length === 0 ? (
                 <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
-                <TableRow key={idx} data-state={selectedItemIdx === idx ? 'selected' : undefined} aria-selected={selectedItemIdx === idx}
-                  className={`cursor-pointer ${selectedItemIdx === idx ? 'bg-accent/40' : ''}`} onClick={() => setSelectedItemIdx(idx)}>
+                <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
                   {itemsSubTab === 'object' ? <>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
@@ -1828,7 +1802,7 @@ const CreateNotification = () => {
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
                   </>}
-                  <TableCell><Button title={`Remove item ${displayIndex + 1}`} aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={event => { event.stopPropagation(); setItems(current => current.filter((_, i) => i !== idx)); setSelectedItemIdx(0); }}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                  <TableCell><Button title={`Remove item ${displayIndex + 1}`} aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
