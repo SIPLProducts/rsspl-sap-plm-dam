@@ -130,6 +130,6 @@ describe('Notification Effect field', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
     await waitFor(() => expect(callChangeNotification).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(callChangeNotification).mock.calls[0][1] as { CHANGE: Record<string, unknown> };
-    expect(payload.CHANGE).toMatchObject({ QMNUM: '456', QMDAT: '20261001', MZEIT: '102030', EFFECT: '' });
+    expect(payload.CHANGE).toMatchObject({ QMNUM: '000000000456', QMDAT: '20261001', MZEIT: '102030', EFFECT: '' });
   });
 });
