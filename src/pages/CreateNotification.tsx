@@ -41,7 +41,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, shapeChangeNotificationPayload, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
@@ -994,7 +994,7 @@ const CreateNotification = () => {
     const shape = blankChangeTemplateShape(templateChange) as Record<string, unknown>;
     const liveFill = liveValuesForSampleFields(templateChange, liveNotificationRef.current);
     const arrays = (key: string, rows: unknown[]) => matchingKeyIn(templateChange, key) ? { [key]: rows } : rows.length ? { [key]: rows } : {};
-    return buildChangeNotificationPayload(shapeConfig, {
+    return shapeChangeNotificationPayload(buildChangeNotificationPayload(shapeConfig, {
       CHANGE: {
         ...shape,
         ...liveFill,
@@ -1006,7 +1006,7 @@ const CreateNotification = () => {
         ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),
         ...arrays('ACTIVITY', fillNotificationSortNumbers(activities, 'ITEM_SORT_NO')),
       },
-    });
+    }), templateChange);
   };
 
   const handleSave = async () => {

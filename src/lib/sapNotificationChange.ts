@@ -210,3 +210,52 @@ export const callChangeNotification = async (
     attempts,
   };
 };
+
+/** Required Change Notification contract (keys and row shapes). */
+export const CHANGE_NOTIFICATION_STRUCTURE = {
+  header: ['QMNUM', 'EQUNR', 'QMTXT', 'PRIOK', 'MSAUS', 'STRMN', 'DESSTTIME', 'LTRMN', 'DESENDTM', 'AUSVN',
+    'ENDMLFNDATE', 'AUZTV', 'ENDMLFNTIME', 'LONG_TEXT', 'REVISION', 'MALFUNCTION_TPLNR', 'MALFUNCTION_EQUIPMENT',
+    'EFFECT', 'USER_RESPONSIBLE'],
+  ITEMS: ['QLFDPOS', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
+  TASK: ['ITEM_SORT_NO', 'TASK_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE'],
+  CAUSE: ['ITEM_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
+  ACTIVITY: ['ITEM_SORT_NO', 'ACT_SORT_NO', 'ACT_CODEGRP', 'ACT_CODE', 'ACT_CODE_TEXT'],
+} as const;
+
+const pickValue = (source: Record<string, unknown>, key: string) => {
+  const found = matchingKey(source, key);
+  const value = found ? source[found] : undefined;
+  return value === null || value === undefined || typeof value === 'object' ? '' : value;
+};
+const pad4 = (value: unknown) => { const v = String(value ?? '').trim(); return /^\d+$/.test(v) ? v.padStart(4, '0') : v; };
+
+/**
+ * Projects a built Change payload onto the required CHANGE structure. Extra
+ * scalar keys present in the configured template are kept; anything else is dropped.
+ */
+export const shapeChangeNotificationPayload = (built: unknown, configuredChange: Record<string, unknown> = {}) => {
+  const root = asRecord(built);
+  const rootKey = Object.keys(root).find(k => k.toLowerCase() === 'change') || 'CHANGE';
+  const src = asRecord(root[rootKey]);
+  const S = CHANGE_NOTIFICATION_STRUCTURE;
+  const out: Record<string, unknown> = {};
+  S.header.forEach(key => { out[key] = formatLeaf(key, pickValue(src, key)); });
+  out.QMNUM = String(out.QMNUM ?? '').replace(/\D/g, '') ? String(out.QMNUM).padStart(12, '0') : out.QMNUM;
+  Object.entries(configuredChange).forEach(([key, value]) => {
+    if (value && typeof value === 'object') return;
+    if (matchingKey(out, key)) return;
+    out[key] = formatLeaf(key, pickValue(src, key));
+  });
+  const rows = (key: string) => (Array.isArray(src[matchingKey(src, key) || key]) ? src[matchingKey(src, key) || key] as unknown[] : []).map(asRecord);
+  out.ITEMS = rows('ITEMS').map(r => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD') }));
+  out.TASK = rows('TASK').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO') || pickValue(r, 'QLFDPOS')), TASK_SORT_NO: pad4(pickValue(r, 'TASK_SORT_NO')), TASK_CODEGRP: pickValue(r, 'TASK_CODEGRP'), TASK_CODE: pickValue(r, 'TASK_CODE') }));
+  out.CAUSE = rows('CAUSE').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), CAUSE_CODEGRP: pickValue(r, 'CAUSE_CODEGRP'), CAUSE_CODE: pickValue(r, 'CAUSE_CODE') }));
+  out.ACTIVITY = rows('ACTIVITY').map(r => {
+    const own = pickValue(r, 'ACT_SORT_NO');
+    // Older screen rows stored the activity's own serial in ITEM_SORT_NO.
+    return own
+      ? { ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), ACT_SORT_NO: pad4(own), ACT_CODEGRP: pickValue(r, 'ACT_CODEGRP'), ACT_CODE: pickValue(r, 'ACT_CODE'), ACT_CODE_TEXT: pickValue(r, 'ACT_CODE_TEXT') }
+      : { ITEM_SORT_NO: pad4(pickValue(r, 'QLFDPOS')), ACT_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), ACT_CODEGRP: pickValue(r, 'ACT_CODEGRP'), ACT_CODE: pickValue(r, 'ACT_CODE'), ACT_CODE_TEXT: pickValue(r, 'ACT_CODE_TEXT') };
+  });
+  return { [rootKey]: out };
+};
