@@ -6,13 +6,13 @@ export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working
 
 export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
   ACTION: '', QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
-  MSAUS: '', DOWNTIME: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
-  DESSTTIME: '', DESENDTM: '', AUSVN: '', ENDMLFNDATE: '', ENDMLFENDATE: '', STRMLFNTIME: '', ENDMLFNTIME: '',
-  LONG_TEXT: '', EFFECT: '',
-  ITEMS: [{ QLFDPOS: '', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '', ITEM_CODE_TEXT: '', DAMAGE_CODE_TEXT: '' }],
-  CAUSE: [{ CAUSETEXT: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '', ITEM_SORT_NO: '' }],
-  TASK: [{ TASK_SORT_NO: '', TASK_TEXT: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
-  ACTIVITY: [{ ITEM_SORT_NO: '', ACTTEXT: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
+  MSAUS: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
+  DESSTTIME: '', DESENDTM: '', AUSVN: '', STRMLFNTIME: '', ENDMLFNDATE: '', ENDMLFNTIME: '',
+  LONG_TEXT: '', EFFECT: '', REVISION: '',
+  ITEMS: [{ QLFDPOS: '', OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FEGRP: '', FECOD: '', DAMAGE_CODE_TEXT: '', FETXT: '' }],
+  CAUSE: [{ ITEM_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '' }],
+  TASK: [{ TASK_SORT_NO: '', ITEM_SORT_NO: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
+  ACTIVITY: [{ ITEM_SORT_NO: '', ACT_SORT_NO: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -210,4 +210,63 @@ export const callCreateNotification = async (config: SapApiConfig, payload: unkn
   if (validation) throw new Error(validation);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return { ...result, business: getSapCreateNotificationBusinessResult(result.body) };
+};
+/** Required Create Notification contract (keys and row shapes). */
+export const CREATE_NOTIFICATION_STRUCTURE = {
+  header: ['ACTION', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM', 'PRIOK',
+    'USER_RESPONSIBLE', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'DESSTTIME', 'DESENDTM', 'AUSVN', 'STRMLFNTIME',
+    'ENDMLFNDATE', 'ENDMLFNTIME', 'LONG_TEXT', 'EFFECT', 'REVISION'],
+  ITEMS: ['QLFDPOS', 'OTGRP', 'OTEIL', 'ITEM_CODE_TEXT', 'FEGRP', 'FECOD', 'DAMAGE_CODE_TEXT', 'FETXT'],
+  CAUSE: ['ITEM_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE', 'CAUSE_CODE_TEXT'],
+  TASK: ['TASK_SORT_NO', 'ITEM_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE', 'TASK_CODE_TEXT', 'TASK_STATUS'],
+  ACTIVITY: ['ITEM_SORT_NO', 'ACT_SORT_NO', 'ACT_CODEGRP', 'ACT_CODE', 'ACT_CODE_TEXT'],
+} as const;
+
+const HEADER_ALIASES: Record<string, string[]> = { STRMLFNTIME: ['AUZTV'], ENDMLFNDATE: ['ENDMLFENDATE'], DESENDTM: ['DESSENDTM'] };
+const nk = (k: string) => k.replace(/[_\s]/g, '').toLowerCase();
+const pick = (src: Record<string, unknown>, key: string, aliases: string[] = []) => {
+  for (const k of [key, ...aliases]) {
+    const found = Object.keys(src).find(x => x.toLowerCase() === k.toLowerCase()) || Object.keys(src).find(x => nk(x) === nk(k));
+    const v = found ? src[found] : undefined;
+    if (v !== undefined && v !== null && typeof v !== 'object' && String(v).trim() !== '') return v;
+  }
+  return '';
+};
+const rowsOf = (src: Record<string, unknown>, key: string) => {
+  const found = Object.keys(src).find(x => x.toLowerCase() === key.toLowerCase());
+  return (found && Array.isArray(src[found]) ? src[found] as unknown[] : []).map(asRecord)
+    .filter(r => Object.values(r).some(v => v !== null && typeof v !== 'object' && String(v ?? '').trim() !== ''));
+};
+const pad4 = (v: unknown) => { const s = String(v ?? '').trim(); return /^\d+$/.test(s) ? s.padStart(4, '0') : s; };
+
+/** Projects a built Create payload onto the required structure, keeping extra scalar keys from the configured template. */
+export const shapeCreateNotificationPayload = (built: unknown, configured: Record<string, unknown> = {}) => {
+  const src = asRecord(built);
+  const S = CREATE_NOTIFICATION_STRUCTURE;
+  const out: Record<string, unknown> = {};
+  S.header.forEach(key => { out[key] = formatLeaf(key, pick(src, key, HEADER_ALIASES[key])); });
+  const aliasKeys = new Set(Object.values(HEADER_ALIASES).flat().map(k => k.toLowerCase()));
+  Object.entries(configured).forEach(([key, value]) => {
+    if (value && typeof value === 'object') return;
+    if (aliasKeys.has(key.toLowerCase()) || Object.keys(out).some(k => nk(k) === nk(key))) return;
+    out[key] = formatLeaf(key, pick(src, key));
+  });
+  const map = (rows: Record<string, unknown>[], keys: readonly string[]) => rows.map(r => Object.fromEntries(keys.map(k => [k, pick(r, k)])));
+  out.ITEMS = map(rowsOf(src, 'ITEMS'), S.ITEMS);
+  out.CAUSE = map(rowsOf(src, 'CAUSE'), S.CAUSE);
+  out.TASK = rowsOf(src, 'TASK').map(r => {
+    const row: Record<string, unknown> = Object.fromEntries(S.TASK.map(k => [k, pick(r, k)]));
+    row.TASK_SORT_NO = pad4(row.TASK_SORT_NO); row.ITEM_SORT_NO = pad4(row.ITEM_SORT_NO || pick(r, 'QLFDPOS'));
+    return row;
+  });
+  out.ACTIVITY = rowsOf(src, 'ACTIVITY').map(r => {
+    const own = pick(r, 'ACT_SORT_NO');
+    // Screen rows without ACT_SORT_NO store the activity's own serial in ITEM_SORT_NO.
+    return {
+      ITEM_SORT_NO: pad4(own ? pick(r, 'ITEM_SORT_NO') : pick(r, 'QLFDPOS')),
+      ACT_SORT_NO: pad4(own || pick(r, 'ITEM_SORT_NO')),
+      ACT_CODEGRP: pick(r, 'ACT_CODEGRP'), ACT_CODE: pick(r, 'ACT_CODE'), ACT_CODE_TEXT: pick(r, 'ACT_CODE_TEXT'),
+    };
+  });
+  return out;
 };
