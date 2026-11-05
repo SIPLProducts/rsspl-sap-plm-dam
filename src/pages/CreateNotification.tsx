@@ -1,3 +1,4 @@
+import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
 import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
@@ -935,12 +936,17 @@ const CreateNotification = () => {
       LTRMN: snapshot.reqEndDate,
       AUSVN: snapshot.malfuncStartDate,
       AUZTV: snapshot.malfuncStartTime,
+      REVISION: screenRevision,
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
       ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
       ...(activities.length ? { ACTIVITY: fillNotificationSortNumbers(activities, 'ITEM_SORT_NO') } : {}),
     });
-    return finalPayload;
+    const rootKey = String(config.bodyRootKey || '').trim();
+    if (rootKey) return finalPayload;
+    let configured: Record<string, unknown> = {};
+    try { configured = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { configured = {}; }
+    return shapeCreateNotificationPayload(finalPayload, configured);
   };
 
   const firstNonEmpty = (...values: unknown[]) => {

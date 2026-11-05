@@ -1,0 +1,99 @@
+{
+  "ACTION": "CREATE",
+  "QMART": "R1",
+  "QMTXT": "Testing notification creation",
+  "TPLNR": "",
+  "EQUNR": "100000004",
+  "INGRP": "",
+  "IWERK": "",
+  "GEWRK": "",
+  "SWERK": "",
+  "MSAUS": "X",
+  "QMNAM": "",
+  "PRIOK": "2",
+  "USER_RESPONSIBLE": "",
+  "QMDAT": "20261016",
+  "MZEIT": "121112",
+  "STRMN": "20261016",
+  "LTRMN": "20261016",
+  "DESSTTIME": "123321",
+  "DESENDTM": "124321",
+  "AUSVN": "20261016",
+  "STRMLFNTIME": "104020",
+  "ENDMLFNDATE": "20261016",
+  "ENDMLFNTIME": "120000",
+  "LONG_TEXT": "update",
+  "EFFECT": "2",
+  "REVISION": "PM2026",
+  "ITEMS": [
+    {
+      "QLFDPOS": "1",
+      "OTGRP": "COMPRESR",
+      "OTEIL": "0001",
+      "ITEM_CODE_TEXT": "",
+      "FEGRP": "COMPRESR",
+      "FECOD": "0001",
+      "DAMAGE_CODE_TEXT": "",
+      "FETXT": ""
+    },
+    {
+      "QLFDPOS": "2",
+      "OTGRP": "COMPRESR",
+      "OTEIL": "0001",
+      "ITEM_CODE_TEXT": "",
+      "FEGRP": "COMPRESR",
+      "FECOD": "0001",
+      "DAMAGE_CODE_TEXT": "",
+      "FETXT": ""
+    }
+  ],
+  "CAUSE": [
+    {
+      "ITEM_SORT_NO": "1",
+      "CAUSE_CODEGRP": "COMPRESR",
+      "CAUSE_CODE": "0001",
+      "CAUSE_CODE_TEXT": ""
+    }
+  ],
+  "TASK": [
+    {
+      "TASK_SORT_NO": "0001",
+      "ITEM_SORT_NO": "0001",
+      "TASK_CODEGRP": "COMPRESR",
+      "TASK_CODE": "0001",
+      "TASK_CODE_TEXT": "",
+      "TASK_STATUS": ""
+    },
+    {
+      "TASK_SORT_NO": "0002",
+      "ITEM_SORT_NO": "0002",
+      "TASK_CODEGRP": "COMPRESR",
+      "TASK_CODE": "0002",
+      "TASK_CODE_TEXT": "",
+      "TASK_STATUS": ""
+    },
+    {
+      "TASK_SORT_NO": "0003",
+      "TASK_CODEGRP": "COMPRESR",
+      "TASK_CODE": "0003",
+      "TASK_CODE_TEXT": "",
+      "TASK_STATUS": ""
+    }
+  ],
+  "ACTIVITY": [
+    {
+      "ITEM_SORT_NO": "0001",
+      "ACT_SORT_NO": "0001",
+      "ACT_CODEGRP": "COMPRESR",
+      "ACT_CODE": "0001",
+      "ACT_CODE_TEXT": ""
+    },
+    {
+      "ITEM_SORT_NO": "0002",
+      "ACT_SORT_NO": "0002",
+      "ACT_CODEGRP": "COMPRESR",
+      "ACT_CODE": "0002",
+      "ACT_CODE_TEXT": ""
+    }
+  ]
+}
