@@ -6,13 +6,13 @@ export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working
 
 export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
   ACTION: '', QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
-  MSAUS: '', DOWNTIME: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
-  DESSTTIME: '', DESENDTM: '', AUSVN: '', ENDMLFNDATE: '', ENDMLFENDATE: '', STRMLFNTIME: '', ENDMLFNTIME: '',
-  LONG_TEXT: '', EFFECT: '',
-  ITEMS: [{ QLFDPOS: '', FETXT: '', OTGRP: '', OTEIL: '', FEGRP: '', FECOD: '', ITEM_CODE_TEXT: '', DAMAGE_CODE_TEXT: '' }],
-  CAUSE: [{ CAUSETEXT: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '', ITEM_SORT_NO: '' }],
-  TASK: [{ TASK_SORT_NO: '', TASK_TEXT: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
-  ACTIVITY: [{ ITEM_SORT_NO: '', ACTTEXT: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
+  MSAUS: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
+  DESSTTIME: '', DESENDTM: '', AUSVN: '', STRMLFNTIME: '', ENDMLFNDATE: '', ENDMLFNTIME: '',
+  LONG_TEXT: '', EFFECT: '', REVISION: '',
+  ITEMS: [{ QLFDPOS: '', OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FEGRP: '', FECOD: '', DAMAGE_CODE_TEXT: '', FETXT: '' }],
+  CAUSE: [{ ITEM_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '' }],
+  TASK: [{ TASK_SORT_NO: '', ITEM_SORT_NO: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
+  ACTIVITY: [{ ITEM_SORT_NO: '', ACT_SORT_NO: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
