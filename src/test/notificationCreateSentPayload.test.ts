@@ -38,6 +38,17 @@ describe('Create Notification sends the required structure', () => {
   });
 });
 
+describe('Saved template samples never reach SAP', () => {
+  it('sends blank shown boxes and the screen malfunction start time, not template samples', () => {
+    const sampleTemplate = { ACTION: 'CREATE', QMART: '', QMTXT: '', AUSVN: '20261016', STRMLFNTIME: '104020', ENDMLFNDATE: '20261016', ENDMLFNTIME: '120000', LONG_TEXT: 'update' };
+    const cfg = { bodyTemplate: JSON.stringify(sampleTemplate), bodyRootKey: '' } as never;
+    // What Save builds: shown boxes left empty are sent as '', the combined start control owns STRMLFNTIME.
+    const screenPayload = { ENDMLFNDATE: '', ENDMLFNTIME: '', LONG_TEXT: '', ACTION: 'CREATE', QMART: 'R1', QMTXT: 'test', AUSVN: '2026-11-06', AUZTV: '16:36:54', STRMLFNTIME: '16:36:54' };
+    const out = shapeCreateNotificationPayload({ ...screenPayload, ...buildCreateNotificationPayload(cfg, screenPayload) }, sampleTemplate) as Record<string, unknown>;
+    expect(out).toMatchObject({ AUSVN: '20261106', STRMLFNTIME: '163654', ENDMLFNDATE: '', ENDMLFNTIME: '', LONG_TEXT: '' });
+  });
+});
+
 describe('Create Notification reply handling', () => {
   it('never confirms an empty 200 reply', () => {
     expect(getSapCreateNotificationBusinessResult('')).toMatchObject({ success: false, unconfirmed: true });
