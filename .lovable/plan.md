@@ -1,22 +1,15 @@
-# Fix "Creation is unconfirmed" on Create Notification
+# Replace logo with Pulse logo
 
-## What the message means
-The app sent the Create request and SAP replied, but the reply did not contain a notification number the app recognises. The app only shows success when SAP gives an exact number, so it stopped and kept your values. A notification **may already exist in SAP**, so check IW29 for "PUMP TEST" before saving again.
+## What changes
+- **Sidebar:** the Renvion logo at the top is replaced by the new Pulse logo (gear icon + "Pulse" wordmark).
+- **Login page:** the wrench icon and "SAP PM" text (desktop and mobile) are replaced by the Pulse logo.
+- **Browser tab icon and installed app icon:** use the Pulse gear icon (the round mark only, so it stays readable when small).
 
-## Likely cause (not yet confirmed)
-The app only reads the number from:
-- a `NOTIFICATION_NUMBER` field, or
-- a message like "Notification 1000123 created successfully", together with `STATUS: TRUE` or `NUMBER: 200`.
-
-If SAP now replies with the number under another name (for example `QMNUM`), uses different wording ("saved", "generated"), returns `STATUS: "S"`, or replies with an error/empty body, the app shows this message. I could not see SAP's actual reply.
-
-## Steps
-1. Read SAP's real reply: from "SAP response details" on the screen, or by sending one test Create from API Settings (only with your go-ahead, since it creates a real notification).
-2. If SAP rejected it: show SAP's own error text and fix the field it complains about.
-3. If SAP succeeded with a different reply shape: teach the app to read that number (e.g. `QMNUM` alias, `STATUS: S`, other success wording), only reading SAP's reply, never changing what is sent.
-4. Keep the rules: success only with an exact number from SAP, no automatic resend.
-5. Add a check using SAP's real reply.
+## Not changed
+- Printed Requisition Letters and Material Reservation Slips keep the Renvion logo.
+- No other screens, behavior or SAP connections change.
 
 ## Technical details
-- File: `src/lib/sapNotificationCreate.ts`, `getSapCreateNotificationBusinessResult` (`idOf`, `successes`). Response aliases only; request payload untouched.
-- Test: extend existing Create result tests with the captured reply.
+- Convert the PDF to a transparent PNG at high resolution; upload as a CDN asset (`src/assets/pulse-logo.png.asset.json`) and use it in `AppSidebar.tsx` and `Login.tsx`.
+- Crop the round mark, resize to `public/favicon.png` (64px), `public/pwa-icon-192.png` and `public/pwa-icon-512.png`; bump the favicon `?v=` in `index.html`.
+- On dark/glass themes the dark teal wordmark may be low-contrast; place it on a light rounded backing where needed.
