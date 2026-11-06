@@ -915,7 +915,7 @@ const CreateNotification = () => {
     // A box the screen shows must be sent as the screen shows it, so a saved template
     // sample can never be sent for a field the user left empty.
     const renderedEffectValues = screenValues(visibleFields(dynamicWorkspaceFields, 'effect'), apiFieldValues);
-    const finalPayload = buildCreateNotificationPayload(config, {
+    const screenPayload: Record<string, unknown> = {
       ...apiFieldValues,
       ...renderedEffectValues,
       ACTION: 'CREATE',
@@ -941,12 +941,14 @@ const CreateNotification = () => {
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
       ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
       ...(activities.length ? { ACTIVITY: fillNotificationSortNumbers(activities, 'ITEM_SORT_NO') } : {}),
-    });
+    };
+    const finalPayload = buildCreateNotificationPayload(config, screenPayload);
     const rootKey = String(config.bodyRootKey || '').trim();
     if (rootKey) return finalPayload;
     let configured: Record<string, unknown> = {};
     try { configured = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { configured = {}; }
-    return shapeCreateNotificationPayload(finalPayload, configured);
+    // Screen values fill structure keys an older saved template does not list.
+    return shapeCreateNotificationPayload({ ...screenPayload, ...finalPayload }, configured);
   };
 
   const firstNonEmpty = (...values: unknown[]) => {
@@ -1111,12 +1113,13 @@ const CreateNotification = () => {
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
-        : await callCreateNotification(config, finalPayload);
+        : await callCreateNotification(config, finalPayload, { prebuilt: true });
       console.log('📥 Notification response status:', result.status);
       if (!isEditMode && 'business' in result && (!result.business.success || result.status < 200 || result.status >= 300)) {
         const business = result.business;
         setCreationResult({
           httpStatus: result.status, configId: config.id, body: result.body,
+          requestBody: 'requestBody' in result ? result.requestBody : finalPayload,
           message: business.message, number: business.number, failed: business.failed,
           reason: result.status < 200 || result.status >= 300 ? `SAP transport returned HTTP ${result.status}; creation was not confirmed.` : 'reason' in business ? business.reason : 'SAP creation was not confirmed.',
         });
