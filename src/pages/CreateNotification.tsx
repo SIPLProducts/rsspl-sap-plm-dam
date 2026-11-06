@@ -914,7 +914,11 @@ const CreateNotification = () => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     // A box the screen shows must be sent as the screen shows it, so a saved template
     // sample can never be sent for a field the user left empty.
-    const renderedEffectValues = screenValues(dynamicWorkspaceFields.filter(field => !isHiddenHeaderField(field)), apiFieldValues);
+    // Derive shown boxes from the same config Save uses, so an early Save cannot fall back to template samples.
+    const shownFields = getDynamicHeaderFields(config, { ...parseConfiguredCreatePayload(config), ...apiFieldValues })
+      .map(field => ({ key: field.key, label: field.label, node: null }))
+      .filter(field => !isHiddenHeaderField(field));
+    const renderedEffectValues = screenValues(shownFields, apiFieldValues);
     const screenPayload: Record<string, unknown> = {
       ...apiFieldValues,
       ...renderedEffectValues,
