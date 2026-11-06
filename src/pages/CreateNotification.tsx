@@ -51,7 +51,7 @@ import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } f
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
-import { screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+import { screenValues, isHiddenHeaderField } from '@/lib/notificationFieldGroups';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
