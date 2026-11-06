@@ -9,29 +9,27 @@ import { useNavigate } from 'react-router-dom';
 import { Save, X, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 
+const FIELD = '!h-8 !py-1 text-sm';
+const W_STD = 'w-full sm:w-[260px]';
+const W_SHORT = 'w-full sm:w-[120px]';
+
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <Card className="glass-card overflow-hidden">
     <div className="border-b bg-muted/60 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-foreground">{title}</div>
-    <div className="divide-y divide-border/60 px-4 py-2">{children}</div>
+    <div className="divide-y divide-border/40 px-4 py-1">{children}</div>
   </Card>
 );
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="grid grid-cols-1 items-center gap-1 py-1.5 sm:grid-cols-[160px_1fr] sm:gap-3">
-    <Label className="text-xs text-muted-foreground">{label}</Label>
-    <div className="flex flex-wrap items-center gap-2">{children}</div>
+  <div className="grid min-h-9 grid-cols-1 items-center gap-1 py-1.5 sm:grid-cols-[150px_1fr] sm:gap-0">
+    <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+    <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">{children}</div>
   </div>
 );
 
 const ReadText = ({ children }: { children?: ReactNode }) => (
   <span className="text-sm text-foreground">{children || '—'}</span>
 );
-
-const Desc = ({ children }: { children?: ReactNode }) => (
-  <span className="text-xs text-muted-foreground">{children}</span>
-);
-
-const field = 'h-8 text-sm';
 
 const CreateMeasuringDocument = () => {
   const navigate = useNavigate();
@@ -45,44 +43,51 @@ const CreateMeasuringDocument = () => {
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <div className="max-w-4xl space-y-4">
+      <div className="max-w-3xl space-y-4">
         <Section title="General Data">
-          <Row label="MeasDocument"><Input className={`${field} w-56`} readOnly placeholder="Assigned by SAP" /></Row>
+          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly placeholder="Assigned by SAP" /></Row>
           <Row label="Measuring point">
-            <Input className={`${field} w-40`} placeholder="Point ID" />
-            <div className="flex items-center gap-2 sm:ml-auto">
+            <Input className={`${FIELD} ${W_STD}`} placeholder="Point ID" />
+            <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
-              <Input className={`${field} w-12 text-center`} placeholder="M" />
-              <Desc />
+              <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
             </div>
           </Row>
-          <Row label="MeasPosition"><Input className={`${field} w-56`} placeholder="Position" /><Desc /></Row>
+          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} placeholder="Position" /></Row>
           <Row label="Equipment"><ReadText /></Row>
           <Row label="Description"><ReadText /></Row>
         </Section>
 
         <Section title="Document data">
           <Row label="MeasurementTime">
-            <Input type="date" className={`${field} w-40`} defaultValue={today} />
-            <span className="text-muted-foreground">/</span>
-            <Input type="time" step={1} className={`${field} w-32`} defaultValue={time} />
-            <label className="flex items-center gap-2 text-xs sm:ml-auto"><Checkbox /> Documtd after task</label>
+            <div className={`flex items-center gap-2 ${W_STD}`}>
+              <Input type="date" className={`${FIELD} min-w-0 flex-[3]`} defaultValue={today} />
+              <Input type="time" step={1} className={`${FIELD} min-w-0 flex-[2]`} defaultValue={time} />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox /> Documtd after task</label>
           </Row>
-          <Row label="Characteristic"><Input className={`${field} w-56`} placeholder="Characteristic" /><Desc /></Row>
-          <Row label="CharactUnit"><Input className={`${field} w-20`} placeholder="Unit" /><Desc /></Row>
-          <Row label="MeasRdg"><Input type="number" className={`${field} w-56 border-accent bg-accent/10 font-medium`} placeholder="Reading" /></Row>
-          <Row label="Target value"><Input className={`${field} w-56 text-right`} readOnly /></Row>
-          <Row label="Valuation code"><Input className={`${field} w-28`} /><Input className={`${field} w-16`} /></Row>
+          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /></Row>
+          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /></Row>
+          <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} placeholder="Reading" /></Row>
+          <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
+          <Row label="Valuation code">
+            <div className={`flex items-center gap-2 ${W_STD}`}>
+              <Input className={`${FIELD} w-[120px]`} />
+              <Input className={`${FIELD} w-16`} />
+            </div>
+          </Row>
           <Row label="Text">
-            <Input className={`${field} min-w-0 flex-1`} placeholder="Short text" />
-            <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Long text"><FileText className="h-4 w-4" /></Button>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground"><Checkbox disabled /> Long text</label>
+            <div className="flex w-full items-center gap-2">
+              <Input className={`${FIELD} min-w-0 flex-1`} placeholder="Short text" />
+              <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Long text"><FileText className="h-4 w-4" /></Button>
+              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Checkbox disabled /> Long text</label>
+            </div>
           </Row>
         </Section>
 
         <Section title="Additional information">
-          <Row label="Read by"><Input className={`${field} w-40`} placeholder="User" /></Row>
-          <Row label="ProcessStatus"><Input className={`${field} w-10`} /></Row>
+          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
+          <Row label="ProcessStatus"><Input className={`${FIELD} ${W_SHORT}`} /></Row>
         </Section>
       </div>
     </div>
