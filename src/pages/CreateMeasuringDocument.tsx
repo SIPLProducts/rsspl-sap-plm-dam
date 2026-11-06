@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Save, X, FileText } from 'lucide-react';
+import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
+import { getCurrentRole } from '@/lib/roles';
 import { toast } from 'sonner';
 
 const FIELD = '!h-8 !py-1 text-sm';
@@ -34,12 +35,55 @@ const ReadText = ({ children }: { children?: ReactNode }) => (
 const CreateMeasuringDocument = () => {
   const navigate = useNavigate();
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const time = now.toTimeString().slice(0, 8);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const [init, setInit] = useState(() => ({
+    point: '',
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: now.toTimeString().slice(0, 8),
+    readBy: (() => { try { return String(getCurrentRole?.() ?? ''); } catch { return ''; } })(),
+  }));
+  const [step, setStep] = useState<1 | 2>(1);
+  const [pointError, setPointError] = useState(false);
+  const { date: today, time } = init;
+  const goNext = () => {
+    if (!init.point.trim()) { setPointError(true); return; }
+    setPointError(false); setStep(2);
+  };
+  if (step === 1) return (
+    <div className="space-y-4">
+      <PageHeader title="Create Measurement Document: Initial screen" description="Enter a measuring point to continue">
+        <Button onClick={goNext} className="gradient-primary border-0 text-white"><ArrowRight className="h-4 w-4 mr-1" /> Continue</Button>
+        <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      </PageHeader>
+      <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); goNext(); }}>
+        <Card className="glass-card px-4 py-2">
+          <Row label="Measuring point *">
+            <div className={`relative ${W_STD}`}>
+              <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
+              <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+            {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
+          </Row>
+        </Card>
+        <Section title="Default values">
+          <Row label="MeasTime">
+            <div className={`flex items-center gap-2 ${W_STD}`}>
+              <Input type="date" value={init.date} onChange={(e) => setInit({ ...init, date: e.target.value })} className={`${FIELD} min-w-0 flex-[3]`} />
+              <span className="text-muted-foreground">/</span>
+              <Input type="time" step={1} value={init.time} onChange={(e) => setInit({ ...init, time: e.target.value })} className={`${FIELD} min-w-0 flex-[2]`} />
+            </div>
+          </Row>
+          <Row label="Read by"><Input value={init.readBy} onChange={(e) => setInit({ ...init, readBy: e.target.value })} className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
+        </Section>
+        <button type="submit" hidden />
+      </form>
+    </div>
+  );
   return (
     <div className="space-y-4">
       <PageHeader title="Create Measuring Document" description="General Data">
         <Button variant="success" onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
@@ -47,7 +91,7 @@ const CreateMeasuringDocument = () => {
         <Section title="General Data">
           <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly placeholder="Assigned by SAP" /></Row>
           <Row label="Measuring point">
-            <Input className={`${FIELD} ${W_STD}`} placeholder="Point ID" />
+            <Input className={`${FIELD} ${W_STD}`} defaultValue={init.point} placeholder="Point ID" />
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
               <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
@@ -86,7 +130,7 @@ const CreateMeasuringDocument = () => {
         </Section>
 
         <Section title="Additional information">
-          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
+          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} defaultValue={init.readBy} placeholder="User" /></Row>
           <Row label="ProcessStatus"><Input className={`${FIELD} ${W_SHORT}`} /></Row>
         </Section>
       </div>
