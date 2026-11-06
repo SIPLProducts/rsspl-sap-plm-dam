@@ -1,3 +1,4 @@
+import pulseLogo from '@/assets/pulse-logo.png.asset.json';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -182,13 +183,7 @@ const Login = () => {
             transition={{ duration: 0.6 }}
             className="flex items-center gap-3"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[hsl(200,100%,60%)] shadow-lg shadow-[hsl(200,100%,60%)]/20">
-              <Wrench className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <span className="text-lg font-bold text-white tracking-tight">SAP PM</span>
-              <p className="text-[11px] text-white/50">Plant Maintenance Suite</p>
-            </div>
+            <div className="rounded-xl bg-card px-4 py-2 shadow-lg"><img src={pulseLogo.url} alt="Pulse" className="h-10 w-auto" /></div>
           </motion.div>
 
           {/* Center content with images */}
@@ -440,10 +435,7 @@ const Login = () => {
         >
           {/* Mobile logo + image */}
           <div className="flex lg:hidden items-center gap-3 mb-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md">
-              <Wrench className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-bold text-foreground">SAP PM</span>
+            <img src={pulseLogo.url} alt="Pulse" className="h-10 w-auto" />
           </div>
 
           {/* Mobile refinery banner */}
