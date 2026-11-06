@@ -53,7 +53,6 @@ const CreateMeasuringDocument = () => {
     <div className="space-y-4">
       <PageHeader title="Create Measurement Document: Initial screen" description="Enter a measuring point to continue">
         <Button onClick={goNext} className="gradient-primary border-0 text-white"><ArrowRight className="h-4 w-4 mr-1" /> Continue</Button>
-        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); goNext(); }}>
@@ -84,6 +83,7 @@ const CreateMeasuringDocument = () => {
     <div className="space-y-4">
       <PageHeader title="Create Measuring Document" description="General Data">
         <Button variant="success" onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
@@ -91,7 +91,7 @@ const CreateMeasuringDocument = () => {
         <Section title="General Data">
           <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly placeholder="Assigned by SAP" /></Row>
           <Row label="Measuring point">
-            <Input className={`${FIELD} ${W_STD}`} placeholder="Point ID" />
+            <Input className={`${FIELD} ${W_STD}`} defaultValue={init.point} placeholder="Point ID" />
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
               <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
@@ -130,7 +130,7 @@ const CreateMeasuringDocument = () => {
         </Section>
 
         <Section title="Additional information">
-          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
+          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} defaultValue={init.readBy} placeholder="User" /></Row>
           <Row label="ProcessStatus"><Input className={`${FIELD} ${W_SHORT}`} /></Row>
         </Section>
       </div>
