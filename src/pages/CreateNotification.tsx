@@ -914,7 +914,7 @@ const CreateNotification = () => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     // A box the screen shows must be sent as the screen shows it, so a saved template
     // sample can never be sent for a field the user left empty.
-    const renderedEffectValues = screenValues(visibleFields(dynamicWorkspaceFields, 'effect'), apiFieldValues);
+    const renderedEffectValues = screenValues(dynamicWorkspaceFields.filter(field => !isHiddenHeaderField(field)), apiFieldValues);
     const screenPayload: Record<string, unknown> = {
       ...apiFieldValues,
       ...renderedEffectValues,
@@ -936,6 +936,8 @@ const CreateNotification = () => {
       LTRMN: snapshot.reqEndDate,
       AUSVN: snapshot.malfuncStartDate,
       AUZTV: snapshot.malfuncStartTime,
+      // The combined Malfunction Start control owns this time; never send the template sample.
+      STRMLFNTIME: snapshot.malfuncStartTime,
       REVISION: screenRevision,
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
