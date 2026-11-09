@@ -40,6 +40,7 @@ import MeasuringPoints from "./pages/MeasuringPoints";
 import CreateMeasuringPoint from "./pages/CreateMeasuringPoint";
 import MeasuringDocuments from "./pages/MeasuringDocuments";
 import CreateMeasuringDocument from "./pages/CreateMeasuringDocument";
+import DisplayMeasuringDocument from "./pages/DisplayMeasuringDocument";
 import WorkCentres from "./pages/WorkCentres";
 import CreateWorkCentre from "./pages/CreateWorkCentre";
 import {
@@ -157,6 +158,7 @@ const App = () => {
             {/* Measuring Documents */}
             <Route path="/measuring-documents" element={<MeasuringDocuments />} />
             <Route path="/measuring-documents/create" element={<CreateMeasuringDocument />} />
+            <Route path="/measuring-documents/display" element={<DisplayMeasuringDocument />} />
 
             {/* Work Centres */}
             <Route path="/work-centres" element={<WorkCentres />} />

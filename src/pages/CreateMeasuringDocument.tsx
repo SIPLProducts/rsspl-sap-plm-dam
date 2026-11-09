@@ -112,7 +112,7 @@ const CreateMeasuringDocument = () => {
 
       <div className="max-w-3xl space-y-4">
         <Section title="General Data">
-          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly value={docNo} placeholder="Assigned by SAP" /></Row>
+          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly value={docNo} placeholder="Assigned by SAP" />{docNo && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate(`/measuring-documents/display?doc=${docNo}`)}>Display</Button>}</Row>
           <Row label="Measuring point">
             <Input className={`${FIELD} ${W_STD}`} value={doc.point || init.point} onChange={(e) => setDoc({ ...doc, point: e.target.value })} placeholder="Point ID" />
             <div className="flex items-center gap-2">
