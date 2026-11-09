@@ -110,8 +110,11 @@ const CreateMeasuringDocument = () => {
             </div>
             <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox /> Documtd after task</label>
           </Row>
-          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /></Row>
-          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /></Row>
+          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /><ReadText /></Row>
+          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /><ReadText /></Row>
+          <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
+          <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
+          <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
           <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} placeholder="Reading" /></Row>
           <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
           <Row label="Valuation code">
