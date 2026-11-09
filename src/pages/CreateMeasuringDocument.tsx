@@ -8,7 +8,9 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getCurrentRole } from '@/lib/roles';
-import { toast } from 'sonner';
+import Swal from 'sweetalert2';
+import { useRef } from 'react';
+import { createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
 
 const FIELD = '!h-8 !py-1 text-sm';
 const W_STD = 'w-full sm:w-[260px]';
@@ -45,6 +47,26 @@ const CreateMeasuringDocument = () => {
   const [step, setStep] = useState<1 | 2>(1);
   const [pointError, setPointError] = useState(false);
   const { date: today, time } = init;
+  const [doc, setDoc] = useState({ point: '', position: '', shortText: '', reading: '', afterTask: false });
+  const [docNo, setDocNo] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const save = async () => {
+    if (savingRef.current) return;
+    const point = doc.point || init.point;
+    if (!point.trim() || !doc.reading.trim()) {
+      await Swal.fire({ icon: 'warning', title: 'Missing values', text: 'Measuring point and MeasRdg are required.' });
+      return;
+    }
+    savingRef.current = true; setSaving(true);
+    try {
+      const r = await createMeasuringDocument({ ...doc, point });
+      if (r.success) setDocNo(r.documentNumber);
+      await Swal.fire({ icon: r.success ? 'success' : 'error', title: r.success ? 'Created' : 'Creation not confirmed', text: r.success ? r.message : `${r.message}\n\nYour values are kept. Check SAP before saving again.` });
+    } catch (e) {
+      await Swal.fire({ icon: 'error', title: 'Not sent', text: e instanceof Error ? e.message : String(e) });
+    } finally { savingRef.current = false; setSaving(false); }
+  };
   const goNext = () => {
     if (!init.point.trim()) { setPointError(true); return; }
     setPointError(false); setStep(2);
@@ -82,22 +104,22 @@ const CreateMeasuringDocument = () => {
   return (
     <div className="space-y-4">
       <PageHeader title="Create Measuring Document" description="General Data">
-        <Button variant="success" onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
+        <Button variant="success" onClick={save} disabled={saving || Boolean(docNo)} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}</Button>
         <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       <div className="max-w-3xl space-y-4">
         <Section title="General Data">
-          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly placeholder="Assigned by SAP" /></Row>
+          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly value={docNo} placeholder="Assigned by SAP" /></Row>
           <Row label="Measuring point">
-            <Input className={`${FIELD} ${W_STD}`} defaultValue={init.point} placeholder="Point ID" />
+            <Input className={`${FIELD} ${W_STD}`} value={doc.point || init.point} onChange={(e) => setDoc({ ...doc, point: e.target.value })} placeholder="Point ID" />
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
               <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
             </div>
           </Row>
-          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} placeholder="Position" /></Row>
+          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} value={doc.position} onChange={(e) => setDoc({ ...doc, position: e.target.value })} placeholder="Position" /></Row>
           <Row label="Equipment"><ReadText /></Row>
           <Row label="Description"><ReadText /></Row>
         </Section>
@@ -108,14 +130,14 @@ const CreateMeasuringDocument = () => {
               <Input type="date" className={`${FIELD} min-w-0 flex-[3]`} defaultValue={today} />
               <Input type="time" step={1} className={`${FIELD} min-w-0 flex-[2]`} defaultValue={time} />
             </div>
-            <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox /> Documtd after task</label>
+            <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox checked={doc.afterTask} onCheckedChange={(c) => setDoc({ ...doc, afterTask: c === true })} /> Documtd after task</label>
           </Row>
           <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /><ReadText /></Row>
           <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /><ReadText /></Row>
           <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
           <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
           <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
-          <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} placeholder="Reading" /></Row>
+          <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} value={doc.reading} onChange={(e) => setDoc({ ...doc, reading: e.target.value })} placeholder="Reading" /></Row>
           <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
           <Row label="Valuation code">
             <div className={`flex items-center gap-2 ${W_STD}`}>
@@ -125,7 +147,7 @@ const CreateMeasuringDocument = () => {
           </Row>
           <Row label="Text">
             <div className="flex w-full items-center gap-2">
-              <Input className={`${FIELD} min-w-0 flex-1`} placeholder="Short text" />
+              <Input className={`${FIELD} min-w-0 flex-1`} value={doc.shortText} onChange={(e) => setDoc({ ...doc, shortText: e.target.value })} placeholder="Short text" />
               <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Long text"><FileText className="h-4 w-4" /></Button>
               <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Checkbox disabled /> Long text</label>
             </div>
