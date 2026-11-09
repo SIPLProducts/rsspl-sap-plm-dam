@@ -1,19 +1,30 @@
 # Fix "Missing values" on Measuring Document Save
 
 ## Root cause
-In your screenshot the reading (67) is typed in **Counter reading**, while **MeasRdg** is empty. Only MeasRdg is linked to the SAP reading (`RECDC`). The Counter reading box isn't connected to anything, so the app ignores its value and the check says the reading is missing. Measuring point (33) is read correctly.
+Your key table says SAP's `RECDC` is **Counter read**. The screen, however, sends `RECDC` from **MeasRdg** and leaves the **Counter reading** box unconnected. In your screenshot you typed 67 in Counter reading and left MeasRdg empty. The app ignored the 67 and reported that the reading was missing. Measuring point (33) is read correctly.
 
-## Fix
-1. Link the Counter reading box to the screen's saved values, so what you type there is kept.
-2. Send SAP the reading (`RECDC`) from **MeasRdg** when it has a value, otherwise from **Counter reading**. This matches SAP IK11, where counter-type points take their reading from Counter reading.
-3. Save goes ahead when Measuring point and at least one of MeasRdg or Counter reading are filled in. The message changes to "Measuring point and a reading (MeasRdg or Counter reading) are required."
-4. Nothing else changes: the other fields sent, SAP-confirmed success only, no resending, and Save locks after a successful create.
+## Fix (follows your key table)
+| Screen field | SAP key |
+|---|---|
+| Measuring point | POINT |
+| MeasPosition | PSORT |
+| Text | SHORT_TEXT |
+| **Counter reading** | **RECDC** |
+| Documtd after task | READING_AFTER_ACTION ("X" when ticked) |
+
+1. Link the Counter reading box to the screen values and send it as `RECDC`.
+2. If Counter reading is empty, use MeasRdg instead, so the way it worked before still works.
+3. Save goes ahead when Measuring point and a reading are filled in. The message will say "Measuring point and Counter reading are required."
+4. Nothing else changes: the same five keys go to SAP, success counts only when SAP confirms it, nothing is resent, and Save locks after a successful create.
 
 ## Checks
-- Add a test: Counter reading 67 with MeasRdg empty sends `RECDC: "67"`. MeasRdg wins when both are filled. Neither filled stops the save.
+- Add tests:
+  - Counter reading 67 sends `RECDC: "67"`.
+  - When both boxes are filled, Counter reading is the one sent.
+  - With no reading, Save stops.
 - Run the existing Measuring Document tests.
-- Open the screen in the preview, fill in your screenshot's values and confirm the warning no longer appears. SAP's reply will be intercepted, so no real document is created.
+- Fill in your screenshot's values in the preview and confirm the warning is gone. SAP's reply will be intercepted, so no real document is created.
 
 ## Technical details
-- `src/pages/CreateMeasuringDocument.tsx`: add `counter` to `doc` state, use a controlled Counter reading input, and set `reading = doc.reading.trim() || doc.counter.trim()` in `save()`. Pass that to `createMeasuringDocument`.
-- `src/lib/sapMeasuringDocumentCreate.ts` payload mapping is unchanged.
+- `src/pages/CreateMeasuringDocument.tsx`: add `counter` to `doc` state, use a controlled Counter reading input, and set `reading = doc.counter.trim() || doc.reading.trim()` in `save()`. Pass that as `reading` to `createMeasuringDocument`.
+- `src/lib/sapMeasuringDocumentCreate.ts` mapping (`reading` → `RECDC`) is unchanged.
