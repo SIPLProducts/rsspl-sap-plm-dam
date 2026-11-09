@@ -28,3 +28,4 @@
 - The read-only Work Order detail API is identified by a GET to a */workorder/order address (not by its name), because Release/Completion/Change writes share that address with POST/PUT and user-chosen names vary.
 - After an affirmative Change Work Order reply, the Edit screen re-reads the order and compares only the header fields the user touched; SAP can report success without applying changes (e.g. TECO orders), so success is shown only when the readback matches and nothing is resent.
 - The Work Order Component Fetch API is identified by ACTION=COMPONENT_FETCH in its POST body template (not by name), because many Work Order APIs share the /workorder/order address; its reply only fills screen cells through existing component edit paths.
+- The Create Measurement Document API is identified by a POST to a */mes_document/doc address (not by name); success requires STATUS=TRUE plus a document number in MSGTXT, never HTTP 200 alone.
