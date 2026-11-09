@@ -21,3 +21,14 @@ describe('Create Measurement Document', () => {
     expect(parseMeasuringDocumentResponse(JSON.stringify([{ MSGTXT: 'Point 43 does not exist', STATUS: 'FALSE' }])).success).toBe(false);
   });
 });
+
+import { pickMeasuringReading } from './sapMeasuringDocumentCreate';
+describe('RECDC source', () => {
+  const base = { point: '33', position: '54', shortText: '', afterTask: false };
+  it('Counter reading 67 is sent as RECDC', () => {
+    expect(JSON.parse(JSON.stringify(buildMeasuringDocumentPayload(cfg, { ...base, reading: pickMeasuringReading('67', '') }))).RECDC).toBe('67');
+  });
+  it('Counter reading wins over MeasRdg', () => expect(pickMeasuringReading('67', '5')).toBe('67'));
+  it('falls back to MeasRdg', () => expect(pickMeasuringReading('', '5')).toBe('5'));
+  it('no reading gives empty, so Save stops', () => expect(pickMeasuringReading(' ', '')).toBe(''));
+});

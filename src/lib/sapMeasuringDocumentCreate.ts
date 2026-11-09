@@ -67,3 +67,6 @@ export const createMeasuringDocument = async (v: MeasuringDocumentValues): Promi
   }
   return parseMeasuringDocumentResponse(result.body);
 };
+
+/** SAP RECDC is "Counter read": Counter reading wins, MeasRdg is the fallback. */
+export const pickMeasuringReading = (counter: string, measRdg: string) => counter.trim() || measRdg.trim();

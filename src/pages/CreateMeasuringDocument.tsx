@@ -10,7 +10,7 @@ import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getCurrentRole } from '@/lib/roles';
 import Swal from 'sweetalert2';
 import { useRef } from 'react';
-import { createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
+import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
 
 const FIELD = '!h-8 !py-1 text-sm';
 const W_STD = 'w-full sm:w-[260px]';
@@ -47,20 +47,21 @@ const CreateMeasuringDocument = () => {
   const [step, setStep] = useState<1 | 2>(1);
   const [pointError, setPointError] = useState(false);
   const { date: today, time } = init;
-  const [doc, setDoc] = useState({ point: '', position: '', shortText: '', reading: '', afterTask: false });
+  const [doc, setDoc] = useState({ point: '', position: '', shortText: '', reading: '', counter: '', afterTask: false });
   const [docNo, setDocNo] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const save = async () => {
     if (savingRef.current) return;
     const point = doc.point || init.point;
-    if (!point.trim() || !doc.reading.trim()) {
-      await Swal.fire({ icon: 'warning', title: 'Missing values', text: 'Measuring point and MeasRdg are required.' });
+    const reading = pickMeasuringReading(doc.counter, doc.reading);
+    if (!point.trim() || !reading) {
+      await Swal.fire({ icon: 'warning', title: 'Missing values', text: 'Measuring point and Counter reading are required.' });
       return;
     }
     savingRef.current = true; setSaving(true);
     try {
-      const r = await createMeasuringDocument({ ...doc, point });
+      const r = await createMeasuringDocument({ point, position: doc.position, shortText: doc.shortText, reading, afterTask: doc.afterTask });
       if (r.success) setDocNo(r.documentNumber);
       await Swal.fire({ icon: r.success ? 'success' : 'error', title: r.success ? 'Created' : 'Creation not confirmed', text: r.success ? r.message : `${r.message}\n\nYour values are kept. Check SAP before saving again.` });
     } catch (e) {
@@ -134,7 +135,7 @@ const CreateMeasuringDocument = () => {
           </Row>
           <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /><ReadText /></Row>
           <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /><ReadText /></Row>
-          <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
+          <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} value={doc.counter} onChange={(e) => setDoc({ ...doc, counter: e.target.value })} placeholder="0.00" /></Row>
           <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
           <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
           <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} value={doc.reading} onChange={(e) => setDoc({ ...doc, reading: e.target.value })} placeholder="Reading" /></Row>
