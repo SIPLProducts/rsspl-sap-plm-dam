@@ -1313,6 +1313,16 @@ const CreateNotification = () => {
                 onTaskRelease={(number, task, apiId) => runSelectedTaskAction('release', number, task, apiId)}
                 onTaskComplete={(number, task) => runSelectedTaskAction('complete', number, task)} />
               {taskRowsDirty && <p role="status" className="mt-2 text-xs text-muted-foreground">Save task changes before releasing or completing a task.</p>}
+              {(() => {
+                if (taskRowsDirty || isReadOnly || saving || taskActionPending || notificationActionPending) return null;
+                if (loadingLiveNotification) return <p role="status" className="mt-2 text-xs text-muted-foreground">Checking tasks with SAP… selection unlocks when it finishes.</p>;
+                if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
+                const ids = rows.map(r => notificationTaskSortNumber(r));
+                if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
+                if (rows.length && ids.some(id => !taskExistsOnce(tasks, id))) return <p role="status" className="mt-2 text-xs text-destructive">SAP returned the same Task Sort Number for more than one task, so those tasks can't be selected safely.</p>;
+                if (rows.length && ids.some(id => !taskExistsOnce(verifiedTasks.current, id))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
+                return null;
+              })()}
             </div>}
             <div className="notification-table-scroll">
               <Table>
