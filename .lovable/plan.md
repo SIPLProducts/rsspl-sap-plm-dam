@@ -1,25 +1,17 @@
-# Fix: Task checkboxes stuck while "Checking tasks with SAP…"
+# Fix: Task checkboxes not responding
 
-## What the screenshot shows
-The note under the task buttons reads "Checking tasks with SAP… selection unlocks when it finishes." This means the checkboxes are intentionally locked because the Edit screen's live SAP re-check of notification 110000000636 never finished. The checkbox itself is fine; the lock never releases.
+## Cause
+The Tasks checkboxes are locked until the Edit screen finishes re-checking the notification with SAP. On notification 110000000636 that check never finishes ("Checking tasks with SAP…"), so the checkboxes stay disabled and clicks do nothing.
 
-## Root cause (from the code)
-When Edit opens, the screen re-reads the notification from SAP to verify the tasks. Checkboxes stay disabled until that read ends. If the SAP read hangs (SAP has returned read-timeouts on this system before) or the screen restarts the check (for example, reopening the same notification), the "checking" state can stay on indefinitely, so the checkboxes never unlock and no message explains it.
-
-Step 1 of the fix confirms which of these happens for 110000000636 (stuck request vs. restarted check) before changing anything.
-
-## Fix
-1. Confirm the cause with the preview's network/console logs for the Edit re-check.
-2. Make sure the "checking" state always ends: when the SAP read finishes, fails, times out, or is replaced by a newer check, the lock is released correctly. The existing SAP deadline stays unchanged.
-3. If the check fails or times out, replace the endless "Checking…" note with the existing red "could not be verified" message and add a small **Retry check** button that runs the same read again.
-4. After a successful check, the checkboxes and "Select all" tick and untick normally.
+## Fix (skip the locks on the checkboxes)
+- The row checkboxes and "Select all" will always respond: users can tick and untick any task that has a Task Sort Number, without waiting for the SAP check.
+- Remove the "Checking tasks with SAP…" and related lock notes under the task buttons.
+- Selections are kept while the SAP check runs instead of being cleared.
 
 ## What stays the same
-- Release Task / Complete Task logic, chosen APIs, payloads and the SAP success rules.
-- Safety rules: tasks still unlock only after SAP confirms them, and unsaved task edits still block actions.
-- No real Release/Complete is sent while testing.
+- Release Task / Complete Task still send only after SAP has confirmed the notification and there are no unsaved task edits, so ticking a box can never send anything to SAP by itself.
+- APIs, payloads, success rules and all other screens are unchanged.
 
 ## Technical details
-- File: `src/pages/CreateNotification.tsx`, the Edit live-hydration effect (`loadingLiveNotification`, `verifiedEditNumber`, `verifiedTasks`) and the task status note.
-- Use a request-sequence ref so only the latest check updates state and always clears `loadingLiveNotification` in `finally`. Add a `retryKey` state to the effect dependencies for Retry.
-- Add a test that simulates a failed check and a successful retry, confirming the checkbox becomes enabled and toggles.
+- `src/pages/CreateNotification.tsx`: drop `taskActionsDisabled` and the verified/duplicate checks from the checkbox `disabled` props (keep read-only mode and rows without an ID); stop the effect that filters `selectedTasks` against `verifiedTasks`; remove the status-note block.
+- `runSelectedTaskAction` / toolbar `disabled` keep their current guards.
