@@ -55,6 +55,7 @@ describe('Notification Object Part F4', () => {
     const config = { bodyRootKey: '', bodyTemplate: '{}' };
     expect(validateNotificationObjectPartContract(config, [blank])).toBe('');
     expect(validateNotificationObjectPartContract(config, [{ ...blank, otgrp: 'entered' }])).toContain('ITEMS row template');
-    expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"ITEMS":[{"OTGRP":"","OTEIL":""}]}' }, [{ ...blank, otgrp: 'entered' }])).toContain('ITEM_CODE_TEXT');
+    expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"ITEMS":[{"OTGRP":"","OTEIL":""}]}' }, [{ ...blank, otgrp: 'entered' }])).toBe('');
+    expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"CHANGE":{"ITEMS":[{"QLFDPOS":"","OTGRP":"","FEGRP":"","FECOD":""}]}}' }, [{ ...blank, otgrp: 'entered' }])).toContain('OTEIL');
   });
 });
