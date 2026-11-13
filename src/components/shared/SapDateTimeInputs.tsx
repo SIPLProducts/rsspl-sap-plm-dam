@@ -34,15 +34,18 @@ export const normalizeSapTime = (text: string): string | null => {
   if (h > 23 || mi > 59 || s > 59) return null;
   return `${pad(h)}:${pad(mi)}:${pad(s)}`;
 };
+const isZeroDate = (v: string) => /^0{4}-?0{2}-?0{2}$|^0{2}\.0{2}\.0{4}$/.test((v || '').trim());
+const isZeroTime = (v: string) => /^0{2}:?0{2}:?0{2}$/.test((v || '').trim());
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 type Props = { id?: string; value: string; onChange: (value: string) => void; disabled?: boolean; required?: boolean; 'aria-label'?: string };
 
 export function SapDateInput({ id, value, onChange, disabled, required, ...rest }: Props) {
-  const [text, setText] = useState(isoToSapDate(value));
+  const display = (v: string) => isZeroDate(v) ? '' : isoToSapDate(v);
+  const [text, setText] = useState(display(value));
   const [open, setOpen] = useState(false);
-  useEffect(() => setText(isoToSapDate(value)), [value]);
-  const commit = () => { const iso = sapDateToIso(text); if (iso === null) setText(isoToSapDate(value)); else if (iso !== value) onChange(iso); };
+  useEffect(() => setText(display(value)), [value]);
+  const commit = () => { const iso = sapDateToIso(text); if (iso === null) setText(display(value)); else if (iso === '' && isZeroDate(value)) return; else if (iso !== value) onChange(iso); };
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : undefined;
   return <div className="flex gap-2">
     <Input id={id} aria-label={rest['aria-label']} value={text} placeholder="DD.MM.YYYY" inputMode="numeric" disabled={disabled} required={required}
@@ -60,11 +63,11 @@ export function SapDateInput({ id, value, onChange, disabled, required, ...rest 
 const range = (n: number) => Array.from({ length: n }, (_, i) => pad(i));
 
 export function SapTimeInput({ id, value, onChange, disabled, required, ...rest }: Props) {
-  const shown = normalizeSapTime(value || '') ?? value ?? '';
+  const shown = isZeroTime(value) ? '' : normalizeSapTime(value || '') ?? value ?? '';
   const [text, setText] = useState(shown);
   const [open, setOpen] = useState(false);
-  useEffect(() => setText(normalizeSapTime(value || '') ?? value ?? ''), [value]);
-  const commit = () => { const t = normalizeSapTime(text); if (t === null) setText(shown); else if (t !== value) onChange(t); };
+  useEffect(() => setText(shown), [shown]);
+  const commit = () => { const t = normalizeSapTime(text); if (t === null) setText(shown); else if (t === '' && isZeroTime(value)) return; else if (t !== value) onChange(t); };
   const [h, m, s] = (shown || '00:00:00').split(':');
   const set = (part: 0 | 1 | 2, v: string) => { const parts = [h, m, s]; parts[part] = v; onChange(parts.join(':')); };
   const column = (label: string, values: string[], current: string, part: 0 | 1 | 2) => <div className="flex flex-col">
