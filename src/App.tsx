@@ -1,3 +1,4 @@
+import { useAuthSession } from "@/hooks/useAuthSession";
 import RlHodActionsScreen from './pages/RlHodActionsScreen';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "next-themes";
@@ -54,6 +55,7 @@ import {
   StockLookup,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
@@ -72,6 +74,21 @@ import InstallApp from "./pages/InstallApp";
 import SharviAI from "./pages/SharviAI";
 
 const queryClient = new QueryClient();
+
+/** Only signed-in users reach the app; SAP settings load after sign-in. */
+const AuthGate = ({ children }: { children: React.ReactNode }) => {
+  const session = useAuthSession();
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) return;
+    fetchSapConfigs().catch((e) => console.error('SAP config hydration failed:', e));
+    fetchSapSystems().catch((e) => console.error('SAP systems hydration failed:', e));
+    fetchMiddlewareSettings().catch((e) => console.error('SAP middleware hydration failed:', e));
+  }, [userId]);
+  if (session === undefined) return null;
+  if (!session) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+};
 
 /** Redirects users to Dashboard if they don't have access to the current path */
 const RoleGuard = ({ children }: { children: React.ReactNode }) => {
@@ -97,14 +114,6 @@ const RoleGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 const App = () => {
-  useEffect(() => {
-    // Hydrate the localStorage cache from cloud so pages that read configs
-    // synchronously (Notifications, Equipment, etc.) get fresh data.
-    fetchSapConfigs().catch((e) => console.error('SAP config hydration failed:', e));
-    fetchSapSystems().catch((e) => console.error('SAP systems hydration failed:', e));
-    fetchMiddlewareSettings().catch((e) => console.error('SAP middleware hydration failed:', e));
-  }, []);
-
   return (
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} storageKey="app-look">
   <QueryClientProvider client={queryClient}>
@@ -114,7 +123,9 @@ const App = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="*" element={
+            <AuthGate>
             <AppLayout>
               <RoleGuard>
               <Routes>
@@ -222,6 +233,7 @@ const App = () => {
               </Routes>
               </RoleGuard>
             </AppLayout>
+            </AuthGate>
           } />
         </Routes>
       </BrowserRouter>

@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, User, Boxes, BarChart3, ShieldCheck, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { setCurrentRole } from '@/lib/roles';
+import { supabase } from '@/integrations/supabase/client';
+import { lovable } from '@/integrations/lovable';
 
 // Brand palette taken from the supplied landing page reference (scoped to this page).
 const brand = {
@@ -38,14 +40,40 @@ const Login = () => {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
 
+  const [isSignUp, setIsSignUp] = useState(false);
+
   const handleLogin = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    const email = userId.trim();
+    if (!email || !password) { toast({ title: 'Enter your email and password', variant: 'destructive' }); return; }
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+      setIsLoading(false);
+      if (error) { toast({ title: 'Sign up failed', description: error.message, variant: 'destructive' }); return; }
+      toast({ title: 'Check your email', description: 'Confirm your address, then sign in.' });
+      setIsSignUp(false);
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     setIsLoading(false);
+    if (error) { toast({ title: 'Sign in failed', description: error.message, variant: 'destructive' }); return; }
     setCurrentRole('ADMIN');
     toast({ title: 'Login Successful', description: 'Welcome to Pulse' });
     navigate('/');
+  };
+
+  const handleGoogle = async () => {
+    const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+    if (result.error) { toast({ title: 'Google sign-in failed', description: result.error.message, variant: 'destructive' }); return; }
+    if (!result.redirected) { setCurrentRole('ADMIN'); navigate('/'); }
+  };
+
+  const handleForgot = async () => {
+    const email = userId.trim();
+    if (!email) { toast({ title: 'Enter your email first' }); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    toast(error ? { title: 'Could not send reset email', description: error.message, variant: 'destructive' } : { title: 'Reset link sent', description: 'Check your email.' });
   };
 
   return (
@@ -116,8 +144,9 @@ const Login = () => {
               <div className="relative">
                 <User className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
                 <input
-                  aria-label="Email / Phone / Employee ID"
-                  placeholder="Email / Phone / Employee ID"
+                  aria-label="Email"
+                  type="email"
+                  placeholder="Email"
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   className="h-14 w-full rounded-md border-2 border-slate-200 pl-12 pr-4 text-base text-slate-800 outline-none focus:border-[#004450]"
@@ -143,7 +172,7 @@ const Login = () => {
                 </button>
               </div>
               <div className="text-right">
-                <button type="button" className="text-base hover:underline" style={{ color: brand.ink }}>
+                <button type="button" onClick={handleForgot} className="text-base hover:underline" style={{ color: brand.ink }}>
                   Forgot password?
                 </button>
               </div>
@@ -153,7 +182,10 @@ const Login = () => {
                 className="h-14 w-full rounded-md text-lg font-semibold text-white disabled:opacity-70"
                 style={{ backgroundColor: brand.ink }}
               >
-                {isLoading ? 'Signing in…' : 'Sign in'}
+                {isLoading ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
+              </button>
+              <button type="button" onClick={() => setIsSignUp(v => !v)} className="w-full text-center text-sm hover:underline" style={{ color: brand.ink }}>
+                {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
               </button>
             </form>
 
@@ -165,7 +197,7 @@ const Login = () => {
 
             <button
               type="button"
-              onClick={() => handleLogin()}
+              onClick={handleGoogle}
               className="flex w-full items-center justify-center gap-4 rounded-md border-2 border-slate-200 py-3 hover:bg-slate-50"
             >
               <GoogleIcon />
