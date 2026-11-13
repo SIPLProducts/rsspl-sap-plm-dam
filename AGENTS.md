@@ -31,4 +31,3 @@
 - The Create Measurement Document API is identified by a POST to a */mes_document/doc address (not by name); success requires STATUS=TRUE plus a document number in MSGTXT, never HTTP 200 alone.
 
 - The Measuring Document Display API is identified by a GET to a */mes_document/doc address (not by name); an all-blank reply row means not found, never an empty document.
-- Access to SAP settings tables requires a real signed-in account with a role in user_roles (first account becomes admin; writes are admin-only) because those tables hold SAP credentials.
