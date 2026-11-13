@@ -51,7 +51,7 @@ import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } f
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
-import { screenValues, isHiddenHeaderField } from '@/lib/notificationFieldGroups';
+import { screenValues, isHiddenHeaderField, malfunctionEndValues } from '@/lib/notificationFieldGroups';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -390,9 +390,8 @@ const CreateNotification = () => {
   };
   const downtimeInputs: DowntimeInputs = {
     startDate: malfuncStartDate,
-    startTime: fieldValue('STRMLFNTIME') || malfuncStartTime,
-    endDate: fieldValue('ENDMLFNDATE') || fieldValue('ENDMLFENDATE'),
-    endTime: fieldValue('ENDMLFNTIME'),
+    startTime: malfuncStartTime || fieldValue('STRMLFNTIME'),
+    ...malfunctionEndValues(apiFieldValues),
   };
   const downtimeKey = `${breakdown}|${downtimeInputs.startDate}|${downtimeInputs.startTime}|${downtimeInputs.endDate}|${downtimeInputs.endTime}`;
   useEffect(() => {

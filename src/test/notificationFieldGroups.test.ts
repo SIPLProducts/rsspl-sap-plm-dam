@@ -86,3 +86,14 @@ describe('Notification field placement', () => {
     expect(ordered).toEqual(['AUSVN', 'ENDMLFNTIME']);
   });
 });
+
+import { malfunctionEndValues } from '@/lib/notificationFieldGroups';
+describe('malfunctionEndValues', () => {
+  it('reads end date/time from whichever configured key holds them', () => {
+    expect(malfunctionEndValues({ AUSBS: '2026-11-13', AUZTB: '14:48:01' })).toEqual({ endDate: '2026-11-13', endTime: '14:48:01' });
+    expect(malfunctionEndValues({ ENDMLFNDATE: '', ENDMLFENDATE: '20261115', ENDMLFNTIME: '123000' })).toEqual({ endDate: '20261115', endTime: '123000' });
+  });
+  it('returns blanks when the end boxes are empty', () => {
+    expect(malfunctionEndValues({ ENDMLFNDATE: '' })).toEqual({ endDate: '', endTime: '' });
+  });
+});
