@@ -690,6 +690,8 @@ import {
 } from '@/lib/sapConfig';
 import { REQUISITION_LETTER_CONFIGS, missingRequisitionLetterConfigs } from '@/lib/sapRequisitionLetterConfigs';
 import { MATERIAL_SLIP_CONFIGS, missingMaterialSlipConfigs } from '@/lib/sapMaterialSlip';
+import { MEASURING_DOCUMENT_CONFIGS, missingMeasuringDocumentConfigs } from '@/lib/sapMeasuringDocumentCreate';
+import { MEASURING_DOCUMENT_DISPLAY_CONFIGS, missingMeasuringDocumentDisplayConfigs } from '@/lib/sapMeasuringDocumentDisplay';
 
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
@@ -759,7 +761,7 @@ export default function SapIntegration() {
         if (fromCloud.length === 0) {
           // Seed defaults to cloud on first run
           try {
-            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS]);
+            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS, ...MEASURING_DOCUMENT_CONFIGS, ...MEASURING_DOCUMENT_DISPLAY_CONFIGS] as unknown as ApiConfig[]);
             const seeded = await fetchSapConfigs();
             if (!cancelled) setConfigs(seeded as unknown as ApiConfig[]);
           } catch (e) {
@@ -782,6 +784,8 @@ export default function SapIntegration() {
           );
           missingConfigs.push(...(missingRequisitionLetterConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingMaterialSlipConfigs(fromCloud) as unknown as ApiConfig[]));
+          missingConfigs.push(...(missingMeasuringDocumentConfigs(fromCloud) as unknown as ApiConfig[]));
+          missingConfigs.push(...(missingMeasuringDocumentDisplayConfigs(fromCloud) as unknown as ApiConfig[]));
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
               await bulkInsertSapConfigs(missingConfigs);

@@ -51,7 +51,7 @@ import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } f
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
 import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
-import { screenValues, visibleFields } from '@/lib/notificationFieldGroups';
+import { screenValues, isHiddenHeaderField, malfunctionEndValues } from '@/lib/notificationFieldGroups';
 
 interface SapNotificationItem extends Record<string, string | number> {
   QLFDPOS: string;
@@ -390,9 +390,8 @@ const CreateNotification = () => {
   };
   const downtimeInputs: DowntimeInputs = {
     startDate: malfuncStartDate,
-    startTime: fieldValue('STRMLFNTIME') || malfuncStartTime,
-    endDate: fieldValue('ENDMLFNDATE') || fieldValue('ENDMLFENDATE'),
-    endTime: fieldValue('ENDMLFNTIME'),
+    startTime: malfuncStartTime || fieldValue('STRMLFNTIME'),
+    ...malfunctionEndValues(apiFieldValues),
   };
   const downtimeKey = `${breakdown}|${downtimeInputs.startDate}|${downtimeInputs.startTime}|${downtimeInputs.endDate}|${downtimeInputs.endTime}`;
   useEffect(() => {
@@ -914,8 +913,12 @@ const CreateNotification = () => {
     const payloadItems = snapshot.items.length > 0 ? snapshot.items : [];
     // A box the screen shows must be sent as the screen shows it, so a saved template
     // sample can never be sent for a field the user left empty.
-    const renderedEffectValues = screenValues(visibleFields(dynamicWorkspaceFields, 'effect'), apiFieldValues);
-    const finalPayload = buildCreateNotificationPayload(config, {
+    // Derive shown boxes from the same config Save uses, so an early Save cannot fall back to template samples.
+    const shownFields = getDynamicHeaderFields(config, { ...parseConfiguredCreatePayload(config), ...apiFieldValues })
+      .map(field => ({ key: field.key, label: field.label, node: null }))
+      .filter(field => !isHiddenHeaderField(field));
+    const renderedEffectValues = screenValues(shownFields, apiFieldValues);
+    const screenPayload: Record<string, unknown> = {
       ...apiFieldValues,
       ...renderedEffectValues,
       ACTION: 'CREATE',
@@ -936,17 +939,21 @@ const CreateNotification = () => {
       LTRMN: snapshot.reqEndDate,
       AUSVN: snapshot.malfuncStartDate,
       AUZTV: snapshot.malfuncStartTime,
+      // The combined Malfunction Start control owns this time; never send the template sample.
+      STRMLFNTIME: snapshot.malfuncStartTime,
       REVISION: screenRevision,
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
       ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
       ...(activities.length ? { ACTIVITY: fillNotificationSortNumbers(activities, 'ITEM_SORT_NO') } : {}),
-    });
+    };
+    const finalPayload = buildCreateNotificationPayload(config, screenPayload);
     const rootKey = String(config.bodyRootKey || '').trim();
     if (rootKey) return finalPayload;
     let configured: Record<string, unknown> = {};
     try { configured = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { configured = {}; }
-    return shapeCreateNotificationPayload(finalPayload, configured);
+    // Screen values fill structure keys an older saved template does not list.
+    return shapeCreateNotificationPayload({ ...screenPayload, ...finalPayload }, configured);
   };
 
   const firstNonEmpty = (...values: unknown[]) => {
@@ -1111,12 +1118,13 @@ const CreateNotification = () => {
       console.log('📤 Using config:', config.name, config.id, 'endpoint:', config.endpointPath);
       const result = isEditMode
         ? await callChangeNotification(config, finalPayload)
-        : await callCreateNotification(config, finalPayload);
+        : await callCreateNotification(config, finalPayload, { prebuilt: true });
       console.log('📥 Notification response status:', result.status);
       if (!isEditMode && 'business' in result && (!result.business.success || result.status < 200 || result.status >= 300)) {
         const business = result.business;
         setCreationResult({
           httpStatus: result.status, configId: config.id, body: result.body,
+          requestBody: 'requestBody' in result ? result.requestBody : finalPayload,
           message: business.message, number: business.number, failed: business.failed,
           reason: result.status < 200 || result.status >= 300 ? `SAP transport returned HTTP ${result.status}; creation was not confirmed.` : 'reason' in business ? business.reason : 'SAP creation was not confirmed.',
         });
@@ -1304,6 +1312,16 @@ const CreateNotification = () => {
                 onTaskRelease={(number, task, apiId) => runSelectedTaskAction('release', number, task, apiId)}
                 onTaskComplete={(number, task) => runSelectedTaskAction('complete', number, task)} />
               {taskRowsDirty && <p role="status" className="mt-2 text-xs text-muted-foreground">Save task changes before releasing or completing a task.</p>}
+              {(() => {
+                if (taskRowsDirty || isReadOnly || saving || taskActionPending || notificationActionPending) return null;
+                if (loadingLiveNotification) return <p role="status" className="mt-2 text-xs text-muted-foreground">Checking tasks with SAP… selection unlocks when it finishes.</p>;
+                if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
+                const ids = rows.map(r => notificationTaskSortNumber(r));
+                if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
+                if (rows.length && ids.some(id => !taskExistsOnce(tasks, id))) return <p role="status" className="mt-2 text-xs text-destructive">SAP returned the same Task Sort Number for more than one task, so those tasks can't be selected safely.</p>;
+                if (rows.length && ids.some(id => !taskExistsOnce(verifiedTasks.current, id))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
+                return null;
+              })()}
             </div>}
             <div className="notification-table-scroll">
               <Table>

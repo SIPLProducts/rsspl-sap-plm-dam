@@ -62,6 +62,7 @@ const MeasuringDocuments = () => {
     <div className="space-y-6">
       <PageHeader title="Measuring Documents" description="Record and view measurement readings">
         <Button variant="success" onClick={() => navigate('/measuring-documents/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Document</Button>
+        <Button variant="outline" onClick={() => navigate('/measuring-documents/display')}><Search className="h-4 w-4 mr-1" /> Display Document</Button>
       </PageHeader>
 
       {/* Filters */}
