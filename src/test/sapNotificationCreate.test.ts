@@ -43,13 +43,10 @@ describe('Create Notification SAP contract', () => {
     expect(getSapCreateNotificationBusinessResult([{ STATUS: 'TRUE', NOTIFICATION_NUMBER: '123' }, { STATUS: 'TRUE', NOTIFICATION_NUMBER: '000123' }]).success).toBe(true);
   });
 
-  it('redacts nested credentials and shows unparseable response text only after redaction', () => {
+  it('redacts nested credentials and refuses unparseable raw response text', () => {
     const text = redactNotificationCreateResponse({ data: [{ password: 'hidden-value', message: 'Bearer sample-secret', cookie: 'session-cookie', api_key: 'private-key' }], authorization: 'private-auth' });
     for (const secret of ['hidden-value', 'sample-secret', 'session-cookie', 'private-key', 'private-auth']) expect(text).not.toContain(secret);
-    const raw = redactNotificationCreateResponse('Short dump token=abc123 Bearer xyz.987');
-    expect(raw).toMatch(/non-JSON text reply/);
-    expect(raw).not.toContain('abc123');
-    expect(raw).not.toContain('xyz.987');
+    expect(redactNotificationCreateResponse('plain-text secret')).not.toContain('plain-text secret');
   });
 
   it('preserves configured keys and casing while overlaying all nested screen values', () => {

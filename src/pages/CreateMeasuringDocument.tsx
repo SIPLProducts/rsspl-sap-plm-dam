@@ -1,165 +1,35 @@
-import { useState, type ReactNode } from 'react';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { getCurrentRole } from '@/lib/roles';
-import Swal from 'sweetalert2';
-import { useRef } from 'react';
-import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
-
-const FIELD = '!h-8 !py-1 text-sm';
-const W_STD = 'w-full sm:w-[260px]';
-const W_SHORT = 'w-full sm:w-[120px]';
-
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Card className="glass-card overflow-hidden">
-    <div className="border-b bg-muted/60 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-foreground">{title}</div>
-    <div className="divide-y divide-border/40 px-4 py-1">{children}</div>
-  </Card>
-);
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="grid min-h-9 grid-cols-1 items-center gap-1 py-1.5 sm:grid-cols-[150px_1fr] sm:gap-0">
-    <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
-    <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">{children}</div>
-  </div>
-);
-
-const ReadText = ({ children }: { children?: ReactNode }) => (
-  <span className="text-sm text-foreground">{children || '—'}</span>
-);
+import { Save, X, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 
 const CreateMeasuringDocument = () => {
   const navigate = useNavigate();
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const [init, setInit] = useState(() => ({
-    point: '',
-    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    time: now.toTimeString().slice(0, 8),
-    readBy: (() => { try { return String(getCurrentRole?.() ?? ''); } catch { return ''; } })(),
-  }));
-  const [step, setStep] = useState<1 | 2>(1);
-  const [pointError, setPointError] = useState(false);
-  const { date: today, time } = init;
-  const [doc, setDoc] = useState({ point: '', position: '', shortText: '', reading: '', counter: '', afterTask: false });
-  const [docNo, setDocNo] = useState('');
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const save = async () => {
-    if (savingRef.current) return;
-    const point = doc.point || init.point;
-    const reading = pickMeasuringReading(doc.counter, doc.reading);
-    if (!point.trim() || !reading) {
-      await Swal.fire({ icon: 'warning', title: 'Missing values', text: 'Measuring point and Counter reading are required.' });
-      return;
-    }
-    savingRef.current = true; setSaving(true);
-    try {
-      const r = await createMeasuringDocument({ point, position: doc.position, shortText: doc.shortText, reading, afterTask: doc.afterTask });
-      if (r.success) setDocNo(r.documentNumber);
-      await Swal.fire({ icon: r.success ? 'success' : 'error', title: r.success ? 'Created' : 'Creation not confirmed', text: r.success ? r.message : `${r.message}\n\nYour values are kept. Check SAP before saving again.` });
-    } catch (e) {
-      await Swal.fire({ icon: 'error', title: 'Not sent', text: e instanceof Error ? e.message : String(e) });
-    } finally { savingRef.current = false; setSaving(false); }
-  };
-  const goNext = () => {
-    if (!init.point.trim()) { setPointError(true); return; }
-    setPointError(false); setStep(2);
-  };
-  if (step === 1) return (
-    <div className="space-y-4">
-      <PageHeader title="Create Measurement Document: Initial screen" description="Enter a measuring point to continue">
-        <Button onClick={goNext} className="gradient-primary border-0 text-white"><ArrowRight className="h-4 w-4 mr-1" /> Continue</Button>
-        <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
-      </PageHeader>
-      <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); goNext(); }}>
-        <Card className="glass-card px-4 py-2">
-          <Row label="Measuring point *">
-            <div className={`relative ${W_STD}`}>
-              <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
-              <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            </div>
-            {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
-          </Row>
-        </Card>
-        <Section title="Default values">
-          <Row label="MeasTime">
-            <div className={`flex items-center gap-2 ${W_STD}`}>
-              <Input type="date" value={init.date} onChange={(e) => setInit({ ...init, date: e.target.value })} className={`${FIELD} min-w-0 flex-[3]`} />
-              <span className="text-muted-foreground">/</span>
-              <Input type="time" step={1} value={init.time} onChange={(e) => setInit({ ...init, time: e.target.value })} className={`${FIELD} min-w-0 flex-[2]`} />
-            </div>
-          </Row>
-          <Row label="Read by"><Input value={init.readBy} onChange={(e) => setInit({ ...init, readBy: e.target.value })} className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
-        </Section>
-        <button type="submit" hidden />
-      </form>
-    </div>
-  );
   return (
-    <div className="space-y-4">
-      <PageHeader title="Create Measuring Document" description="General Data">
-        <Button variant="success" onClick={save} disabled={saving || Boolean(docNo)} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}</Button>
-        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
+    <div className="space-y-6">
+      <PageHeader title="Create Measuring Document" description="Record a new measurement reading">
+        <Button variant="success" onClick={() => { toast.success('Document created (mock)'); navigate('/measuring-documents'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
-
-      <div className="max-w-3xl space-y-4">
-        <Section title="General Data">
-          <Row label="MeasDocument"><Input className={`${FIELD} ${W_STD}`} readOnly value={docNo} placeholder="Assigned by SAP" />{docNo && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate(`/measuring-documents/display?doc=${docNo}`)}>Display</Button>}</Row>
-          <Row label="Measuring point">
-            <Input className={`${FIELD} ${W_STD}`} value={doc.point || init.point} onChange={(e) => setDoc({ ...doc, point: e.target.value })} placeholder="Point ID" />
-            <div className="flex items-center gap-2">
-              <Label className="text-xs text-muted-foreground">Cat.</Label>
-              <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
-            </div>
-          </Row>
-          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} value={doc.position} onChange={(e) => setDoc({ ...doc, position: e.target.value })} placeholder="Position" /></Row>
-          <Row label="Equipment"><ReadText /></Row>
-          <Row label="Description"><ReadText /></Row>
-        </Section>
-
-        <Section title="Document data">
-          <Row label="MeasurementTime">
-            <div className={`flex items-center gap-2 ${W_STD}`}>
-              <Input type="date" className={`${FIELD} min-w-0 flex-[3]`} defaultValue={today} />
-              <Input type="time" step={1} className={`${FIELD} min-w-0 flex-[2]`} defaultValue={time} />
-            </div>
-            <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox checked={doc.afterTask} onCheckedChange={(c) => setDoc({ ...doc, afterTask: c === true })} /> Documtd after task</label>
-          </Row>
-          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /><ReadText /></Row>
-          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /><ReadText /></Row>
-          <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} value={doc.counter} onChange={(e) => setDoc({ ...doc, counter: e.target.value })} placeholder="0.00" /></Row>
-          <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
-          <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
-          <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} value={doc.reading} onChange={(e) => setDoc({ ...doc, reading: e.target.value })} placeholder="Reading" /></Row>
-          <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
-          <Row label="Valuation code">
-            <div className={`flex items-center gap-2 ${W_STD}`}>
-              <Input className={`${FIELD} w-[120px]`} />
-              <Input className={`${FIELD} w-16`} />
-            </div>
-          </Row>
-          <Row label="Text">
-            <div className="flex w-full items-center gap-2">
-              <Input className={`${FIELD} min-w-0 flex-1`} value={doc.shortText} onChange={(e) => setDoc({ ...doc, shortText: e.target.value })} placeholder="Short text" />
-              <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Long text"><FileText className="h-4 w-4" /></Button>
-              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Checkbox disabled /> Long text</label>
-            </div>
-          </Row>
-        </Section>
-
-        <Section title="Additional information">
-          <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} defaultValue={init.readBy} placeholder="User" /></Row>
-          <Row label="ProcessStatus"><Input className={`${FIELD} ${W_SHORT}`} /></Row>
-        </Section>
-      </div>
+      <Card className="glass-card"><CardHeader><CardTitle className="text-base">Measurement Details</CardTitle></CardHeader><CardContent>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-1.5"><Label className="text-xs">Measuring Point</Label><Input placeholder="Point ID" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Equipment</Label><Input placeholder="Equipment" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Characteristic</Label><Input placeholder="Characteristic" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Count Reading</Label><Input type="number" placeholder="Reading" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Unit</Label><Input placeholder="Unit" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Date</Label><Input type="date" /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Total Count</Label><Input type="number" placeholder="Total" /></div>
+          <div className="space-y-1.5 sm:col-span-2"><Label className="text-xs">Description</Label><Textarea placeholder="Description" rows={2} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Attachment</Label>
+            <div className="flex items-center gap-2 p-3 border border-dashed rounded-lg text-muted-foreground"><Upload className="h-4 w-4" /><span className="text-xs">Upload</span></div></div>
+        </div>
+      </CardContent></Card>
     </div>
   );
 };

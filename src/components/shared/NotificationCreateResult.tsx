@@ -1,4 +1,4 @@
-import { redactNotificationCreateRequest, redactNotificationCreateResponse } from '@/lib/sapNotificationCreate';
+import { redactNotificationCreateResponse } from '@/lib/sapNotificationCreate';
 
 export interface NotificationCreateResultData {
   httpStatus: number;
@@ -8,7 +8,6 @@ export interface NotificationCreateResultData {
   failed: boolean;
   reason: string;
   body: string;
-  requestBody?: unknown;
 }
 
 export function NotificationCreateResult({ result }: { result: NotificationCreateResultData }) {
@@ -23,9 +22,5 @@ export function NotificationCreateResult({ result }: { result: NotificationCreat
       <p className="mt-2 break-all">HTTP status: {result.httpStatus} · Configuration: {result.configId}</p>
       <pre aria-label="Sanitized SAP creation response" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all">{redactNotificationCreateResponse(result.body)}</pre>
     </details>
-    {result.requestBody !== undefined && <details className="text-xs text-muted-foreground">
-      <summary className="cursor-pointer">Request sent</summary>
-      <pre aria-label="Sanitized Create Notification request" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all">{redactNotificationCreateRequest(result.requestBody)}</pre>
-    </details>}
   </section>;
 }

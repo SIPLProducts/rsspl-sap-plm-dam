@@ -209,7 +209,6 @@ export const validateNotificationObjectPartContract = (
   const configuredRows = itemsKey ? body[itemsKey] : undefined;
   const rowTemplate = Array.isArray(configuredRows) ? configuredRows[0] : undefined;
   if (!isRecord(rowTemplate)) return 'The configured save body must include an ITEMS row template before saving Object Part values.';
-  // SAP's Change contract carries only group/code in ITEMS; it derives the description itself.
-  const missing = [targets.groupField, targets.codeField].filter(key => !matchingKey(rowTemplate, key));
+  const missing = Object.values(targets).filter(key => !matchingKey(rowTemplate, key));
   return missing.length ? `The configured ITEMS row is missing Object Part target fields: ${missing.join(', ')}. Update the save body template before saving.` : '';
 };

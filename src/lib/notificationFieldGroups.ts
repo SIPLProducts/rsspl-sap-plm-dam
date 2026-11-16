@@ -80,11 +80,3 @@ export const splitMalfunctionFields = (fields: NotificationField[]) => {
   const other = unique.filter(field => !start.includes(field) && !endDate.includes(field) && !endTime.includes(field));
   return { start, endDate, endTime, other };
 };
-
-const END_DATE_VALUE_KEY = /^(endmlfendate|endmlfndate|endofmalfunctiondate|malfunctionenddate|ausbs)$/;
-const END_TIME_VALUE_KEY = /^(endmlfntime|endmlftime|auztb|endofmalfunctiontime|malfunctionendtime)$/;
-/** End-of-malfunction date/time as held on screen, whichever configured SAP key backs each box. */
-export const malfunctionEndValues = (values: Record<string, unknown>) => {
-  const pick = (re: RegExp) => Object.keys(values).filter(k => re.test(normalize(k))).map(k => String(values[k] ?? '').trim()).find(Boolean) ?? '';
-  return { endDate: pick(END_DATE_VALUE_KEY), endTime: pick(END_TIME_VALUE_KEY) };
-};

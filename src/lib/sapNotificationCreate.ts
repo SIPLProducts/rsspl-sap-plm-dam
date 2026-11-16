@@ -185,52 +185,31 @@ export const getSapCreateNotificationBusinessResult = (body: unknown) => {
 };
 
 /** Response view only: never include transport headers or unparseable raw text. */
-const redactText = (value: string) => value
-  .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=_\-.]+/gi, '[redacted]')
-  .replace(/\b(?:password|secret|token|authorization|cookie)\s*[:=]\s*[^\s,;]+/gi, '[redacted]');
-
 export const redactNotificationCreateResponse = (body: unknown): string => {
   const parsed = parseSapBody(body);
-  if (parsed === null || typeof parsed !== 'object') {
-    const raw = typeof body === 'string' ? body : body == null ? '' : String(body);
-    if (!raw.trim()) return '[SAP returned an EMPTY reply (0 characters). SAP sent no result message, so creation cannot be confirmed.]';
-    const isHtml = /<\s*(html|body|head|!doctype|div|p|h1|title)\b/i.test(raw);
-    const text = redactText(isHtml ? raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ') : raw)
-      .replace(/\s+/g, ' ').trim();
-    return `[SAP returned a non-JSON ${isHtml ? 'HTML' : 'text'} reply (${raw.length} characters).]\n${text.slice(0, 1000)}${text.length > 1000 ? ' …' : ''}`;
-  }
+  if (parsed === null || typeof parsed !== 'object') return '[Empty or non-JSON SAP response; inspect sanitized middleware evidence.]';
   const redact = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(redact);
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [
       key, /authorization|cookie|secret|password|token|api[_-]?key|credential/i.test(key) ? '[redacted]' : redact(item),
     ]));
-    if (typeof value === 'string') return redactText(value);
+    if (typeof value === 'string') return value
+      .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=_\-.]+/gi, '[redacted]')
+      .replace(/\b(?:password|secret|token|authorization|cookie)\s*[:=]\s*[^\s,;]+/gi, '[redacted]');
     return value;
   };
   return JSON.stringify(redact(parsed), null, 2);
 };
 
-/** Request view only: the JSON body the app sent, with secret-like keys removed. */
-export const redactNotificationCreateRequest = (payload: unknown): string => {
-  if (payload === undefined || payload === null) return '[No request body recorded.]';
-  return redactNotificationCreateResponse(JSON.stringify(payload));
-};
-
 export const extractCreatedNotificationNumber = (body: unknown) => getSapCreateNotificationBusinessResult(body).number;
 
-export const callCreateNotification = async (
-  config: SapApiConfig,
-  payload: unknown,
-  options: { prebuilt?: boolean } = {},
-): Promise<SapProxyResult & { business: ReturnType<typeof getSapCreateNotificationBusinessResult>; requestBody: unknown }> => {
+export const callCreateNotification = async (config: SapApiConfig, payload: unknown): Promise<SapProxyResult & { business: ReturnType<typeof getSapCreateNotificationBusinessResult> }> => {
   const writeConfig = { ...config, method: 'POST' } as SapApiConfig;
-  // A screen payload already projected onto CREATE_NOTIFICATION_STRUCTURE must not be
-  // re-overlaid on the saved template, which would drop structure keys it lacks.
-  const normalizedPayload = options.prebuilt ? clone(payload ?? {}) as Record<string, unknown> : buildCreateNotificationPayload(writeConfig, payload);
+  const normalizedPayload = buildCreateNotificationPayload(writeConfig, payload);
   const validation = validateCreateNotificationPayload(config, normalizedPayload);
   if (validation) throw new Error(validation);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
-  return { ...result, business: getSapCreateNotificationBusinessResult(result.body), requestBody: normalizedPayload };
+  return { ...result, business: getSapCreateNotificationBusinessResult(result.body) };
 };
 /** Required Create Notification contract (keys and row shapes). */
 export const CREATE_NOTIFICATION_STRUCTURE = {
