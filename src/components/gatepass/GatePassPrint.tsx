@@ -1,0 +1,41 @@
+import { getRlLetterAddress } from '@/components/shared/RlLetterHeader';
+import { PRINT_ROWS, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
+
+const fmt = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso);
+
+/** Printable gate pass following the RGP print sheet. NRGP has no supplied sheet: same fields, no return date. */
+const GatePassPrint = ({ kind, form, rows, history }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory }) => {
+  const a = getRlLetterAddress(form.plant);
+  const lines = Array.from({ length: Math.max(PRINT_ROWS, rows.length) }, (_, i) => rows[i]);
+  const cell = 'border border-foreground/60 px-2 py-1';
+  return (
+    <div className="gate-pass-print hidden print:block bg-background text-foreground text-[11px]">
+      <div className="flex items-center gap-3 border-b pb-2">
+        <img src="/renvion-logo.png" alt="Renvion" className="h-10 w-auto" />
+        {a && <div className="flex-1 text-center"><div className="text-sm font-bold">{a.company}</div><div>{a.address}</div></div>}
+      </div>
+      <h1 className="my-2 text-center text-base font-bold">{gatePassTitle(kind)}</h1>
+      <table className="w-full border-collapse"><tbody>
+        <tr><td className={cell}>Plant Name: {form.plantName}</td><td className={cell}>Gate Pass No: {form.gpNo}</td></tr>
+        <tr><td className={cell}>Plant Code: {form.plant}</td><td className={cell}>Date: {fmt(form.date)}</td></tr>
+        <tr><td className={cell}>Sending To: {form.address}</td><td className={cell}>Vehicle No: {form.vehicle}</td></tr>
+        <tr><td className={cell}>Purpose: {form.purpose}</td><td className={cell}>Reference Doc.No: {form.rlNo}</td></tr>
+      </tbody></table>
+      <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate)}</>}</p>
+      <table className="w-full border-collapse">
+        <thead><tr>{['S.No', 'Material Code', 'Material Description', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
+        <tbody>{lines.map((r, i) => (
+          <tr key={i}><td className={cell}>{i + 1}</td><td className={cell}>{r?.code}</td><td className={cell}>{r?.desc}</td><td className={cell}>{r?.uom}</td><td className={cell}>{r?.qty}</td><td className={cell}>{r?.remarks}</td></tr>
+        ))}</tbody>
+      </table>
+      <p className="my-3">Prepared By: {form.preparedBy}</p>
+      <table className="w-full border-collapse"><tbody><tr>
+        {[...STAGES.map(s => ({ label: s.label, ...history[s.key] })), { label: 'Receiver', name: '', date: '' }].map(s => (
+          <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>
+        ))}
+      </tr></tbody></table>
+    </div>
+  );
+};
+
+export default GatePassPrint;

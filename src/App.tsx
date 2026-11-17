@@ -13,6 +13,7 @@ import NrgpCreateScreen from './pages/NrgpCreateScreen';
 import NrgpChangeScreen from './pages/NrgpChangeScreen';
 import NrgpDisplayScreen from './pages/NrgpDisplayScreen';
 import NrgpReportScreen from './pages/NrgpReportScreen';
+import GatePassScreen from './pages/GatePassScreen';
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -192,6 +193,8 @@ const App = () => {
             <Route path="/gate-pass/nrgp/change" element={<NrgpChangeScreen />} />
             <Route path="/gate-pass/nrgp/display" element={<NrgpDisplayScreen />} />
             <Route path="/gate-pass/nrgp/report" element={<NrgpReportScreen />} />
+            <Route path="/gate-pass/:type" element={<GatePassScreen />} />
+            <Route path="/gate-pass/:type/:tab" element={<GatePassScreen />} />
             <Route path="/gate-pass/rgp/hod-actions" element={<RlHodActionsScreen key="rgp" type="rgp" />} />
             <Route path="/gate-pass/nrgp/hod-actions" element={<RlHodActionsScreen key="nrgp" type="nrgp" />} />
             <Route path="/material-slip/issue" element={<MaterialSlipScreen key="issue" kind="issue" />} />
