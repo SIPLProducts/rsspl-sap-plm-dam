@@ -31,3 +31,4 @@
 - The Create Measurement Document API is identified by a POST to a */mes_document/doc address (not by name); success requires STATUS=TRUE plus a document number in MSGTXT, never HTTP 200 alone.
 
 - The Measuring Document Display API is identified by a GET to a */mes_document/doc address (not by name); an all-blank reply row means not found, never an empty document.
+- The Measuring Point Fetch API is a GET to */mes_document/doc whose body template wraps fields in a `get_data` object; Document Display is the same address without it, so the two are told apart by template shape, not name.

@@ -10,6 +10,7 @@ import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getCurrentRole } from '@/lib/roles';
 import Swal from 'sweetalert2';
 import { useRef } from 'react';
+import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
 import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
 
 const FIELD = '!h-8 !py-1 text-sm';
@@ -68,9 +69,30 @@ const CreateMeasuringDocument = () => {
       await Swal.fire({ icon: 'error', title: 'Not sent', text: e instanceof Error ? e.message : String(e) });
     } finally { savingRef.current = false; setSaving(false); }
   };
+  const [mp, setMp] = useState<MeasuringPointDetail | null>(null);
+  const [mpMsg, setMpMsg] = useState('');
+  const [mpLoading, setMpLoading] = useState(false);
+  const mpSeq = useRef(0);
+  const lastFetched = useRef('');
+  const loadPoint = async (raw: string) => {
+    const point = raw.trim();
+    if (!point || point === lastFetched.current) return;
+    lastFetched.current = point;
+    const seq = ++mpSeq.current;
+    setMpLoading(true); setMpMsg('');
+    try {
+      const r = await fetchMeasuringPoint(point);
+      if (seq !== mpSeq.current) return;
+      setMp(r.detail); setMpMsg(r.found ? '' : r.message);
+      if (r.detail?.position) setDoc(d => ({ ...d, position: r.detail!.position }));
+    } catch (e) {
+      if (seq !== mpSeq.current) return;
+      setMp(null); setMpMsg(e instanceof Error ? e.message : String(e)); lastFetched.current = '';
+    } finally { if (seq === mpSeq.current) setMpLoading(false); }
+  };
   const goNext = () => {
     if (!init.point.trim()) { setPointError(true); return; }
-    setPointError(false); setStep(2);
+    setPointError(false); void loadPoint(init.point); setStep(2);
   };
   if (step === 1) return (
     <div className="space-y-4">
@@ -82,10 +104,12 @@ const CreateMeasuringDocument = () => {
         <Card className="glass-card px-4 py-2">
           <Row label="Measuring point *">
             <div className={`relative ${W_STD}`}>
-              <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
+              <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
               <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             </div>
             {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
+            {mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}
+            {!mpLoading && mpMsg && <span className="text-xs text-destructive">{mpMsg}</span>}
           </Row>
         </Card>
         <Section title="Default values">
@@ -117,12 +141,12 @@ const CreateMeasuringDocument = () => {
             <Input className={`${FIELD} ${W_STD}`} value={doc.point || init.point} onChange={(e) => setDoc({ ...doc, point: e.target.value })} placeholder="Point ID" />
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
-              <Input className={`${FIELD} w-14 text-center`} placeholder="M" />
+              <Input className={`${FIELD} w-14 text-center`} placeholder="M" readOnly value={mp?.category ?? ''} />
             </div>
           </Row>
           <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} value={doc.position} onChange={(e) => setDoc({ ...doc, position: e.target.value })} placeholder="Position" /></Row>
-          <Row label="Equipment"><ReadText /></Row>
-          <Row label="Description"><ReadText /></Row>
+          <Row label="Equipment"><ReadText>{mp?.equipment}</ReadText>{mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}{!mpLoading && mpMsg && <span className="text-xs text-destructive">{mpMsg}</span>}</Row>
+          <Row label="Description"><ReadText>{mp?.equipmentText}</ReadText></Row>
         </Section>
 
         <Section title="Document data">
@@ -133,8 +157,8 @@ const CreateMeasuringDocument = () => {
             </div>
             <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox checked={doc.afterTask} onCheckedChange={(c) => setDoc({ ...doc, afterTask: c === true })} /> Documtd after task</label>
           </Row>
-          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" /><ReadText /></Row>
-          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" /><ReadText /></Row>
+          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" readOnly value={mp?.characteristic ?? ''} /><ReadText /></Row>
+          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" readOnly value={mp?.unit ?? ''} /><ReadText /></Row>
           <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} value={doc.counter} onChange={(e) => setDoc({ ...doc, counter: e.target.value })} placeholder="0.00" /></Row>
           <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
           <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>

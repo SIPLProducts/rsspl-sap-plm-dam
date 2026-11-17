@@ -1,3 +1,4 @@
+import { hasGetDataTemplate } from '@/lib/sapMeasuringPointFetch';
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
 
 export const MEASURING_DOCUMENT_DISPLAY_CONFIGS = [{
@@ -9,10 +10,10 @@ export const MEASURING_DOCUMENT_DISPLAY_CONFIGS = [{
   bodyTemplate: JSON.stringify({ MEASDOC: '' }, null, 2),
 }];
 
-const isDisplayAddress = (c: { endpointPath?: string; method?: string }) =>
-  String(c.method).toUpperCase() === 'GET' && /\/mes_document\/doc/i.test(String(c.endpointPath ?? ''));
+const isDisplayAddress = (c: { endpointPath?: string; method?: string; bodyTemplate?: string }) =>
+  String(c.method).toUpperCase() === 'GET' && /\/mes_document\/doc/i.test(String(c.endpointPath ?? '')) && !hasGetDataTemplate(c);
 
-export const missingMeasuringDocumentDisplayConfigs = (existing: Array<{ endpointPath?: string; method?: string }>) =>
+export const missingMeasuringDocumentDisplayConfigs = (existing: Array<{ endpointPath?: string; method?: string; bodyTemplate?: string }>) =>
   existing.some(isDisplayAddress) ? [] : MEASURING_DOCUMENT_DISPLAY_CONFIGS;
 
 export const selectMeasuringDocumentDisplayConfig = (configs: SapApiConfig[], system: string) =>
