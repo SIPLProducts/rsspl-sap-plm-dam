@@ -1789,7 +1789,7 @@ const CreateNotification = () => {
         </div>}
       </div>
 
-      <NotificationHeader {...headerValues} type={notifType} description={description} />
+      <NotificationHeader {...headerValues} type={notifType} description={description} maintPlant={maintPlant} />
       </div>
       {scannedFrom && (
         <Card className="glass-card border-l-4 border-l-success">

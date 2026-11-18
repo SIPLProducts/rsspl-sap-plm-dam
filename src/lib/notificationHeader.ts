@@ -22,5 +22,5 @@ export function notificationHeaderValues(row: Record<string, unknown>, mappings:
   }
   if (!status) status = ['SYSTEM_STATUS', 'USER_STATUS'].map(key => statusText(read([key]))).filter(Boolean).join(' ');
   if (!status) status = statusText(read(['STATUS']));
-  return { number: read(['QMNUM', 'NOTIFICATIONNUMBER']), status, order: read(['AUFNR', 'ORDERNUMBER']) };
+  return { number: read(['QMNUM', 'NOTIFICATIONNUMBER']), status, order: read(['AUFNR', 'ORDERNUMBER']), companyCode: read(['BUKRS', 'COMPANYCODE']) };
 }
