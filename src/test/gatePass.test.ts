@@ -30,7 +30,7 @@ describe('gate pass rules', () => {
   it('never succeeds without a configured API', async () => {
     expect(findGatePassConfig('RGP', 'Create', [])).toBeNull();
     expect((await submitGatePassAction('RGP', 'Create')).ok).toBe(false);
-    expect(GATE_PASS_CONFIGS.every(c => c.status === 'Inactive' && c.endpointPath === '')).toBe(true);
+    expect(GATE_PASS_CONFIGS.filter(c => !c.name.endsWith('Report')).every(c => c.status === 'Inactive' && c.endpointPath === '')).toBe(true);
     expect(missingGatePassConfigs([{ name: 'Gate Pass RGP Create' }])).toHaveLength(GATE_PASS_CONFIGS.length - 1);
   });
 });

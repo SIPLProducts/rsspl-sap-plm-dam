@@ -12,9 +12,10 @@ import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
 import { findRlDisplayConfig, fetchRgpRecord } from '@/lib/sapRgpChange';
 import {
-  DEPARTMENTS, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, emptyRows, findGatePassConfig, gatePassTCode, gatePassTitle,
+  NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, emptyRows, findGatePassConfig, gatePassTCode, gatePassTitle,
   kindFromSlug, MATERIAL_ROWS, submitGatePassAction, validateGatePass, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
 } from '@/lib/gatePass';
+import { emptyReportFilters, fetchGatePassReport, type GatePassReportFilters, type GatePassReportRow } from '@/lib/sapGatePassReport';
 
 const TABS: { key: string; label: string; icon: LucideIcon; description: string }[] = [
   { key: 'create', label: 'Create', icon: FilePlus2, description: 'Create a gate pass from a requisition letter' },
@@ -26,6 +27,16 @@ const TABS: { key: string; label: string; icon: LucideIcon; description: string 
   { key: 'plant-head', label: 'Plant Head', icon: Factory, description: 'Plant Head approval' },
 ];
 
+const REPORT_FIELDS: [string, keyof GatePassReportFilters, keyof GatePassReportFilters, string?][] = [
+  ['Plant', 'plantFrom', 'plantTo'], ['Date', 'dateFrom', 'dateTo', 'date'], ['Department', 'deptFrom', 'deptTo'],
+  ['Maintenance Order', 'orderFrom', 'orderTo'], ['Purchase Order', 'poFrom', 'poTo'], ['Gate Pass No.', 'gpFrom', 'gpTo'], ['Status', 'statusFrom', 'statusTo'],
+];
+const REPORT_COLS: [keyof GatePassReportRow, string][] = [
+  ['gpNo', 'GP No.'], ['gpStatus', 'Status'], ['gpLevel', 'Level'], ['rlNo', 'RL No.'], ['plant', 'Plant'], ['plantName', 'Plant Name'], ['department', 'Department'],
+  ['passDate', 'Date'], ['maintenanceOrder', 'Maint. Order'], ['purchaseOrder', 'PO'], ['purpose', 'Purpose'], ['sendAddress', 'Sending To'], ['returnDate', 'Return Date'],
+  ['vehicleNo', 'Vehicle'], ['requester', 'Requester'], ['hodName', 'HOD'], ['hodDate', 'HOD Date'], ['hodRemarks', 'HOD Remarks'], ['itemNo', 'Item'],
+  ['materialCode', 'Material'], ['materialDesc', 'Description'], ['uom', 'UOM'], ['quantity', 'Qty'], ['itemRemarks', 'Item Remarks'],
+];
 const today = () => new Date().toISOString().slice(0, 10);
 const blankForm = (): GatePassForm => ({ gpNo: '', rlNo: '', plant: '', plantName: '', date: today(), department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: '', preparedBy: '' });
 
@@ -61,7 +72,11 @@ const GatePassScreen = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const busy = useRef(false);
   const history = useMemo(emptyHistory, []);
-  const [filters, setFilters] = useState({ plant: '', dateFrom: '', dateTo: '', department: '', order: '', po: '', rlNo: '' });
+  const [rf, setRf] = useState<GatePassReportFilters>(emptyReportFilters);
+  const [report, setReport] = useState<GatePassReportRow[] | null>(null);
+  const [reportError, setReportError] = useState('');
+  const [reportLoading, setReportLoading] = useState(false);
+  const reportSeq = useRef(0);
 
   if (!kind) return <p className="text-sm">Unknown gate pass type.</p>;
   const base = `/gate-pass/${type}`;
@@ -99,6 +114,19 @@ const GatePassScreen = () => {
       setStep(2);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setLoading(false); }
+  };
+
+  const runReport = async () => {
+    const cfg = findGatePassConfig(kind, 'Report');
+    if (!cfg) { setReportError(NOT_CONFIGURED); return; }
+    const seq = ++reportSeq.current;
+    setReportLoading(true); setReportError(''); setReport(null);
+    try {
+      const res = await fetchGatePassReport(cfg, kind, rf);
+      if (seq !== reportSeq.current) return;
+      if (res.ok) setReport(res.rows); else setReportError(res.message);
+    } catch (e) { if (seq === reportSeq.current) setReportError(e instanceof Error ? e.message : String(e)); }
+    finally { if (seq === reportSeq.current) setReportLoading(false); }
   };
 
   const run = async (action: GatePassAction, validate = false) => {
@@ -148,16 +176,29 @@ const GatePassScreen = () => {
         {tab === 'report' && (
           <Card><CardContent className="space-y-3 p-6">
             <ApiNotice kind={kind} actions={['Report']} />
-            <div className="grid gap-3 sm:grid-cols-3">
-              {([['Plant', 'plant'], ['Date from', 'dateFrom', 'date'], ['Date to', 'dateTo', 'date'], ['Maintenance Order', 'order'], ['Purchase Order', 'po'], [`${kind} Requisition Letter No.`, 'rlNo']] as [string, keyof typeof filters, string?][]).map(([l, k, t]) => (
-                <div key={k} className="space-y-1"><Label className="text-xs">{l}</Label><Input type={t || 'text'} className="h-8" value={filters[k]} onChange={e => setFilters({ ...filters, [k]: e.target.value })} /></div>
+            <div className="grid gap-x-4 gap-y-2 sm:grid-cols-[160px_1fr_1fr]">
+              <span /><Label className="text-xs text-muted-foreground">From</Label><Label className="text-xs text-muted-foreground">To</Label>
+              {REPORT_FIELDS.map(([l, a, b, ty]) => (
+                <div key={a} className="contents">
+                  <Label className="self-center text-xs">{l}</Label>
+                  {([a, b] as const).map(k => <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
+                </div>
               ))}
-              <div className="space-y-1"><Label className="text-xs">Department</Label>
-                <select className="h-8 w-full rounded-md border bg-background px-2 text-sm" value={filters.department} onChange={e => setFilters({ ...filters, department: e.target.value })}>
-                  <option value="">All</option>{DEPARTMENTS.map(d => <option key={d}>{d}</option>)}
-                </select></div>
             </div>
-            <div className="flex justify-end"><Button onClick={() => run('Report')}>Execute</Button></div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => { setRf(emptyReportFilters()); setReport(null); }}>Clear</Button>
+              <Button onClick={runReport} disabled={reportLoading}>{reportLoading ? 'Loading…' : 'Execute'}</Button>
+            </div>
+            {reportError && <Alert variant="destructive"><AlertDescription>{reportError}</AlertDescription></Alert>}
+            {report && (report.length === 0 ? <p className="text-sm text-muted-foreground">No {kind} gate passes found for these filters.</p> : (
+              <div className="overflow-auto rounded-md border">
+                <p className="px-3 py-2 text-xs text-muted-foreground">{report.length} line(s)</p>
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/50"><tr>{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([, l]) => <th key={l} className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">{l}</th>)}</tr></thead>
+                  <tbody>{report.map((r, i) => <tr key={i} className="border-t">{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([k]) => <td key={k} className="whitespace-nowrap px-2 py-1">{r[k]}</td>)}</tr>)}</tbody>
+                </table>
+              </div>
+            ))}
           </CardContent></Card>
         )}
         {stage && (

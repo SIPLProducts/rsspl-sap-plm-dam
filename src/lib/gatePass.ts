@@ -70,7 +70,14 @@ export const validateGatePass = (k: GatePassKind, f: GatePassForm, rows: GatePas
 export type GatePassAction = 'Create' | 'Change' | 'Display' | 'Report' | 'Approve' | 'Reject';
 const ACTIONS: GatePassAction[] = ['Create', 'Change', 'Display', 'Report', 'Approve', 'Reject'];
 const cfgName = (k: GatePassKind, a: GatePassAction) => `Gate Pass ${k} ${a}`;
-const make = (k: GatePassKind, a: GatePassAction) => ({
+const REPORT_TEMPLATE = (k: GatePassKind) => JSON.stringify({ ACTION: 'FETCH_GP_REPORT', PLANT_FROM: [], PLANT_TO: [], DATE_FROM: [], DATE_TO: [], DEPARTMENT_FROM: [], DEPARTMENT_TO: [], MAINTENANCE_ORDER_FROM: [], MAINTENANCE_ORDER_TO: [], PURCHASE_ORDER_FROM: [], PURCHASE_ORDER_TO: [], GP_NO_FROM: [], GP_NO_TO: [], GP_TYPE_FROM: [k], GP_TYPE_TO: [], GP_STATUS_FROM: [], GP_STATUS_TO: [] }, null, 2);
+const make = (k: GatePassKind, a: GatePassAction) => a === 'Report' ? ({
+  id: `gp-${k.toLowerCase()}-report`, name: cfgName(k, a),
+  description: `${gatePassTitle(k)} Report — FETCH_GP_REPORT`,
+  module: 'Gate Pass', baseUrl: '', endpointPath: '/dam_form_apis/rgp/gatepass', method: 'PUT',
+  authType: 'Basic Auth', sapClient: '300', timeout: '30000', connectionMode: '', status: 'Active' as const,
+  username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], bodyTemplate: REPORT_TEMPLATE(k), bodyRootKey: '',
+}) : ({
   id: `gp-${k.toLowerCase()}-${a.toLowerCase()}`, name: cfgName(k, a),
   description: `${gatePassTitle(k)} ${a} — SAP API not supplied yet; enter address, method and body when available`,
   module: 'Gate Pass', baseUrl: '', endpointPath: '', method: a === 'Display' ? 'GET' : a === 'Change' ? 'PUT' : 'POST',
