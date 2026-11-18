@@ -1767,8 +1767,7 @@ const CreateNotification = () => {
             onPostpone={(number, apiId) => runNotificationAction('postpone', number, apiId)}
             onSetDeletionFlag={(number, apiId) => runNotificationAction('setDeletion', number, apiId)}
             onResetDeletionFlag={(number, apiId) => runNotificationAction('resetDeletion', number, apiId)} />
-            : ['Release', 'Complete'].map(action => <Tooltip key={action}><TooltipTrigger asChild><span tabIndex={0}><Button disabled variant="outline" size="sm">{action === 'Release' ? <Play className="mr-2 h-3.5 w-3.5" /> : <CircleCheck className="mr-2 h-3.5 w-3.5" />}{action}</Button></span></TooltipTrigger><TooltipContent>SAP action is not connected</TooltipContent></Tooltip>)}
-          {!isEditMode && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Other notification actions" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>SAP actions — not connected</DropdownMenuLabel>{['Put in process', 'Postpone', 'In process again', 'Issue permit', 'Reject permit', 'Deletion Flag'].map(action => <DropdownMenuItem disabled key={action}>{action}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
+            : null}
         </div>
       </div>
       <div className="notification-page-heading flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
