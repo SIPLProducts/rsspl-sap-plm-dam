@@ -15,6 +15,7 @@ import {
   NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, emptyRows, findGatePassConfig, gatePassTCode, gatePassTitle,
   kindFromSlug, MATERIAL_ROWS, submitGatePassAction, validateGatePass, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
 } from '@/lib/gatePass';
+import { PlantF4Input } from '@/components/shared/PlantF4Input';
 import { emptyReportFilters, fetchGatePassReport, type GatePassReportFilters, type GatePassReportRow } from '@/lib/sapGatePassReport';
 
 const TABS: { key: string; label: string; icon: LucideIcon; description: string }[] = [
@@ -181,7 +182,7 @@ const GatePassScreen = () => {
               {REPORT_FIELDS.map(([l, a, b, ty]) => (
                 <div key={a} className="contents">
                   <Label className="self-center text-xs">{l}</Label>
-                  {([a, b] as const).map(k => <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
+                  {([a, b] as const).map(k => a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
                 </div>
               ))}
             </div>
