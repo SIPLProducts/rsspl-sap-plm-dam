@@ -309,3 +309,14 @@ describe('Notification action presentation', () => {
     expect(reset).not.toHaveBeenCalled();
   });
 });
+describe('compact three-dot menu', () => {
+  it('keeps Release/Complete as buttons and moves other actions into the menu', async () => {
+    const { NotificationActionToolbar: T } = await import('@/components/shared/NotificationActionToolbar');
+    const { render: r, screen: s } = await import('@testing-library/react');
+    r(<T compact notificationNumber="160000001260" onPostpone={async () => ({ success: true, message: 'ok', data: null })} />);
+    expect(s.getByRole('button', { name: 'Release' })).toBeTruthy();
+    expect(s.getByRole('button', { name: 'Complete' })).toBeTruthy();
+    expect(s.queryByRole('button', { name: 'Postpone' })).toBeNull();
+    expect(s.getByRole('button', { name: 'More notification actions' })).toBeTruthy();
+  });
+});

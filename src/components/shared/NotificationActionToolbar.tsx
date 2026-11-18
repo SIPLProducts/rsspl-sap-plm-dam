@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { showNotificationActionAlert, type NotificationActionResult } from '@/lib/notificationActionAlert';
-import { Play, CircleCheck, Clock, Trash2, RotateCcw, X, CheckCheck, Unplug, Loader2 } from 'lucide-react';
+import { MoreHorizontal, Play, CircleCheck, Clock, Trash2, RotateCcw, X, CheckCheck, Unplug, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const notificationActions = [
@@ -49,6 +50,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const [busy, setBusy] = useState(false);
   const toolbar = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
   const [actionNumber, setActionNumber] = useState('');
   const [actionTaskNumber, setActionTaskNumber] = useState('');
   const [releaseApis, setReleaseApis] = useState<{ id: string; name: string; system?: string }[]>([]);
@@ -95,6 +97,18 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
     }
   };
 
+  const primaryKeys = ['PUT_IN_PROCESS', 'COMPLETE', 'TASK_RELEASE', 'TASK_COMPLETE', 'TASK_SUCCESS'];
+  const secondary = compact ? actions.filter(item => !primaryKeys.includes(item.key)) : [];
+  const openAction = (key: string, el: HTMLElement | null) => {
+    if (submitting.current) return;
+    returnFocus.current = el;
+    const provider = providerFor(key);
+    const apis = provider?.() || [];
+    setReleaseApis(apis);
+    setApiId(apis.length === 1 ? apis[0].id : '');
+    setActionNumber(notificationNumber || ''); setActionTaskNumber(taskSortNumber || ''); setActionKey(key);
+  };
+
   return <>
     <section ref={toolbar} aria-label={taskMode ? 'Selected task actions' : 'Selected notification actions'} className={compact ? 'min-w-0' : 'min-w-0 border-y border-border bg-muted/30 px-4 py-4 space-y-3'}>
       {!compact && <div className="flex items-start justify-between gap-3">
@@ -108,16 +122,14 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
         </div>
         {notificationNumber && onClear && <Button aria-label="Clear notification selection" title="Clear selection" variant="ghost" size="icon" className="h-8 w-8 shrink-0" disabled={busy} onClick={onClear}><X className="h-4 w-4" /></Button>}
       </div>}
-      <div className="flex flex-wrap gap-2">
-        {actions.map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={unavailable && disabledReason ? disabledReason : item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={event => {
-          if (submitting.current) return;
-          returnFocus.current = event.currentTarget;
-          const provider = providerFor(item.key);
-          const apis = provider?.() || [];
-          setReleaseApis(apis);
-          setApiId(apis.length === 1 ? apis[0].id : '');
-          setActionNumber(notificationNumber || ''); setActionTaskNumber(taskSortNumber || ''); setActionKey(item.key);
-        }}><item.icon className="h-3.5 w-3.5 mr-2" />{compact && item.key === 'PUT_IN_PROCESS' ? 'Release' : item.label}</Button>)}
+      <div className="flex flex-wrap items-center gap-2">
+        {(compact ? actions.filter(item => primaryKeys.includes(item.key)) : actions).map(item => <Button key={item.key} variant="outline" size="sm" disabled={Boolean(unavailable || busy)} title={unavailable && disabledReason ? disabledReason : item.detail} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive border-destructive/30 hover:text-destructive' : ''} onClick={event => openAction(item.key, event.currentTarget)}><item.icon className="h-3.5 w-3.5 mr-2" />{compact && item.key === 'PUT_IN_PROCESS' ? 'Release' : item.label}</Button>)}
+        {compact && secondary.length > 0 && <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button ref={moreTrigger} aria-label="More notification actions" title={unavailable && disabledReason ? disabledReason : 'More actions'} variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {secondary.map(item => <DropdownMenuItem key={item.key} disabled={Boolean(unavailable || busy)} className={item.key === 'SET_DELETE_FLAG' ? 'text-destructive focus:text-destructive' : ''} onSelect={() => openAction(item.key, moreTrigger.current)}><item.icon className="h-3.5 w-3.5 mr-2" />{item.label}</DropdownMenuItem>)}
+          </DropdownMenuContent>
+        </DropdownMenu>}
       </div>
     </section>
     <Dialog open={Boolean(action && (!unavailable || busy))} onOpenChange={open => { if (!open && !busy) setActionKey(null); }}>
