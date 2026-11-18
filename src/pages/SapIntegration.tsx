@@ -1,3 +1,4 @@
+import { matchesApiSearch, type SearchableApi } from '@/lib/apiSearch';
 import { describeTestNetworkError, parseProxyText, proxySecretHint } from '@/lib/sapTestError';
 import { useState, useEffect } from 'react';
 import {
@@ -733,9 +734,7 @@ export default function SapIntegration() {
   })();
 
   const filteredConfigs = configs.filter(c => {
-    const q = apiSearch.trim().toLowerCase();
-    if (!q) return true;
-    return `${c.name} ${c.endpointPath} ${(c as unknown as { description?: string }).description ?? ''}`.toLowerCase().includes(q);
+    return matchesApiSearch(c as unknown as SearchableApi, apiSearch);
   });
 
 
@@ -1246,7 +1245,7 @@ export default function SapIntegration() {
                 <Input
                   value={apiSearch}
                   onChange={e => setApiSearch(e.target.value)}
-                  placeholder="Search endpoints…"
+                  placeholder="Search by API name or endpoint…"
                   className="pl-9"
                 />
               </div>
