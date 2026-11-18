@@ -1,3 +1,4 @@
+import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
 import { resolveCreateRevision } from '@/lib/notificationRevision';
 import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
@@ -236,6 +237,9 @@ const CreateNotification = () => {
   const [apiFieldValues, setApiFieldValues] = useFormState<Record<string, unknown>>({});
   const [headerRow, setHeaderRow] = useState<Record<string, unknown>>({});
   const [headerMappings, setHeaderMappings] = useState<SapFieldMapping[]>([]);
+  const headerValues = notificationHeaderValues(headerRow, [...headerMappings, ...(createConfig?.fields || [])]);
+  const isCompletedLocked = isEditMode && !isDisplayMode && isNotificationCompleted(headerValues.status);
+  const isLocked = isDisplayMode || isCompletedLocked;
   const [causes, setCauses] = useFormState<DynamicRow[]>([]);
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
@@ -396,7 +400,7 @@ const CreateNotification = () => {
   };
   const downtimeKey = `${breakdown}|${downtimeInputs.startDate}|${downtimeInputs.startTime}|${downtimeInputs.endDate}|${downtimeInputs.endTime}`;
   useEffect(() => {
-    if (isDisplayMode || !breakdown || !downtimeInputsComplete(downtimeInputs)) return;
+    if (isLocked || !breakdown || !downtimeInputsComplete(downtimeInputs)) return;
     // Edit: don't overwrite the saved duration with the values SAP loaded; recalc only after a change.
     if (downtimeSignature.current === 'pending-hydration') { downtimeSignature.current = downtimeKey; if (fieldValue('DOWNTIME')) return; }
     if (downtimeSignature.current === downtimeKey) return;
@@ -425,12 +429,12 @@ const CreateNotification = () => {
     }, 600);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [downtimeKey, isDisplayMode]);
+  }, [downtimeKey, isLocked]);
   const [priorityInfo, setPriorityInfo] = useState<{ loading?: boolean; error?: string }>({});
   const prioritySeq = useRef(0);
   const [priorityTimes, setPriorityTimes] = useState<{ start?: string; end?: string; seq: number }>({ seq: 0 });
   const runPriorityTiming = async (priok: string) => {
-    if (isDisplayMode || !priok || !notifType.trim()) return;
+    if (isLocked || !priok || !notifType.trim()) return;
     const cfg = selectPriorityTimingConfig(loadSapConfigs());
     if (!cfg) return;
     const seq = ++prioritySeq.current;
@@ -1025,6 +1029,7 @@ const CreateNotification = () => {
   };
 
   const handleSave = async () => {
+    if (isLocked) return;
     if (isDisplayMode) return;
     if (saving || submissionPending.current || taskActionLock.current || taskActionPending || notificationActionBusy.current) return;
     const snapshot = getSnapshot();
@@ -1709,7 +1714,7 @@ const CreateNotification = () => {
   }));
   useEffect(() => {
     const root = displayRegion.current;
-    if (!isDisplayMode || !root) return;
+    if (!isLocked || !root) return;
     const lock = () => root.querySelectorAll<HTMLElement>('input, textarea, select, button').forEach(el => {
       if (el.getAttribute('role') === 'tab') return;
       if (!(el as HTMLInputElement).disabled) (el as HTMLInputElement).disabled = true;
@@ -1720,7 +1725,6 @@ const CreateNotification = () => {
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
     return () => observer.disconnect();
   });
-  const headerValues = notificationHeaderValues(headerRow, [...headerMappings, ...(createConfig?.fields || [])]);
   return (
     <div className="notification-screen min-w-0 space-y-5">
       <NotificationModeTabs mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={editNotifNumber || undefined} state={location.state} hasUnsavedChanges={() => !isDisplayMode && editChanged.current} />
@@ -1748,8 +1752,9 @@ const CreateNotification = () => {
         <div className="min-w-0">
           <h1 className="text-foreground">{isDisplayMode ? 'Display Notification' : isEditMode ? 'Edit Notification' : 'Create Notification'}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{isDisplayMode ? 'View maintenance notification (SAP PM)' : isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
+          {isCompletedLocked && <p role="status" className="mt-1 text-sm font-medium text-warning">This notification is completed in SAP and can't be changed.</p>}
         </div>
-        {!isDisplayMode && <div className="flex items-center gap-2">
+        {!isLocked && <div className="flex items-center gap-2">
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
@@ -1778,7 +1783,7 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
-        revisionEditable={!isDisplayMode} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
+        revisionEditable={!isLocked} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
         requiredTimes={priorityTimes}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
