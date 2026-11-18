@@ -2,7 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
+import { groupOrderConfirmationFields, UNIT_PARTNER } from '@/lib/orderConfirmationLayout';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Search, Save, X } from 'lucide-react';
@@ -158,6 +159,24 @@ const OrderConfirmation = () => {
     }
   };
 
+  const partnerUnitKeys = new Set(
+    Object.entries(UNIT_PARTNER)
+      .filter(([valueKey]) => configuredFields.some(f => String(f.sapParameter || '').trim().toUpperCase() === valueKey))
+      .map(([, unit]) => unit),
+  );
+  const groups = groupOrderConfirmationFields(configuredFields);
+  const renderGroup = (list: SapFieldMapping[]) =>
+    list.filter(f => !partnerUnitKeys.has(String(f.sapParameter || '').trim().toUpperCase())).map(renderConfiguredField);
+  const sectionHead = (title: string) => (
+    <div className="border-b border-border bg-muted/50 px-4 py-2 text-sm font-semibold">{title}</div>
+  );
+  const pickOperation = (op: any) => setForm(prev => {
+    const next = { ...prev };
+    const set = (key: string, value: unknown) => { if (key in prev && value !== undefined && value !== '') next[key] = String(value); };
+    set('VORNR', op?.ACTIVITY); set('WORK_CNTR', op?.ARBPL); set('PLANT', op?.WERKS); set('LTXA1', op?.LTXA1);
+    return next;
+  });
+
   const renderConfiguredField = (field: SapFieldMapping) => {
     const parameter = String(field.sapParameter || '').trim();
     const label = field.uiFieldName || parameter;
@@ -169,8 +188,8 @@ const OrderConfirmation = () => {
         ? handleFinalConfirmationChange
         : (next: boolean) => updateForm(parameter, next ? 'X' : '');
       return (
-        <div key={field.id || parameter} className="flex items-center gap-3 pt-6">
-          <Switch id={`order-confirmation-${parameter}`} checked={checked} onCheckedChange={onCheckedChange} />
+        <div key={field.id || parameter} className="flex items-center gap-2">
+          <Checkbox id={`order-confirmation-${parameter}`} checked={checked} onCheckedChange={next => onCheckedChange(next === true)} />
           <Label htmlFor={`order-confirmation-${parameter}`} className="text-xs">
             {label}{field.required ? ' *' : ''}
           </Label>
@@ -188,12 +207,16 @@ const OrderConfirmation = () => {
           : 'text';
     const inputValue = inputType === 'date' ? toDateInputValue(value) : value;
 
+    const unitKey = UNIT_PARTNER[parameter.toUpperCase()];
+    const unitField = unitKey ? configuredFields.find(f => String(f.sapParameter || '').trim().toUpperCase() === unitKey) : undefined;
     return (
-      <div key={field.id || parameter} className="space-y-1.5">
-        <Label htmlFor={`order-confirmation-${parameter}`} className="text-xs">
+      <div key={field.id || parameter} className="grid grid-cols-[9.5rem_1fr] items-center gap-2">
+        <Label htmlFor={`order-confirmation-${parameter}`} className="text-xs text-muted-foreground">
           {label}{field.required ? ' *' : ''}
         </Label>
+        <div className="flex gap-1.5">
         <Input
+          className="h-8 text-sm"
           id={`order-confirmation-${parameter}`}
           type={inputType}
           step={isDecimal ? 'any' : undefined}
@@ -203,6 +226,15 @@ const OrderConfirmation = () => {
           disabled={parameter === 'ACT_WORK' && form.AUERU === 'X'}
           onChange={event => updateForm(parameter, isDecimal && event.target.value !== '' ? Number(event.target.value) : event.target.value)}
         />
+        {unitField && (
+          <Input
+            className="h-8 w-20 text-sm"
+            aria-label={unitField.uiFieldName || unitKey}
+            value={String(form[String(unitField.sapParameter).trim()] ?? '')}
+            onChange={event => updateForm(String(unitField.sapParameter).trim(), event.target.value)}
+          />
+        )}
+        </div>
       </div>
     );
   };
@@ -215,14 +247,46 @@ const OrderConfirmation = () => {
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
-      <Card className="glass-card">
-        <CardHeader><CardTitle className="text-base">Confirmation Details</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {configuredFields.map(renderConfiguredField)}
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+        {sectionHead('Order')}
+        <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.order)}</div>
+      </div>
+
+      {orderDetails && Array.isArray(orderDetails.OPERATIONS) && orderDetails.OPERATIONS.length > 0 && (
+        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+          {sectionHead('Operations and sub-operations')}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 text-left">Op.</th><th className="p-2 text-left">Work Ctr</th><th className="p-2 text-left">Plnt</th><th className="p-2 text-right">Work</th><th className="p-2 text-left">Unit</th><th className="p-2 text-left">Operation short text</th></tr></thead>
+              <tbody>{orderDetails.OPERATIONS.map((op: any, index: number) => {
+                const active = String(op.ACTIVITY || '') === String(form.VORNR || '');
+                return (
+                  <tr key={`${op.ACTIVITY}-${index}`} onClick={() => pickOperation(op)} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
+                    <td className="p-2 font-mono">{op.ACTIVITY}</td><td className="p-2">{op.ARBPL}</td><td className="p-2">{op.WERKS}</td><td className="p-2 text-right">{op.WORKHOURS}</td><td className="p-2">{op.ARBEH}</td><td className="p-2">{op.LTXA1}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+        {sectionHead('Confirmation Data')}
+        <div className="space-y-4 p-4">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">{renderGroup(groups.confirmation)}</div>
+          {groups.indicators.length > 0 && <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-3">{renderGroup(groups.indicators)}</div>}
+          {groups.dates.length > 0 && <div className="grid grid-cols-1 gap-x-8 gap-y-2 border-t border-border pt-3 md:grid-cols-2">{renderGroup(groups.dates)}</div>}
+          {groups.text.length > 0 && <div className="grid grid-cols-1 gap-y-2 border-t border-border pt-3">{renderGroup(groups.text)}</div>}
+        </div>
+      </div>
+
+      {groups.additional.length > 0 && (
+        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+          {sectionHead('Additional fields')}
+          <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.additional)}</div>
+        </div>
+      )}
 
       {orderDetails && (
         <Card className="glass-card">
