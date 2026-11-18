@@ -46,6 +46,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, shapeChangeNotificationPayload, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
+import { liveSapValue } from '@/lib/notificationLiveValue';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
@@ -724,8 +725,8 @@ const CreateNotification = () => {
     setNotifTime(sapCleanTime(String(sap.MZEIT || '')));
     setReqStartDate(sapCleanDate(String(sap.STRMN || '')));
     setReqEndDate(sapCleanDate(String(sap.LTRMN || '')));
-    setMalfuncStartDate(sapCleanDate(String(sap.AUSVN || '')));
-    setMalfuncStartTime(sapCleanTime(String(sap.AUZTV || '')));
+    setMalfuncStartDate(sapCleanDate(liveSapValue(sap, 'STRMLFNDATE', 'AUSVN')));
+    setMalfuncStartTime(sapCleanTime(liveSapValue(sap, 'STRMLFNTIME', 'AUZTV')));
     setBreakdown(['X', '1', 'TRUE'].includes(String(sap.MSAUS || '').trim().toUpperCase()));
     {
       const unitEntry = Object.entries(sap).find(([key, value]) => ['unit', 'maueh'].includes(key.toLowerCase()) && String(value ?? '').trim());
