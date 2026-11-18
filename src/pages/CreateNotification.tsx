@@ -1,3 +1,4 @@
+import { resolveCreateRevision } from '@/lib/notificationRevision';
 import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
 import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
@@ -941,7 +942,8 @@ const CreateNotification = () => {
       AUZTV: snapshot.malfuncStartTime,
       // The combined Malfunction Start control owns this time; never send the template sample.
       STRMLFNTIME: snapshot.malfuncStartTime,
-      REVISION: screenRevision,
+      // Send Revision from the box actually shown: configured box when present, else the local box.
+      REVISION: resolveCreateRevision(shownFields, { ...apiFieldValues, ...renderedEffectValues }, screenRevision),
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
       ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
