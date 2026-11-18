@@ -140,6 +140,7 @@ const GatePassScreen = () => {
               <GatePassFormView kind={kind} form={form} rows={rows} history={history} onForm={setForm} onRows={setRows} />
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => { setStep(1); setErrors([]); }}>Cancel</Button>
+                <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>
                 <Button onClick={() => run('Create', true)}>Send to Store Incharge Approval</Button>
               </div>
             </>)}
@@ -167,7 +168,7 @@ const GatePassScreen = () => {
         )}
         {tab === 'display' && step === 2 && <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>}
       </div>
-      {tab === 'display' && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} />}
+      {(tab === 'display' || tab === 'create') && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} />}
     </div>
   );
 };
