@@ -1,3 +1,4 @@
+import { buildLineColumns, formatLineCell } from '@/lib/orderConfirmationLines';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,6 +59,7 @@ const OrderConfirmation = () => {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [stage, setStage] = useState<'start' | 'lines'>('start');
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +97,10 @@ const OrderConfirmation = () => {
       findActiveConfig('Order Confirmation Display') ||
       findActiveConfig('Order Details');
 
+    if (!String(form.AUFNRD ?? '').trim()) {
+      toast.error('Enter a Work Order Number');
+      return;
+    }
     if (!displayConfig) {
       toast.error('No active "Order Confirmation Display" API configured. Open API Settings and add an Active POST config for order details.');
       return;
@@ -107,6 +113,7 @@ const OrderConfirmation = () => {
       if (result.status >= 200 && result.status < 300 && details && typeof details === 'object') {
         const firstOperation = Array.isArray(details.OPERATIONS) ? details.OPERATIONS[0] : undefined;
         setOrderDetails(details);
+        setStage('lines');
         setForm(prev => ({
           ...prev,
           AUFNRD: String(details.AUFNR || prev.AUFNRD || ''),
@@ -119,7 +126,7 @@ const OrderConfirmation = () => {
         toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
       } else {
         const message = String(result.body || '').replace(/^"|"$/g, '');
-        toast.error(/data is not available/i.test(message) ? 'No order details found. Please check the order number and Display Order Confirmation API method/payload.' : message || `SAP Error (${result.status})`);
+        toast.error(/data is not available/i.test(message) ? `No line items found for order ${form.AUFNRD}` : message || `SAP Error (${result.status})`);
       }
     } catch (err) {
       console.error('Order details fetch failed:', err);
@@ -165,6 +172,7 @@ const OrderConfirmation = () => {
       .map(([, unit]) => unit),
   );
   const groups = groupOrderConfirmationFields(configuredFields);
+  const lineColumns = buildLineColumns(Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any : []);
   const renderGroup = (list: SapFieldMapping[]) =>
     list.filter(f => !partnerUnitKeys.has(String(f.sapParameter || '').trim().toUpperCase())).map(renderConfiguredField);
   const sectionHead = (title: string) => (
@@ -242,11 +250,26 @@ const OrderConfirmation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
-        <Button variant="info" onClick={handleFetchDetails} disabled={fetchingDetails || saving}><Search className="h-4 w-4 mr-1" /> {fetchingDetails ? 'Fetching...' : 'Fetch Details'}</Button>
-        <Button variant="success" onClick={handleConfirm} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>
+        {stage === 'lines' && <Button variant="success" onClick={handleConfirm} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>}
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
+      {stage === 'start' ? (
+        <div className="max-w-xl overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+          {sectionHead('Work Order')}
+          <form className="flex items-end gap-2 p-4" onSubmit={e => { e.preventDefault(); handleFetchDetails(); }}>
+            <div className="flex-1 space-y-1">
+              <Label htmlFor="oc-work-order" className="text-xs text-muted-foreground">Work Order Number</Label>
+              <Input id="oc-work-order" className="h-9" value={String(form.AUFNRD ?? '')} onChange={e => updateForm('AUFNRD', e.target.value)} placeholder="e.g. 210000000316" autoFocus />
+            </div>
+            <Button type="submit" variant="info" disabled={fetchingDetails}><Search className="h-4 w-4 mr-1" /> {fetchingDetails ? 'Fetching...' : 'Fetch'}</Button>
+          </form>
+        </div>
+      ) : (<>
+      <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-2 text-sm shadow-sm">
+        <div><span className="text-muted-foreground">Order </span><span className="font-mono font-semibold">{String(orderDetails?.AUFNR || form.AUFNRD)}</span>{orderDetails?.KTEXT ? <span className="ml-2">{String(orderDetails.KTEXT)}</span> : null}</div>
+        <Button variant="link" size="sm" onClick={() => { setOrderDetails(null); setStage('start'); }}>Change order</Button>
+      </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         {sectionHead('Order')}
         <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.order)}</div>
@@ -254,15 +277,15 @@ const OrderConfirmation = () => {
 
       {orderDetails && Array.isArray(orderDetails.OPERATIONS) && orderDetails.OPERATIONS.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-          {sectionHead('Operations and sub-operations')}
+          {sectionHead('Time confirmation')}
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 text-left">Op.</th><th className="p-2 text-left">Work Ctr</th><th className="p-2 text-left">Plnt</th><th className="p-2 text-right">Work</th><th className="p-2 text-left">Unit</th><th className="p-2 text-left">Operation short text</th></tr></thead>
+            <table className="w-full text-sm whitespace-nowrap">
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr>{lineColumns.map(c => <th key={c.key} className="p-2 text-left">{c.label}</th>)}</tr></thead>
               <tbody>{orderDetails.OPERATIONS.map((op: any, index: number) => {
                 const active = String(op.ACTIVITY || '') === String(form.VORNR || '');
                 return (
                   <tr key={`${op.ACTIVITY}-${index}`} onClick={() => pickOperation(op)} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
-                    <td className="p-2 font-mono">{op.ACTIVITY}</td><td className="p-2">{op.ARBPL}</td><td className="p-2">{op.WERKS}</td><td className="p-2 text-right">{op.WORKHOURS}</td><td className="p-2">{op.ARBEH}</td><td className="p-2">{op.LTXA1}</td>
+                    {lineColumns.map(c => <td key={c.key} className="p-2">{c.kind === 'flag' ? <Checkbox checked={String(op[c.key]).toUpperCase() === 'X'} disabled aria-label={c.label} /> : formatLineCell(op[c.key], c.kind)}</td>)}
                   </tr>
                 );
               })}</tbody>
@@ -288,7 +311,9 @@ const OrderConfirmation = () => {
         </div>
       )}
 
-      {orderDetails && (
+      </>)}
+
+      {stage === 'lines' && orderDetails && (
         <Card className="glass-card">
           <CardHeader><CardTitle className="text-base">Order Details Display</CardTitle></CardHeader>
           <CardContent className="space-y-5">
