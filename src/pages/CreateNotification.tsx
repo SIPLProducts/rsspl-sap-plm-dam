@@ -1564,8 +1564,30 @@ const CreateNotification = () => {
               )}
             </div>),
     workCentre: (<div className="space-y-1.5">
-              <Label className="text-xs">Work Centre (GEWRK)</Label>
-              <Input placeholder="Enter work centre" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+              <Label className="text-xs">Work Centre / Plant (GEWRK / SWERK)</Label>
+              <div className="flex items-center gap-1.5">
+                <Input aria-label="Work Centre" placeholder="GEWRK" className="w-24" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+                <span className="text-muted-foreground">/</span>
+                <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
+                  <SelectTrigger aria-label="Work Centre Plant" className={`w-32 ${scannedFrom ? 'border-success/50 bg-success/5' : ''}`}>
+                    <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading...' : 'SWERK'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {displayedMaintenancePlantOptions.map(option => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.text ? `${option.value} - ${option.text}` : option.value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(() => { const t = displayedMaintenancePlantOptions.find(o => o.value === maintPlant)?.text; return t ? <span className="truncate text-xs text-muted-foreground">{t}</span> : null; })()}
+              </div>
+              {maintenancePlantOptionsError && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-destructive">{maintenancePlantOptionsError}</p>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadMaintenancePlantOptions}>Retry</Button>
+                </div>
+              )}
             </div>),
     plannerGroup: (<div className="space-y-1.5">
               <Label className="text-xs">Planner Group / Planning Plant (INGRP / IWERK)</Label>
