@@ -571,7 +571,7 @@ const Notifications = () => {
                             <button
                               type="button"
                               className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                              onClick={(e) => { e.stopPropagation(); if (!isReadOnly) navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}
+                              onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}/display`, { state: { notification: n } }); }}
                             >
                               {displayNum}
                             </button>
