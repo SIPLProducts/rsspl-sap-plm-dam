@@ -1,3 +1,4 @@
+import { supabase } from '@/integrations/supabase/client';
 import pulseLogo from '@/assets/pulse-logo.png.asset.json';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -131,19 +132,44 @@ const Login = () => {
     return () => clearInterval(timer);
   }, [slides.length]);
 
+  const [isSignUp, setIsSignUp] = useState(false);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const email = userId.trim();
+    if (!email || !password) {
+      toast({ title: 'Enter your email and password', variant: 'destructive' });
+      return;
+    }
     setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setIsLoading(false);
+    if (isSignUp) {
+      const { data, error } = await supabase.auth.signUp({
+        email, password, options: { emailRedirectTo: window.location.origin },
+      });
+      setIsLoading(false);
+      if (error) { toast({ title: 'Sign up failed', description: error.message, variant: 'destructive' }); return; }
+      if (!data.session) {
+        toast({ title: 'Check your email', description: 'Click the confirmation link, then sign in.' });
+        setIsSignUp(false);
+        return;
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setIsLoading(false);
+      if (error) { toast({ title: 'Sign in failed', description: error.message, variant: 'destructive' }); return; }
+    }
     setCurrentRole('ADMIN');
     toast({ title: 'Login Successful', description: 'Welcome to SAP Plant Maintenance' });
     navigate('/');
   };
 
-  const handleDemoLogin = (roleId: RoleId, roleName: string, demoUserId: string) => {
+  const handleDemoLogin = async (roleId: RoleId, roleName: string, _demoUserId: string) => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      toast({ title: 'Sign in first', description: 'Enter your email and password, then pick a demo role.', variant: 'destructive' });
+      return;
+    }
     setCurrentRole(roleId);
-    setUserId(demoUserId);
     toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
     navigate('/');
   };
@@ -456,13 +482,14 @@ const Login = () => {
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="userId" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                User ID
+                Email
               </Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                 <Input
                   id="userId"
-                  placeholder="Enter your SAP User ID"
+                  type="email"
+                  placeholder="you@company.com"
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   className="pl-10 h-11 bg-muted/30 border-border/60 focus:bg-background transition-colors"
@@ -519,12 +546,18 @@ const Login = () => {
                 />
               ) : (
                 <>
-                  Sign In
+                  {isSignUp ? 'Create Account' : 'Sign In'}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </>
               )}
             </Button>
           </form>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+            <button type="button" onClick={() => setIsSignUp(!isSignUp)} className="font-medium text-primary hover:underline">
+              {isSignUp ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
 
           {/* Quick Demo Login */}
           <div className="mt-6 pt-5 border-t border-border/40">

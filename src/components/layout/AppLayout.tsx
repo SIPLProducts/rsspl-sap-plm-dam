@@ -1,3 +1,4 @@
+import { supabase } from '@/integrations/supabase/client';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { LogOut, ChevronDown } from 'lucide-react';
@@ -19,8 +20,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate();
   const { role, meta, setRole } = useRole();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     clearRole();
+    await supabase.auth.signOut();
     navigate('/login');
   };
 

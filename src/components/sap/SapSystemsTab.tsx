@@ -1,3 +1,4 @@
+import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { useEffect, useState } from 'react';
 import {
   Database, Plus, Trash2, Save, Eye, EyeOff, Loader2, CheckCircle2,
@@ -84,7 +85,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
       onChanged?.();
       toast.success('SAP connection saved');
     } catch (e) {
-      toast.error('Failed to save: ' + (e instanceof Error ? e.message : 'Unknown error'));
+      toast.error('Failed to save: ' + saveErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -145,7 +146,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
         toast.error(`Connection failed (HTTP ${res.status})`);
       }
     } catch (e) {
-      toast.error('Connection failed: ' + (e instanceof Error ? e.message : 'Unknown error'));
+      toast.error('Connection failed: ' + saveErrorMessage(e));
     } finally {
       setTesting(false);
     }

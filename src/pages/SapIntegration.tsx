@@ -1,3 +1,4 @@
+import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { matchesApiSearch, type SearchableApi } from '@/lib/apiSearch';
 import { describeTestNetworkError, parseProxyText, proxySecretHint } from '@/lib/sapTestError';
 import { useState, useEffect } from 'react';
@@ -932,7 +933,7 @@ export default function SapIntegration() {
       toast.success('API configuration saved');
     } catch (err) {
       console.error('Failed to save SAP config to cloud:', err);
-      toast.error('Failed to save: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      toast.error('Failed to save: ' + saveErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -948,7 +949,7 @@ export default function SapIntegration() {
       toast.success('Configuration deleted');
     } catch (err) {
       console.error('Failed to delete SAP config:', err);
-      toast.error('Failed to delete: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      toast.error('Failed to delete: ' + saveErrorMessage(err));
     } finally {
       setDeleteId(null);
     }

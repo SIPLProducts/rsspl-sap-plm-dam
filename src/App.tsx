@@ -55,6 +55,7 @@ import {
   StockLookup,
 } from "./pages/InventoryPages";
 import Login from "./pages/Login";
+import { AuthGate } from "./components/AuthGate";
 import NotFound from "./pages/NotFound";
 import CalibrationDue from "./pages/CalibrationDue";
 import MaintenanceDue from "./pages/MaintenanceDue";
@@ -116,7 +117,7 @@ const App = () => {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="*" element={
-            <AppLayout>
+            <AuthGate><AppLayout>
               <RoleGuard>
               <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -224,7 +225,7 @@ const App = () => {
             <Route path="*" element={<NotFound />} />
               </Routes>
               </RoleGuard>
-            </AppLayout>
+            </AppLayout></AuthGate>
           } />
         </Routes>
       </BrowserRouter>

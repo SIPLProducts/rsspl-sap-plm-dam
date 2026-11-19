@@ -1,3 +1,4 @@
+import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { useEffect, useState } from 'react';
 import { Network, Save, Eye, EyeOff, Loader2, Copy } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -35,7 +36,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
       onChanged?.();
       toast.success('Middleware configuration saved');
     } catch (e) {
-      toast.error('Failed to save: ' + (e instanceof Error ? e.message : 'Unknown error'));
+      toast.error('Failed to save: ' + saveErrorMessage(e));
     } finally {
       setSaving(false);
     }
