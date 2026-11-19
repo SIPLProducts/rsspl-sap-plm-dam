@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { ensureDemoAdminSession } from '@/lib/demoAdminSession';
 import pulseLogo from '@/assets/pulse-logo.png.asset.json';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -167,11 +168,7 @@ const Login = () => {
     localStorage.setItem('demo_session', '1');
     setCurrentRole(roleId);
     if (roleId === 'ADMIN') {
-      try {
-        const { data, error } = await supabase.functions.invoke('demo-admin-session');
-        if (error || !data?.access_token) throw error ?? new Error('No session');
-        await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
-      } catch {
+      if (!(await ensureDemoAdminSession(true))) {
         toast({ title: 'Saving settings unavailable', description: 'Admin sign-in for saving could not be started.', variant: 'destructive' });
       }
     }

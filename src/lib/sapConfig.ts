@@ -4,6 +4,7 @@
 // during render (Notifications, Equipment, etc.).
 
 import { supabase } from '@/integrations/supabase/client';
+import { withDemoAdmin } from '@/lib/demoAdminSession';
 import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 
 export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
@@ -153,18 +154,23 @@ export const upsertSapSystem = async (system: SapSystem): Promise<SapSystem> => 
     description: system.description ?? '',
     is_active: !!system.isActive,
   };
-  const { data, error } = await supabase
-    .from('sap_systems')
-    .upsert(row as any, { onConflict: 'id' })
-    .select()
-    .single();
-  if (error) throw error;
+  const data = await withDemoAdmin(async () => {
+    const { data, error } = await supabase
+      .from('sap_systems')
+      .upsert(row as any, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  });
   return systemRowToSystem(data as SystemRow);
 };
 
 export const deleteSapSystem = async (id: string): Promise<void> => {
-  const { error } = await supabase.from('sap_systems').delete().eq('id', id);
-  if (error) throw error;
+  await withDemoAdmin(async () => {
+    const { error } = await supabase.from('sap_systems').delete().eq('id', id);
+    if (error) throw error;
+  });
   saveSapSystemsCache(loadSapSystems().filter(s => s.id !== id));
 };
 
@@ -205,12 +211,15 @@ export const saveMiddlewareSettings = async (settings: SapMiddlewareSettings): P
     proxy_secret: settings.proxySecret,
     timeout: settings.timeout,
   };
-  const { data, error } = await supabase
-    .from('sap_middleware_settings')
-    .upsert(row as any, { onConflict: 'id' })
-    .select()
-    .single();
-  if (error) throw error;
+  const data = await withDemoAdmin(async () => {
+    const { data, error } = await supabase
+      .from('sap_middleware_settings')
+      .upsert(row as any, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  });
   const saved: SapMiddlewareSettings = { ...settings, id: (data as any).id };
   saveMiddlewareCache(saved);
   return saved;
@@ -641,12 +650,15 @@ export const fetchSapConfigs = async (): Promise<SapApiConfig[]> => {
 export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<SapApiConfig> => {
   const withUuid = { ...cfg, id: ensureUuid(cfg.id), fields: Array.isArray(cfg.fields) ? cfg.fields : [] };
   const row = configToRow(withUuid);
-  const { data, error } = await supabase
-    .from('sap_api_configs')
-    .upsert(row as any, { onConflict: 'id' })
-    .select()
-    .single();
-  if (error) throw error;
+  const data = await withDemoAdmin(async () => {
+    const { data, error } = await supabase
+      .from('sap_api_configs')
+      .upsert(row as any, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  });
   const saved = rowToConfig(data as DbRow) as SapApiConfig;
   // Update local cache
   const existing = loadSapConfigs();
@@ -662,14 +674,18 @@ export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<Sa
 export const bulkInsertSapConfigs = async (cfgs: any[]): Promise<void> => {
   if (!cfgs.length) return;
   const rows = cfgs.map(c => configToRow({ ...c, id: ensureUuid(c.id) }));
-  const { error } = await supabase.from('sap_api_configs').insert(rows as any);
-  if (error) throw error;
+  await withDemoAdmin(async () => {
+    const { error } = await supabase.from('sap_api_configs').insert(rows as any);
+    if (error) throw error;
+  });
 };
 
 /** Delete a config from cloud + local cache. */
 export const deleteSapConfig = async (id: string): Promise<void> => {
-  const { error } = await supabase.from('sap_api_configs').delete().eq('id', id);
-  if (error) throw error;
+  await withDemoAdmin(async () => {
+    const { error } = await supabase.from('sap_api_configs').delete().eq('id', id);
+    if (error) throw error;
+  });
   const next = loadSapConfigs().filter(c => c.id !== id);
   saveSapConfigs(next);
 };
