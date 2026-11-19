@@ -14,6 +14,8 @@ describe('order confirmation mass fetch', () => {
     expect(pickMassFetchConfig([cfg({ status: 'Inactive', bodyTemplate: '{"ACTION":"MASS_FETCH"}' })] as any)).toBeUndefined();
   });
   it('sends ACTION and typed order', () => {
+    expect(buildMassFetchPayload({ bodyTemplate: '{"ORDER":""}' } as any, '210000000316')).toEqual({ ORDER: '210000000316' });
+    expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"FETCH","ORDER":""}' } as any, '210000000315')).toEqual({ ACTION: 'FETCH', ORDER: '210000000315' });
     expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"MASS_FETCH","ORDER":"1"}' } as any, ' 210000000316 ')).toEqual({ ACTION: 'MASS_FETCH', ORDER: '210000000316' });
   });
   it('flattens rows and reads header', () => {

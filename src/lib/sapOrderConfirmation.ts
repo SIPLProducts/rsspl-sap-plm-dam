@@ -223,13 +223,14 @@ const templateAction = (cfg: Pick<SapApiConfig, 'bodyTemplate'>) => {
 export const pickMassFetchConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
   const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'POST');
   return active.find(c => templateAction(c) === 'MASS_FETCH')
+    || active.find(c => /\/dam\/iw41\/confirmation/i.test(c.endpointPath || '') && templateAction(c) === 'FETCH')
     || active.find(c => /\/dam\/iw41\/confirmation/i.test(c.endpointPath || '') && /mass\s*fetch/i.test(c.name || ''));
 };
 
 export const buildMassFetchPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {
   let t: Record<string, unknown> = {};
   try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; if (p && typeof p === 'object' && !Array.isArray(p)) t = p as any; } catch { /* ignore */ }
-  return { ...t, ACTION: String(t.ACTION || 'MASS_FETCH'), ORDER: String(order).trim() };
+  return { ...t, ORDER: String(order).trim() };
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -285,5 +286,6 @@ export const mapMassFetchRowToForm = <T extends Record<string, unknown>>(prev: T
 export const callOrderConfirmationMassFetch = async (config: SapApiConfig, order: string) => {
   const payload = buildMassFetchPayload(config, order);
   const result = await callSapViaProxy({ ...config, method: 'POST' } as SapApiConfig, payload);
-  return { ...result, orderDetails: parseMassFetchResponse(result.body) };
+  const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
+  return { ...result, isHtml, orderDetails: isHtml ? null : parseMassFetchResponse(result.body) };
 };

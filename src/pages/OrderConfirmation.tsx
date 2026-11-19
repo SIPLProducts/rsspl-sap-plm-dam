@@ -107,7 +107,9 @@ const OrderConfirmation = () => {
       try {
         const result = await callOrderConfirmationMassFetch(massConfig, String(form.AUFNRD));
         const details = result.orderDetails as OrderDetails | null;
-        if (result.status >= 200 && result.status < 300 && details) {
+        if (result.isHtml) {
+          toast.error(`SAP returned an error page for order ${form.AUFNRD} (${result.status}). Check the request body in API Settings.`);
+        } else if (result.status >= 200 && result.status < 300 && details) {
           setOrderDetails(details);
           setStage('lines');
           setForm(prev => mapMassFetchRowToForm({ ...prev, AUFNRD: String(details.AUFNR || prev.AUFNRD || '') }, details.OPERATIONS[0]));
