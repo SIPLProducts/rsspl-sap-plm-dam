@@ -1,3 +1,5 @@
+import { buildMassCreatePayload, parseMassCreateResponse, pickMassCreateConfig } from '@/lib/orderConfirmationMassCreate';
+import { callSapViaProxy } from '@/lib/sapConfig';
 import { buildLineColumns, formatLineCell, READ_ONLY_LINE_KEYS, lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +11,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, mapMassFetchRowToForm, pickMassFetchConfig, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
@@ -162,6 +164,29 @@ const OrderConfirmation = () => {
     }
   };
 
+  const savingRef = useRef(false);
+  const handleSave = async () => {
+    if (savingRef.current) return;
+    const cfg = pickMassCreateConfig(loadSapConfigs());
+    if (!cfg) { toast.error('No active Mass Confirmations API (POST with ACTION "MASS_CREATE") configured in API Settings.'); return; }
+    const lines = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
+    const order = String(orderDetails?.AUFNR || form.AUFNRD || '');
+    if (!order || !lines.length) { toast.error('Fetch an order with line items first'); return; }
+    savingRef.current = true; setSaving(true);
+    try {
+      const result = await callSapViaProxy({ ...cfg, method: 'POST' } as SapApiConfig, buildMassCreatePayload(cfg.bodyTemplate, order, lines));
+      const parsed = parseMassCreateResponse(result.body);
+      if (result.status >= 200 && result.status < 300 && parsed.ok) {
+        toast.success(parsed.messages.join('\n') || 'Confirmation saved');
+        handleFetchDetails();
+      } else {
+        toast.error(parsed.messages.join('\n') || `SAP Error (${result.status})`);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save confirmation');
+    } finally { savingRef.current = false; setSaving(false); }
+  };
+
   const handleConfirm = async () => {
     if (saving) return;
     const postConfig = createConfig || findCreateConfig();
@@ -284,7 +309,7 @@ const OrderConfirmation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
-        {stage === 'lines' && <Button variant="success" onClick={handleConfirm} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Confirm'}</Button>}
+        {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
