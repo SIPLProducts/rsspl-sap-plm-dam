@@ -320,16 +320,6 @@ const OrderConfirmation = () => {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-        {sectionHead('Confirmation Data')}
-        <div className="space-y-4 p-4">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">{renderGroup(groups.confirmation)}</div>
-          {groups.indicators.length > 0 && <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-3">{renderGroup(groups.indicators)}</div>}
-          {groups.dates.length > 0 && <div className="grid grid-cols-1 gap-x-8 gap-y-2 border-t border-border pt-3 md:grid-cols-2">{renderGroup(groups.dates)}</div>}
-          {groups.text.length > 0 && <div className="grid grid-cols-1 gap-y-2 border-t border-border pt-3">{renderGroup(groups.text)}</div>}
-        </div>
-      </div>
-
       {groups.additional.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           {sectionHead('Additional fields')}
