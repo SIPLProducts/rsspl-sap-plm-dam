@@ -8,10 +8,35 @@ const KNOWN: Array<[string, string, LineColumn['kind']?]> = [
   ['PERNR', 'Pers. No.'], ['OFMNW', 'Rem. Work'], ['OFMNU', 'Unit'], ['ISDD', 'Work Start Date', 'date'],
   ['ISDZ', 'Work Start Time'], ['IEDD', 'Work Finish Date', 'date'], ['IEDZ', 'Work Finish Time'],
   ['GRUND', 'Cause'], ['CONF_TEXT', 'Confirmation text'], ['LTXA1', 'Operation short text'],
+  // Mass Fetch (IW41/IW42) keys, labelled per SAP field descriptions
+  ['CONFIRMATION_NUMBER', 'Confirmation Number'], ['CONFIRMATION_COUNTER', 'Confirmation Counter'],
+  ['OPERATION', 'Operation Number'], ['SUB_OPERATION', 'Sub-operation Number'],
+  ['WORK_CENTER', 'Work Center'], ['PLANT', 'Plant'], ['WORK', 'Planned Work for the Operation'], ['UNIT', 'Unit of Measure for Work'],
+  ['ACTUAL_WORK', 'Actual Work Confirmed'], ['FINAL_CONFIRMATION', 'Final Confirmation Indicator', 'flag'],
+  ['NO_REMAINING_WORK', 'Indicator that No Remaining Work Exists', 'flag'], ['CLEAR_OPEN_RESERVATIONS', 'Indicator to Clear Open Reservations', 'flag'],
+  ['POSTING_DATE', 'Posting Date', 'date'], ['ACCOUNTING_INDICATOR', 'Accounting Indicator'],
+  ['REMAINING_WORK', 'Remaining Work Quantity'], ['REMAINING_WORK_UNIT', 'Unit of Remaining Work'],
+  ['ACTUAL_DURATION', 'Actual Duration'], ['ACTUAL_DURATION_UNIT', 'Unit of Actual Duration'],
+  ['WORK_START_DATE', 'Actual Work Start Date', 'date'], ['WORK_START_TIME', 'Actual Work Start Time'],
+  ['WORK_FINISH_DATE', 'Actual Work Finish Date', 'date'], ['WORK_FINISH_TIME', 'Actual Work Finish Time'],
+  ['FORECAST_END_DATE', 'Forecast End Date', 'date'], ['FORECAST_END_TIME', 'Forecast End Time'],
+  ['REASON', 'Reason for Confirmation'], ['CONFIRMATION_TEXT', 'Confirmation Remarks/Text'],
+  ['OPERATION_SHORT_TEXT', 'Short Text of the Operation'],
+  ['EXECUTION_START_DATE', 'Scheduled Execution Start Date', 'date'], ['EXECUTION_END_DATE', 'Scheduled Execution End Date', 'date'],
+  ['FORECAST_WORK', 'Forecast Work'],
+  ['EARLIEST_START_DATE', 'Earliest Scheduled Start Date', 'date'], ['LATEST_START_DATE', 'Latest Scheduled Start Date', 'date'],
+  ['EARLIEST_END_DATE', 'Earliest Scheduled End Date', 'date'], ['LATEST_END_DATE', 'Latest Scheduled End Date', 'date'],
+  ['TOTAL_CUMULATIVE_ACTUAL_WORK', 'Cumulative Actual Work Confirmed'], ['TOTAL_CUMULATIVE_ACTUAL_WORK_UNIT', 'Unit of Cumulative Actual Work'],
+  ['TOTAL_ACTUAL_DURATION', 'Total Actual Duration'], ['TOTAL_ACTUAL_DURATION_UNIT', 'Unit of Total Actual Duration'],
+  ['TOTAL_FORECAST_WORK', 'Total Forecast Work'], ['TOTAL_FORECAST_WORK_UNIT', 'Unit of Forecast Work'],
+  ['TOTAL_PLANNED_DURATION', 'Planned Duration'], ['TOTAL_PLANNED_DURATION_UNIT', 'Unit of Planned Duration'],
+  ['TOTAL_ACTUAL_START_DATE', 'Actual Start Date of Operation', 'date'], ['TOTAL_ACTUAL_START_TIME', 'Actual Start Time of Operation'],
+  ['TOTAL_ACTUAL_END_DATE', 'Actual End Date of Operation', 'date'], ['TOTAL_ACTUAL_END_TIME', 'Actual End Time of Operation'],
 ];
+const HIDDEN = new Set(['ORDER', 'ACTIVITY_ALIAS']);
 
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
-const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '';
+const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '' && String(v) !== '0000-00-00';
 
 /** Columns in SAP IW42 order for keys SAP actually returned with a value; unknown scalar keys appended. */
 export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineColumn[] => {
@@ -22,13 +47,13 @@ export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineCol
   for (const [key, label, kind = 'text'] of KNOWN) {
     used.add(key);
     if (!present(key)) continue;
-    if (label === 'Activity') { if (activityShown) continue; activityShown = true; }
+    if (label === 'Activity') { if (activityShown || lines.some(l => hasValue(l?.OPERATION))) continue; activityShown = true; }
     if (key === 'WORKHOURS' && cols.some(c => c.key === 'ISMNW')) continue;
     cols.push({ key, label, kind });
   }
   const extra: string[] = [];
   for (const l of lines) for (const [k, v] of Object.entries(l || {})) {
-    if (!used.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
+    if (!used.has(k) && !HIDDEN.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
   }
   return [...cols, ...extra.map(key => ({ key, label: key, kind: 'text' as const }))];
 };
@@ -36,6 +61,7 @@ export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineCol
 export const formatLineCell = (value: unknown, kind: LineColumn['kind']) => {
   const s = String(value ?? '').trim();
   if (kind === 'date') {
+    if (/^0+-?0+-?0+$/.test(s)) return '';
     const c = s.replace(/-/g, '');
     if (/^\d{8}$/.test(c)) return `${c.slice(6, 8)}.${c.slice(4, 6)}.${c.slice(0, 4)}`;
   }

@@ -10,8 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import { buildRequestBody, fetchSapConfigs, findActiveConfig, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
+import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, mapMassFetchRowToForm, pickMassFetchConfig, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
@@ -101,6 +101,30 @@ const OrderConfirmation = () => {
       toast.error('Enter a Work Order Number');
       return;
     }
+    const massConfig = pickMassFetchConfig(loadSapConfigs());
+    if (massConfig) {
+      setFetchingDetails(true);
+      try {
+        const result = await callOrderConfirmationMassFetch(massConfig, String(form.AUFNRD));
+        const details = result.orderDetails as OrderDetails | null;
+        if (result.status >= 200 && result.status < 300 && details) {
+          setOrderDetails(details);
+          setStage('lines');
+          setForm(prev => mapMassFetchRowToForm({ ...prev, AUFNRD: String(details.AUFNR || prev.AUFNRD || '') }, details.OPERATIONS[0]));
+          toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
+        } else if (result.status >= 200 && result.status < 300) {
+          toast.error(`No line items found for order ${form.AUFNRD}`);
+        } else {
+          toast.error(String(result.body || '').replace(/^"|"$/g, '') || `SAP Error (${result.status})`);
+        }
+      } catch (err) {
+        console.error('Order mass fetch failed:', err);
+        toast.error(err instanceof Error ? err.message : 'Failed to fetch order details');
+      } finally {
+        setFetchingDetails(false);
+      }
+      return;
+    }
     if (!displayConfig) {
       toast.error('No active "Order Confirmation Display" API configured. Open API Settings and add an Active POST config for order details.');
       return;
@@ -182,7 +206,7 @@ const OrderConfirmation = () => {
     const next = { ...prev };
     const set = (key: string, value: unknown) => { if (key in prev && value !== undefined && value !== '') next[key] = String(value); };
     set('VORNR', op?.ACTIVITY); set('WORK_CNTR', op?.ARBPL); set('PLANT', op?.WERKS); set('LTXA1', op?.LTXA1);
-    return next;
+    return 'CONFIRMATION_NUMBER' in (op || {}) || 'OPERATION' in (op || {}) ? mapMassFetchRowToForm(next, op) : next;
   });
 
   const renderConfiguredField = (field: SapFieldMapping) => {
@@ -267,7 +291,7 @@ const OrderConfirmation = () => {
         </div>
       ) : (<>
       <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-2 text-sm shadow-sm">
-        <div><span className="text-muted-foreground">Order </span><span className="font-mono font-semibold">{String(orderDetails?.AUFNR || form.AUFNRD)}</span>{orderDetails?.KTEXT ? <span className="ml-2">{String(orderDetails.KTEXT)}</span> : null}</div>
+        <div><span className="text-muted-foreground">Order </span><span className="font-mono font-semibold">{String(orderDetails?.AUFNR || form.AUFNRD)}</span>{orderDetails?.KTEXT ? <span className="ml-2">{String(orderDetails.KTEXT)}</span> : null}{orderDetails?.SYSTEM_STATUS ? <span className="ml-3 text-xs text-muted-foreground">{String(orderDetails.SYSTEM_STATUS)}</span> : null}</div>
         <Button variant="link" size="sm" onClick={() => { setOrderDetails(null); setStage('start'); }}>Change order</Button>
       </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
@@ -313,7 +337,7 @@ const OrderConfirmation = () => {
 
       </>)}
 
-      {stage === 'lines' && orderDetails && (
+      {stage === 'lines' && orderDetails && !orderDetails.MASS_FETCH && (
         <Card className="glass-card">
           <CardHeader><CardTitle className="text-base">Order Details Display</CardTitle></CardHeader>
           <CardContent className="space-y-5">

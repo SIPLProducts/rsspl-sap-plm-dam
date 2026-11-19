@@ -36,3 +36,4 @@
 - Order Confirmation fields are placed into SAP IW41 sections by SAP key via `orderConfirmationLayout` (unknown keys go to Additional), so layout never drops or adds configured fields.
 - Gate Pass Report config is identified by exact name 'Gate Pass <type> Report' and always sends GP_TYPE_FROM=[screen type]; rows count only when SAP replies success=true.
 - SAP settings writes go through `withDemoAdmin`, which restores the demo-admin account for the Admin demo role and retries once on refusal, because demo logins otherwise lack the signed-in admin the database requires.
+- The Order Confirmation Mass Fetch API is identified by ACTION=MASS_FETCH in its POST body template (fallback: POST to */dam/iw41/confirmation named Mass Fetch), not exact name; when absent the older display API is used.

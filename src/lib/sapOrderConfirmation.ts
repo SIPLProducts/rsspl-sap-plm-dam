@@ -210,3 +210,80 @@ export const callOrderConfirmation = async (
     displayMessage: formatOrderConfirmationSuccessMessage(result.body, normalizedPayload),
   };
 };
+/* ---------- Mass Fetch (ACTION=MASS_FETCH on /dam/iw41/confirmation) ---------- */
+
+const templateAction = (cfg: Pick<SapApiConfig, 'bodyTemplate'>) => {
+  try {
+    const t = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate;
+    return String((t as any)?.ACTION || '').trim().toUpperCase();
+  } catch { return ''; }
+};
+
+/** Identified by ACTION=MASS_FETCH in the body template, else a POST to /dam/iw41/confirmation named "mass fetch". */
+export const pickMassFetchConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'POST');
+  return active.find(c => templateAction(c) === 'MASS_FETCH')
+    || active.find(c => /\/dam\/iw41\/confirmation/i.test(c.endpointPath || '') && /mass\s*fetch/i.test(c.name || ''));
+};
+
+export const buildMassFetchPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {
+  let t: Record<string, unknown> = {};
+  try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; if (p && typeof p === 'object' && !Array.isArray(p)) t = p as any; } catch { /* ignore */ }
+  return { ...t, ACTION: String(t.ACTION || 'MASS_FETCH'), ORDER: String(order).trim() };
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Flatten SAP mass-fetch rows into the screen's order-details shape (OPERATIONS rows). */
+export const parseMassFetchResponse = (body: unknown) => {
+  let parsed = parseSapBody(body);
+  if (isObj(parsed)) {
+    const arr = Object.values(parsed).find(Array.isArray);
+    parsed = arr ?? [parsed];
+  }
+  const rows = (Array.isArray(parsed) ? parsed : []).filter(isObj);
+  const operations = rows.map(r => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) if (!isObj(v) && !Array.isArray(v)) out[k] = v;
+    if (isObj(r.CONFIRMATION_INPUT)) for (const [k, v] of Object.entries(r.CONFIRMATION_INPUT)) if (!isObj(v)) out[k] = v;
+    if (isObj(r.TOTAL_CONFIRMATION_DATA)) for (const [k, v] of Object.entries(r.TOTAL_CONFIRMATION_DATA)) if (!isObj(v)) out[`TOTAL_${k}`] = v;
+    out.ACTIVITY = out.OPERATION;
+    return out;
+  }).filter(r => Object.values(r).some(v => String(v ?? '').trim() !== '' && String(v) !== '0000-00-00'));
+  const header = rows.map(r => r.HEADER_DATA).find(isObj) || {};
+  if (!operations.length) return null;
+  return {
+    AUFNR: String(header.ORDER || operations[0].ORDER || ''),
+    KTEXT: String(header.ORDER_DESCRIPTION || ''),
+    SYSTEM_STATUS: String(header.SYSTEM_STATUS || ''),
+    MASS_FETCH: true,
+    OPERATIONS: operations,
+  };
+};
+
+/** Mass-fetch keys -> existing Confirmation Data form keys (applied only when the form has the key). */
+export const MASS_FETCH_FORM_ALIASES: Record<string, string[]> = {
+  OPERATION: ['VORNR'], SUB_OPERATION: ['UVORN'], CONFIRMATION_NUMBER: ['RUECK'], CONFIRMATION_COUNTER: ['RMZHL'],
+  WORK_CENTER: ['WORK_CNTR', 'ARBPL'], PLANT: ['PLANT', 'WERKS'], ACTUAL_WORK: ['ACT_WORK', 'ISMNW'], UNIT: ['UN_WORK', 'ARBEH'],
+  FINAL_CONFIRMATION: ['AUERU'], NO_REMAINING_WORK: ['LEKNW'], CLEAR_OPEN_RESERVATIONS: ['AUSOR'], POSTING_DATE: ['BUDAT'],
+  ACCOUNTING_INDICATOR: ['BEMOT'], REMAINING_WORK: ['OFMNW'], REMAINING_WORK_UNIT: ['OFMNU'], ACTUAL_DURATION: ['IDAUR'],
+  ACTUAL_DURATION_UNIT: ['IDAUE'], WORK_START_DATE: ['ISDD'], WORK_START_TIME: ['ISDZ'], WORK_FINISH_DATE: ['IEDD'],
+  WORK_FINISH_TIME: ['IEDZ'], FORECAST_END_DATE: ['PEDD'], FORECAST_END_TIME: ['PEDZ'], REASON: ['GRUND'],
+  CONFIRMATION_TEXT: ['LTXA1_CONF', 'CONF_TEXT'], OPERATION_SHORT_TEXT: ['LTXA1'],
+};
+
+export const mapMassFetchRowToForm = <T extends Record<string, unknown>>(prev: T, row: Record<string, unknown>): T => {
+  const next: Record<string, unknown> = { ...prev };
+  for (const [src, targets] of Object.entries(MASS_FETCH_FORM_ALIASES)) {
+    const v = row[src];
+    if (v === undefined || v === null || String(v).trim() === '' || String(v) === '0000-00-00') continue;
+    for (const t of targets) if (t in prev) next[t] = typeof prev[t] === 'number' ? Number(v) : String(v);
+  }
+  return next as T;
+};
+
+export const callOrderConfirmationMassFetch = async (config: SapApiConfig, order: string) => {
+  const payload = buildMassFetchPayload(config, order);
+  const result = await callSapViaProxy({ ...config, method: 'POST' } as SapApiConfig, payload);
+  return { ...result, orderDetails: parseMassFetchResponse(result.body) };
+};
