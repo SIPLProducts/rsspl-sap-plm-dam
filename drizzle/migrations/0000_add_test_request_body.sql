@@ -1,0 +1,1 @@
+ALTER TABLE public.sap_api_configs ADD COLUMN IF NOT EXISTS test_request_body text NOT NULL DEFAULT '';

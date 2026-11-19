@@ -587,6 +587,7 @@ const rowToConfig = (r: DbRow): SapApiConfig & { description?: string; fields?: 
   responsePreview: r.response_preview ?? '',
   bodyTemplate: r.body_template ?? '',
   bodyRootKey: r.body_root_key ?? '',
+  testRequestBody: (r as any).test_request_body ?? '',
 } as any);
 
 const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
@@ -611,7 +612,8 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
   response_preview: c.responsePreview ?? '',
   body_template: c.bodyTemplate ?? '',
   body_root_key: c.bodyRootKey ?? '',
-});
+  test_request_body: c.testRequestBody ?? '',
+} as any);
 
 // UUID check — DB requires uuid for `id`. Legacy local ids (e.g. "1", "abc123")
 // must be replaced before insert.

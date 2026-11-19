@@ -36,6 +36,7 @@ export type Database = {
           sap_client: string
           status: string
           system: string
+          test_request_body: string
           timeout: string
           updated_at: string
           username: string
@@ -61,6 +62,7 @@ export type Database = {
           sap_client?: string
           status?: string
           system?: string
+          test_request_body?: string
           timeout?: string
           updated_at?: string
           username?: string
@@ -86,6 +88,7 @@ export type Database = {
           sap_client?: string
           status?: string
           system?: string
+          test_request_body?: string
           timeout?: string
           updated_at?: string
           username?: string

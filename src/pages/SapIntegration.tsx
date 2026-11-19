@@ -861,7 +861,9 @@ export default function SapIntegration() {
     setActiveTab('api-details');
     // Pre-fill test body: the endpoint's own combined payload template wins,
     // otherwise fall back to the built-in sample payloads.
-    if ((cfg.bodyTemplate || '').trim()) {
+    if (((cfg as any).testRequestBody || '').trim()) {
+      setTestRequestBody((cfg as any).testRequestBody as string);
+    } else if ((cfg.bodyTemplate || '').trim()) {
       setTestRequestBody(cfg.bodyTemplate as string);
     } else if (selectNotificationDisplayConfig([{ ...cfg, status: 'Active' } as SapApiConfig])) {
       setTestRequestBody('');
@@ -925,7 +927,7 @@ export default function SapIntegration() {
     setSaving(true);
     try {
       const previousId = editingConfig.id;
-      const saved = await upsertSapConfig(editingConfig, previousId);
+      const saved = await upsertSapConfig({ ...editingConfig, testRequestBody }, previousId);
       const synced = await fetchSapConfigs();
       const next = synced.length > 0 ? synced : loadSapConfigs();
       setConfigs(next as unknown as ApiConfig[]);
@@ -1030,34 +1032,24 @@ export default function SapIntegration() {
         proxyPayload.body = parsedRequest.value;
         if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateNotificationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateNotificationPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateWorkOrderPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isChangeWorkOrderConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isWorkOrderLookupConfig(editingConfig)) {
           proxyPayload.body = normalizeWorkOrderLookupPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isChangeFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeFunctionalLocationPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isCreateTaskListConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateTaskListPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         } else if (isOrderConfirmationConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
-          setTestRequestBody(JSON.stringify(proxyPayload.body, null, 2));
         }
       }
 
