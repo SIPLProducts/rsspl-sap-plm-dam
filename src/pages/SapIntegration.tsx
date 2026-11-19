@@ -688,7 +688,7 @@ import {
   saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
-  fetchSapSystems, fetchMiddlewareSettings,
+  fetchSapSystems, fetchMiddlewareSettings, callSapViaProxy,
 } from '@/lib/sapConfig';
 import { REQUISITION_LETTER_CONFIGS, missingRequisitionLetterConfigs } from '@/lib/sapRequisitionLetterConfigs';
 import { MATERIAL_SLIP_CONFIGS, missingMaterialSlipConfigs } from '@/lib/sapMaterialSlip';
@@ -1094,8 +1094,10 @@ export default function SapIntegration() {
         ? await callCreateFunctionalLocation(sapConfig, proxyPayload.body)
         : isCreateTaskListConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callCreateTaskList(sapConfig, proxyPayload.body)
-        : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        : isOrderConfirmationConfig(editingConfig) && isSingleLineOrderConfirmationBody(proxyPayload.body) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmation(sapConfig, proxyPayload.body)
+        : isOrderConfirmationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
+        ? await callSapViaProxy({ ...sapConfig, method } as SapApiConfig, proxyPayload.body)
         : await (async () => {
             const controller = new AbortController();
             const timeoutMs = (parseInt(resolved.timeout) || 30000) * (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? 2 : 1) + 5000;
@@ -1173,7 +1175,7 @@ export default function SapIntegration() {
       if (isChangeWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
         localStorage.setItem(CHANGE_WORK_ORDER_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
-      if (isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
+      if (isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body && isSingleLineOrderConfirmationBody(proxyPayload.body)) {
         localStorage.setItem(ORDER_CONFIRMATION_TEMPLATE_KEY, JSON.stringify(proxyPayload.body));
       }
       if (isChangeFunctionalLocationConfig(editingConfig) && statusCode >= 200 && statusCode < 300 && !business.failed && proxyPayload.body) {
