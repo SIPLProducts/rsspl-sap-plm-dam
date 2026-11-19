@@ -289,3 +289,11 @@ export const callOrderConfirmationMassFetch = async (config: SapApiConfig, order
   const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
   return { ...result, isHtml, orderDetails: isHtml ? null : parseMassFetchResponse(result.body) };
 };
+
+/** True only for the flat single-line confirmation body; ACTION-based or row-list bodies (e.g. MASS_CREATE) must be sent as typed. */
+export const isSingleLineOrderConfirmationBody = (payload: unknown): boolean => {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  const obj = payload as Record<string, unknown>;
+  if (Object.keys(obj).some(k => k.toUpperCase() === 'ACTION')) return false;
+  return !Object.values(obj).some(v => Array.isArray(v));
+};

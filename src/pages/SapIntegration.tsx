@@ -29,7 +29,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
-import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
@@ -1048,7 +1048,7 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeCreateFunctionalLocationPayload(proxyPayload.body);
         } else if (isCreateTaskListConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateTaskListPayload(proxyPayload.body);
-        } else if (isOrderConfirmationConfig(editingConfig)) {
+        } else if (isOrderConfirmationConfig(editingConfig) && isSingleLineOrderConfirmationBody(proxyPayload.body)) {
           proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
         }
       }
