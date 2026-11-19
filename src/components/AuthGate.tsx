@@ -18,6 +18,6 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
     fetchMiddlewareSettings().catch(() => {});
   }, [session?.user.id]);
   if (session === undefined) return null;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session && localStorage.getItem('demo_session') !== '1') return <Navigate to="/login" replace />;
   return <>{children}</>;
 };

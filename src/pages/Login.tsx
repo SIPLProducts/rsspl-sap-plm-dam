@@ -164,11 +164,7 @@ const Login = () => {
   };
 
   const handleDemoLogin = async (roleId: RoleId, roleName: string, _demoUserId: string) => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      toast({ title: 'Sign in first', description: 'Enter your email and password, then pick a demo role.', variant: 'destructive' });
-      return;
-    }
+    localStorage.setItem('demo_session', '1');
     setCurrentRole(roleId);
     toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
     navigate('/');
