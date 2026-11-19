@@ -67,3 +67,19 @@ export const formatLineCell = (value: unknown, kind: LineColumn['kind']) => {
   }
   return s;
 };
+
+/** Keys that identify the SAP confirmation record; never editable in the lines table. */
+export const READ_ONLY_LINE_KEYS = new Set(['CONFIRMATION_NUMBER', 'CONFIRMATION_COUNTER', 'RUECK']);
+
+/** SAP date (YYYYMMDD or YYYY-MM-DD) -> date input value (YYYY-MM-DD); blank/zero -> ''. */
+export const lineDateToInput = (value: unknown) => {
+  const c = String(value ?? '').trim().replace(/-/g, '');
+  if (!/^\d{8}$/.test(c) || /^0+$/.test(c)) return '';
+  return `${c.slice(0, 4)}-${c.slice(4, 6)}-${c.slice(6, 8)}`;
+};
+
+/** Date input value -> the same format the original SAP value used (dashed or compact). */
+export const inputToLineDate = (input: string, original: unknown) => {
+  if (!input) return '';
+  return String(original ?? '').includes('-') ? input : input.replace(/-/g, '');
+};

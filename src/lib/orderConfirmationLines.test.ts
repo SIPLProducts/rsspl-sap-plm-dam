@@ -16,3 +16,18 @@ describe('buildLineColumns', () => {
     expect(formatLineCell('20261118', 'date')).toBe('18.11.2026');
   });
 });
+
+import { READ_ONLY_LINE_KEYS, lineDateToInput, inputToLineDate } from './orderConfirmationLines';
+describe('editable lines', () => {
+  it('keeps confirmation number and counter read-only', () => {
+    expect(READ_ONLY_LINE_KEYS.has('CONFIRMATION_NUMBER')).toBe(true);
+    expect(READ_ONLY_LINE_KEYS.has('CONFIRMATION_COUNTER')).toBe(true);
+    expect(READ_ONLY_LINE_KEYS.has('ACTUAL_WORK')).toBe(false);
+  });
+  it('round-trips SAP dates in their original format', () => {
+    expect(lineDateToInput('20261118')).toBe('2026-11-18');
+    expect(lineDateToInput('0000-00-00')).toBe('');
+    expect(inputToLineDate('2026-11-19', '20261118')).toBe('20261119');
+    expect(inputToLineDate('2026-11-19', '2026-11-18')).toBe('2026-11-19');
+  });
+});

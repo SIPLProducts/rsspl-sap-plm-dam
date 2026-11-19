@@ -1,4 +1,4 @@
-import { buildLineColumns, formatLineCell } from '@/lib/orderConfirmationLines';
+import { buildLineColumns, formatLineCell, READ_ONLY_LINE_KEYS, lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -211,6 +211,14 @@ const OrderConfirmation = () => {
     return 'CONFIRMATION_NUMBER' in (op || {}) || 'OPERATION' in (op || {}) ? mapMassFetchRowToForm(next, op) : next;
   });
 
+  const updateLine = (index: number, key: string, value: string) => {
+    const ops = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
+    if (!ops[index]) return;
+    const row = { ...ops[index], [key]: value };
+    setOrderDetails(prev => prev ? { ...prev, OPERATIONS: ops.map((r, i) => (i === index ? row : r)) } as any : prev);
+    pickOperation(row);
+  };
+
   const renderConfiguredField = (field: SapFieldMapping) => {
     const parameter = String(field.sapParameter || '').trim();
     const label = field.uiFieldName || parameter;
@@ -311,7 +319,12 @@ const OrderConfirmation = () => {
                 const active = String(op.ACTIVITY || '') === String(form.VORNR || '');
                 return (
                   <tr key={`${op.ACTIVITY}-${index}`} onClick={() => pickOperation(op)} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
-                    {lineColumns.map(c => <td key={c.key} className="p-2">{c.kind === 'flag' ? <Checkbox checked={String(op[c.key]).toUpperCase() === 'X'} disabled aria-label={c.label} /> : formatLineCell(op[c.key], c.kind)}</td>)}
+                    {lineColumns.map(c => <td key={c.key} className="p-1.5" onClick={e => { if (!READ_ONLY_LINE_KEYS.has(c.key)) e.stopPropagation(); }}>{
+                      READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
+                      : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />
+                      : c.kind === 'date' ? <Input type="date" className="h-8 w-40 text-sm" aria-label={c.label} value={lineDateToInput(op[c.key])} onChange={e => updateLine(index, c.key, inputToLineDate(e.target.value, op[c.key]))} />
+                      : <Input className="h-8 min-w-24 text-sm" aria-label={c.label} value={String(op[c.key] ?? '')} onChange={e => updateLine(index, c.key, e.target.value)} />
+                    }</td>)}
                   </tr>
                 );
               })}</tbody>
