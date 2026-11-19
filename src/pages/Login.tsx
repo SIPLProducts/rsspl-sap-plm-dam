@@ -166,6 +166,15 @@ const Login = () => {
   const handleDemoLogin = async (roleId: RoleId, roleName: string, _demoUserId: string) => {
     localStorage.setItem('demo_session', '1');
     setCurrentRole(roleId);
+    if (roleId === 'ADMIN') {
+      try {
+        const { data, error } = await supabase.functions.invoke('demo-admin-session');
+        if (error || !data?.access_token) throw error ?? new Error('No session');
+        await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+      } catch {
+        toast({ title: 'Saving settings unavailable', description: 'Admin sign-in for saving could not be started.', variant: 'destructive' });
+      }
+    }
     toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
     navigate('/');
   };
