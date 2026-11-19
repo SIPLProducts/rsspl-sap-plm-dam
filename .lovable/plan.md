@@ -19,3 +19,6 @@
 - Row click maps new keys onto existing form keys via one alias table (e.g. CONFIRMATION_NUMBER→RUECK, WORK_CENTER→ARBPL, ACTUAL_WORK→ISMNW, WORK_START_DATE→ISDD), only for fields the form already has.
 - Tests using your sample reply: config selection, request body, row flattening, header, alias mapping.
 - Record the config-identification rule in project rules.
+
+## Column labels
+- Table headings and box labels use the descriptions from your field list (e.g. CONFIRMATION_NUMBER "Confirmation Number", WORK_START_TIME "Actual Work Start Time", CUMULATIVE_ACTUAL_WORK "Cumulative Actual Work Confirmed"). Any field not in the list keeps its SAP name.
