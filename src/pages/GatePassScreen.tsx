@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FilePlus2, FilePen, Eye, FileBarChart, PackageCheck, Building2, Factory, Printer, Search, type LucideIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -10,11 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
-import { findRlDisplayConfig, fetchRgpRecord } from '@/lib/sapRgpChange';
 import {
-  NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, emptyRows, findGatePassConfig, gatePassTCode, gatePassTitle,
-  kindFromSlug, MATERIAL_ROWS, submitGatePassAction, validateGatePass, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
+  DEPARTMENTS, GP_STATUSES, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, findGatePassConfig, gatePassTCode, gatePassTitle,
+  kindFromSlug, MATERIAL_ROWS, emptyRows, type ApprovalHistory, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
 } from '@/lib/gatePass';
+import { OptionF4Input, type F4Option } from '@/components/shared/OptionF4Input';
+import { callGatePass, type GatePassApproval, type GatePassResult, type GatePassSapAction } from '@/lib/sapGatePass';
 import { PlantF4Input } from '@/components/shared/PlantF4Input';
 import { emptyReportFilters, fetchGatePassReport, type GatePassReportFilters, type GatePassReportRow } from '@/lib/sapGatePassReport';
 
@@ -40,6 +41,22 @@ const REPORT_COLS: [keyof GatePassReportRow, string][] = [
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const blankForm = (): GatePassForm => ({ gpNo: '', rlNo: '', plant: '', plantName: '', date: today(), department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: '', preparedBy: '' });
+
+const REPORT_F4: Partial<Record<keyof GatePassReportFilters, F4Option[]>> = {
+  deptFrom: DEPARTMENTS.map(d => ({ value: d.replace(/ Department$/, '') })), deptTo: DEPARTMENTS.map(d => ({ value: d.replace(/ Department$/, '') })),
+  statusFrom: GP_STATUSES.map(v => ({ value: v })), statusTo: GP_STATUSES.map(v => ({ value: v })),
+};
+type Ok = Extract<GatePassResult, { ok: true }>;
+/** Stage decisions from SAP's status and current level (level N pending means levels below N approved). */
+const historyFrom = (r: Ok): ApprovalHistory => {
+  const h = emptyHistory(); const st = r.header.gpStatus.toUpperCase(); const lvl = Number(r.header.gpLevel) || 0;
+  STAGES.forEach((s, i) => {
+    const n = i + 1; const ap = r.approvals.find(a => Number(a.level) === n);
+    const decision = st === 'APPROVED' ? 'approved' : n < lvl ? 'approved' : n === lvl && st === 'REJECTED' ? 'rejected' : 'pending';
+    h[s.key] = { decision, name: ap?.approver || '', date: '' };
+  });
+  return h;
+};
 
 const ApiNotice = ({ kind, actions }: { kind: GatePassKind; actions: GatePassAction[] }) => {
   const missing = actions.filter(a => !findGatePassConfig(kind, a));
@@ -72,7 +89,13 @@ const GatePassScreen = () => {
   const [rows, setRows] = useState(emptyRows);
   const [errors, setErrors] = useState<string[]>([]);
   const busy = useRef(false);
-  const history = useMemo(emptyHistory, []);
+  const [history, setHistory] = useState<ApprovalHistory>(emptyHistory);
+  const [approvals, setApprovals] = useState<GatePassApproval[]>([]);
+  const [itemNos, setItemNos] = useState<string[]>([]);
+  const [gpStatus, setGpStatus] = useState('');
+  const [gpOptions, setGpOptions] = useState<F4Option[]>([]);
+  const [gpOptLoading, setGpOptLoading] = useState(false);
+  const loadedFor = useRef('');
   const [rf, setRf] = useState<GatePassReportFilters>(emptyReportFilters);
   const [report, setReport] = useState<GatePassReportRow[] | null>(null);
   const [reportError, setReportError] = useState('');
@@ -101,20 +124,50 @@ const GatePassScreen = () => {
     </div>
   );
 
-  const loadLetter = async () => {
+  const apply = (r: Ok) => {
+    const h = r.header;
+    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.reqName });
+    const items = r.items.slice(0, Math.max(MATERIAL_ROWS, r.items.length));
+    setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
+    const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks }));
+    setRows([...rr, ...Array.from({ length: Math.max(0, MATERIAL_ROWS - rr.length) }, emptyRow)]);
+    setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(historyFrom(r));
+  };
+  const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[]): Promise<GatePassResult> => {
+    const cfg = findGatePassConfig(kind, a);
+    if (!cfg) return { ok: false, message: NOT_CONFIGURED };
+    try { return await callGatePass(cfg, kind, sap, no, items); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
+  };
+  const doLookup = async (a: GatePassAction, sap: GatePassSapAction) => {
     if (!lookup.trim() || loading) return;
     setLoading(true); setError('');
+    const r = await call(a, sap, lookup.trim());
+    setLoading(false);
+    if (!r.ok) { setError(r.message); return; }
+    apply(r); setStep(2);
+  };
+  const loadLetter = () => doLookup('Fetch RL', 'FETCH_RL');
+  const loadGp = () => doLookup('Display', 'FETCH_GP');
+  const loadGpOptions = async () => {
+    if (loadedFor.current === kind || gpOptLoading) return;
+    const cfg = findGatePassConfig(kind, 'Report'); if (!cfg) return;
+    setGpOptLoading(true);
     try {
-      const cfg = findRlDisplayConfig();
-      if (!cfg) throw new Error('The "RL Display" API is not active in API Settings.');
-      const rec = await fetchRgpRecord(cfg, lookup.trim(), kind);
-      if (!rec) throw new Error(`No ${kind} requisition letter ${lookup.trim()} was found in SAP.`);
-      setForm({ ...blankForm(), rlNo: rec.rlNo, plant: rec.plant, plantName: rec.plantName, department: rec.department, order: rec.order, po: rec.po, address: rec.address, vehicle: rec.vehicle, purpose: rec.purpose, returnDate: kind === 'RGP' ? rec.returnDate : '', preparedBy: rec.reqName });
-      const r = rec.rows.slice(0, MATERIAL_ROWS).map(x => ({ ...emptyRow(), code: x.code, desc: x.desc, uom: x.uom, qty: x.qty }));
-      setRows([...r, ...Array.from({ length: MATERIAL_ROWS - r.length }, emptyRow)]);
-      setStep(2);
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setLoading(false); }
+      const res = await fetchGatePassReport(cfg, kind, emptyReportFilters());
+      if (res.ok) { loadedFor.current = kind; const seen = new Map<string, string>(); res.rows.forEach(r => r.gpNo && !seen.has(r.gpNo) && seen.set(r.gpNo, [r.gpStatus, r.plant].filter(Boolean).join(' · '))); setGpOptions([...seen].map(([value, label]) => ({ value, label }))); }
+    } catch { /* manual entry still works */ } finally { setGpOptLoading(false); }
+  };
+
+  const write = async (a: GatePassAction, sap: GatePassSapAction, no: string, confirmText: string, items?: { itemNo: string; remarks: string }[]) => {
+    if (busy.current || !no) return;
+    const c = await Swal.fire({ icon: 'question', text: confirmText, showCancelButton: true, confirmButtonText: 'Yes' });
+    if (!c.isConfirmed) return;
+    busy.current = true; setLoading(true);
+    try {
+      const r = await call(a, sap, no, items);
+      if (r.ok) { apply(r); loadedFor.current = ''; }
+      await Swal.fire({ icon: r.ok ? 'success' : 'error', text: r.message || (r.ok ? 'Done.' : 'SAP did not confirm the request.') });
+    } finally { busy.current = false; setLoading(false); }
   };
 
   const runReport = async () => {
@@ -130,22 +183,13 @@ const GatePassScreen = () => {
     finally { if (seq === reportSeq.current) setReportLoading(false); }
   };
 
-  const run = async (action: GatePassAction, validate = false) => {
-    if (busy.current) return;
-    if (validate) { const v = validateGatePass(kind, form, rows); setErrors(v); if (v.length) return; }
-    busy.current = true;
-    try {
-      const res = await submitGatePassAction(kind, action);
-      await Swal.fire({ icon: 'info', title: 'Not sent to SAP', text: res.message });
-    } finally { busy.current = false; }
-  };
-
-  const lookupStep = (label: string, onGo: () => void, actions: GatePassAction[]) => (
+  const lookupStep = (label: string, onGo: () => void, actions: GatePassAction[], gpF4 = false) => (
     <Card className="max-w-lg"><CardContent className="space-y-3 p-6">
       <ApiNotice kind={kind} actions={actions} />
       <Label>{label}</Label>
       <div className="flex gap-2">
-        <Input value={lookup} onChange={e => setLookup(e.target.value)} onKeyDown={e => e.key === 'Enter' && onGo()} />
+        {gpF4 ? <OptionF4Input allowCustom value={lookup} onChange={setLookup} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} placeholder="Select or type Gate Pass No." />
+          : <Input value={lookup} onChange={e => setLookup(e.target.value)} onKeyDown={e => e.key === 'Enter' && onGo()} />}
         <Button onClick={onGo} disabled={loading || !lookup.trim()}><Search className="mr-1 h-4 w-4" />{loading ? 'Loading…' : 'Continue'}</Button>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -155,25 +199,38 @@ const GatePassScreen = () => {
   const errorList = errors.length > 0 && <Alert variant="destructive"><AlertDescription><ul className="list-disc pl-4">{errors.map(e => <li key={e}>{e}</li>)}</ul></AlertDescription></Alert>;
   const stage = STAGES.find(s => s.key === tab)?.key as GatePassStage | undefined;
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
-  const gpLookup = () => { setError(''); if (!findGatePassConfig(kind, 'Display')) setError(NOT_CONFIGURED); };
+  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={approvals} status={gpStatus} showGpNo={!!form.gpNo} readOnly={!extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
+  const reset = () => { setStep(1); setErrors([]); setError(''); };
+  const remarkItems = () => itemNos.map((n, i) => ({ itemNo: n, remarks: rows[i]?.remarks ?? '' }));
 
   return (
     <div className="space-y-4">
       <Header kind={kind} tab={tab} back={back} />
       <div className="print:hidden space-y-4">
         {tab === 'create' && (step === 1
-          ? lookupStep(`${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass Requisition Letter No.`, loadLetter, ['Create'])
+          ? lookupStep(`${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass Requisition Letter No.`, loadLetter, ['Fetch RL', 'Create'])
           : <>
-              <ApiNotice kind={kind} actions={['Create']} />
               {errorList}
-              <GatePassFormView kind={kind} form={form} rows={rows} history={history} onForm={setForm} onRows={setRows} />
+              {view()}
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => { setStep(1); setErrors([]); }}>Cancel</Button>
+                <Button variant="outline" onClick={reset}>Cancel</Button>
                 <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>
-                <Button onClick={() => run('Create', true)}>Send to Store Incharge Approval</Button>
+                <Button disabled={loading || !!form.gpNo} onClick={() => write('Create', 'GENERATE_GP', form.rlNo, `Generate the gate pass for requisition letter ${form.rlNo} and send it for approval?`)}>{form.gpNo ? `Gate Pass ${form.gpNo} generated` : 'Generate Gate Pass'}</Button>
               </div>
             </>)}
-        {(tab === 'change' || tab === 'display') && lookupStep(gpLabel, gpLookup, tab === 'change' ? ['Display', 'Change'] : ['Display'])}
+        {(tab === 'change' || tab === 'display' || stage) && step === 1 && lookupStep(gpLabel, loadGp, tab === 'change' ? ['Display', 'Change'] : tab === 'display' ? ['Display'] : ['Display', 'Approve', 'Reject', 'Revoke'], true)}
+        {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
+          {view({ remarksOnly: tab === 'change' })}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={reset}>Back</Button>
+            {tab === 'change' && <Button disabled={loading} onClick={() => write('Change', 'UPDATE_GP_REMARKS', form.gpNo, `Save item remarks for gate pass ${form.gpNo}?`, remarkItems())}>Save</Button>}
+            {stage && <>
+              <Button variant="outline" disabled={loading} onClick={() => write('Revoke', 'REVOKE_GP', form.gpNo, `Revoke gate pass ${form.gpNo}?`)}>Revoke</Button>
+              <Button variant="destructive" disabled={loading} onClick={() => write('Reject', 'REJECT_GP', form.gpNo, `Reject gate pass ${form.gpNo}?`)}>Reject</Button>
+              <Button disabled={loading} onClick={() => write('Approve', 'APPROVE_GP', form.gpNo, `Approve gate pass ${form.gpNo}?`)}>Approve</Button>
+            </>}
+          </div>
+        </>}
         {tab === 'report' && (
           <Card><CardContent className="space-y-3 p-6">
             <ApiNotice kind={kind} actions={['Report']} />
@@ -182,7 +239,7 @@ const GatePassScreen = () => {
               {REPORT_FIELDS.map(([l, a, b, ty]) => (
                 <div key={a} className="contents">
                   <Label className="self-center text-xs">{l}</Label>
-                  {([a, b] as const).map(k => a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
+                  {([a, b] as const).map(k => REPORT_F4[k] ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={REPORT_F4[k]!} /> : k === 'gpFrom' || k === 'gpTo' ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} /> : a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
                 </div>
               ))}
             </div>
@@ -200,12 +257,6 @@ const GatePassScreen = () => {
                 </table>
               </div>
             ))}
-          </CardContent></Card>
-        )}
-        {stage && (
-          <Card><CardContent className="space-y-3 p-6">
-            <ApiNotice kind={kind} actions={['Report', 'Approve', 'Reject']} />
-            <p className="text-sm text-muted-foreground">Gate passes waiting for {STAGES.find(s => s.key === stage)?.label} approval appear here once the SAP list API is connected. Approval follows Store Incharge → Plant SCM Head → Plant Head.</p>
           </CardContent></Card>
         )}
         {tab === 'display' && step === 2 && <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>}

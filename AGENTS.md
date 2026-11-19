@@ -32,7 +32,7 @@
 
 - The Measuring Document Display API is identified by a GET to a */mes_document/doc address (not by name); an all-blank reply row means not found, never an empty document.
 - The Measuring Point Fetch API is a GET to */mes_document/doc whose body template wraps fields in a `get_data` object; Document Display is the same address without it, so the two are told apart by template shape, not name.
-- Gate Pass (ZPM_RGP/ZPM_NRGP) configs are picked by exact name 'Gate Pass <type> <action>' with no cross-type fallback; writes stay blocked until each SAP API reply contract is connected, so no success is ever inferred.
+- Gate Pass (ZPM_RGP/ZPM_NRGP) configs are picked by exact name 'Gate Pass <type> <action>'; non-Report actions fall back only to the same type's active Report connection (shared SAP address), never the other type. Writes succeed only on success="true" with a matching gpType, never retried.
 - Order Confirmation fields are placed into SAP IW41 sections by SAP key via `orderConfirmationLayout` (unknown keys go to Additional), so layout never drops or adds configured fields.
 - Gate Pass Report config is identified by exact name 'Gate Pass <type> Report' and always sends GP_TYPE_FROM=[screen type]; rows count only when SAP replies success=true.
 - SAP settings writes go through `withDemoAdmin`, which restores the demo-admin account for the Admin demo role and retries once on refusal, because demo logins otherwise lack the signed-in admin the database requires.

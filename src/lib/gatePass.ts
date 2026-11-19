@@ -1,5 +1,4 @@
-// Gate Pass (ZPM_RGP / ZPM_NRGP) rules from the FSD sheets. SAP APIs are not supplied yet:
-// placeholder configs are Inactive with empty addresses, and every write is blocked until connected.
+// Gate Pass (ZPM_RGP / ZPM_NRGP) rules from the FSD sheets and SAP API config definitions.
 import { loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 
 export type GatePassKind = 'RGP' | 'NRGP';
@@ -12,6 +11,8 @@ export const gatePassTCode = (k: GatePassKind) => k === 'RGP' ? 'ZPM_RGP' : 'ZPM
 export const hasReturnDate = (k: GatePassKind) => k === 'RGP';
 
 export const DEPARTMENTS = ['Electrical Department', 'Mechanical Department', 'C&I Department', 'Operations Department', 'HSE Department', 'IT Department', 'Civil Department'];
+export const UOMS = ['EA', 'NOS', 'KG', 'G', 'M', 'MM', 'L', 'SET', 'PC', 'BOX', 'ROL', 'PAA', 'TON'];
+export const GP_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'];
 export const MATERIAL_ROWS = 8;
 export const PRINT_ROWS = 9;
 export const FIELD_LIMITS = { qty: 6, remarks: 40, preparedBy: 20, purpose: 40, address: 60, vehicle: 10, uom: 8 } as const;
@@ -67,34 +68,37 @@ export const validateGatePass = (k: GatePassKind, f: GatePassForm, rows: GatePas
   return e;
 };
 
-export type GatePassAction = 'Create' | 'Change' | 'Display' | 'Report' | 'Approve' | 'Reject';
-const ACTIONS: GatePassAction[] = ['Create', 'Change', 'Display', 'Report', 'Approve', 'Reject'];
+export type GatePassAction = 'Fetch RL' | 'Create' | 'Change' | 'Display' | 'Report' | 'Approve' | 'Reject' | 'Revoke';
+const ACTIONS: GatePassAction[] = ['Fetch RL', 'Create', 'Change', 'Display', 'Report', 'Approve', 'Reject', 'Revoke'];
 const cfgName = (k: GatePassKind, a: GatePassAction) => `Gate Pass ${k} ${a}`;
 const REPORT_TEMPLATE = (k: GatePassKind) => JSON.stringify({ ACTION: 'FETCH_GP_REPORT', PLANT_FROM: [], PLANT_TO: [], DATE_FROM: [], DATE_TO: [], DEPARTMENT_FROM: [], DEPARTMENT_TO: [], MAINTENANCE_ORDER_FROM: [], MAINTENANCE_ORDER_TO: [], PURCHASE_ORDER_FROM: [], PURCHASE_ORDER_TO: [], GP_NO_FROM: [], GP_NO_TO: [], GP_TYPE_FROM: [k], GP_TYPE_TO: [], GP_STATUS_FROM: [], GP_STATUS_TO: [] }, null, 2);
-const make = (k: GatePassKind, a: GatePassAction) => a === 'Report' ? ({
-  id: `gp-${k.toLowerCase()}-report`, name: cfgName(k, a),
-  description: `${gatePassTitle(k)} Report — FETCH_GP_REPORT`,
-  module: 'Gate Pass', baseUrl: '', endpointPath: '/dam_form_apis/rgp/gatepass', method: 'PUT',
+export const SAP_ACTION: Record<Exclude<GatePassAction, 'Report'>, string> = {
+  'Fetch RL': 'FETCH_RL', Create: 'GENERATE_GP', Display: 'FETCH_GP', Change: 'UPDATE_GP_REMARKS', Approve: 'APPROVE_GP', Reject: 'REJECT_GP', Revoke: 'REVOKE_GP',
+};
+const template = (a: Exclude<GatePassAction, 'Report'>) => JSON.stringify(
+  a === 'Fetch RL' || a === 'Create' ? { ACTION: SAP_ACTION[a], USERID: '', RL_NO: '' }
+  : a === 'Change' ? { ACTION: SAP_ACTION[a], USERID: '', GP_NO: '', ITEMS: [{ ITEM_NO: '', REMARKS: '' }] }
+  : { ACTION: SAP_ACTION[a], USERID: '', GP_NO: '' }, null, 2);
+const make = (k: GatePassKind, a: GatePassAction) => ({
+  id: `gp-${k.toLowerCase()}-${a.toLowerCase().replace(/\s+/g, '-')}`, name: cfgName(k, a),
+  description: `${gatePassTitle(k)} ${a} — ${a === 'Report' ? 'FETCH_GP_REPORT' : SAP_ACTION[a]}`,
+  module: 'Gate Pass', baseUrl: '', endpointPath: '/dam_form_apis/rgp/gatepass', method: a === 'Report' ? 'PUT' : 'POST',
   authType: 'Basic Auth', sapClient: '300', timeout: '30000', connectionMode: '', status: 'Active' as const,
-  username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], bodyTemplate: REPORT_TEMPLATE(k), bodyRootKey: '',
-}) : ({
-  id: `gp-${k.toLowerCase()}-${a.toLowerCase()}`, name: cfgName(k, a),
-  description: `${gatePassTitle(k)} ${a} — SAP API not supplied yet; enter address, method and body when available`,
-  module: 'Gate Pass', baseUrl: '', endpointPath: '', method: a === 'Display' ? 'GET' : a === 'Change' ? 'PUT' : 'POST',
-  authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '', status: 'Inactive' as const,
-  username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], bodyTemplate: '', bodyRootKey: '',
+  username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], bodyTemplate: a === 'Report' ? REPORT_TEMPLATE(k) : template(a), bodyRootKey: '',
 });
 export const GATE_PASS_CONFIGS = (['RGP', 'NRGP'] as GatePassKind[]).flatMap(k => ACTIONS.map(a => make(k, a)));
 export const missingGatePassConfigs = (existing: Array<{ name: string }>) =>
   GATE_PASS_CONFIGS.filter(c => !existing.some(e => e.name.trim().toLowerCase() === c.name.toLowerCase()));
 
-/** Active config with an address for this pass type and action, else null. Never falls back to another type. */
-export const findGatePassConfig = (k: GatePassKind, a: GatePassAction, configs: SapApiConfig[] = loadSapConfigs()) =>
+const byName = (k: GatePassKind, a: GatePassAction, configs: SapApiConfig[]) =>
   configs.find(c => c.name.trim().toLowerCase() === cfgName(k, a).toLowerCase() && c.status === 'Active' && c.endpointPath.trim()) || null;
+/** Active config for this pass type and action. Older saved placeholders may be inactive/blank, so a non-Report
+ *  action falls back to the same type's active Report connection (same SAP address). Never another pass type. */
+export const findGatePassConfig = (k: GatePassKind, a: GatePassAction, configs: SapApiConfig[] = loadSapConfigs()) => {
+  const own = byName(k, a, configs);
+  if (own || a === 'Report') return own;
+  const rep = byName(k, 'Report', configs);
+  return rep ? { ...rep, name: cfgName(k, a), method: 'POST' } as SapApiConfig : null;
+};
 
 export const NOT_CONFIGURED = 'SAP API not configured yet. Nothing was sent to SAP.';
-/** Writes stay blocked until the SAP API reply contract is connected; never report success here. */
-export const submitGatePassAction = async (k: GatePassKind, a: GatePassAction): Promise<{ ok: false; message: string }> => {
-  const cfg = findGatePassConfig(k, a);
-  return { ok: false, message: cfg ? `"${cfg.name}" is set up, but its SAP reply format is not connected yet. Nothing was sent to SAP.` : NOT_CONFIGURED };
-};

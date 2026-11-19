@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest';
+import { buildGatePassBody, parseGatePassReply } from '@/lib/sapGatePass';
+import { findGatePassConfig } from '@/lib/gatePass';
+import type { SapApiConfig } from '@/lib/sapConfig';
+
+const reply = (h: Record<string, unknown>, success = 'true') => ({ success, message: 'ok', header: { rINo: '1000000002', gpNo: '4000000002', gplevel: '01', ...h },
+  items: [{ rlno: '1', itemNo: 1, matDesc: 'Mat1', uom: 'EA', qty: 2.0, remarks: '' }], approvals: [{ relLevel: 1, relCode: 'S001', relDesc: 'STORE INCHARGE', approver: 'U1' }] });
+
+describe('gate pass SAP', () => {
+  it('builds each action body', () => {
+    expect(buildGatePassBody('FETCH_RL', 'U', '1000000002')).toEqual({ ACTION: 'FETCH_RL', USERID: 'U', RL_NO: '1000000002' });
+    expect(buildGatePassBody('APPROVE_GP', 'U', '4000000002')).toEqual({ ACTION: 'APPROVE_GP', USERID: 'U', GP_NO: '4000000002' });
+    expect(buildGatePassBody('UPDATE_GP_REMARKS', 'U', '4', [{ itemNo: '1', remarks: 'x' }])).toEqual({ ACTION: 'UPDATE_GP_REMARKS', USERID: 'U', GP_NO: '4', ITEMS: [{ ITEM_NO: '1', REMARKS: 'x' }] });
+  });
+  it('parses aliases and succeeds only on success=true', () => {
+    const r = parseGatePassReply(reply({ gpType: 'RGP' }), 'RGP');
+    expect(r.ok && r.header.rlNo).toBe('1000000002');
+    expect(r.ok && r.header.gpLevel).toBe('01');
+    expect(r.ok && r.items[0].qty).toBe('2');
+    expect(parseGatePassReply(reply({ gpType: 'RGP' }, 'false'), 'RGP').ok).toBe(false);
+  });
+  it('rejects the other pass type', () => {
+    expect(parseGatePassReply(reply({ gptype: 'NRGP' }), 'RGP').ok).toBe(false);
+  });
+  it('falls back only to the same type report connection', () => {
+    const rep = { name: 'Gate Pass NRGP Report', status: 'Active', endpointPath: '/x', method: 'PUT' } as SapApiConfig;
+    expect(findGatePassConfig('RGP', 'Approve', [rep])).toBeNull();
+    expect(findGatePassConfig('NRGP', 'Approve', [rep])?.method).toBe('POST');
+  });
+});
