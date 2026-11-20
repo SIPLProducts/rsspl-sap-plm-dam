@@ -40,7 +40,7 @@ const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim
 
 /** Columns in SAP IW42 order for keys SAP actually returned with a value; unknown scalar keys appended. */
 export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineColumn[] => {
-  const present = (key: string) => lines.some(l => hasValue(l?.[key]));
+  const present = (key: string) => lines.some(l => !!l && typeof l === "object" && key in l);
   const cols: LineColumn[] = [];
   const used = new Set<string>();
   let activityShown = false;

@@ -9,8 +9,8 @@ describe('buildLineColumns', () => {
   it('appends unknown returned keys', () => {
     expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY', 'NEWFIELD']);
   });
-  it('hides columns SAP returned empty', () => {
-    expect(buildLineColumns([{ ACTIVITY: '0010', GRUND: '' }]).map(c => c.key)).toEqual(['ACTIVITY']);
+  it('keeps columns SAP returned empty', () => {
+    expect(buildLineColumns([{ ACTIVITY: '0010', GRUND: '' }]).map(c => c.key)).toEqual(['ACTIVITY', 'GRUND']);
   });
   it('formats SAP dates', () => {
     expect(formatLineCell('20261118', 'date')).toBe('18.11.2026');
@@ -29,5 +29,13 @@ describe('editable lines', () => {
     expect(lineDateToInput('0000-00-00')).toBe('');
     expect(inputToLineDate('2026-11-19', '20261118')).toBe('20261119');
     expect(inputToLineDate('2026-11-19', '2026-11-18')).toBe('2026-11-19');
+  });
+});
+
+import { buildLineColumns as _b } from './orderConfirmationLines';
+describe('empty SAP fields', () => {
+  it('keeps flag columns when every line has blank flags', () => {
+    const cols = _b([{ OPERATION: '0010', FINAL_CONFIRMATION: '', NO_REMAINING_WORK: '', CLEAR_OPEN_RESERVATIONS: '' }]);
+    expect(cols.filter(c => c.kind === 'flag').map(c => c.key)).toEqual(['FINAL_CONFIRMATION', 'NO_REMAINING_WORK', 'CLEAR_OPEN_RESERVATIONS']);
   });
 });
