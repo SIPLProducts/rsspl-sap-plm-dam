@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { groupOrderConfirmationFields, UNIT_PARTNER } from '@/lib/orderConfirmationLayout';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
@@ -190,7 +191,8 @@ const OrderConfirmation = () => {
 
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
   const cancellingRef = useRef(false);
-  const handleCancelConfirmations = async () => {
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const handleCancelConfirmations = async (confirmed = false) => {
     if (cancellingRef.current || savingRef.current) return;
     const cfg = pickMassCancelConfig(loadSapConfigs());
     if (!cfg) { toast.error('No active Cancel Confirmations API (POST with ACTION "MASS_CANCEL") configured in API Settings.'); return; }
@@ -198,7 +200,8 @@ const OrderConfirmation = () => {
     const lines = ops.filter((_, i) => selectedLines.has(i));
     const order = String(orderDetails?.AUFNR || form.AUFNRD || '');
     if (!order || !lines.length) { toast.error('Select at least one line to cancel'); return; }
-    if (!window.confirm(`Cancel ${lines.length} confirmation(s) for order ${order}?`)) return;
+    if (!confirmed) { setCancelDialogOpen(true); return; }
+    setCancelDialogOpen(false);
     cancellingRef.current = true; setSaving(true);
     try {
       const result = await callSapViaProxy({ ...cfg, method: 'POST' } as SapApiConfig, buildMassCancelPayload(cfg.bodyTemplate, order, lines));
@@ -338,9 +341,21 @@ const OrderConfirmation = () => {
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
         {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
-        {stage === 'lines' && <Button variant="destructive" onClick={handleCancelConfirmations} disabled={saving || selectedLines.size === 0}><Ban className="h-4 w-4 mr-1" /> Cancel Confirmation</Button>}
+        {stage === 'lines' && <Button variant="destructive" onClick={() => handleCancelConfirmations()} disabled={saving || selectedLines.size === 0}><Ban className="h-4 w-4 mr-1" /> Cancel Confirmation</Button>}
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
+      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel confirmation</AlertDialogTitle>
+            <AlertDialogDescription>Cancel {selectedLines.size} confirmation(s) for order {String(orderDetails?.AUFNR || form.AUFNRD || '')}?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction onClick={() => handleCancelConfirmations(true)}>Yes, cancel</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {stage === 'start' ? (
         <div className="max-w-xl overflow-hidden rounded-lg border border-border bg-card shadow-sm">
