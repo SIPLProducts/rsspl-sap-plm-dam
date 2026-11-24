@@ -92,15 +92,59 @@ const mergeResponseRecords = (
   return merged;
 };
 
-/** Resolve a configured dot path against a response row without depending on key casing. */
-export const notificationValueAtPath = (row: Record<string, unknown>, path: string): unknown => {
-  const parts = path.replace(/\[\]$/g, '').split('.').filter(Boolean);
+/** SAP field names and the readable names the Get Notifications reply may use instead. */
+export const NOTIFICATION_FIELD_ALIASES: string[][] = [
+  ['QMNUM', 'notificationNumber'],
+  ['TXT04', 'notificationStatus'],
+  ['QMART', 'notificationType'],
+  ['QMTXT', 'shortText'],
+  ['TPLNR', 'functionalLocation'],
+  ['EQUNR', 'equipmentNumber'],
+  ['SWERK', 'maintenancePlant'],
+  ['IWERK', 'planningPlant', 'maintenancePlanningPlant'],
+  ['QMDAT', 'dateOfNotification'],
+  ['ERNAM', 'createdBy', 'CREATED_BY'],
+  ['PRIOK', 'priority'],
+  ['INGRP', 'plannerGroup'],
+  ['GEWRK', 'workCenter'],
+  ['QMNAM', 'reportedBy'],
+];
+
+const aliasGroup = (key: string): string[] | undefined =>
+  NOTIFICATION_FIELD_ALIASES.find(group => group.some(alias => alias.toLowerCase() === key.toLowerCase()));
+
+const aliasKey = (path: string): string => {
+  const clean = path.replace(/\[\]$/g, '').toLowerCase();
+  const parts = clean.split('.');
+  const leaf = parts[parts.length - 1];
+  const group = aliasGroup(leaf);
+  const prefix = parts.slice(0, -1).filter(part => part !== 'notification').join('.');
+  return group ? `${prefix}#${group[0].toLowerCase()}` : clean;
+};
+
+const resolvePath = (row: Record<string, unknown>, parts: string[]): unknown => {
   let current: unknown = row;
   for (const part of parts) {
     if (!current || typeof current !== 'object' || Array.isArray(current)) return undefined;
     current = valueByKey(current as Record<string, unknown>, part);
   }
   return current;
+};
+
+/** Resolve a configured dot path against a response row without depending on key casing. */
+export const notificationValueAtPath = (row: Record<string, unknown>, path: string): unknown => {
+  const parts = path.replace(/\[\]$/g, '').split('.').filter(Boolean);
+  const direct = resolvePath(row, parts);
+  if (direct !== undefined || !parts.length) return direct;
+  const group = aliasGroup(parts[parts.length - 1]);
+  if (!group) return direct;
+  const parentPaths = [parts.slice(0, -1), parts.slice(0, -1).filter(part => part.toLowerCase() !== 'notification'), ['notification'], []];
+  for (const parent of parentPaths) {
+    const holder = asRecord(resolvePath(row, parent));
+    const found = valueByKey(holder, ...group);
+    if (found !== undefined) return typeof found === 'string' ? found.trim() : found;
+  }
+  return undefined;
 };
 
 /** Enumerate every response field, keeping arrays as one table column. */
@@ -139,7 +183,7 @@ export const buildNotificationDisplayFields = (
   const seen = new Set<string>();
   const add = (field: SapFieldMapping) => {
     const path = String(field.sapParameter || '').trim();
-    const key = path.replace(/\[\]$/g, '').toLowerCase();
+    const key = aliasKey(path);
     if (!path || seen.has(key)) return;
     seen.add(key);
     fields.push({ ...field, sapParameter: path, uiFieldName: field.uiFieldName || notificationFieldLabel(path) });
@@ -242,7 +286,7 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       valueByKey(s, 'QLFDPOS'), valueByKey(s, 'FETXT'), valueByKey(s, 'OTGRP'),
       valueByKey(s, 'OTEIL'), valueByKey(s, 'FEGRP'), valueByKey(s, 'FECOD'),
     ) !== '';
-    const priority = text(valueByKey(s, 'PRIOK', 'Priority'));
+    const priority = text(valueByKey(s, 'PRIOK', 'Priority', 'priority'));
     const workCenter = stripLeadingZeros(text(valueByKey(s, 'GEWRK', 'ARBPL', 'WorkCenter')));
     const normalizedItems = nestedItems.map((item, index) => {
       const itemRow = asRecord(item);
@@ -275,19 +319,19 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
 
     return {
       NotificationNumber: stripLeadingZeros(text(valueByKey(wrapper, 'notificationNumber', 'QMNUM'), valueByKey(s, 'QMNUM', 'NotificationNumber'))),
-      NotificationType: text(valueByKey(s, 'QMART', 'NotificationType')),
-      Description: text(valueByKey(s, 'QMTXT', 'Description')),
+      NotificationType: text(valueByKey(s, 'QMART', 'NotificationType', 'notificationType')),
+      Description: text(valueByKey(s, 'QMTXT', 'Description', 'shortText')),
       Priority: (['1', '2', '3', '4'].includes(priority) ? priority : '4') as '1' | '2' | '3' | '4',
       Status: mapStatus({ ...s, ...wrapper }),
-      FunctionalLocation: text(valueByKey(s, 'TPLNR', 'FunctionalLocation')),
-      Equipment: text(valueByKey(s, 'EQUNR', 'Equipment')),
-      Plant: text(valueByKey(s, 'IWERK', 'SWERK', 'Plant')),
+      FunctionalLocation: text(valueByKey(s, 'TPLNR', 'FunctionalLocation', 'functionalLocation')),
+      Equipment: text(valueByKey(s, 'EQUNR', 'Equipment', 'equipmentNumber')),
+      Plant: text(valueByKey(s, 'IWERK', 'SWERK', 'Plant', 'maintenancePlant')),
       WorkCenter: workCenter,
       PlannerGroup: text(valueByKey(s, 'INGRP', 'PlannerGroup')),
       PlanningPlant: text(valueByKey(s, 'IWERK')),
-      MaintenancePlant: text(valueByKey(s, 'SWERK')),
+      MaintenancePlant: text(valueByKey(s, 'SWERK', 'maintenancePlant')),
       ReportedBy: text(valueByKey(s, 'QMNAM', 'ReportedBy')),
-      ReportedDate: cleanDate(text(valueByKey(s, 'QMDAT', 'ReportedDate'))),
+      ReportedDate: cleanDate(text(valueByKey(s, 'QMDAT', 'ReportedDate', 'dateOfNotification'))),
       ReportedTime: cleanTime(text(valueByKey(s, 'MZEIT'))),
       RequiredStartDate: cleanDate(text(valueByKey(s, 'STRMN', 'RequiredStartDate'))),
       RequiredEndDate: cleanDate(text(valueByKey(s, 'LTRMN', 'RequiredEndDate'))),
