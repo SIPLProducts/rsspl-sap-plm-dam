@@ -215,10 +215,10 @@ export const callChangeNotification = async (
 export const CHANGE_NOTIFICATION_STRUCTURE = {
   header: ['QMNUM', 'EQUNR', 'QMTXT', 'PRIOK', 'MSAUS', 'STRMN', 'DESSTTIME', 'LTRMN', 'DESENDTM', 'AUSVN',
     'ENDMLFNDATE', 'AUZTV', 'ENDMLFNTIME', 'LONG_TEXT', 'REVISION', 'MALFUNCTION_TPLNR', 'MALFUNCTION_EQUIPMENT',
-    'EFFECT', 'USER_RESPONSIBLE'],
-  ITEMS: ['QLFDPOS', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
+    'EFFECT', 'USER_RESPONSIBLE', 'BUKRS'],
+  ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
   TASK: ['ITEM_SORT_NO', 'TASK_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE'],
-  CAUSE: ['ITEM_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
+  CAUSE: ['ITEM_SORT_NO', 'CAUSE_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
   ACTIVITY: ['ITEM_SORT_NO', 'ACT_SORT_NO', 'ACT_CODEGRP', 'ACT_CODE', 'ACT_CODE_TEXT'],
 } as const;
 
@@ -226,6 +226,10 @@ const pickValue = (source: Record<string, unknown>, key: string) => {
   const found = matchingKey(source, key);
   const value = found ? source[found] : undefined;
   return value === null || value === undefined || typeof value === 'object' ? '' : value;
+};
+const damageItemSort = (own: unknown, qlfdpos: unknown, index: number) => {
+  const v = String(own ?? '').trim() || String(qlfdpos ?? '').trim() || String(index + 1);
+  return /^\d+$/.test(v) ? String(Number(v)) : v;
 };
 const pad4 = (value: unknown) => { const v = String(value ?? '').trim(); return /^\d+$/.test(v) ? v.padStart(4, '0') : v; };
 
@@ -247,9 +251,9 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
     out[key] = formatLeaf(key, pickValue(src, key));
   });
   const rows = (key: string) => (Array.isArray(src[matchingKey(src, key) || key]) ? src[matchingKey(src, key) || key] as unknown[] : []).map(asRecord);
-  out.ITEMS = rows('ITEMS').map(r => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD') }));
+  out.ITEMS = rows('ITEMS').map((r, i) => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), DAMAGE_ITEM_SORT: damageItemSort(pickValue(r, 'DAMAGE_ITEM_SORT'), pickValue(r, 'QLFDPOS'), i), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD') }));
   out.TASK = rows('TASK').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO') || pickValue(r, 'QLFDPOS')), TASK_SORT_NO: pad4(pickValue(r, 'TASK_SORT_NO')), TASK_CODEGRP: pickValue(r, 'TASK_CODEGRP'), TASK_CODE: pickValue(r, 'TASK_CODE') }));
-  out.CAUSE = rows('CAUSE').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), CAUSE_CODEGRP: pickValue(r, 'CAUSE_CODEGRP'), CAUSE_CODE: pickValue(r, 'CAUSE_CODE') }));
+  out.CAUSE = rows('CAUSE').map((r, i) => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), CAUSE_SORT_NO: pad4(pickValue(r, 'CAUSE_SORT_NO') || i + 1), CAUSE_CODEGRP: pickValue(r, 'CAUSE_CODEGRP'), CAUSE_CODE: pickValue(r, 'CAUSE_CODE') }));
   out.ACTIVITY = rows('ACTIVITY').map(r => {
     const own = pickValue(r, 'ACT_SORT_NO');
     // Older screen rows stored the activity's own serial in ITEM_SORT_NO.

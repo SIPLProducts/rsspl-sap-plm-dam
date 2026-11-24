@@ -1,69 +1,72 @@
 {
-    "CHANGE": {
-        "QMNUM": "110000000615",
-        "EQUNR": "100000004",
-        "QMTXT": "Update compressor issue",
-        "PRIOK": "2",
-        "MSAUS": "X",
-        "STRMN": "20261004",
-        "DESSTTIME": "103000",
-        "LTRMN": "20261005",
-        "DESENDTM": "170000",
-        "AUSVN": "20261004",
-        "ENDMLFNDATE": "20261004",
-        "AUZTV": "103000",
-        "ENDMLFNTIME": "120000",
-        "LONG_TEXT": "Compressor Issue Too Long",
-        "REVISION": "PM2026",
-        "MALFUNCTION_TPLNR": "",
-        "MALFUNCTION_EQUIPMENT": "",
-        "EFFECT": "1",
-        "USER_RESPONSIBLE": "",
-        "ITEMS": [
-            {
-                "QLFDPOS": "0001",
-                "OTGRP": "COMPRESR",
-                "OTEIL": "0002",
-                "FEGRP": "COMPRESR",
-                "FECOD": "0002"
-            }
-        ],
-        "TASK": [
-            {
-                "ITEM_SORT_NO": "0001",
-                "TASK_SORT_NO": "0001",
-                "TASK_CODEGRP": "COMPRESR",
-                "TASK_CODE": "0002"
-            },
-            {
-                "ITEM_SORT_NO": "",
-                "TASK_SORT_NO": "0005",
-                "TASK_CODEGRP": "COMPRESR",
-                "TASK_CODE": "0005"
-            }
-        ],
-        "CAUSE": [
-            {
-                "ITEM_SORT_NO": "0002",
-                "CAUSE_CODEGRP": "COMPRESR",
-                "CAUSE_CODE": "0002"
-            }
-        ],
-        "ACTIVITY": [
-            {
-                "ITEM_SORT_NO": "0001",
-                "ACT_SORT_NO": "0002",
-                "ACT_CODEGRP": "COMPRESR",
-                "ACT_CODE": "0002",
-                "ACT_CODE_TEXT": ""
-            },
-            {
-                "ITEM_SORT_NO": "",
-                "ACT_SORT_NO": "0007",
-                "ACT_CODEGRP": "COMPRESR",
-                "ACT_CODE": "0002",
-                "ACT_CODE_TEXT": ""
-            }
-        ]
-    }
+  "CHANGE": {
+    "QMNUM": "110000000615",
+    "EQUNR": "100000004",
+    "QMTXT": "Update compressor issue",
+    "PRIOK": "2",
+    "MSAUS": "X",
+    "STRMN": "20261004",
+    "DESSTTIME": "103000",
+    "LTRMN": "20261005",
+    "DESENDTM": "170000",
+    "AUSVN": "20261004",
+    "ENDMLFNDATE": "20261004",
+    "AUZTV": "103000",
+    "ENDMLFNTIME": "120000",
+    "LONG_TEXT": "Compressor Issue Too Long",
+    "REVISION": "PM2026",
+    "MALFUNCTION_TPLNR": "",
+    "MALFUNCTION_EQUIPMENT": "",
+    "EFFECT": "1",
+    "USER_RESPONSIBLE": "",
+    "ITEMS": [
+      {
+        "QLFDPOS": "0001",
+        "OTGRP": "COMPRESR",
+        "OTEIL": "0002",
+        "FEGRP": "COMPRESR",
+        "FECOD": "0002",
+        "DAMAGE_ITEM_SORT": "1"
+      }
+    ],
+    "TASK": [
+      {
+        "ITEM_SORT_NO": "0001",
+        "TASK_SORT_NO": "0001",
+        "TASK_CODEGRP": "COMPRESR",
+        "TASK_CODE": "0002"
+      },
+      {
+        "ITEM_SORT_NO": "",
+        "TASK_SORT_NO": "0005",
+        "TASK_CODEGRP": "COMPRESR",
+        "TASK_CODE": "0005"
+      }
+    ],
+    "CAUSE": [
+      {
+        "ITEM_SORT_NO": "0002",
+        "CAUSE_CODEGRP": "COMPRESR",
+        "CAUSE_CODE": "0002",
+        "CAUSE_SORT_NO": "0001"
+      }
+    ],
+    "ACTIVITY": [
+      {
+        "ITEM_SORT_NO": "0001",
+        "ACT_SORT_NO": "0002",
+        "ACT_CODEGRP": "COMPRESR",
+        "ACT_CODE": "0002",
+        "ACT_CODE_TEXT": ""
+      },
+      {
+        "ITEM_SORT_NO": "",
+        "ACT_SORT_NO": "0007",
+        "ACT_CODEGRP": "COMPRESR",
+        "ACT_CODE": "0002",
+        "ACT_CODE_TEXT": ""
+      }
+    ],
+    "BUKRS": ""
+  }
 }

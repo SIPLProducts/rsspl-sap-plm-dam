@@ -956,6 +956,8 @@ const CreateNotification = () => {
       GEWRK: snapshot.workCentre,
       SWERK: snapshot.maintPlant,
       MSAUS: snapshot.breakdown ? 'X' : '',
+      // Company Code exactly as displayed in the header (fetched or loaded); blank stays blank.
+      BUKRS: String(fetchedCompanyCode ?? headerValues.companyCode ?? ''),
       QMNAM: snapshot.reportedBy,
       PRIOK: snapshot.priority,
       QMDAT: snapshot.notifDate,
@@ -1039,6 +1041,7 @@ const CreateNotification = () => {
         ...liveFill,
         ...screenEdits,
         ...apiFieldValues,
+        BUKRS: String(fetchedCompanyCode ?? headerValues.companyCode ?? ''),
         QMNUM: sapQmnum,
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),

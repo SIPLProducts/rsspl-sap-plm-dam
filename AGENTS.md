@@ -41,3 +41,4 @@
 - The Order Confirmation Mass Cancel API is identified by ACTION=MASS_CANCEL in its POST body template (not by name); it sends RUECK/RMZHL of ticked lines and succeeds only when every reply row has STATUS=TRUE.
 
 - The Notification detail fetch API is identified by an active PUT to */notification/notification whose body template has QMNUM and no ACTION (action PUTs share the address); Edit/Display load and Save verification use it, falling back to the list GET when absent.
+- Notification Create and Change both send header BUKRS from the displayed Company Code, ITEMS.DAMAGE_ITEM_SORT (item serial, unpadded) and CAUSE.CAUSE_SORT_NO (cause serial, 4-digit), because SAP needs them to link damage items and causes.

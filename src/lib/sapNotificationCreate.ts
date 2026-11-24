@@ -6,11 +6,11 @@ export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working
 
 export const CREATE_NOTIFICATION_SAMPLE_PAYLOAD = {
   ACTION: '', QMART: '', QMTXT: '', TPLNR: '', EQUNR: '', INGRP: '', IWERK: '', GEWRK: '', SWERK: '',
-  MSAUS: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
+  MSAUS: '', BUKRS: '', QMNAM: '', PRIOK: '', USER_RESPONSIBLE: '', QMDAT: '', MZEIT: '', STRMN: '', LTRMN: '',
   DESSTTIME: '', DESENDTM: '', AUSVN: '', STRMLFNTIME: '', ENDMLFNDATE: '', ENDMLFNTIME: '',
   LONG_TEXT: '', EFFECT: '', REVISION: '',
-  ITEMS: [{ QLFDPOS: '', OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FEGRP: '', FECOD: '', DAMAGE_CODE_TEXT: '', FETXT: '' }],
-  CAUSE: [{ ITEM_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '' }],
+  ITEMS: [{ QLFDPOS: '', DAMAGE_ITEM_SORT: '', OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FEGRP: '', FECOD: '', DAMAGE_CODE_TEXT: '', FETXT: '' }],
+  CAUSE: [{ ITEM_SORT_NO: '', CAUSE_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '', CAUSE_CODE_TEXT: '' }],
   TASK: [{ TASK_SORT_NO: '', ITEM_SORT_NO: '', TASK_CODEGRP: '', TASK_CODE: '', TASK_CODE_TEXT: '', TASK_STATUS: '' }],
   ACTIVITY: [{ ITEM_SORT_NO: '', ACT_SORT_NO: '', ACT_CODEGRP: '', ACT_CODE: '', ACT_CODE_TEXT: '' }],
 };
@@ -234,11 +234,11 @@ export const callCreateNotification = async (
 };
 /** Required Create Notification contract (keys and row shapes). */
 export const CREATE_NOTIFICATION_STRUCTURE = {
-  header: ['ACTION', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'QMNAM', 'PRIOK',
+  header: ['ACTION', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'BUKRS', 'QMNAM', 'PRIOK',
     'USER_RESPONSIBLE', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'DESSTTIME', 'DESENDTM', 'AUSVN', 'STRMLFNTIME',
     'ENDMLFNDATE', 'ENDMLFNTIME', 'LONG_TEXT', 'EFFECT', 'REVISION'],
-  ITEMS: ['QLFDPOS', 'OTGRP', 'OTEIL', 'ITEM_CODE_TEXT', 'FEGRP', 'FECOD', 'DAMAGE_CODE_TEXT', 'FETXT'],
-  CAUSE: ['ITEM_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE', 'CAUSE_CODE_TEXT'],
+  ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'ITEM_CODE_TEXT', 'FEGRP', 'FECOD', 'DAMAGE_CODE_TEXT', 'FETXT'],
+  CAUSE: ['ITEM_SORT_NO', 'CAUSE_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE', 'CAUSE_CODE_TEXT'],
   TASK: ['TASK_SORT_NO', 'ITEM_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE', 'TASK_CODE_TEXT', 'TASK_STATUS'],
   ACTIVITY: ['ITEM_SORT_NO', 'ACT_SORT_NO', 'ACT_CODEGRP', 'ACT_CODE', 'ACT_CODE_TEXT'],
 } as const;
@@ -260,6 +260,12 @@ const rowsOf = (src: Record<string, unknown>, key: string) => {
 };
 const pad4 = (v: unknown) => { const s = String(v ?? '').trim(); return /^\d+$/.test(s) ? s.padStart(4, '0') : s; };
 
+/** Item's own serial without leading zeros (e.g. "1"); falls back to display position. */
+export const damageItemSort = (own: unknown, qlfdpos: unknown, index: number) => {
+  const v = String(own ?? '').trim() || String(qlfdpos ?? '').trim() || String(index + 1);
+  return /^\d+$/.test(v) ? String(Number(v)) : v;
+};
+
 /** Projects a built Create payload onto the required structure, keeping extra scalar keys from the configured template. */
 export const shapeCreateNotificationPayload = (built: unknown, configured: Record<string, unknown> = {}) => {
   const src = asRecord(built);
@@ -273,8 +279,8 @@ export const shapeCreateNotificationPayload = (built: unknown, configured: Recor
     out[key] = formatLeaf(key, pick(src, key));
   });
   const map = (rows: Record<string, unknown>[], keys: readonly string[]) => rows.map(r => Object.fromEntries(keys.map(k => [k, pick(r, k)])));
-  out.ITEMS = map(rowsOf(src, 'ITEMS'), S.ITEMS);
-  out.CAUSE = map(rowsOf(src, 'CAUSE'), S.CAUSE);
+  out.ITEMS = map(rowsOf(src, 'ITEMS'), S.ITEMS).map((row, i) => ({ ...row, DAMAGE_ITEM_SORT: damageItemSort(row.DAMAGE_ITEM_SORT, row.QLFDPOS, i) }));
+  out.CAUSE = map(rowsOf(src, 'CAUSE'), S.CAUSE).map((row, i) => ({ ...row, CAUSE_SORT_NO: pad4(row.CAUSE_SORT_NO || i + 1) }));
   out.TASK = rowsOf(src, 'TASK').map(r => {
     const row: Record<string, unknown> = Object.fromEntries(S.TASK.map(k => [k, pick(r, k)]));
     row.TASK_SORT_NO = pad4(row.TASK_SORT_NO); row.ITEM_SORT_NO = pad4(row.ITEM_SORT_NO || pick(r, 'QLFDPOS'));
