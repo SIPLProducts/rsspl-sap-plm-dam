@@ -39,3 +39,5 @@
 - The Order Confirmation Mass Fetch API is identified by ACTION=MASS_FETCH in its POST body template (fallback: POST to */dam/iw41/confirmation named Mass Fetch), not exact name; when absent the older display API is used.
 - The Order Confirmation Mass Create API is identified by ACTION=MASS_CREATE in its POST body template (not by name); the screen's Save sends every line in CONFIRMATIONS and succeeds only when every reply row has STATUS=TRUE.
 - The Order Confirmation Mass Cancel API is identified by ACTION=MASS_CANCEL in its POST body template (not by name); it sends RUECK/RMZHL of ticked lines and succeeds only when every reply row has STATUS=TRUE.
+
+- The Notification detail fetch API is identified by an active PUT to */notification/notification whose body template has QMNUM and no ACTION (action PUTs share the address); Edit/Display load and Save verification use it, falling back to the list GET when absent.

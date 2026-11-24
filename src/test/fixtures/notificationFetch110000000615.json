@@ -1,0 +1,258 @@
+[
+    {
+        "qmart": "R1",
+        "qmtxt": "Update compressor issue",
+        "tplnr": "1100-RDFPIT",
+        "equnr": "100000004",
+        "ingrp": "OPR",
+        "iwerk": "3750",
+        "gewrk": "3750EL",
+        "swerk": "3750",
+        "msaus": "X",
+        "revision": "PM2026",
+        "downtime": 1.50,
+        "unit": "H",
+        "qmnam": "",
+        "priok": "2",
+        "userResponsible": "",
+        "qmdat": "2026-10-16",
+        "mzeit": "12:11:12",
+        "strmn": "2026-10-04",
+        "ltrmn": "2026-10-05",
+        "dessttime": "10:30:00",
+        "desendtm": "17:00:00",
+        "ausvn": "2026-10-04",
+        "endmlfndate": "2026-10-04",
+        "strmlfntime": "10:30:00",
+        "longText": "Compressor Issue Too Long",
+        "endmlfntime": "12:00:00",
+        "malfunctionTplnr": "1100-RDFPIT",
+        "malfunctionEquipment": "100000004",
+        "effect": "1",
+        "txt04": "",
+        "status": "OSTS, NOPR",
+        "qmnum": "110000000615",
+        "aufnr": "",
+        "bukrs": "3116",
+        "items": [
+            {
+                "qlfdpos": 1,
+                "otgrp": "COMPRESR",
+                "oteil": "0002",
+                "itemCodeText": "Compressor Element",
+                "fegrp": "COMPRESR",
+                "fecod": "0002",
+                "damageCodeText": "Filter Damaged",
+                "fetxt": "",
+                "delete": ""
+            },
+            {
+                "qlfdpos": 2,
+                "otgrp": "COMPRESR",
+                "oteil": "0001",
+                "itemCodeText": "Air Filter",
+                "fegrp": "COMPRESR",
+                "fecod": "0001",
+                "damageCodeText": "Filter Choked",
+                "fetxt": "",
+                "delete": ""
+            },
+            {
+                "qlfdpos": 3,
+                "otgrp": "COMPRESR",
+                "oteil": "0001",
+                "itemCodeText": "Air Filter",
+                "fegrp": "COMPRESR",
+                "fecod": "0001",
+                "damageCodeText": "Filter Choked",
+                "fetxt": "",
+                "delete": ""
+            }
+        ],
+        "cause": [
+            {
+                "itemSortNo": 1,
+                "causeCodegrp": "COMPRESR",
+                "causeCode": "0001",
+                "causeCodeText": "Excessive Dust Ingress",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 2,
+                "causeCodegrp": "COMPRESR",
+                "causeCode": "0002",
+                "causeCodeText": "Physical Wear & Tear",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 1,
+                "causeCodegrp": "COMPRESR",
+                "causeCode": "0002",
+                "causeCodeText": "Physical Wear & Tear",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 1,
+                "causeCodegrp": "COMPRESR",
+                "causeCode": "0003",
+                "causeCodeText": "Internal Wear",
+                "delete": ""
+            }
+        ],
+        "task": [
+            {
+                "itemSortNo": 1,
+                "taskSortNo": 1,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0002",
+                "taskCodeText": "Replace Filter",
+                "taskStatus": "TSRL",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 2,
+                "taskSortNo": 2,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0002",
+                "taskCodeText": "Replace Filter",
+                "taskStatus": "TSOS",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "taskSortNo": 3,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0003",
+                "taskCodeText": "Check Element Condition",
+                "taskStatus": "TSOS",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 1,
+                "taskSortNo": 4,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0004",
+                "taskCodeText": "Inspect Seals",
+                "taskStatus": "TSOS",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 3,
+                "taskSortNo": 3,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0003",
+                "taskCodeText": "Check Element Condition",
+                "taskStatus": "TSOS",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "taskSortNo": 4,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0004",
+                "taskCodeText": "Inspect Seals",
+                "taskStatus": "TSOS",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "taskSortNo": 5,
+                "taskCodegrp": "COMPRESR",
+                "taskCode": "0005",
+                "taskCodeText": "Check Rotor Clearance",
+                "taskStatus": "TSOS",
+                "delete": ""
+            }
+        ],
+        "activity": [
+            {
+                "itemSortNo": 1,
+                "actSortNo": 4,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0004",
+                "actCodeText": "Seal Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 1,
+                "actSortNo": 1,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0002",
+                "actCodeText": "Filter Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 2,
+                "actSortNo": 2,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0003",
+                "actCodeText": "Element Overhauled",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 3,
+                "actSortNo": 3,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0003",
+                "actCodeText": "Element Overhauled",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 1,
+                "actSortNo": 2,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0002",
+                "actCodeText": "Filter Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 3,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0003",
+                "actCodeText": "Element Overhauled",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 5,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0004",
+                "actCodeText": "Seal Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 4,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0002",
+                "actCodeText": "Filter Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 6,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0002",
+                "actCodeText": "Filter Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 7,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0002",
+                "actCodeText": "Filter Replaced",
+                "delete": ""
+            },
+            {
+                "itemSortNo": 0,
+                "actSortNo": 5,
+                "actCodegrp": "COMPRESR",
+                "actCode": "0005",
+                "actCodeText": "Rotor Repaired",
+                "delete": ""
+            }
+        ]
+    }
+]

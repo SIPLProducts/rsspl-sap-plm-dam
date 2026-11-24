@@ -47,6 +47,7 @@ import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, typ
 import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, shapeChangeNotificationPayload, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { liveSapValue } from '@/lib/notificationLiveValue';
+import { pickNotificationFetchConfig, fetchNotificationDetail } from '@/lib/sapNotificationFetch';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
@@ -869,6 +870,13 @@ const CreateNotification = () => {
   };
 
   const findSapNotificationRow = async (notificationNo: string, resolvedConfig?: SapApiConfig, settingsLoaded = false) => {
+    // Full details come from the configured Fetch Notification PUT when present; else the list GET.
+    if (!settingsLoaded && !resolvedConfig) await getNotificationConfig();
+    const fetchConfig = pickNotificationFetchConfig();
+    if (fetchConfig) {
+      const fetched = await fetchNotificationDetail(fetchConfig, notificationNo);
+      return { row: fetched.row, rows: fetched.row ? [fetched.row] : [], reason: fetched.reason };
+    }
     const getConfig = settingsLoaded ? resolvedConfig : await getNotificationConfig();
     if (!getConfig) return { row: null as Record<string, unknown> | null, rows: [] as Record<string, unknown>[], reason: 'No active GET Notifications API is configured.' };
     const result = await callNotificationDisplay(getConfig);
@@ -883,6 +891,16 @@ const CreateNotification = () => {
 
   const verifySapNotificationUpdate = async (notificationNo: string, expectedChange: Record<string, unknown>) => {
     const getConfig = await getNotificationConfig();
+    const detailConfig = pickNotificationFetchConfig();
+    if (detailConfig) {
+      const fetched = await fetchNotificationDetail(detailConfig, notificationNo);
+      if (!fetched.row) return { verified: false, reason: fetched.reason };
+      const detailRow = fetched.row;
+      const fields = ['QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'QMNAM', 'PRIOK', 'QMDAT', 'STRMN', 'LTRMN'];
+      const compact = (value: unknown) => String(value ?? '').replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
+      const bad = fields.find(f => { const e = String(expectedChange[f.toLowerCase()] ?? expectedChange[f] ?? '').trim(); return e && compact(detailRow[f]) !== compact(e); });
+      return bad ? { verified: false, reason: `SAP still returns old ${bad}: "${String(detailRow[bad] ?? '').trim() || '(blank)'}".` } : { verified: true, reason: '' };
+    }
     if (!getConfig) return { verified: false, reason: 'No active GET Notifications API is configured for verification.' };
 
     const verifyResult = await callNotificationDisplay(getConfig);
