@@ -67,7 +67,7 @@ describe('normalizeNotificationRows', () => {
     expect(rows[0].Items[0]).toMatchObject({ ItemNumber: '0001', ItemText: 'Spent Oil', DamageCode: '0013' });
   });
 
-  it('builds configured columns first and appends every unconfigured response field', () => {
+  it('shows returned fields in reply order using configured labels', () => {
     const rows = normalizeNotificationRows(JSON.stringify([{
       notificationNumber: '100',
       notificationStatus: 'OSNO',
@@ -80,7 +80,7 @@ describe('normalizeNotificationRows', () => {
       { sapParameter: 'notification.items[]', uiFieldName: 'Items' },
     ]);
 
-    expect(fields.slice(0, 3).map(field => field.uiFieldName)).toEqual(['Notification No', 'Short Text', 'Items']);
+    expect(fields.map(field => field.uiFieldName)).toEqual(['Notification No', 'Notification Status', 'Response Message', 'Short Text', 'Custom Field', 'Items']);
     expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining([
       'notificationStatus', 'responseMessage', 'notification.customField',
     ]));

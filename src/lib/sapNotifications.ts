@@ -189,11 +189,21 @@ export const buildNotificationDisplayFields = (
     fields.push({ ...field, sapParameter: path, uiFieldName: field.uiFieldName || notificationFieldLabel(path) });
   };
 
-  configuredFields.forEach(add);
-  rows.forEach(row => notificationResponsePaths(row.SapResponse || {}).forEach(path => add({
-    sapParameter: path,
-    uiFieldName: notificationFieldLabel(path),
-  })));
+  const livePaths = rows.flatMap(row => notificationResponsePaths(row.SapResponse || {}));
+  if (!livePaths.length) {
+    configuredFields.forEach(add);
+    return fields;
+  }
+  // Only fields SAP actually returned; configured entries supply labels only.
+  const configuredByKey = new Map<string, SapFieldMapping>();
+  configuredFields.forEach(field => {
+    const key = aliasKey(String(field.sapParameter || '').trim());
+    if (key && !configuredByKey.has(key)) configuredByKey.set(key, field);
+  });
+  livePaths.forEach(path => {
+    const configured = configuredByKey.get(aliasKey(path));
+    add({ ...(configured || {}), sapParameter: path, uiFieldName: configured?.uiFieldName || notificationFieldLabel(path) } as SapFieldMapping);
+  });
   return fields;
 };
 

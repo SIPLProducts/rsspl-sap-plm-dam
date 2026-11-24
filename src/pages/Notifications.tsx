@@ -592,19 +592,18 @@ const Notifications = () => {
                           </TableCell>
                         );
                       }
-                      if (pathKey === 'notification.priok' || pathKey === 'priok') {
-                        return <TableCell key={path}><PriorityBadge priority={n.Priority} /></TableCell>;
+                      if (pathKey === 'notification.priok' || pathKey === 'priok' || pathKey === 'priority') {
+                        return <TableCell key={path}>{String(value ?? '').trim() ? <PriorityBadge priority={n.Priority} /> : null}</TableCell>;
                       }
-                      const displayed = formatNotificationDisplayValue(value);
+                      const displayedRaw = formatNotificationDisplayValue(value);
+                      const displayed = displayedRaw === '—' ? '' : displayedRaw;
                       const complex = value !== null && typeof value === 'object';
                       if (complex) {
                         const arr = Array.isArray(value) ? value : [value];
                         const isEmpty = arr.length === 0 || (arr.length === 1 && (arr[0] === null || arr[0] === undefined));
                         return (
                           <TableCell key={path} className="text-xs whitespace-nowrap">
-                            {isEmpty ? (
-                              <span className="text-muted-foreground">—</span>
-                            ) : (
+                            {isEmpty ? null : (
                               <Button
                                 variant="outline"
                                 size="sm"
