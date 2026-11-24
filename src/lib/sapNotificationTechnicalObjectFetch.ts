@@ -43,7 +43,7 @@ const responseRecords = (value: unknown): Record<string, unknown>[] => {
   return [record, ...Object.values(record).flatMap(responseRecords)];
 };
 
-const RESPONSE_FIELDS = ['TPLNR', 'TPLNR_DESCRIPTION', 'EQUNR', 'EQUNR_DESCRIPTION', 'IWERK', 'SWERK', 'INGRP', 'GEWRK'] as const;
+const RESPONSE_FIELDS = ['TPLNR', 'TPLNR_DESCRIPTION', 'EQUNR', 'EQUNR_DESCRIPTION', 'IWERK', 'SWERK', 'BUKRS', 'INGRP', 'GEWRK'] as const;
 export type NotificationTechnicalObject = Partial<Record<typeof RESPONSE_FIELDS[number], string>>;
 
 export const normalizeNotificationTechnicalObjectResponse = (body: unknown): {

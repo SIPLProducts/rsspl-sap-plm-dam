@@ -371,6 +371,7 @@ const CreateNotification = () => {
   const [planningPlant, setPlanningPlant] = useFormState('');
   const [workCentre, setWorkCentre] = useFormState('');
   const [maintPlant, setMaintPlant] = useFormState('');
+  const [fetchedCompanyCode, setFetchedCompanyCode] = useState<string | null>(null);
   const [reportedBy, setReportedBy] = useFormState('');
   const [priority, setPriority] = useFormState('');
   const createDefaults = useMemo(() => isEditMode ? null : currentDateTimeDefaults(), [isEditMode]);
@@ -1254,6 +1255,7 @@ const CreateNotification = () => {
       if (Object.prototype.hasOwnProperty.call(values, 'SWERK')) setMaintPlant(values.SWERK ?? '');
       if (Object.prototype.hasOwnProperty.call(values, 'INGRP')) setPlannerGroup(values.INGRP ?? '');
       if (Object.prototype.hasOwnProperty.call(values, 'GEWRK')) setWorkCentre(values.GEWRK ?? '');
+      if (Object.prototype.hasOwnProperty.call(values, 'BUKRS')) setFetchedCompanyCode(values.BUKRS ?? '');
       toast.success(message || 'Technical object data loaded from SAP');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to fetch technical object data from SAP');
@@ -1806,7 +1808,7 @@ const CreateNotification = () => {
         </div>}
       </div>
 
-      <NotificationHeader {...headerValues} type={notifType} description={description} maintPlant={maintPlant} />
+      <NotificationHeader {...headerValues} companyCode={fetchedCompanyCode ?? headerValues.companyCode} type={notifType} description={description} maintPlant={maintPlant} />
       </div>
       {scannedFrom && (
         <Card className="glass-card border-l-4 border-l-success">
