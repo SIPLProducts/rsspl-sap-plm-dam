@@ -5,17 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PageHeader } from '@/components/shared/StatusBadges';
-import { Building2, BadgeCheck, Factory, History, Plus, ShieldCheck, UserPlus, Users, Pencil } from 'lucide-react';
+import { ArrowLeft, UserPlus, Users } from 'lucide-react';
 import { UserList } from '@/components/user-management/UserList';
 import { UserForm } from '@/components/user-management/UserForm';
 import { RolesPermissions } from '@/components/user-management/RolesPermissions';
-import { MasterList } from '@/components/user-management/MasterList';
-import { PlantAssignments } from '@/components/user-management/PlantAssignments';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
 import { createUser } from '@/lib/userManagementService';
-import { EmptyState } from '@/components/user-management/EmptyState';
 import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
@@ -78,39 +74,40 @@ const UserRoleManagement = () => {
   };
 
   const tabs = [
-    { v: 'users', label: `Users (${users.length})`, icon: Users },
-    { v: 'create', label: 'Create User', icon: UserPlus },
-    { v: 'edit', label: 'Edit User', icon: Pencil },
-    { v: 'roles', label: `Roles & Permissions (${roles.length})`, icon: ShieldCheck },
-    { v: 'departments', label: 'Departments', icon: Building2 },
-    { v: 'designations', label: 'Designations', icon: BadgeCheck },
-    { v: 'plants', label: 'Plant Assignments', icon: Factory },
-    { v: 'audit', label: 'Audit History', icon: History },
+    { v: 'users', label: 'Users' },
+    { v: 'roles', label: 'Roles' },
+    { v: 'permissions', label: 'Role Screen Permissions' },
+    { v: 'audit', label: 'Permission Audit' },
   ];
+  const deleteRole = async (r: UmRole) => {
+    if (users.some(u => u.roleIds.includes(r.id))) return Swal.fire({ icon: 'error', title: 'Role in use', text: 'Remove this role from its users first.' });
+    if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
+  };
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="User Management" description="Admin — Manage users, roles, plants and access">
-        <Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-2" />Create User</Button>
-      </PageHeader>
-      <Tabs value={tab} onValueChange={t => t === 'create' ? setWizardOpen(true) : setTab(t)}>
-        <div className="overflow-x-auto -mx-1 px-1"><TabsList className="h-auto flex-wrap justify-start gap-1">
-          {tabs.map(t => <TabsTrigger key={t.v} value={t.v} className="gap-1.5"><t.icon className="h-4 w-4" />{t.label}</TabsTrigger>)}
+    <div className="-m-3 sm:-m-4 md:-m-6">
+      <div className="flex flex-col gap-4 border-b bg-card px-4 py-6 md:flex-row md:items-center md:justify-between md:px-8">
+        <div className="flex items-start gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border bg-muted text-foreground"><Users className="h-6 w-6" /></div>
+          <div><h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
+            <p className="text-muted-foreground">Manage application users, plant access, roles and acting SAP User IDs.</p></div>
+        </div>
+        <Button onClick={() => setWizardOpen(true)} className="self-start md:self-auto"><UserPlus className="h-4 w-4 mr-2" />Create User</Button>
+      </div>
+      <div className="px-4 py-6 md:px-8">
+      <Tabs value={tab} onValueChange={t => { setEditing(null); setTab(t); }} className="space-y-6">
+        <div className="overflow-x-auto"><TabsList className="h-auto rounded-lg border bg-muted p-1">
+          {tabs.map(t => <TabsTrigger key={t.v} value={t.v} className="px-4 py-2 text-sm">{t.label}</TabsTrigger>)}
         </TabsList></div>
-        <TabsContent value="users"><UserList users={users} roles={roles} onEdit={u => { setEditing(u); setTab('edit'); }} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} /></TabsContent>
-        <TabsContent value="create"><UserForm key={`c${formKey}`} mode="create" initial={emptyUserForm()} users={users} roles={roles} departments={departments} designations={designations} onSubmit={create} onCancel={() => setTab('users')} /></TabsContent>
-        <TabsContent value="edit">{editing
-          ? <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => { setEditing(null); setTab('users'); }} />
-          : <EmptyState icon={Pencil} title="No user selected" hint="Pick Edit on a user in the Users list." />}</TabsContent>
-        <TabsContent value="roles"><RolesPermissions roles={roles} onChange={setRoles} onDelete={async r => {
-          if (users.some(u => u.roleIds.includes(r.id))) return Swal.fire({ icon: 'error', title: 'Role in use', text: 'Remove this role from its users first.' });
-          if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
-        }} /></TabsContent>
-        <TabsContent value="departments"><MasterList title="Departments" icon={Building2} items={departments} onChange={setDepartments} onDelete={async d => { if (await confirm(`Delete ${d.name}?`, 'Users keep their current value.')) setDepartments(x => x.filter(i => i.id !== d.id)); }} /></TabsContent>
-        <TabsContent value="designations"><MasterList title="Designations" icon={BadgeCheck} items={designations} onChange={setDesignations} onDelete={async d => { if (await confirm(`Delete ${d.name}?`, 'Users keep their current value.')) setDesignations(x => x.filter(i => i.id !== d.id)); }} /></TabsContent>
-        <TabsContent value="plants"><PlantAssignments users={users} onSet={(u, plants) => { setUsers(us => us.map(x => x.id === u.id ? { ...x, plants } : x)); log('Plant Assignment', u.userId); }} /></TabsContent>
+        <TabsContent value="users">{editing
+          ? <div className="space-y-3"><Button variant="ghost" size="sm" onClick={() => setEditing(null)}><ArrowLeft className="h-4 w-4 mr-1" />Back to users</Button>
+              <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => setEditing(null)} /></div>
+          : <UserList users={users} roles={roles} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
+        <TabsContent value="roles"><RolesPermissions view="roles" roles={roles} onChange={setRoles} onDelete={deleteRole} /></TabsContent>
+        <TabsContent value="permissions"><RolesPermissions view="permissions" roles={roles} onChange={setRoles} onDelete={deleteRole} /></TabsContent>
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
       </Tabs>
+      </div>
 
       <CreateUserWizard open={wizardOpen} onOpenChange={setWizardOpen} users={users} roles={roles} onCreate={createFromWizard} />
       <Dialog open={!!resetFor} onOpenChange={o => !o && setResetFor(null)}>
