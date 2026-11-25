@@ -6,7 +6,6 @@ import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInput
 import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
 import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';
-import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
 import { callPostponeNotification, selectNotificationPostponeConfig } from '@/lib/sapNotificationPostpone';
 import { callSetNotificationDeletionFlag, selectNotificationDeletionFlagConfig } from '@/lib/sapNotificationDeletionFlag';
 import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
@@ -1773,29 +1772,10 @@ const CreateNotification = () => {
   });
   return (
     <div className="notification-screen min-w-0 space-y-5">
-      <NotificationModeTabs mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={editNotifNumber || undefined} state={location.state} hasUnsavedChanges={() => !isDisplayMode && editChanged.current} />
       <div className="notification-topbar overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <div className="notification-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3 sm:px-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/notifications')}><ChevronLeft className="mr-1 h-4 w-4" /> Notifications</Button>
-        <div className="flex flex-wrap items-center gap-2">
-          {isDisplayMode ? <Button size="sm" onClick={() => navigate(`/notifications/${editNotifNumber}`, { state: location.state })}><Pencil className="mr-1 h-4 w-4" /> Change</Button> : isEditMode ? <NotificationActionToolbar compact actionKeys={['PUT_IN_PROCESS', 'COMPLETE', 'POSTPONE', 'SET_DELETE_FLAG', 'RESET_DELETE_FLAG']}
-            notificationNumber={editNotifNumber} description={description}
-            disabled={isReadOnly || saving || taskActionPending || loadingLiveNotification || verifiedEditNumber.current !== editNotifNumber || editChanged.current}
-            disabledReason={editChanged.current ? 'Save or discard changes before running this action.' : 'A verified saved notification with write access is required.'}
-            onBusyChange={busy => { notificationActionBusy.current = busy; setNotificationActionPending(busy); }}
-            getNotificationReleaseApis={() => getNotificationPutInProcessConfigs().map(({ id, name, system }) => ({ id, name, system }))}
-            onPutInProcess={(number, apiId) => runNotificationAction('release', number, apiId)}
-            getActionApis={key => getNotificationActionCandidates(key).map(({ id, name, system }) => ({ id, name, system }))}
-            onComplete={(number, apiId) => runNotificationAction('complete', number, apiId)}
-            onPostpone={(number, apiId) => runNotificationAction('postpone', number, apiId)}
-            onSetDeletionFlag={(number, apiId) => runNotificationAction('setDeletion', number, apiId)}
-            onResetDeletionFlag={(number, apiId) => runNotificationAction('resetDeletion', number, apiId)} />
-            : null}
-        </div>
-      </div>
       <div className="notification-page-heading flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-foreground">{isDisplayMode ? 'Display Notification' : isEditMode ? 'Edit Notification' : 'Create Notification'}</h1>
+          <h1 className="text-foreground">{isDisplayMode ? 'Display Notification' : isEditMode ? 'Change Notification' : 'Create Notification'}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{isDisplayMode ? 'View maintenance notification (SAP PM)' : isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
           {isCompletedLocked && <p role="status" className="mt-1 text-sm font-medium text-warning">This notification is completed in SAP and can't be changed.</p>}
         </div>

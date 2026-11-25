@@ -1,4 +1,3 @@
-import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -202,7 +201,7 @@ const Notifications = () => {
     () => buildNotificationDisplayFields(notifications, displayFieldMappings),
     [notifications, displayFieldMappings],
   );
-  const tableColumnCount = displayFields.length + 2;
+  const tableColumnCount = displayFields.length + 1;
   const selectedNotification = !loading && !error ? paginatedData.find(row => row.NotificationNumber === selectedId && row.SapResponse) : undefined;
   const visibleSelectionId = selectedNotification?.NotificationNumber;
   useEffect(() => {
@@ -250,7 +249,6 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <NotificationModeTabs mode="actions" />
       <PageHeader
         title="Notifications"
         description={
@@ -267,11 +265,6 @@ const Notifications = () => {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
-          {!isReadOnly && (
-            <Button variant="success" onClick={() => navigate('/notifications/create')} className="gradient-primary border-0 text-white">
-              <Plus className="h-4 w-4 mr-1" /> Create Notification
-            </Button>
-          )}
         </div>
       </PageHeader>
 
@@ -512,7 +505,6 @@ const Notifications = () => {
                     {field.uiFieldName || field.sapParameter}
                   </TableHead>
                 ))}
-                <TableHead className="text-[10px] uppercase w-[60px]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -558,7 +550,7 @@ const Notifications = () => {
                       key={n.NotificationNumber}
                       aria-selected={n.NotificationNumber === visibleSelectionId}
                       className={`cursor-pointer hover:bg-muted/50 ${n.NotificationNumber === visibleSelectionId ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
-                      onClick={() => !isReadOnly && navigate(`/notifications/${displayNum}`, { state: { notification: n } })}
+                      onClick={() => !isReadOnly && n.SapResponse && setSelectedId(n.NotificationNumber)}
                     >
                     <TableCell onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select notification ${n.NotificationNumber}`} checked={n.NotificationNumber === visibleSelectionId} disabled={isReadOnly || !n.SapResponse} onCheckedChange={checked => setSelectedId(checked === true ? n.NotificationNumber : null)} />
@@ -570,13 +562,7 @@ const Notifications = () => {
                       if (pathKey === 'notificationnumber' || pathKey === 'qmnum') {
                         return (
                           <TableCell key={path} className="font-mono text-xs font-medium text-primary whitespace-nowrap">
-                            <button
-                              type="button"
-                              className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                              onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}/display`, { state: { notification: n } }); }}
-                            >
-                              {displayNum}
-                            </button>
+                            {displayNum}
                             {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
                           </TableCell>
                         );
@@ -628,14 +614,6 @@ const Notifications = () => {
                         </TableCell>
                       );
                     })}
-                    <TableCell className="whitespace-nowrap">
-                      <Button variant="ghost" size="sm" aria-label={`View notification ${displayNum}`} title="Display" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}/display`, { state: { notification: n } }); }}>
-                        <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={isReadOnly} onClick={(e) => { e.stopPropagation(); navigate(`/notifications/${displayNum}`, { state: { notification: n } }); }}>
-                        <Pencil className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
-                      </Button>
-                    </TableCell>
                   </TableRow>
                   );
                 })

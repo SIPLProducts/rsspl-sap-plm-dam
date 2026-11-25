@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { NotificationModeTabs, notificationModePath } from '@/components/shared/NotificationModeTabs';
+import { notificationModePath } from '@/components/shared/NotificationModeTabs';
 
 /** Edit or Display opened without a number: ask for one, then open that mode. */
 export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
@@ -15,7 +15,6 @@ export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'disp
     if (value) navigate(notificationModePath(mode, value));
   };
   return <div className="notification-screen min-w-0 space-y-5">
-    <NotificationModeTabs mode={mode} />
     <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold text-foreground">{mode === 'edit' ? 'Change Notification' : 'Display Notification'}</h1>
