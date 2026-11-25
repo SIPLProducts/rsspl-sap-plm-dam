@@ -134,7 +134,7 @@ const navSections: NavSection[] = [
   {
     label: 'Administration',
     items: [
-      { title: 'User & Roles', url: '/user-management', icon: Users },
+      { title: 'User Management', url: '/user-management', icon: Users },
       { title: 'Help & Support', url: '/help', icon: HelpCircle },
       { title: 'Salient Features', url: '/salient-features', icon: Star },
     ],

@@ -40,19 +40,9 @@ const defaultPermissions = [
   'View Reports', 'Manage Users', 'Manage Roles',
 ];
 
-const initialRoles: AppRole[] = [
-  { id: 'R1', name: 'Admin', description: 'Full access to all features', plant: '1710 - Main Plant', permissions: [...defaultPermissions] },
-  { id: 'R2', name: 'Manager', description: 'Approve and manage operations', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Approve Work Order', 'Create Notification', 'View Reports'] },
-  { id: 'R3', name: 'Technician', description: 'Execute and update work orders', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'Create Work Order', 'Create Notification', 'Manage Equipment'] },
-  { id: 'R4', name: 'Viewer', description: 'Read-only access', plant: '1710 - Main Plant', permissions: ['View Dashboard', 'View Reports'] },
-];
+const initialRoles: AppRole[] = [];
 
-const initialUsers: AppUser[] = [
-  { id: 'U1', userId: 'ADMIN01', name: 'Rajesh Kumar', email: 'rajesh@plant.com', plant: '1710 - Main Plant', roles: ['R1'], status: 'Active', createdAt: '2025-01-15' },
-  { id: 'U2', userId: 'MGR001', name: 'Priya Sharma', email: 'priya@plant.com', plant: '1710 - Main Plant', roles: ['R2'], status: 'Active', createdAt: '2025-02-10' },
-  { id: 'U3', userId: 'TECH01', name: 'Suresh Patel', email: 'suresh@plant.com', plant: '1710 - Main Plant', roles: ['R3'], status: 'Active', createdAt: '2025-03-01' },
-  { id: 'U4', userId: 'VIEW01', name: 'Anita Desai', email: 'anita@plant.com', plant: '1710 - Main Plant', roles: ['R4'], status: 'Inactive', createdAt: '2025-04-20' },
-];
+const initialUsers: AppUser[] = [];
 
 /* ── component ── */
 const UserRoleManagement = () => {
@@ -159,7 +149,7 @@ const UserRoleManagement = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="User & Role Management" description="Admin — Manage users and roles per plant">
+      <PageHeader title="User Management" description="Admin — Manage users and roles per plant">
         {activeTab === 'users' ? (
           <Button variant="success" onClick={openCreateUser}>
             <Plus className="h-4 w-4 mr-1" /> Create User
