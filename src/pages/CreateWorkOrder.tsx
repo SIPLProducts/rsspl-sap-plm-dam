@@ -15,7 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -1004,56 +1003,8 @@ const CreateWorkOrder = () => {
             })}
           </dl>
         )}
-        <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2"><WorkOrderModeTabs compact mode={isDisplayMode ? 'display' : isEditMode ? 'edit' : 'create'} number={decodedOrderNumber || undefined} state={location.state} />
+        <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
-          {isEditMode && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button disabled={!releaseAvailable || releasing || saving} variant="success" aria-label="Release work order" onClick={handleRelease}>
-                    {releasing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />} Release
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{releaseAvailable ? 'Release this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
-            </Tooltip>
-          )}
-          {isEditMode && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button disabled={!techCompleteAvailable || techCompleting || saving} variant="teal" aria-label="Technically complete work order" onClick={handleTechComplete}>
-                    {techCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Technical Completion
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{techCompleteAvailable ? 'Technically complete this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
-            </Tooltip>
-          )}
-          {isEditMode && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button disabled={!businessCompleteAvailable || businessCompleting || saving} variant="violet" aria-label="Business complete work order" onClick={handleBusinessComplete}>
-                    {businessCompleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />} Business Completion
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{businessCompleteAvailable ? 'Complete this work order for business in SAP' : 'SAP action is not connected'}</TooltipContent>
-            </Tooltip>
-          )}
-          {isEditMode && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button disabled={!cancelBusinessAvailable || cancellingBusiness || saving} variant="warning" aria-label="Cancel business completion of work order" onClick={handleCancelBusinessComplete}>
-                    {cancellingBusiness ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <XCircle className="h-4 w-4 mr-1" />} Cancel Business Completion
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{cancelBusinessAvailable ? 'Cancel the business completion of this work order in SAP' : 'SAP action is not connected'}</TooltipContent>
-            </Tooltip>
-          )}
           <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>

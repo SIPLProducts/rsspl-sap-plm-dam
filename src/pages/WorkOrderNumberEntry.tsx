@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { WorkOrderModeTabs, workOrderModePath } from '@/components/shared/WorkOrderModeTabs';
+import { workOrderModePath } from '@/components/shared/WorkOrderModeTabs';
 
 export default function WorkOrderNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
   const navigate = useNavigate();
@@ -14,14 +14,16 @@ export default function WorkOrderNumberEntry({ mode }: { mode: 'edit' | 'display
     if (value) navigate(workOrderModePath(mode, value));
   };
   return <div className="min-w-0 space-y-5">
-    <WorkOrderModeTabs mode={mode} />
-    <form onSubmit={submit} className="max-w-md space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
-      <h1 className="text-lg font-semibold text-foreground">{mode === 'edit' ? 'Edit Work Order' : 'Display Work Order'}</h1>
+    <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold text-foreground">{mode === 'edit' ? 'Change Work Order' : 'Display Work Order'}</h1>
+        <p className="text-sm text-muted-foreground">{mode === 'edit' ? 'Enter a work order number to open it for changes.' : 'Enter a work order number to view it read-only.'}</p>
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="work-order-number-entry" className="text-xs">Work order number</Label>
         <Input id="work-order-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter work order number" />
       </div>
-      <Button type="submit" disabled={!number.trim()}>Open</Button>
+      <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
     </form>
   </div>;
 }

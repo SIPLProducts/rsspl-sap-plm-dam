@@ -32,6 +32,13 @@ const notificationChildren: NavChild[] = [
   { title: 'Notification Display', url: '/notifications/display', icon: Eye, match: p => p === '/notifications/display' || /^\/notifications\/[^/]+\/display$/.test(p) },
 ];
 
+const workOrderChildren: NavChild[] = [
+  { title: 'Work Order Actions', url: '/work-orders', icon: ListChecks, match: p => p === '/work-orders' || p === '/work-orders/' },
+  { title: 'Work Order Create', url: '/work-orders/create', icon: FilePlus2, match: p => p === '/work-orders/create' },
+  { title: 'Work Order Change', url: '/work-orders/edit', icon: Pencil, match: p => p === '/work-orders/edit' || (/^\/work-orders\/[^/]+$/.test(p) && !['/work-orders/create', '/work-orders/display'].includes(p)) },
+  { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
+];
+
 const navSections: NavSection[] = [
   {
     label: 'Overview',
@@ -48,7 +55,7 @@ const navSections: NavSection[] = [
   {
     label: 'Operations',
     items: [
-      { title: 'Work Orders', url: '/work-orders', icon: Wrench },
+      { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
       { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
       { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
     ],

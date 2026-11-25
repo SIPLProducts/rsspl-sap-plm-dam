@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { WorkOrderModeTabs } from '@/components/shared/WorkOrderModeTabs';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
 import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -322,7 +321,6 @@ const WorkOrders = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
-        <WorkOrderModeTabs mode="list" compact />
         <Button variant="info" size="sm" className="h-7 px-2.5 text-[13px]" onClick={fetchWorkOrders} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
         </Button>
@@ -546,7 +544,7 @@ const WorkOrders = () => {
                 </TableRow>
               ) : (
                 filtered.map((wo) => {
-                  const openChangeWorkOrder = () => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`, { state: { workOrder: wo } });
+                  const openChangeWorkOrder = () => setSelectedOrder(wo.OrderNumber);
                   return (
                   <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="w-12" onClick={event => event.stopPropagation()}>
