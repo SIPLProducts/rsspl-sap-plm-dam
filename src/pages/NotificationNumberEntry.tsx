@@ -16,13 +16,16 @@ export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'disp
   };
   return <div className="notification-screen min-w-0 space-y-5">
     <NotificationModeTabs mode={mode} />
-    <form onSubmit={submit} className="max-w-md space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
-      <h1 className="text-foreground">{mode === 'edit' ? 'Edit Notification' : 'Display Notification'}</h1>
+    <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold text-foreground">{mode === 'edit' ? 'Change Notification' : 'Display Notification'}</h1>
+        <p className="text-sm text-muted-foreground">{mode === 'edit' ? 'Enter a notification number to open it for changes.' : 'Enter a notification number to view it read-only.'}</p>
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="notification-number-entry" className="text-xs">Notification number</Label>
         <Input id="notification-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter notification number" />
       </div>
-      <Button type="submit" disabled={!number.trim()}>Open</Button>
+      <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
     </form>
   </div>;
 }

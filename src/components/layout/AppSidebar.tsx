@@ -4,7 +4,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, DoorOpen, PackageMinus, PackagePlus,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -14,14 +14,23 @@ import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   SidebarHeader, SidebarFooter, useSidebar,
+  SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useRole } from '@/lib/roles';
 
+interface NavChild { title: string; url: string; icon: React.ElementType; match: (path: string) => boolean }
 interface NavSection {
   label: string;
-  items: { title: string; url: string; icon: React.ElementType }[];
+  items: { title: string; url: string; icon: React.ElementType; children?: NavChild[] }[];
 }
+
+const notificationChildren: NavChild[] = [
+  { title: 'Notification Actions', url: '/notifications', icon: ListChecks, match: p => p === '/notifications' || p === '/notifications/' },
+  { title: 'Notification Create', url: '/notifications/create', icon: FilePlus2, match: p => p === '/notifications/create' },
+  { title: 'Notification Change', url: '/notifications/edit', icon: Pencil, match: p => p === '/notifications/edit' || (/^\/notifications\/[^/]+$/.test(p) && !['/notifications/create', '/notifications/display'].includes(p)) },
+  { title: 'Notification Display', url: '/notifications/display', icon: Eye, match: p => p === '/notifications/display' || /^\/notifications\/[^/]+\/display$/.test(p) },
+];
 
 const navSections: NavSection[] = [
   {
@@ -40,7 +49,7 @@ const navSections: NavSection[] = [
     label: 'Operations',
     items: [
       { title: 'Work Orders', url: '/work-orders', icon: Wrench },
-      { title: 'Notifications', url: '/notifications', icon: Bell },
+      { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
       { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
     ],
   },
@@ -186,6 +195,42 @@ export function AppSidebar() {
                       const isActive = item.url === '/'
                         ? location.pathname === '/'
                         : location.pathname.startsWith(item.url);
+
+                      if (item.children) return (
+                        <SidebarMenuItem key={item.title}>
+                          <SidebarMenuButton asChild isActive={isActive}>
+                            <NavLink to={item.url}
+                              className={cn('relative flex items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm transition-colors duration-150',
+                                'text-sidebar-foreground/72 hover:border-sidebar-border/45 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                                isActive && 'font-semibold text-sidebar-foreground')}
+                              activeClassName="">
+                              <item.icon className="h-4 w-4 shrink-0" />
+                              {!collapsed && <span className="flex-1">{item.title}</span>}
+                              {!collapsed && <ChevronDown className="h-3 w-3 opacity-60" />}
+                            </NavLink>
+                          </SidebarMenuButton>
+                          {!collapsed && (
+                            <SidebarMenuSub className="border-sidebar-border/60">
+                              {item.children.map(child => {
+                                const childActive = child.match(location.pathname);
+                                return (
+                                  <SidebarMenuSubItem key={child.title}>
+                                    <SidebarMenuSubButton asChild isActive={childActive}>
+                                      <NavLink to={child.url} end
+                                        className={cn('flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors',
+                                          childActive ? 'bg-sidebar-accent font-semibold text-sidebar-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground')}
+                                        activeClassName="">
+                                        <child.icon className="h-3.5 w-3.5 shrink-0" />
+                                        <span>{child.title}</span>
+                                      </NavLink>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                );
+                              })}
+                            </SidebarMenuSub>
+                          )}
+                        </SidebarMenuItem>
+                      );
 
                       return (
                         <SidebarMenuItem key={item.title}>

@@ -1,3 +1,4 @@
+import { NotificationModeTabs } from '@/components/shared/NotificationModeTabs';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -249,6 +250,7 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
+      <NotificationModeTabs mode="actions" />
       <PageHeader
         title="Notifications"
         description={
