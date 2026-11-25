@@ -13,9 +13,11 @@ import { RolesPermissions } from '@/components/user-management/RolesPermissions'
 import { MasterList } from '@/components/user-management/MasterList';
 import { PlantAssignments } from '@/components/user-management/PlantAssignments';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
+import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
+import { createUser } from '@/lib/userManagementService';
 import { EmptyState } from '@/components/user-management/EmptyState';
 import { getCurrentRole } from '@/lib/roles';
-import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues } from '@/lib/userManagement';
+import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
 const LOCAL_NOTE = 'Saved on this screen only – SAP sync not connected yet.';
 const toForm = (u: UmUser): UserFormValues => ({ ...emptyUserForm(), ...u, password: '', confirmPassword: '' });
@@ -30,6 +32,7 @@ const UserRoleManagement = () => {
   const [editing, setEditing] = useState<UmUser | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [resetFor, setResetFor] = useState<UmUser | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [pw, setPw] = useState({ a: '', b: '', err: '' });
 
   const log = (action: string, targetUser: string) => setAudit(a => [{ operationId: newOperationId(), action, targetUser, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: 'Local only', sapMessage: 'SAP not connected' }, ...a]);
@@ -40,6 +43,19 @@ const UserRoleManagement = () => {
     const { password: _p, confirmPassword: _c, ...rest } = v;
     setUsers(u => [...u, { ...rest, id: crypto.randomUUID(), userId: rest.userId.trim().toUpperCase(), createdAt: new Date().toISOString() }]);
     log('Add User', v.userId.trim().toUpperCase()); setFormKey(k => k + 1); setTab('users'); done('User created');
+  };
+  const createFromWizard = async (v: CreateUserWizardValues) => {
+    const res = await createUser(buildCreateUserPayload(v, roles));
+    const id = v.userId.trim();
+    setUsers(u => [...u, {
+      id: crypto.randomUUID(), userId: id, username: id, sapUserId: id, name: displayNameOf(v),
+      firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), phone: v.phone.trim(),
+      plantRoles: v.plantRoles, plants: [...new Set(v.plantRoles.map(r => r.plant))], roleIds: [...new Set(v.plantRoles.map(r => r.roleId))],
+      department: '', designation: '', status: res.ok ? 'Active' : 'Inactive', createdAt: new Date().toISOString(),
+    }]);
+    setAudit(a => [{ operationId: newOperationId(), action: 'Add User', targetUser: id, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.connected ? (res.ok ? 'Success' : 'Failed') : 'Local only', sapMessage: res.message }, ...a]);
+    setWizardOpen(false); setTab('users');
+    Swal.fire({ icon: res.ok ? 'success' : 'info', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   };
   const save = (v: UserFormValues) => {
     if (!editing) return;
@@ -75,9 +91,9 @@ const UserRoleManagement = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="User Management" description="Admin — Manage users, roles, plants and access">
-        <Button onClick={() => setTab('create')}><Plus className="h-4 w-4 mr-2" />Create User</Button>
+        <Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-2" />Create User</Button>
       </PageHeader>
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={t => t === 'create' ? setWizardOpen(true) : setTab(t)}>
         <div className="overflow-x-auto -mx-1 px-1"><TabsList className="h-auto flex-wrap justify-start gap-1">
           {tabs.map(t => <TabsTrigger key={t.v} value={t.v} className="gap-1.5"><t.icon className="h-4 w-4" />{t.label}</TabsTrigger>)}
         </TabsList></div>
@@ -96,6 +112,7 @@ const UserRoleManagement = () => {
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
       </Tabs>
 
+      <CreateUserWizard open={wizardOpen} onOpenChange={setWizardOpen} users={users} roles={roles} onCreate={createFromWizard} />
       <Dialog open={!!resetFor} onOpenChange={o => !o && setResetFor(null)}>
         <DialogContent><DialogHeader><DialogTitle>Reset password – {resetFor?.userId}</DialogTitle>
           <DialogDescription>Once SAP is connected, the SAP password is changed first, then the app password.</DialogDescription></DialogHeader>

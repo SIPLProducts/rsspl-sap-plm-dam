@@ -8,6 +8,7 @@ export interface UmUser {
   roleIds: string[]; plants: string[];
   department: string; designation: string;
   status: 'Active' | 'Inactive'; createdAt: string;
+  firstName?: string; lastName?: string; plantRoles?: { plant: string; roleId: string }[];
 }
 export interface UmRole { id: string; name: string; description: string; permissions: Record<string, PermissionAction[]> }
 export interface UmMaster { id: string; name: string; description: string }
@@ -70,3 +71,60 @@ export const validateUserForm = (
 
 export const newOperationId = () =>
   `OP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+/* ---------- Create User wizard ---------- */
+export interface PlantRole { plant: string; roleId: string }
+export interface CreateUserWizardValues {
+  userId: string; firstName: string; lastName: string; email: string; phone: string;
+  plantRoles: PlantRole[]; password: string; confirmPassword: string;
+}
+export const emptyWizard = (): CreateUserWizardValues => ({
+  userId: '', firstName: '', lastName: '', email: '', phone: '',
+  plantRoles: [{ plant: '', roleId: '' }], password: '', confirmPassword: '',
+});
+export const displayNameOf = (v: { firstName: string; lastName: string }) =>
+  [v.firstName.trim(), v.lastName.trim()].filter(Boolean).join(' ');
+
+export const validateStep1 = (v: CreateUserWizardValues, existing: UmUser[]) => {
+  const e: Record<string, string> = {};
+  const id = v.userId.trim();
+  if (!id) e.userId = 'Application User ID is required';
+  else if (!/^[A-Za-z0-9]{1,12}$/.test(id)) e.userId = 'Use 1–12 letters or numbers';
+  else if (existing.some(u => u.userId.toLowerCase() === id.toLowerCase())) e.userId = 'User ID already exists';
+  if (!v.firstName.trim()) e.firstName = 'First name is required';
+  if (!v.email.trim()) e.email = 'Contact email is required';
+  else if (!EMAIL_RE.test(v.email.trim())) e.email = 'Enter a valid email';
+  else if (existing.some(u => u.email.toLowerCase() === v.email.trim().toLowerCase())) e.email = 'Email already exists';
+  if (v.phone.trim() && !/^[0-9]{7,15}$/.test(v.phone.trim())) e.phone = 'Use 7–15 digits';
+  return e;
+};
+export const validateStep2 = (v: CreateUserWizardValues) => {
+  const e: Record<string, string> = {};
+  if (v.plantRoles.length === 0) e.plantRoles = 'Add at least one plant role';
+  const seen = new Set<string>();
+  v.plantRoles.forEach((r, i) => {
+    if (!r.plant) e[`plant${i}`] = 'Pick a plant';
+    if (!r.roleId) e[`role${i}`] = 'Pick a role';
+    const k = `${r.plant}|${r.roleId}`;
+    if (r.plant && r.roleId && seen.has(k)) e[`role${i}`] = 'Duplicate plant and role';
+    seen.add(k);
+  });
+  return e;
+};
+export const validateStep3 = (v: CreateUserWizardValues) => {
+  const e: Record<string, string> = {};
+  if (v.password.length !== 10) e.password = 'Password must be exactly 10 characters';
+  if (v.confirmPassword !== v.password) e.confirmPassword = 'Passwords do not match';
+  return e;
+};
+
+export interface CreateUserPayload {
+  USER_ID: string; FIRST_NAME: string; LAST_NAME: string; DISPLAY_NAME: string;
+  EMAIL: string; CONTACT_NUMBER: string; PASSWORD: string;
+  PLANT_ROLES: { PLANT: string; ROLE: string }[];
+}
+export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[]): CreateUserPayload => ({
+  USER_ID: v.userId.trim(), FIRST_NAME: v.firstName.trim(), LAST_NAME: v.lastName.trim(),
+  DISPLAY_NAME: displayNameOf(v), EMAIL: v.email.trim(), CONTACT_NUMBER: v.phone.trim(), PASSWORD: v.password,
+  PLANT_ROLES: v.plantRoles.map(r => ({ PLANT: r.plant, ROLE: roles.find(x => x.id === r.roleId)?.name ?? r.roleId })),
+});
