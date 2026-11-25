@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { useRole } from '@/lib/roles';
 
 interface NavChild { title: string; url: string; icon: React.ElementType; match: (path: string) => boolean }
-interface NavSection {
+export interface NavSection {
   label: string;
   items: { title: string; url: string; icon: React.ElementType; children?: NavChild[] }[];
 }
@@ -39,7 +39,7 @@ const workOrderChildren: NavChild[] = [
   { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
 ];
 
-const navSections: NavSection[] = [
+export const navSections: NavSection[] = [
   {
     label: 'Overview',
     items: [

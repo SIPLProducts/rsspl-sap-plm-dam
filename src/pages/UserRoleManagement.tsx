@@ -1,390 +1,110 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Swal from 'sweetalert2';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Pencil, Trash2, Users, ShieldCheck, Search, Factory } from 'lucide-react';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
+import { Building2, BadgeCheck, Factory, History, Plus, ShieldCheck, UserPlus, Users, Pencil } from 'lucide-react';
+import { UserList } from '@/components/user-management/UserList';
+import { UserForm } from '@/components/user-management/UserForm';
+import { RolesPermissions } from '@/components/user-management/RolesPermissions';
+import { MasterList } from '@/components/user-management/MasterList';
+import { PlantAssignments } from '@/components/user-management/PlantAssignments';
+import { AuditHistory } from '@/components/user-management/AuditHistory';
+import { EmptyState } from '@/components/user-management/EmptyState';
+import { getCurrentRole } from '@/lib/roles';
+import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues } from '@/lib/userManagement';
 
-/* ── mock data ── */
-interface AppRole {
-  id: string;
-  name: string;
-  description: string;
-  plant: string;
-  permissions: string[];
-}
+const LOCAL_NOTE = 'Saved on this screen only – SAP sync not connected yet.';
+const toForm = (u: UmUser): UserFormValues => ({ ...emptyUserForm(), ...u, password: '', confirmPassword: '' });
 
-interface AppUser {
-  id: string;
-  userId: string;
-  name: string;
-  email: string;
-  plant: string;
-  roles: string[];     // role ids
-  status: 'Active' | 'Inactive';
-  createdAt: string;
-}
-
-const plants = ['1710 - Main Plant'];
-
-const defaultPermissions = [
-  'View Dashboard', 'Create Work Order', 'Approve Work Order',
-  'Create Notification', 'Manage Equipment', 'Manage Inventory',
-  'View Reports', 'Manage Users', 'Manage Roles',
-];
-
-const initialRoles: AppRole[] = [];
-
-const initialUsers: AppUser[] = [];
-
-/* ── component ── */
 const UserRoleManagement = () => {
-  const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
-  const [users, setUsers] = useState<AppUser[]>(initialUsers);
-  const [roles, setRoles] = useState<AppRole[]>(initialRoles);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [plantFilter, setPlantFilter] = useState('all');
+  const [tab, setTab] = useState('users');
+  const [users, setUsers] = useState<UmUser[]>([]);
+  const [roles, setRoles] = useState<UmRole[]>([]);
+  const [departments, setDepartments] = useState<UmMaster[]>([]);
+  const [designations, setDesignations] = useState<UmMaster[]>([]);
+  const [audit, setAudit] = useState<UmAudit[]>([]);
+  const [editing, setEditing] = useState<UmUser | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [resetFor, setResetFor] = useState<UmUser | null>(null);
+  const [pw, setPw] = useState({ a: '', b: '', err: '' });
 
-  // dialogs
-  const [userDialogOpen, setUserDialogOpen] = useState(false);
-  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<AppUser | null>(null);
-  const [editingRole, setEditingRole] = useState<AppRole | null>(null);
+  const log = (action: string, targetUser: string) => setAudit(a => [{ operationId: newOperationId(), action, targetUser, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: 'Local only', sapMessage: 'SAP not connected' }, ...a]);
+  const done = (title: string) => Swal.fire({ icon: 'success', title, text: LOCAL_NOTE, confirmButtonColor: 'hsl(var(--primary))' });
+  const confirm = async (title: string, text: string) => (await Swal.fire({ icon: 'warning', title, text, showCancelButton: true, confirmButtonText: 'Yes', cancelButtonText: 'No', confirmButtonColor: 'hsl(var(--destructive))' })).isConfirmed;
 
-  // user form
-  const [userForm, setUserForm] = useState({ userId: '', name: '', email: '', plant: '', roles: [] as string[], status: 'Active' as 'Active' | 'Inactive' });
-  // role form
-  const [roleForm, setRoleForm] = useState({ name: '', description: '', plant: '', permissions: [] as string[] });
-
-  const getRoleName = (roleId: string) => roles.find(r => r.id === roleId)?.name ?? roleId;
-
-  /* ── user CRUD ── */
-  const openCreateUser = () => {
-    setEditingUser(null);
-    setUserForm({ userId: '', name: '', email: '', plant: '', roles: [], status: 'Active' });
-    setUserDialogOpen(true);
+  const create = (v: UserFormValues) => {
+    const { password: _p, confirmPassword: _c, ...rest } = v;
+    setUsers(u => [...u, { ...rest, id: crypto.randomUUID(), userId: rest.userId.trim().toUpperCase(), createdAt: new Date().toISOString() }]);
+    log('Add User', v.userId.trim().toUpperCase()); setFormKey(k => k + 1); setTab('users'); done('User created');
   };
-  const openEditUser = (u: AppUser) => {
-    setEditingUser(u);
-    setUserForm({ userId: u.userId, name: u.name, email: u.email, plant: u.plant, roles: [...u.roles], status: u.status });
-    setUserDialogOpen(true);
+  const save = (v: UserFormValues) => {
+    if (!editing) return;
+    const { password: _p, confirmPassword: _c, ...rest } = v;
+    const rolesChanged = rest.roleIds.join() !== editing.roleIds.join(); const plantsChanged = rest.plants.join() !== editing.plants.join();
+    setUsers(us => us.map(u => u.id === editing.id ? { ...u, ...rest, userId: u.userId, sapUserId: u.sapUserId } : u));
+    log('Edit User', editing.userId); if (rolesChanged) log('Role Change', editing.userId); if (plantsChanged) log('Plant Assignment', editing.userId);
+    setEditing(null); setTab('users'); done('User updated');
   };
-  const saveUser = () => {
-    if (!userForm.userId || !userForm.name || !userForm.plant) { toast.error('Please fill required fields'); return; }
-    if (editingUser) {
-      setUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...userForm } : u));
-      toast.success(`User ${userForm.userId} updated`);
-    } else {
-      const newUser: AppUser = { id: `U${Date.now()}`, ...userForm, createdAt: new Date().toISOString().slice(0, 10) };
-      setUsers(prev => [...prev, newUser]);
-      toast.success(`User ${userForm.userId} created`);
-    }
-    setUserDialogOpen(false);
+  const del = async (u: UmUser) => {
+    if (!(await confirm(`Delete ${u.userId}?`, 'Once SAP is connected, the user is removed in SAP first and only then here.'))) return;
+    setUsers(us => us.filter(x => x.id !== u.id)); log('Delete User', u.userId); done('User deleted');
   };
-  const deleteUser = (u: AppUser) => {
-    setUsers(prev => prev.filter(x => x.id !== u.id));
-    toast.success(`User ${u.userId} deleted`);
+  const doReset = () => {
+    if (!resetFor) return;
+    const probs = passwordProblems(pw.a);
+    if (probs.length) return setPw(p => ({ ...p, err: `Needs ${probs.join(', ')}` }));
+    if (pw.a !== pw.b) return setPw(p => ({ ...p, err: 'Passwords do not match' }));
+    log('Reset Password', resetFor.userId); setResetFor(null); setPw({ a: '', b: '', err: '' }); done('Password reset');
   };
 
-  /* ── role CRUD ── */
-  const openCreateRole = () => {
-    setEditingRole(null);
-    setRoleForm({ name: '', description: '', plant: '', permissions: [] });
-    setRoleDialogOpen(true);
-  };
-  const openEditRole = (r: AppRole) => {
-    setEditingRole(r);
-    setRoleForm({ name: r.name, description: r.description, plant: r.plant, permissions: [...r.permissions] });
-    setRoleDialogOpen(true);
-  };
-  const saveRole = () => {
-    if (!roleForm.name || !roleForm.plant) { toast.error('Please fill required fields'); return; }
-    if (editingRole) {
-      setRoles(prev => prev.map(r => r.id === editingRole.id ? { ...r, ...roleForm } : r));
-      toast.success(`Role "${roleForm.name}" updated`);
-    } else {
-      const newRole: AppRole = { id: `R${Date.now()}`, ...roleForm };
-      setRoles(prev => [...prev, newRole]);
-      toast.success(`Role "${roleForm.name}" created`);
-    }
-    setRoleDialogOpen(false);
-  };
-  const deleteRole = (r: AppRole) => {
-    setRoles(prev => prev.filter(x => x.id !== r.id));
-    toast.success(`Role "${r.name}" deleted`);
-  };
-
-  const togglePermission = (perm: string) => {
-    setRoleForm(prev => ({
-      ...prev,
-      permissions: prev.permissions.includes(perm) ? prev.permissions.filter(p => p !== perm) : [...prev.permissions, perm],
-    }));
-  };
-
-  const toggleUserRole = (roleId: string) => {
-    setUserForm(prev => ({
-      ...prev,
-      roles: prev.roles.includes(roleId) ? prev.roles.filter(r => r !== roleId) : [...prev.roles, roleId],
-    }));
-  };
-
-  /* ── filters ── */
-  const filteredUsers = users.filter(u => {
-    const matchSearch = !searchTerm || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.userId.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchPlant = plantFilter === 'all' || u.plant === plantFilter;
-    return matchSearch && matchPlant;
-  });
-  const filteredRoles = roles.filter(r => {
-    const matchSearch = !searchTerm || r.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchPlant = plantFilter === 'all' || r.plant === plantFilter;
-    return matchSearch && matchPlant;
-  });
+  const tabs = [
+    { v: 'users', label: `Users (${users.length})`, icon: Users },
+    { v: 'create', label: 'Create User', icon: UserPlus },
+    { v: 'edit', label: 'Edit User', icon: Pencil },
+    { v: 'roles', label: `Roles & Permissions (${roles.length})`, icon: ShieldCheck },
+    { v: 'departments', label: 'Departments', icon: Building2 },
+    { v: 'designations', label: 'Designations', icon: BadgeCheck },
+    { v: 'plants', label: 'Plant Assignments', icon: Factory },
+    { v: 'audit', label: 'Audit History', icon: History },
+  ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="User Management" description="Admin — Manage users and roles per plant">
-        {activeTab === 'users' ? (
-          <Button variant="success" onClick={openCreateUser}>
-            <Plus className="h-4 w-4 mr-1" /> Create User
-          </Button>
-        ) : (
-          <Button variant="success" onClick={openCreateRole}>
-            <Plus className="h-4 w-4 mr-1" /> Create Role
-          </Button>
-        )}
+      <PageHeader title="User Management" description="Admin — Manage users, roles, plants and access">
+        <Button onClick={() => setTab('create')}><Plus className="h-4 w-4 mr-2" />Create User</Button>
       </PageHeader>
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="overflow-x-auto -mx-1 px-1"><TabsList className="h-auto flex-wrap justify-start gap-1">
+          {tabs.map(t => <TabsTrigger key={t.v} value={t.v} className="gap-1.5"><t.icon className="h-4 w-4" />{t.label}</TabsTrigger>)}
+        </TabsList></div>
+        <TabsContent value="users"><UserList users={users} roles={roles} onEdit={u => { setEditing(u); setTab('edit'); }} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} /></TabsContent>
+        <TabsContent value="create"><UserForm key={`c${formKey}`} mode="create" initial={emptyUserForm()} users={users} roles={roles} departments={departments} designations={designations} onSubmit={create} onCancel={() => setTab('users')} /></TabsContent>
+        <TabsContent value="edit">{editing
+          ? <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => { setEditing(null); setTab('users'); }} />
+          : <EmptyState icon={Pencil} title="No user selected" hint="Pick Edit on a user in the Users list." />}</TabsContent>
+        <TabsContent value="roles"><RolesPermissions roles={roles} onChange={setRoles} onDelete={async r => {
+          if (users.some(u => u.roleIds.includes(r.id))) return Swal.fire({ icon: 'error', title: 'Role in use', text: 'Remove this role from its users first.' });
+          if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
+        }} /></TabsContent>
+        <TabsContent value="departments"><MasterList title="Departments" icon={Building2} items={departments} onChange={setDepartments} onDelete={async d => { if (await confirm(`Delete ${d.name}?`, 'Users keep their current value.')) setDepartments(x => x.filter(i => i.id !== d.id)); }} /></TabsContent>
+        <TabsContent value="designations"><MasterList title="Designations" icon={BadgeCheck} items={designations} onChange={setDesignations} onDelete={async d => { if (await confirm(`Delete ${d.name}?`, 'Users keep their current value.')) setDesignations(x => x.filter(i => i.id !== d.id)); }} /></TabsContent>
+        <TabsContent value="plants"><PlantAssignments users={users} onSet={(u, plants) => { setUsers(us => us.map(x => x.id === u.id ? { ...x, plants } : x)); log('Plant Assignment', u.userId); }} /></TabsContent>
+        <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
+      </Tabs>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2">
-        <Button variant={activeTab === 'users' ? 'default' : 'outline'} onClick={() => setActiveTab('users')} className="gap-1.5">
-          <Users className="h-4 w-4" /> Users ({users.length})
-        </Button>
-        <Button variant={activeTab === 'roles' ? 'default' : 'outline'} onClick={() => setActiveTab('roles')} className="gap-1.5">
-          <ShieldCheck className="h-4 w-4" /> Roles ({roles.length})
-        </Button>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search by name or ID..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9" />
-            </div>
-            <Select value={plantFilter} onValueChange={setPlantFilter}>
-              <SelectTrigger><SelectValue placeholder="Filter by Plant" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Plants</SelectItem>
-                {plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-              </SelectContent>
-            </Select>
+      <Dialog open={!!resetFor} onOpenChange={o => !o && setResetFor(null)}>
+        <DialogContent><DialogHeader><DialogTitle>Reset password – {resetFor?.userId}</DialogTitle>
+          <DialogDescription>Once SAP is connected, the SAP password is changed first, then the app password.</DialogDescription></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5"><Label htmlFor="um-np">New password</Label><Input id="um-np" type="password" value={pw.a} onChange={e => setPw({ ...pw, a: e.target.value, err: '' })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="um-np2">Confirm password</Label><Input id="um-np2" type="password" value={pw.b} onChange={e => setPw({ ...pw, b: e.target.value, err: '' })} /></div>
+            {pw.err && <p className="text-xs text-destructive">{pw.err}</p>}
           </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Users Table ── */}
-      {activeTab === 'users' && (
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-primary" /> Users</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User ID</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Plant</TableHead>
-                  <TableHead>Roles</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUsers.length === 0 && (
-                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No users found</TableCell></TableRow>
-                )}
-                {filteredUsers.map(u => (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-mono font-medium">{u.userId}</TableCell>
-                    <TableCell className="font-medium">{u.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{u.email}</TableCell>
-                    <TableCell><Badge variant="outline" className="gap-1"><Factory className="h-3 w-3" />{u.plant.split(' - ')[0]}</Badge></TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {u.roles.map(rId => (
-                          <Badge key={rId} className="text-[10px]">{getRoleName(rId)}</Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={u.status === 'Active' ? 'default' : 'secondary'}
-                        className={u.status === 'Active' ? 'bg-emerald-500/15 text-emerald-700 border-emerald-300' : ''}>
-                        {u.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => openEditUser(u)}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" className="text-destructive" onClick={() => deleteUser(u)}><Trash2 className="h-4 w-4" /></Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* ── Roles Table ── */}
-      {activeTab === 'roles' && (
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /> Roles</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Role ID</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Plant</TableHead>
-                  <TableHead>Permissions</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRoles.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No roles found</TableCell></TableRow>
-                )}
-                {filteredRoles.map(r => (
-                  <TableRow key={r.id}>
-                    <TableCell className="font-mono font-medium">{r.id}</TableCell>
-                    <TableCell className="font-medium">{r.name}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{r.description}</TableCell>
-                    <TableCell><Badge variant="outline" className="gap-1"><Factory className="h-3 w-3" />{r.plant.split(' - ')[0]}</Badge></TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {r.permissions.slice(0, 3).map(p => <Badge key={p} variant="secondary" className="text-[10px]">{p}</Badge>)}
-                        {r.permissions.length > 3 && <Badge variant="secondary" className="text-[10px]">+{r.permissions.length - 3}</Badge>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => openEditRole(r)}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" className="text-destructive" onClick={() => deleteRole(r)}><Trash2 className="h-4 w-4" /></Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* ── User Dialog ── */}
-      <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editingUser ? 'Edit User' : 'Create User'}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div><Label>User ID *</Label><Input value={userForm.userId} onChange={e => setUserForm(p => ({ ...p, userId: e.target.value }))} /></div>
-              <div><Label>Full Name *</Label><Input value={userForm.name} onChange={e => setUserForm(p => ({ ...p, name: e.target.value }))} /></div>
-            </div>
-            <div><Label>Email</Label><Input type="email" value={userForm.email} onChange={e => setUserForm(p => ({ ...p, email: e.target.value }))} /></div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Plant *</Label>
-                <Select value={userForm.plant} onValueChange={v => setUserForm(p => ({ ...p, plant: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
-                  <SelectContent>{plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Status</Label>
-                <Select value={userForm.status} onValueChange={v => setUserForm(p => ({ ...p, status: v as 'Active' | 'Inactive' }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Active">Active</SelectItem>
-                    <SelectItem value="Inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <Label>Assign Roles</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {roles.filter(r => !userForm.plant || r.plant === userForm.plant).map(r => (
-                  <Badge
-                    key={r.id}
-                    variant={userForm.roles.includes(r.id) ? 'default' : 'outline'}
-                    className="cursor-pointer select-none"
-                    onClick={() => toggleUserRole(r.id)}
-                  >
-                    {r.name}
-                  </Badge>
-                ))}
-                {userForm.plant && roles.filter(r => r.plant === userForm.plant).length === 0 && (
-                  <p className="text-xs text-muted-foreground">No roles found for this plant. Create one first.</p>
-                )}
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUserDialogOpen(false)}>Cancel</Button>
-            <Button variant="success" onClick={saveUser}>{editingUser ? 'Update' : 'Create'}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Role Dialog ── */}
-      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editingRole ? 'Edit Role' : 'Create Role'}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div><Label>Role Name *</Label><Input value={roleForm.name} onChange={e => setRoleForm(p => ({ ...p, name: e.target.value }))} /></div>
-              <div>
-                <Label>Plant *</Label>
-                <Select value={roleForm.plant} onValueChange={v => setRoleForm(p => ({ ...p, plant: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select plant" /></SelectTrigger>
-                  <SelectContent>{plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div><Label>Description</Label><Input value={roleForm.description} onChange={e => setRoleForm(p => ({ ...p, description: e.target.value }))} /></div>
-            <div>
-              <Label>Permissions</Label>
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                {defaultPermissions.map(perm => (
-                  <Badge
-                    key={perm}
-                    variant={roleForm.permissions.includes(perm) ? 'default' : 'outline'}
-                    className="cursor-pointer select-none justify-center py-1.5"
-                    onClick={() => togglePermission(perm)}
-                  >
-                    {perm}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleDialogOpen(false)}>Cancel</Button>
-            <Button variant="success" onClick={saveRole}>{editingRole ? 'Update' : 'Create'}</Button>
-          </DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setResetFor(null)}>Cancel</Button><Button onClick={doReset}>Reset Password</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
