@@ -73,7 +73,24 @@ export const clearRole = () => {
   window.dispatchEvent(new CustomEvent(ROLE_CHANGE_EVENT));
 };
 
+const pathCode = (path: string) => path.replace(/^\/+|\/+$/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'DASHBOARD';
+
+/** Screen access for a signed-in SAP user: ADMIN sees all; others see only their role ACTIVITIES (screen codes), plus Dashboard. */
+export const sapScreenAccess = (path: string, sap: { roles: string[]; activities: string[] }): boolean => {
+  if (sap.roles.includes('ADMIN')) return true;
+  const code = pathCode(path);
+  if (code === 'DASHBOARD') return true;
+  return sap.activities.some(a => a === code || a.startsWith(code + '_') || code.startsWith(a + '_'));
+};
+
+const readSap = (): { roles: string[]; activities: string[] } | null => {
+  if (typeof window === 'undefined') return null;
+  try { return JSON.parse(localStorage.getItem('sap_session') || 'null'); } catch { return null; }
+};
+
 export const hasAccess = (path: string, role?: RoleId): boolean => {
+  const sap = readSap();
+  if (sap) return sapScreenAccess(path, sap);
   const r = role || getCurrentRole();
   const allowed = ROLE_NAV_ACCESS[r] || [];
   if (allowed.includes('*')) return true;

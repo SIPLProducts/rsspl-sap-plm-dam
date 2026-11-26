@@ -1,3 +1,7 @@
+import Swal from 'sweetalert2';
+import { sapLogin } from '@/lib/sapLogin';
+import { hasAccess } from '@/lib/roles';
+import { navSections } from '@/components/layout/AppSidebar';
 import { supabase } from '@/integrations/supabase/client';
 import { ensureDemoAdminSession } from '@/lib/demoAdminSession';
 import pulseLogo from '@/assets/pulse-logo.png.asset.json';
@@ -110,6 +114,12 @@ const PipelineFlow = () => {
   );
 };
 
+const firstAllowedScreen = () => {
+  if (hasAccess('/dashboard')) return '/';
+  const urls = navSections.flatMap(sec => sec.items.flatMap(i => i.children?.length ? i.children.map(c => c.url) : [i.url]));
+  return urls.find(u => hasAccess(u)) ?? '/';
+};
+
 const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -139,7 +149,27 @@ const Login = () => {
     e.preventDefault();
     const email = userId.trim();
     if (!email || !password) {
-      toast({ title: 'Enter your email and password', variant: 'destructive' });
+      Swal.fire({ icon: 'warning', title: 'Enter your User ID and password', confirmButtonColor: 'hsl(var(--primary))' });
+      return;
+    }
+    if (isLoading) return;
+    if (!email.includes('@') && !isSignUp) {
+      setIsLoading(true);
+      const res = await sapLogin(email, password);
+      setIsLoading(false);
+      if (!res.ok || !res.session) {
+        await Swal.fire({ icon: 'error', title: 'Login failed', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+        return;
+      }
+      const sap = res.session;
+      localStorage.setItem('sap_session', JSON.stringify(sap));
+      localStorage.setItem('demo_session', '1');
+      const admin = sap.roles.includes('ADMIN');
+      setCurrentRole(admin ? 'ADMIN' : 'PLANNER');
+      if (admin) await ensureDemoAdminSession(true).catch(() => false);
+      const name = [sap.firstName, sap.lastName].filter(Boolean).join(' ') || sap.user;
+      await Swal.fire({ icon: 'success', title: `Welcome, ${name}`, text: res.message || 'Login successful.', confirmButtonColor: 'hsl(var(--primary))' });
+      navigate(firstAllowedScreen());
       return;
     }
     setIsLoading(true);
@@ -165,6 +195,7 @@ const Login = () => {
   };
 
   const handleDemoLogin = async (roleId: RoleId, roleName: string, _demoUserId: string) => {
+    localStorage.removeItem('sap_session');
     localStorage.setItem('demo_session', '1');
     setCurrentRole(roleId);
     if (roleId === 'ADMIN') {
@@ -484,14 +515,15 @@ const Login = () => {
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="userId" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Email
+                User ID
               </Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                 <Input
                   id="userId"
-                  type="email"
-                  placeholder="you@company.com"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="Enter your User ID"
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   className="pl-10 h-11 bg-muted/30 border-border/60 focus:bg-background transition-colors"

@@ -4,3 +4,8 @@
 # Notification header field placement
 - Header grouping, hidden-field filtering and section order live in `notificationFieldGroups`; screens render fields only through it.
 - Any field the screen shows is sent as the screen shows it, so a saved template sample can never be submitted for a box the user left empty.
+# User Management SAP APIs
+- The Create User API is identified by an active POST to a */pr/login/login address (not by name); a user is added only when SAP replies STATUS=TRUE, never retried. Delete User uses the same config with a `{DELETE:{USER}}` body and removes the user only on STATUS=TRUE.
+- The Display Users API is identified by an active GET to a */pr/login/login address (Create/Edit are POSTs there); rows are grouped by ZUSER and SAP passwords are never kept.
+- Create/Edit Role API = active PUT to */pr/login/login (User writes are POSTs; CREATE/EDIT body key picks the action); role saved only on STATUS SUCCESS/TRUE, never retried.
+- SAP Login runs in the `sap-login` backend function (signed-out visitors cannot read SAP settings); Login API = active POST to */pr/login/login with a LOGIN template (fallback: named Login); success needs a returned USER with STATUS=ACTIVE; sap_session drives screen access (ADMIN all, else role ACTIVITIES).

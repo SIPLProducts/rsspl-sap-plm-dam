@@ -44,7 +44,7 @@ export function HeaderBanner() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={async () => { localStorage.removeItem('demo_session'); await supabase.auth.signOut(); navigate('/login'); }}
+            onClick={async () => { localStorage.removeItem('demo_session'); localStorage.removeItem('sap_session'); await supabase.auth.signOut(); navigate('/login'); }}
             className="text-white/80 hover:text-white hover:bg-white/10 gap-1.5 text-xs h-8"
           >
             <LogOut className="h-3.5 w-3.5" />

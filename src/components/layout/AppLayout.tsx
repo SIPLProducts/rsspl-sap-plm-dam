@@ -22,7 +22,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   const handleLogout = async () => {
     clearRole();
-    localStorage.removeItem('demo_session'); await supabase.auth.signOut();
+    localStorage.removeItem('demo_session'); localStorage.removeItem('sap_session'); await supabase.auth.signOut();
     navigate('/login');
   };
 
