@@ -1,6 +1,7 @@
 # SAP Login on the Login screen
 
 ## What changes
+- On the login page shown in your screenshot, the "EMAIL" box is relabelled **USER ID** (placeholder "Enter your User ID", plain text instead of email type). The rest of the page (Remember me, Forgot password, Sign In, Create an account) looks the same.
 - The main sign-in box accepts a **User ID** (e.g. TESTUSER) and password. Sign In sends them to SAP through your "Login API" setting (active POST on `/pr/login/login`):
 ```text
 { "LOGIN": { "USER": <User ID>, "PASSWORD": <password> } }
