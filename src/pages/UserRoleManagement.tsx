@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ArrowLeft, UserPlus, Users } from 'lucide-react';
 import { UserList } from '@/components/user-management/UserList';
 import { UserForm } from '@/components/user-management/UserForm';
-import { RolesPermissions } from '@/components/user-management/RolesPermissions';
+import { RolesTab } from '@/components/user-management/RolesTab';
+import { RoleScreenPermissions } from '@/components/user-management/RoleScreenPermissions';
+import { setRolePermission } from '@/lib/userManagementRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
 import { createUser } from '@/lib/userManagementService';
@@ -103,8 +105,15 @@ const UserRoleManagement = () => {
           ? <div className="space-y-3"><Button variant="ghost" size="sm" onClick={() => setEditing(null)}><ArrowLeft className="h-4 w-4 mr-1" />Back to users</Button>
               <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => setEditing(null)} /></div>
           : <UserList users={users} roles={roles} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
-        <TabsContent value="roles"><RolesPermissions view="roles" roles={roles} onChange={setRoles} onDelete={deleteRole} /></TabsContent>
-        <TabsContent value="permissions"><RolesPermissions view="permissions" roles={roles} onChange={setRoles} onDelete={deleteRole} /></TabsContent>
+        <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={role => {
+          const exists = roles.some(r => r.id === role.id);
+          setRoles(current => exists ? current.map(r => r.id === role.id ? role : r) : [...current, role]);
+          log(exists ? 'Edit Role' : 'Create Role', role.name);
+        }} onDelete={deleteRole} /></TabsContent>
+        <TabsContent value="permissions"><RoleScreenPermissions roles={roles} users={users} onChange={(role, screen, action, checked) => {
+          setRoles(current => setRolePermission(current, role.id, screen, action, checked));
+          log('Role Permission Change', `${role.name}: ${screen} ${action} ${checked ? 'enabled' : 'disabled'}`);
+        }} /></TabsContent>
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
       </Tabs>
       </div>

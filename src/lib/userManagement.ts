@@ -1,6 +1,6 @@
 /** User Management shared types and validators (UI-only stage; no backend/SAP yet). */
-export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'execute';
-export const PERMISSION_ACTIONS: PermissionAction[] = ['view', 'create', 'edit', 'delete', 'execute'];
+export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'execute' | 'approve' | 'export';
+export const PERMISSION_ACTIONS: PermissionAction[] = ['view', 'create', 'edit', 'delete', 'approve', 'export'];
 
 export interface UmUser {
   id: string; userId: string; username: string; sapUserId: string;
@@ -10,7 +10,7 @@ export interface UmUser {
   status: 'Active' | 'Inactive'; createdAt: string;
   firstName?: string; lastName?: string; plantRoles?: { plant: string; roleId: string }[];
 }
-export interface UmRole { id: string; name: string; description: string; permissions: Record<string, PermissionAction[]> }
+export interface UmRole { id: string; name: string; code?: string; type?: 'Standard' | 'Custom'; description: string; permissions: Record<string, PermissionAction[]> }
 export interface UmMaster { id: string; name: string; description: string }
 export interface UmAudit {
   operationId: string; action: string; targetUser: string; doneBy: string;

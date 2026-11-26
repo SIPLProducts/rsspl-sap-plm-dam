@@ -43,4 +43,4 @@
 - The Notification detail fetch API is identified by an active PUT to */notification/notification whose body template has QMNUM and no ACTION (action PUTs share the address); Edit/Display load and Save verification use it, falling back to the list GET when absent.
 - Notification Create and Change both send header BUKRS from the displayed Company Code, ITEMS.DAMAGE_ITEM_SORT (item serial, unpadded) and CAUSE.CAUSE_SORT_NO (cause serial, 4-digit), because SAP needs them to link damage items and causes.
 
-- User Management UI is in-memory only (`src/lib/userManagement.ts` types/validators, screens in `src/components/user-management/`); permission screens derive from sidebar `navSections`, so backend/SAP wiring can replace state without UI changes.
+- User Management remains presentation-only in memory: RolesTab/RoleDialog configure roles, RoleScreenPermissions derives unique screens from sidebar navSections, and userManagementRoles validates immutable codes and isolated permission edits; these drafts never grant authenticated access or change demo RBAC.
