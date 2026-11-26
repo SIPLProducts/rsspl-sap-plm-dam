@@ -6,7 +6,7 @@ export interface ServiceResult { ok: boolean; connected: boolean; message: strin
 
 /** Create User API = active POST to a /pr/login/login address (identified by address, not name). */
 export const isCreateUserConfig = (c: SapApiConfig) =>
-  c.isActive && (c.method || '').toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
 
 export function parseCreateUserReply(body: string): ServiceResult {
   let parsed: unknown;

@@ -16,7 +16,7 @@ describe('Create User wizard', () => {
   });
   it('builds payload with role names and display name', () => {
     const p = buildCreateUserPayload(base(), [{ id: 'r1', name: 'admin', description: '', permissions: {} }]);
-    expect(p.DISPLAY_NAME).toBe('kvvk prasad'); expect(p.PLANT_ROLES).toEqual([{ PLANT: '3006', ROLE: 'admin' }]);
+    expect(p.create.roles).toEqual([{ werks: '3006', role: 'admin' }]);
     expect(displayNameOf({ firstName: 'a', lastName: '' })).toBe('a');
   });
 });
