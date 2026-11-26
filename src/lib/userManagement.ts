@@ -133,3 +133,19 @@ export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[
     email: v.email.trim(), contact: v.phone.trim(), password: v.password, zconfpswd: v.confirmPassword, status,
   },
 });
+
+export interface EditUserPayload { edit: CreateUserPayload['create'] }
+/** Plant/role pairs for an edited user: keep saved pairs when plants and roles are unchanged, else pair every plant with every role. */
+export const editPlantRoles = (v: UserFormValues, u: UmUser): PlantRole[] => {
+  const same = v.plants.join() === u.plants.join() && v.roleIds.join() === u.roleIds.join();
+  if (same && u.plantRoles?.length) return u.plantRoles;
+  return v.plants.flatMap(plant => v.roleIds.map(roleId => ({ plant, roleId })));
+};
+export const buildEditUserPayload = (v: UserFormValues, u: UmUser, roles: UmRole[]): EditUserPayload => {
+  const nameChanged = v.name.trim() !== u.name.trim();
+  const parts = v.name.trim().split(/\s+/);
+  const firstName = !nameChanged && u.firstName !== undefined ? u.firstName : parts[0] ?? '';
+  const lastName = !nameChanged && u.lastName !== undefined ? u.lastName : parts.slice(1).join(' ');
+  const { create } = buildCreateUserPayload({ userId: u.userId, firstName, lastName, email: v.email, phone: v.phone, plantRoles: editPlantRoles(v, u), password: v.password, confirmPassword: v.confirmPassword }, roles, v.status === 'Inactive' ? 'INACTIVE' : 'ACTIVE');
+  return { edit: create };
+};

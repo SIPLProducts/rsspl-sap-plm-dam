@@ -13,9 +13,9 @@ import { RoleScreenPermissions } from '@/components/user-management/RoleScreenPe
 import { setRolePermission } from '@/lib/userManagementRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
-import { createUser } from '@/lib/userManagementService';
+import { createUser, editUser } from '@/lib/userManagementService';
 import { getCurrentRole } from '@/lib/roles';
-import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
+import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
 const LOCAL_NOTE = 'Saved on this screen only – SAP sync not connected yet.';
 const toForm = (u: UmUser): UserFormValues => ({ ...emptyUserForm(), ...u, password: '', confirmPassword: '' });
@@ -59,13 +59,18 @@ const UserRoleManagement = () => {
     setWizardOpen(false); setTab('users');
     Swal.fire({ icon: 'success', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   };
-  const save = (v: UserFormValues) => {
+  const save = async (v: UserFormValues) => {
     if (!editing) return;
+    const res = await editUser(buildEditUserPayload(v, editing, roles));
+    setAudit(a => [{ operationId: newOperationId(), action: 'Edit User', targetUser: editing.userId, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.ok ? 'Success' : 'Failed', sapMessage: res.message }, ...a]);
+    if (!res.ok) { await Swal.fire({ icon: 'error', title: 'User not updated', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
     const { password: _p, confirmPassword: _c, ...rest } = v;
-    const rolesChanged = rest.roleIds.join() !== editing.roleIds.join(); const plantsChanged = rest.plants.join() !== editing.plants.join();
-    setUsers(us => us.map(u => u.id === editing.id ? { ...u, ...rest, userId: u.userId, sapUserId: u.sapUserId } : u));
-    log('Edit User', editing.userId); if (rolesChanged) log('Role Change', editing.userId); if (plantsChanged) log('Plant Assignment', editing.userId);
-    setEditing(null); setTab('users'); done('User updated');
+    const parts = rest.name.trim().split(/\s+/);
+    const nameChanged = rest.name.trim() !== editing.name.trim();
+    setUsers(us => us.map(u => u.id === editing.id ? { ...u, ...rest, userId: u.userId, sapUserId: u.sapUserId, plantRoles: editPlantRoles(v, editing),
+      firstName: nameChanged ? parts[0] ?? '' : u.firstName, lastName: nameChanged ? parts.slice(1).join(' ') : u.lastName } : u));
+    setEditing(null); setTab('users');
+    Swal.fire({ icon: 'success', title: 'User updated', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   };
   const del = async (u: UmUser) => {
     if (!(await confirm(`Delete ${u.userId}?`, 'Once SAP is connected, the user is removed in SAP first and only then here.'))) return;

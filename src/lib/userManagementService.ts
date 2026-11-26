@@ -31,3 +31,9 @@ export async function createUser(payload: CreateUserPayload): Promise<ServiceRes
     return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.' };
   }
 }
+
+export async function editUser(payload: import('./userManagement').EditUserPayload): Promise<ServiceResult> {
+  const r = await createUser(payload as unknown as CreateUserPayload);
+  if (r.ok || !r.connected) return r;
+  return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was updated.' : r.message };
+}
