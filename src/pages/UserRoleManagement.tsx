@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
+import { swalTarget } from '@/lib/swalTarget';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,7 +69,7 @@ const UserRoleManagement = () => {
     const id = v.userId.trim();
     setAudit(a => [{ operationId: newOperationId(), action: 'Add User', targetUser: id, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.ok ? 'Success' : 'Failed', sapMessage: res.message }, ...a]);
     if (!res.ok) {
-      await Swal.fire({ icon: 'error', title: 'User not created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+      await Swal.fire({ target: swalTarget(), icon: 'error', title: 'User not created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
       return;
     }
     setUsers(u => [...u, {

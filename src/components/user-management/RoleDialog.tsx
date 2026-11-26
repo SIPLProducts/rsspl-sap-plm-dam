@@ -10,6 +10,7 @@ import type { UmRole } from '@/lib/userManagement';
 import { makeRole, roleScreens, validateRole, withRoleScreens, type RoleValues } from '@/lib/userManagementRoles';
 import { getRoleScreenList } from './roleScreenList';
 import Swal from 'sweetalert2';
+import { swalTarget } from '@/lib/swalTarget';
 import { buildCreateRolePayload, buildEditRolePayload, createRole, editRole } from '@/lib/userManagementService';
 
 export const RoleDialog = ({ role, roles, onClose, onSave }: {
@@ -34,10 +35,13 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
       : await createRole(buildCreateRolePayload(saved.code ?? '', saved.description, selected));
     setBusy(false);
     const verb = role ? 'updated' : 'created';
-    await Swal.fire({ icon: res.ok ? 'success' : 'error', title: res.ok ? `Role ${verb}` : `Role not ${verb}`, text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
-    if (!res.ok) return;
+    if (!res.ok) {
+      await Swal.fire({ target: swalTarget(), icon: 'error', title: `Role not ${verb}`, text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+      return;
+    }
     onSave({ ...saved, permissions: withRoleScreens(saved.permissions, selected) });
     onClose();
+    void Swal.fire({ icon: 'success', title: `Role ${verb}`, text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   };
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-w-2xl max-h-[90dvh] flex flex-col gap-0 p-0">
