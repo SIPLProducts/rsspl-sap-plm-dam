@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { UserList } from '@/components/user-management/UserList';
 import { UserForm } from '@/components/user-management/UserForm';
 import { RolesTab } from '@/components/user-management/RolesTab';
@@ -13,7 +13,7 @@ import { RoleScreenPermissions } from '@/components/user-management/RoleScreenPe
 import { setRolePermission } from '@/lib/userManagementRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
-import { createUser, editUser } from '@/lib/userManagementService';
+import { createUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
 import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
@@ -32,6 +32,28 @@ const UserRoleManagement = () => {
   const [resetFor, setResetFor] = useState<UmUser | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [pw, setPw] = useState({ a: '', b: '', err: '' });
+  const [viewing, setViewing] = useState<UmUser | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const toUmUser = (r: SapUserRow, rs: UmRole[]): UmUser => {
+    const roleId = (code: string) => rs.find(x => (x.code ?? '').toUpperCase() === code.toUpperCase())?.id ?? code;
+    const plantRoles = r.plantRoles.map(p => ({ plant: p.plant, roleId: roleId(p.role) }));
+    return { id: `sap-${r.userId}`, userId: r.userId, username: r.userId, sapUserId: r.userId,
+      name: [r.firstName, r.lastName].filter(Boolean).join(' '), firstName: r.firstName, lastName: r.lastName,
+      email: r.email, phone: r.contact, plantRoles,
+      plants: [...new Set(plantRoles.map(p => p.plant).filter(Boolean))], roleIds: [...new Set(plantRoles.map(p => p.roleId).filter(Boolean))],
+      department: '', designation: '', status: r.status.toUpperCase() === 'ACTIVE' ? 'Active' : 'Inactive', createdAt: '' };
+  };
+  const loadUsers = useCallback(async (notify: boolean) => {
+    setLoading(true);
+    const res = await fetchUsers();
+    setLoading(false);
+    if (!res.ok) { if (notify || res.connected) Swal.fire({ icon: 'error', title: 'Users not loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
+    setRoles(rs => { setUsers(res.users.map(r => toUmUser(r, rs))); return rs; });
+    if (notify) Swal.fire({ icon: 'success', title: 'Users loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { loadUsers(false); }, [loadUsers]);
 
   const log = (action: string, targetUser: string) => setAudit(a => [{ operationId: newOperationId(), action, targetUser, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: 'Local only', sapMessage: 'SAP not connected' }, ...a]);
   const done = (title: string) => Swal.fire({ icon: 'success', title, text: LOCAL_NOTE, confirmButtonColor: 'hsl(var(--primary))' });
@@ -57,7 +79,8 @@ const UserRoleManagement = () => {
       department: '', designation: '', status: 'Active', createdAt: new Date().toISOString(),
     }]);
     setWizardOpen(false); setTab('users');
-    Swal.fire({ icon: 'success', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    await Swal.fire({ icon: 'success', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    loadUsers(false);
   };
   const save = async (v: UserFormValues) => {
     if (!editing) return;
@@ -70,7 +93,8 @@ const UserRoleManagement = () => {
     setUsers(us => us.map(u => u.id === editing.id ? { ...u, ...rest, userId: u.userId, sapUserId: u.sapUserId, plantRoles: editPlantRoles(v, editing),
       firstName: nameChanged ? parts[0] ?? '' : u.firstName, lastName: nameChanged ? parts.slice(1).join(' ') : u.lastName } : u));
     setEditing(null); setTab('users');
-    Swal.fire({ icon: 'success', title: 'User updated', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    await Swal.fire({ icon: 'success', title: 'User updated', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    loadUsers(false);
   };
   const del = async (u: UmUser) => {
     if (!(await confirm(`Delete ${u.userId}?`, 'Once SAP is connected, the user is removed in SAP first and only then here.'))) return;
@@ -103,7 +127,10 @@ const UserRoleManagement = () => {
           <div><h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
             <p className="text-muted-foreground">Manage application users, plant access, roles and acting SAP User IDs.</p></div>
         </div>
-        <Button onClick={() => setWizardOpen(true)} className="self-start md:self-auto"><UserPlus className="h-4 w-4 mr-2" />Create User</Button>
+        <div className="flex gap-2 self-start md:self-auto">
+          <Button variant="outline" onClick={() => loadUsers(true)} disabled={loading}><RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+          <Button onClick={() => setWizardOpen(true)}><UserPlus className="h-4 w-4 mr-2" />Create User</Button>
+        </div>
       </div>
       <div className="px-4 py-6 md:px-8">
       <Tabs value={tab} onValueChange={t => { setEditing(null); setTab(t); }} className="space-y-6">
@@ -113,7 +140,7 @@ const UserRoleManagement = () => {
         <TabsContent value="users">{editing
           ? <div className="space-y-3"><Button variant="ghost" size="sm" onClick={() => setEditing(null)}><ArrowLeft className="h-4 w-4 mr-1" />Back to users</Button>
               <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => setEditing(null)} /></div>
-          : <UserList users={users} roles={roles} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
+          : <UserList users={users} roles={roles} onView={u => setViewing(u)} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
         <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={role => {
           const exists = roles.some(r => r.id === role.id);
           setRoles(current => exists ? current.map(r => r.id === role.id ? role : r) : [...current, role]);
@@ -128,6 +155,22 @@ const UserRoleManagement = () => {
       </div>
 
       <CreateUserWizard open={wizardOpen} onOpenChange={setWizardOpen} users={users} roles={roles} onCreate={createFromWizard} />
+      <Dialog open={!!viewing} onOpenChange={o => !o && setViewing(null)}>
+        <DialogContent className="max-w-lg"><DialogHeader><DialogTitle>User details – {viewing?.userId}</DialogTitle>
+          <DialogDescription>Read-only details from SAP.</DialogDescription></DialogHeader>
+          {viewing && <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([['User ID', viewing.userId], ['Display Name', viewing.name], ['First Name', viewing.firstName ?? ''], ['Last Name', viewing.lastName ?? ''], ['Email', viewing.email], ['Contact', viewing.phone], ['Status', viewing.status]] as [string, string][]).map(([l, v]) => (
+                <div key={l} className="space-y-1.5"><Label>{l}</Label><Input value={v} readOnly disabled /></div>))}
+            </div>
+            <div className="space-y-1.5"><Label>Plant access</Label>
+              <div className="rounded-md border divide-y text-sm">{(viewing.plantRoles ?? []).length ? viewing.plantRoles!.map((p, i) => (
+                <div key={i} className="grid grid-cols-2 px-3 py-2"><span className="font-mono">{p.plant}</span><span>{roles.find(r => r.id === p.roleId)?.name ?? p.roleId}</span></div>))
+                : <div className="px-3 py-2 text-muted-foreground">No plant access</div>}</div></div>
+          </div>}
+          <DialogFooter><Button variant="outline" onClick={() => setViewing(null)}>Close</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!resetFor} onOpenChange={o => !o && setResetFor(null)}>
         <DialogContent><DialogHeader><DialogTitle>Reset password – {resetFor?.userId}</DialogTitle>
           <DialogDescription>Once SAP is connected, the SAP password is changed first, then the app password.</DialogDescription></DialogHeader>

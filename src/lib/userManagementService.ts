@@ -37,3 +37,50 @@ export async function editUser(payload: import('./userManagement').EditUserPaylo
   if (r.ok || !r.connected) return r;
   return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was updated.' : r.message };
 }
+
+/** Display Users API = active GET to a /pr/login/login address (identified by address, not name). */
+export const isDisplayUserConfig = (c: SapApiConfig) =>
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+
+export interface SapUserRow { userId: string; firstName: string; lastName: string; email: string; contact: string; status: string; plantRoles: { plant: string; role: string }[] }
+
+const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
+
+/** One SAP row per user+plant+role; rows sharing ZUSER become one user. Passwords are discarded. */
+export function parseDisplayUsersReply(body: string): { ok: boolean; message: string; users: SapUserRow[] } {
+  let parsed: unknown;
+  try { parsed = JSON.parse(body); } catch { return { ok: false, message: body?.trim() ? body.slice(0, 300) : 'SAP returned an empty reply.', users: [] }; }
+  const rows = (Array.isArray(parsed) ? parsed : [parsed]).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  const withUser = rows.filter(r => s(r.ZUSER));
+  if (!withUser.length) {
+    const r = rows[0];
+    const status = s(r?.STATUS).toUpperCase();
+    const msg = s(r?.MESSAGE ?? r?.MSGTXT ?? r?.message);
+    if (status === 'FALSE' || (msg && status !== 'TRUE')) return { ok: false, message: msg || 'SAP did not return users.', users: [] };
+    return { ok: true, message: msg || 'No users found in SAP.', users: [] };
+  }
+  const map = new Map<string, SapUserRow>();
+  for (const r of withUser) {
+    const id = s(r.ZUSER);
+    let u = map.get(id);
+    if (!u) { u = { userId: id, firstName: s(r.ZFIRST_NAME), lastName: s(r.ZLAST_NAME), email: s(r.ZEMAIL), contact: s(r.ZCONTACT), status: s(r.ZSTATUS), plantRoles: [] }; map.set(id, u); }
+    const plant = s(r.ZWERKS), role = s(r.ZROLE);
+    if ((plant || role) && !u.plantRoles.some(p => p.plant === plant && p.role === role)) u.plantRoles.push({ plant, role });
+  }
+  const users = [...map.values()];
+  return { ok: true, message: `${users.length} user${users.length === 1 ? '' : 's'} loaded from SAP.`, users };
+}
+
+export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; message: string; users: SapUserRow[] }> {
+  try {
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+    const config = loadSapConfigs().find(isDisplayUserConfig);
+    if (!config) return { ok: false, connected: false, message: 'No active Display Users API (GET /pr/login/login) is set up in API Settings.', users: [] };
+    const result = await callSapViaProxy({ ...config, method: 'GET' });
+    const reply = parseDisplayUsersReply(result.body);
+    if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).`, users: [] };
+    return { ...reply, connected: true };
+  } catch (e) {
+    return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.', users: [] };
+  }
+}

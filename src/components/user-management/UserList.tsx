@@ -6,14 +6,14 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { KeyRound, MoreHorizontal, Pencil, Search, Trash2, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Eye, KeyRound, MoreHorizontal, Pencil, Search, Trash2, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import type { UmUser, UmRole } from '@/lib/userManagement';
 
 const PAGE = 10;
 const dash = (v?: string) => (v && v.trim() ? v : '—');
 
-export const UserList = ({ users, roles, onEdit, onReset, onDelete }: { users: UmUser[]; roles: UmRole[]; onEdit: (u: UmUser) => void; onReset: (u: UmUser) => void; onDelete: (u: UmUser) => void }) => {
+export const UserList = ({ users, roles, onView, onEdit, onReset, onDelete }: { users: UmUser[]; roles: UmRole[]; onView?: (u: UmUser) => void; onEdit: (u: UmUser) => void; onReset: (u: UmUser) => void; onDelete: (u: UmUser) => void }) => {
   const [q, setQ] = useState(''); const [role, setRole] = useState('all'); const [status, setStatus] = useState('all'); const [page, setPage] = useState(0);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -56,6 +56,7 @@ export const UserList = ({ users, roles, onEdit, onReset, onDelete }: { users: U
                     <TableCell className="text-right">
                       <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={`Actions for ${u.userId}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          {onView && <DropdownMenuItem onClick={() => onView(u)}><Eye className="h-4 w-4 mr-2" />View</DropdownMenuItem>}
                           <DropdownMenuItem onClick={() => onEdit(u)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => onReset(u)}><KeyRound className="h-4 w-4 mr-2" />Reset Password</DropdownMenuItem>
                           <DropdownMenuSeparator />
