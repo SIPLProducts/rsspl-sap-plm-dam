@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { buildCreateRolePayload, isCreateRoleConfig, parseCreateRoleReply } from '@/lib/userManagementService';
+
+describe('Create Role SAP contract', () => {
+  it('sends role, description and one ACTIVITY per screen without RELEASE_CODE', () => {
+    const p = buildCreateRolePayload('admin', ' Administrator ', ['/dashboard', '/notifications/create', '/dashboard']);
+    expect(p).toEqual({ CREATE: { ROLE: 'ADMIN', ROLE_DES: 'Administrator', ACTIVITY: [{ ACTIVITY: 'DASHBOARD' }, { ACTIVITY: 'NOTIFICATIONS_CREATE' }] } });
+    expect(JSON.stringify(p)).not.toContain('RELEASE_CODE');
+  });
+  it('succeeds only on STATUS SUCCESS or TRUE', () => {
+    expect(parseCreateRoleReply('{"STATUS":"SUCCESS","MESSAGE":"Data created successfully","NUMBER":"200"}')).toMatchObject({ ok: true, message: 'Data created successfully' });
+    expect(parseCreateRoleReply('{"STATUS":"FALSE","MESSAGE":"Role exists"}')).toMatchObject({ ok: false, message: 'Role exists' });
+    expect(parseCreateRoleReply('<html>')).toMatchObject({ ok: false });
+  });
+  it('is identified as an active PUT to /pr/login/login', () => {
+    const base = { status: 'Active', method: 'PUT', endpointPath: '/pr/login/login?sap-client=300' } as never;
+    expect(isCreateRoleConfig(base)).toBe(true);
+    expect(isCreateRoleConfig({ ...(base as object), method: 'POST' } as never)).toBe(false);
+  });
+});

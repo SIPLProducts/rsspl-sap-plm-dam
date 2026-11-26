@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import type { UmRole } from '@/lib/userManagement';
 import { makeRole, roleScreens, validateRole, withRoleScreens, type RoleValues } from '@/lib/userManagementRoles';
 import { getRoleScreenList } from './roleScreenList';
+import Swal from 'sweetalert2';
+import { buildCreateRolePayload, createRole } from '@/lib/userManagementService';
 
 export const RoleDialog = ({ role, roles, onClose, onSave }: {
   role?: UmRole; roles: UmRole[]; onClose: () => void; onSave: (role: UmRole) => void;
@@ -18,12 +20,21 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
   const [selected, setSelected] = useState<string[]>(() => role ? roleScreens(role).filter(k => screens.some(s => s.key === k)) : []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const toggle = (key: string) => setSelected(s => s.includes(key) ? s.filter(k => k !== key) : [...s, key]);
-  const submit = (event: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     const problems = validateRole(values, roles, role?.id);
     setErrors(problems);
     if (Object.keys(problems).length) return;
     const saved = makeRole(values, role);
+    if (!role) {
+      setBusy(true);
+      const res = await createRole(buildCreateRolePayload(saved.code ?? '', saved.description, selected));
+      setBusy(false);
+      await Swal.fire({ icon: res.ok ? 'success' : 'error', title: res.ok ? 'Role created' : 'Role not created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+      if (!res.ok) return;
+    }
     onSave({ ...saved, permissions: withRoleScreens(saved.permissions, selected) });
     onClose();
   };
@@ -57,7 +68,7 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
           </div>
         </div>
         <div className="flex justify-end gap-3 border-t px-6 py-4"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={!values.name.trim()}><Save className="mr-2 h-4 w-4" />Save</Button></div>
+          <Button type="submit" disabled={busy || !values.name.trim()}><Save className="mr-2 h-4 w-4" />{busy ? 'Saving…' : 'Save'}</Button></div>
       </form>
     </DialogContent>
   </Dialog>;

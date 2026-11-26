@@ -92,3 +92,42 @@ export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; m
     return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.', users: [] };
   }
 }
+
+/** Create Role API = active PUT to a /pr/login/login address (identified by method + address, not name). */
+export const isCreateRoleConfig = (c: SapApiConfig) =>
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'PUT' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+
+/** Screen address -> SAP activity code, e.g. /notifications/create -> NOTIFICATIONS_CREATE. */
+export const screenActivityCode = (screen: string) =>
+  screen.replace(/^\/+|\/+$/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'DASHBOARD';
+
+export const buildCreateRolePayload = (code: string, description: string, screens: string[]) => ({
+  CREATE: {
+    ROLE: code.trim().toUpperCase(),
+    ROLE_DES: description.trim(),
+    ACTIVITY: [...new Set(screens.map(screenActivityCode))].map(a => ({ ACTIVITY: a })),
+  },
+});
+
+export function parseCreateRoleReply(body: string): ServiceResult {
+  const r = parseCreateUserReply(body);
+  let status = '';
+  try { const p = JSON.parse(body); const row = Array.isArray(p) ? p[0] : p; status = String(row?.STATUS ?? row?.status ?? '').trim().toUpperCase(); } catch { /* non-JSON */ }
+  const ok = status === 'SUCCESS' || status === 'TRUE';
+  const message = r.message === 'User created successfully.' || r.message === 'SAP did not confirm the user was created.' ? '' : r.message;
+  return { ok, connected: true, message: message || (ok ? 'Role created successfully.' : 'SAP did not confirm the role was created.') };
+}
+
+export async function createRole(payload: ReturnType<typeof buildCreateRolePayload>): Promise<ServiceResult> {
+  try {
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+    const config = loadSapConfigs().find(isCreateRoleConfig);
+    if (!config) return { ok: false, connected: false, message: 'No active Create Role API (PUT /pr/login/login) is set up in API Settings.' };
+    const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, payload);
+    const reply = parseCreateRoleReply(result.body);
+    if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
+    return reply;
+  } catch (e) {
+    return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.' };
+  }
+}
