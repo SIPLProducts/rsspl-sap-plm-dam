@@ -45,15 +45,19 @@ const UserRoleManagement = () => {
   const createFromWizard = async (v: CreateUserWizardValues) => {
     const res = await createUser(buildCreateUserPayload(v, roles));
     const id = v.userId.trim();
+    setAudit(a => [{ operationId: newOperationId(), action: 'Add User', targetUser: id, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.ok ? 'Success' : 'Failed', sapMessage: res.message }, ...a]);
+    if (!res.ok) {
+      await Swal.fire({ icon: 'error', title: 'User not created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+      return;
+    }
     setUsers(u => [...u, {
       id: crypto.randomUUID(), userId: id, username: id, sapUserId: id, name: displayNameOf(v),
       firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), phone: v.phone.trim(),
       plantRoles: v.plantRoles, plants: [...new Set(v.plantRoles.map(r => r.plant))], roleIds: [...new Set(v.plantRoles.map(r => r.roleId))],
-      department: '', designation: '', status: res.ok ? 'Active' : 'Inactive', createdAt: new Date().toISOString(),
+      department: '', designation: '', status: 'Active', createdAt: new Date().toISOString(),
     }]);
-    setAudit(a => [{ operationId: newOperationId(), action: 'Add User', targetUser: id, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.connected ? (res.ok ? 'Success' : 'Failed') : 'Local only', sapMessage: res.message }, ...a]);
     setWizardOpen(false); setTab('users');
-    Swal.fire({ icon: res.ok ? 'success' : 'info', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    Swal.fire({ icon: 'success', title: 'User created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   };
   const save = (v: UserFormValues) => {
     if (!editing) return;

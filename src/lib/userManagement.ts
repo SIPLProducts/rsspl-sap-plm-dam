@@ -119,12 +119,17 @@ export const validateStep3 = (v: CreateUserWizardValues) => {
 };
 
 export interface CreateUserPayload {
-  USER_ID: string; FIRST_NAME: string; LAST_NAME: string; DISPLAY_NAME: string;
-  EMAIL: string; CONTACT_NUMBER: string; PASSWORD: string;
-  PLANT_ROLES: { PLANT: string; ROLE: string }[];
+  create: {
+    user: string; first_name: string; last_name: string;
+    plants: { werks: string }[]; roles: { werks: string; role: string }[];
+    email: string; contact: string; password: string; zconfpswd: string; status: 'ACTIVE' | 'INACTIVE';
+  };
 }
-export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[]): CreateUserPayload => ({
-  USER_ID: v.userId.trim(), FIRST_NAME: v.firstName.trim(), LAST_NAME: v.lastName.trim(),
-  DISPLAY_NAME: displayNameOf(v), EMAIL: v.email.trim(), CONTACT_NUMBER: v.phone.trim(), PASSWORD: v.password,
-  PLANT_ROLES: v.plantRoles.map(r => ({ PLANT: r.plant, ROLE: roles.find(x => x.id === r.roleId)?.name ?? r.roleId })),
+export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[], status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE'): CreateUserPayload => ({
+  create: {
+    user: v.userId.trim(), first_name: v.firstName.trim(), last_name: v.lastName.trim(),
+    plants: [...new Set(v.plantRoles.map(r => r.plant).filter(Boolean))].map(werks => ({ werks })),
+    roles: v.plantRoles.map(r => ({ werks: r.plant, role: roles.find(x => x.id === r.roleId)?.name ?? r.roleId })),
+    email: v.email.trim(), contact: v.phone.trim(), password: v.password, zconfpswd: v.confirmPassword, status,
+  },
 });
