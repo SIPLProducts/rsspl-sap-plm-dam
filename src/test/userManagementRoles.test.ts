@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { makeRole, roleUserCount, setRolePermission, validateRole } from '@/lib/userManagementRoles';
+import { makeRole, roleCodeFromName, roleScreens, roleUserCount, setRolePermission, validateRole, withRoleScreens } from '@/lib/userManagementRoles';
 import { PERMISSION_ACTIONS, type UmUser } from '@/lib/userManagement';
 
 const values = { name: 'Plant Manager', code: 'PLANT_MANAGER', description: 'Manages plant access' };
 describe('role configuration rules', () => {
   it('requires name', () => expect(validateRole({ ...values, name: ' ' }, [])).toHaveProperty('name'));
-  it('requires code', () => expect(validateRole({ ...values, code: ' ' }, [])).toHaveProperty('code'));
+  it('derives the code from the name when blank', () => {
+    expect(roleCodeFromName('Gate Entry')).toBe('GATE_ENTRY');
+    expect(makeRole({ ...values, code: '' }).code).toBe('PLANT_MANAGER');
+    expect(validateRole({ ...values, code: '' }, [])).toEqual({});
+    expect(validateRole({ name: 'Plant-Manager', code: '', description: '' }, [makeRole(values)])).toHaveProperty('code');
+  });
+  it('select all / deselect all screens', () => {
+    const all = withRoleScreens({ '/a': ['edit'] }, ['/a', '/b', '/c']);
+    expect(all).toEqual({ '/a': ['edit'], '/b': ['view'], '/c': ['view'] });
+    expect(roleScreens({ permissions: all })).toHaveLength(3);
+    expect(roleScreens({ permissions: withRoleScreens(all, []) })).toHaveLength(0);
+  });
   it('rejects duplicate names regardless of case', () => expect(validateRole({ ...values, name: 'plant manager', code: 'OTHER' }, [makeRole(values)])).toHaveProperty('name'));
   it('rejects duplicate codes regardless of case', () => expect(validateRole({ ...values, name: 'Other', code: 'plant_manager' }, [makeRole(values)])).toHaveProperty('code'));
   it('accepts letters numbers and underscores only', () => {

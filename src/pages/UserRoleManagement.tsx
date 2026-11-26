@@ -9,8 +9,6 @@ import { ArrowLeft, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { UserList } from '@/components/user-management/UserList';
 import { UserForm } from '@/components/user-management/UserForm';
 import { RolesTab } from '@/components/user-management/RolesTab';
-import { RoleScreenPermissions } from '@/components/user-management/RoleScreenPermissions';
-import { setRolePermission } from '@/lib/userManagementRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
 import { createUser, deleteUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
@@ -119,7 +117,6 @@ const UserRoleManagement = () => {
   const tabs = [
     { v: 'users', label: 'Users' },
     { v: 'roles', label: 'Roles' },
-    { v: 'permissions', label: 'Role Screen Permissions' },
     { v: 'audit', label: 'Permission Audit' },
   ];
   const deleteRole = async (r: UmRole) => {
@@ -154,10 +151,6 @@ const UserRoleManagement = () => {
           setRoles(current => exists ? current.map(r => r.id === role.id ? role : r) : [...current, role]);
           log(exists ? 'Edit Role' : 'Create Role', role.name);
         }} onDelete={deleteRole} /></TabsContent>
-        <TabsContent value="permissions"><RoleScreenPermissions roles={roles} users={users} onChange={(role, screen, action, checked) => {
-          setRoles(current => setRolePermission(current, role.id, screen, action, checked));
-          log('Role Permission Change', `${role.name}: ${screen} ${action} ${checked ? 'enabled' : 'disabled'}`);
-        }} /></TabsContent>
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
       </Tabs>
       </div>
