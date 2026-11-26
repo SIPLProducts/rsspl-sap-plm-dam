@@ -131,3 +131,15 @@ export async function createRole(payload: ReturnType<typeof buildCreateRolePaylo
     return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.' };
   }
 }
+
+export const buildEditRolePayload = (code: string, description: string, screens: string[]) => ({
+  EDIT: buildCreateRolePayload(code, description, screens).CREATE,
+});
+
+export async function editRole(payload: ReturnType<typeof buildEditRolePayload>): Promise<ServiceResult> {
+  const r = await createRole(payload as unknown as ReturnType<typeof buildCreateRolePayload>);
+  if (!r.connected) return r;
+  if (r.message === 'Role created successfully.') return { ...r, message: 'Role updated successfully.' };
+  if (r.message === 'SAP did not confirm the role was created.') return { ...r, message: 'SAP did not confirm the role was updated.' };
+  return r;
+}

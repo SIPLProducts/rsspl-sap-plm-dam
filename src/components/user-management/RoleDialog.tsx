@@ -10,7 +10,7 @@ import type { UmRole } from '@/lib/userManagement';
 import { makeRole, roleScreens, validateRole, withRoleScreens, type RoleValues } from '@/lib/userManagementRoles';
 import { getRoleScreenList } from './roleScreenList';
 import Swal from 'sweetalert2';
-import { buildCreateRolePayload, createRole } from '@/lib/userManagementService';
+import { buildCreateRolePayload, buildEditRolePayload, createRole, editRole } from '@/lib/userManagementService';
 
 export const RoleDialog = ({ role, roles, onClose, onSave }: {
   role?: UmRole; roles: UmRole[]; onClose: () => void; onSave: (role: UmRole) => void;
@@ -28,13 +28,14 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
     setErrors(problems);
     if (Object.keys(problems).length) return;
     const saved = makeRole(values, role);
-    if (!role) {
-      setBusy(true);
-      const res = await createRole(buildCreateRolePayload(saved.code ?? '', saved.description, selected));
-      setBusy(false);
-      await Swal.fire({ icon: res.ok ? 'success' : 'error', title: res.ok ? 'Role created' : 'Role not created', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
-      if (!res.ok) return;
-    }
+    setBusy(true);
+    const res = role
+      ? await editRole(buildEditRolePayload(saved.code ?? '', saved.description, selected))
+      : await createRole(buildCreateRolePayload(saved.code ?? '', saved.description, selected));
+    setBusy(false);
+    const verb = role ? 'updated' : 'created';
+    await Swal.fire({ icon: res.ok ? 'success' : 'error', title: res.ok ? `Role ${verb}` : `Role not ${verb}`, text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    if (!res.ok) return;
     onSave({ ...saved, permissions: withRoleScreens(saved.permissions, selected) });
     onClose();
   };

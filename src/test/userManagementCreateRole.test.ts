@@ -18,3 +18,15 @@ describe('Create Role SAP contract', () => {
     expect(isCreateRoleConfig({ ...(base as object), method: 'POST' } as never)).toBe(false);
   });
 });
+
+import { buildEditRolePayload } from '@/lib/userManagementService';
+describe('Edit Role SAP contract', () => {
+  it('wraps the role in EDIT without RELEASE_CODE', () => {
+    const p = buildEditRolePayload('ADMIN', 'Administrator', ['/dashboard']);
+    expect(p).toEqual({ EDIT: { ROLE: 'ADMIN', ROLE_DES: 'Administrator', ACTIVITY: [{ ACTIVITY: 'DASHBOARD' }] } });
+    expect(JSON.stringify(p)).not.toContain('RELEASE_CODE');
+  });
+  it('treats Data updated successfully as success', () => {
+    expect(parseCreateRoleReply('{"STATUS":"SUCCESS","MESSAGE":"Data updated successfully","NUMBER":"200"}')).toMatchObject({ ok: true, message: 'Data updated successfully' });
+  });
+});
