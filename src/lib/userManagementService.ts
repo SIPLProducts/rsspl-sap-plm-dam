@@ -38,6 +38,14 @@ export async function editUser(payload: import('./userManagement').EditUserPaylo
   return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was updated.' : r.message };
 }
 
+export const buildDeleteUserPayload = (userId: string) => ({ DELETE: { USER: userId.trim() } });
+
+export async function deleteUser(userId: string): Promise<ServiceResult> {
+  const r = await createUser(buildDeleteUserPayload(userId) as unknown as CreateUserPayload);
+  if (r.ok || !r.connected) return r;
+  return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was deleted.' : r.message };
+}
+
 /** Display Users API = active GET to a /pr/login/login address (identified by address, not name). */
 export const isDisplayUserConfig = (c: SapApiConfig) =>
   c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');

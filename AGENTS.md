@@ -44,5 +44,5 @@
 - Notification Create and Change both send header BUKRS from the displayed Company Code, ITEMS.DAMAGE_ITEM_SORT (item serial, unpadded) and CAUSE.CAUSE_SORT_NO (cause serial, 4-digit), because SAP needs them to link damage items and causes.
 
 - User Management remains presentation-only in memory: RolesTab/RoleDialog configure roles, RoleScreenPermissions derives unique screens from sidebar navSections, and userManagementRoles validates immutable codes and isolated permission edits; these drafts never grant authenticated access or change demo RBAC.
-- The Create User API is identified by an active POST to a */pr/login/login address (not by name); a user is added only when SAP replies STATUS=TRUE, never retried.
+- The Create User API is identified by an active POST to a */pr/login/login address (not by name); a user is added only when SAP replies STATUS=TRUE, never retried. Delete User uses the same config with a `{DELETE:{USER}}` body and removes the user only on STATUS=TRUE.
 - The Display Users API is identified by an active GET to a */pr/login/login address (Create/Edit are POSTs there); rows are grouped by ZUSER and SAP passwords are never kept.

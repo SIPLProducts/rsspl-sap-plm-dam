@@ -13,7 +13,7 @@ import { RoleScreenPermissions } from '@/components/user-management/RoleScreenPe
 import { setRolePermission } from '@/lib/userManagementRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
-import { createUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
+import { createUser, deleteUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
 import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
@@ -28,6 +28,7 @@ const UserRoleManagement = () => {
   const [designations, setDesignations] = useState<UmMaster[]>([]);
   const [audit, setAudit] = useState<UmAudit[]>([]);
   const [editing, setEditing] = useState<UmUser | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [resetFor, setResetFor] = useState<UmUser | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -97,8 +98,15 @@ const UserRoleManagement = () => {
     loadUsers(false);
   };
   const del = async (u: UmUser) => {
-    if (!(await confirm(`Delete ${u.userId}?`, 'Once SAP is connected, the user is removed in SAP first and only then here.'))) return;
-    setUsers(us => us.filter(x => x.id !== u.id)); log('Delete User', u.userId); done('User deleted');
+    if (deleting) return;
+    if (!(await confirm(`Delete ${u.userId}?`, 'The user will be deleted in SAP. This cannot be undone.'))) return;
+    setDeleting(true);
+    const res = await deleteUser(u.sapUserId || u.userId).finally(() => setDeleting(false));
+    setAudit(a => [{ operationId: newOperationId(), action: 'Delete User', targetUser: u.userId, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.ok ? 'Success' : 'Failed', sapMessage: res.message }, ...a]);
+    if (!res.ok) { await Swal.fire({ icon: 'error', title: 'User not deleted', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
+    setUsers(us => us.filter(x => x.id !== u.id));
+    await Swal.fire({ icon: 'success', title: 'User deleted', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    loadUsers(false);
   };
   const doReset = () => {
     if (!resetFor) return;
