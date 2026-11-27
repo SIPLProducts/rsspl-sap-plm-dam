@@ -16,19 +16,18 @@ export const validateRole = (values: RoleValues, roles: UmRole[], editingId?: st
   const errors: Record<string, string> = {};
   const others = roles.filter(r => r.id !== editingId);
   const name = values.name.trim();
-  const code = (values.code.trim() || roleCodeFromName(name)).toUpperCase();
+  const code = values.code.trim() || name;
   if (!name) errors.name = 'Role name is required';
   else if (others.some(r => r.name.trim().toLowerCase() === name.toLowerCase())) errors.name = 'Role name already exists';
   if (!code) errors.code = 'Role code is required';
-  else if (!/^[A-Z0-9_]+$/.test(code)) errors.code = 'Use letters, numbers or underscores only';
-  else if (others.some(r => r.code?.trim().toUpperCase() === code)) errors.code = 'Role code already exists';
+  else if (others.some(r => r.code?.trim().toUpperCase() === code.toUpperCase())) errors.code = 'Role code already exists';
   return errors;
 };
 
 export const makeRole = (values: RoleValues, existing?: UmRole): UmRole => ({
   id: existing?.id ?? crypto.randomUUID(),
   name: values.name.trim(),
-  code: existing?.code ? existing.code : (values.code.trim() || roleCodeFromName(values.name)).toUpperCase(),
+  code: existing?.code ? existing.code : values.code.trim() || values.name.trim(),
   description: values.description.trim(),
   type: existing?.type ?? 'Custom',
   permissions: existing?.permissions ?? {},

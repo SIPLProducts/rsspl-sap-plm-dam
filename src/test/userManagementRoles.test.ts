@@ -7,9 +7,8 @@ describe('role configuration rules', () => {
   it('requires name', () => expect(validateRole({ ...values, name: ' ' }, [])).toHaveProperty('name'));
   it('derives the code from the name when blank', () => {
     expect(roleCodeFromName('Gate Entry')).toBe('GATE_ENTRY');
-    expect(makeRole({ ...values, code: '' }).code).toBe('PLANT_MANAGER');
+    expect(makeRole({ ...values, code: '' }).code).toBe(values.name);
     expect(validateRole({ ...values, code: '' }, [])).toEqual({});
-    expect(validateRole({ name: 'Plant-Manager', code: '', description: '' }, [makeRole(values)])).toHaveProperty('code');
   });
   it('select all / deselect all screens', () => {
     const all = withRoleScreens({ '/a': ['edit'] }, ['/a', '/b', '/c']);
@@ -19,13 +18,9 @@ describe('role configuration rules', () => {
   });
   it('rejects duplicate names regardless of case', () => expect(validateRole({ ...values, name: 'plant manager', code: 'OTHER' }, [makeRole(values)])).toHaveProperty('name'));
   it('rejects duplicate codes regardless of case', () => expect(validateRole({ ...values, name: 'Other', code: 'plant_manager' }, [makeRole(values)])).toHaveProperty('code'));
-  it('accepts letters numbers and underscores only', () => {
-    expect(validateRole({ ...values, code: 'PM_12' }, [])).toEqual({});
-    expect(validateRole({ ...values, code: 'PM-12' }, [])).toHaveProperty('code');
-  });
-  it('uppercases code and starts with no screen access', () => {
+  it('keeps code as typed and starts with no screen access', () => {
     const role = makeRole({ ...values, code: 'plant_manager' });
-    expect(role.code).toBe('PLANT_MANAGER');
+    expect(role.code).toBe('plant_manager');
     expect(role.permissions).toEqual({});
     expect(role.type).toBe('Custom');
   });

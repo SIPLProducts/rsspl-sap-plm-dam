@@ -4,7 +4,7 @@ import { buildCreateRolePayload, isCreateRoleConfig, parseCreateRoleReply } from
 describe('Create Role SAP contract', () => {
   it('sends role, description and one ACTIVITY per screen without RELEASE_CODE', () => {
     const p = buildCreateRolePayload('admin', ' Administrator ', ['/dashboard', '/notifications/create', '/dashboard']);
-    expect(p).toEqual({ CREATE: { ROLE: 'ADMIN', ROLE_DES: 'Administrator', ACTIVITY: [{ ACTIVITY: 'DASHBOARD' }, { ACTIVITY: 'NOTIFICATIONS_CREATE' }] } });
+    expect(p).toEqual({ CREATE: { ROLE: 'admin', ROLE_DES: 'Administrator', ACTIVITY: [{ ACTIVITY: 'DASHBOARD' }, { ACTIVITY: 'NOTIFICATIONS_CREATE' }] } });
     expect(JSON.stringify(p)).not.toContain('RELEASE_CODE');
   });
   it('succeeds only on STATUS SUCCESS or TRUE', () => {
@@ -28,5 +28,17 @@ describe('Edit Role SAP contract', () => {
   });
   it('treats Data updated successfully as success', () => {
     expect(parseCreateRoleReply('{"STATUS":"SUCCESS","MESSAGE":"Data updated successfully","NUMBER":"200"}')).toMatchObject({ ok: true, message: 'Data updated successfully' });
+  });
+});
+
+import { buildEditRolePayload as _edit, buildCreateRolePayload as _create } from '@/lib/userManagementService';
+import { makeRole as _make } from '@/lib/userManagementRoles';
+describe('role name sent exactly as typed', () => {
+  it('create keeps "Scm Head"', () => {
+    const r = _make({ name: ' Scm Head ', code: '', description: 'Scm Head' });
+    expect(_create(r.code!, r.description, []).CREATE.ROLE).toBe('Scm Head');
+  });
+  it('edit keeps "Scm Head"', () => {
+    expect((_edit('Scm Head', 'd', []) as any).EDIT.ROLE).toBe('Scm Head');
   });
 });

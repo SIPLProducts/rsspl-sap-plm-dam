@@ -108,7 +108,7 @@ export const screenActivityCode = (screen: string) =>
 
 export const buildCreateRolePayload = (code: string, description: string, screens: string[]) => ({
   CREATE: {
-    ROLE: code.trim().toUpperCase(),
+    ROLE: code.trim(),
     ROLE_DES: description.trim(),
     ACTIVITY: [...new Set(screens.map(screenActivityCode))].map(a => ({ ACTIVITY: a })),
   },
