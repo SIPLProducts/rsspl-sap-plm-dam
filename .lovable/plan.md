@@ -2,8 +2,9 @@
 
 ## What you will see
 - In the top header (left side, next to the sidebar toggle), two compact dropdown buttons styled like the reference: **Plant** and **Role**.
-- **Plant**: multi-select with search, Select All, and checkmarks. Button shows "Plant 3601" for one plant or "3 Plants" for several.
-- **Role**: lists only the roles assigned to the currently selected plant(s), same plant-role pairing as in User Management (e.g. "3210 - ADMIN"). If a selected plant is removed, its roles drop out automatically.
+- Look matches your screenshots: white rounded buttons with a down arrow, a simple dropdown list underneath with a checkmark beside chosen items.
+- **Plant**: list of "Plant 3601", "Plant 3602"... with checkmarks; several can be ticked. Button shows "Plant 3601" for one or "3 Plants" for several.
+- **Role**: single choice (e.g. Admin, Security), selected item highlighted in green with a checkmark. Lists only roles assigned to the ticked plant(s), same pairing as User Management. Unticking a plant removes its roles automatically.
 - Selections are remembered for the session and cleared on Logout.
 - Theme toggle, Logout and the existing demo role switcher stay as they are.
 
