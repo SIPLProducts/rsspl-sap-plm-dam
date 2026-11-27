@@ -3,56 +3,109 @@ import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapC
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
 export const CREATE_WORK_ORDER_SAMPLE_PAYLOAD = {
-  AUFNR: '',
-  AUART: 'ZM01',
-  KTEXT: 'Maintenance Test',
-  PRIOK: '1',
-  QMNUM: '',
-  TPLNR: '3750-BOILR1',
-  EQUNR: '100000010',
-  INGPR: 'OPR',
-  IWERK: '3750',
-  ANLZU: '',
-  GEWRK: 3750,
-  VAPLZ: '3750EL',
-  VAWRK: '3750',
-  ILART: '001',
-  SWERK: '3750',
-  GSTRP: '20260928',
-  GLTRP: '20260929',
-  KOSTL: '3750301100',
-  BUKRS: '3116',
-  GSUZP: '',
-  OPERATIONS: [
+  "AUFNR": "",
+  "AUART": "ZM01",
+  "KTEXT": "Maintenance Test",
+  "PRIOK": "1",
+  "VTEXT": "",
+  "QMNUM": "",
+  "TPLNR": "3750-BOILR1",
+  "EQUNR": "100000100",
+  "INGPR": "OPR",
+  "IWERK": "3750",
+  "ANLZU": "",
+  "GEWRK": "3750",
+  "VAPLZ": "3750EL",
+  "VAWRK": "3750",
+  "ILART": "001",
+  "SWERK": "3750",
+  "BUKRS": "3116",
+  "GSTRP": "20261128",
+  "GLTRP": "20261129",
+  "GSUZP": "",
+  "REVNR": "PM2026",
+  "OPERATIONS": [
     {
-      LARNT: '',
-      ARBPL: '3750EL',
-      WERKS: '3750',
-      STEUS: 'PM01',
-      LTXA1: 'ISOLATE AND REPLACE BEARING',
-      ANZZL: 2,
-      ARBEH: 'H',
-      ACTIVITY: '10',
-      WORKHOURS: 8,
-      DAUNO: 8,
-      VSTTXT: '',
-      RUECK: '',
-      OFMNW: 0,
-    },
+      "OP_ACT": "CREATE",
+      "LARNT": "",
+      "ARBPL": "3750EL",
+      "WERKS": "3750",
+      "STEUS": "PM03",
+      "LTXA1": "ISOLATE AND REPLACE BEARING",
+      "ANZZL": 2,
+      "ARBEH": "H",
+      "ACTIVITY": "0010",
+      "WORKHOURS": 8,
+      "VSTTXT": "",
+      "RUECK": "",
+      "OFMNW": 0,
+      "DAUNO": 8,
+      "DAUNORE": "H",
+      "CALC_KEY": "",
+      "MATKL": "S_PM_HIRE",
+      "EKGRP": "362",
+      "MENGE": 10,
+      "MEINS": "",
+      "PREIS": 100,
+      "WAERS": "INR",
+      "PEINH": 1,
+      "KONNR": "",
+      "KTPNR": ""
+    }
   ],
-  COMPONENTS: [
+  "COMPONENTS": [
     {
-      ITEMNO: '10',
-      MATNR: '500000450',
-      LGORT: '',
-      MENGE: 1,
-      PRODUCTTYPE: '',
-      ITEM_CAT: 'L',
-      MATXT: 'Cuplock Verticle 2.5Mtr Cuplock',
-      EINHEIT: 'NOS',
-      BDTER: '20260929',
+      "COM_ACT": "CREATE",
+      "ITEMNO": "0010",
+      "ACTIVITY": "0010",
+      "MATNR": "500000450",
+      "LGORT": "",
+      "MENGE": 1,
+      "PRODUCTTYPE": "",
+      "ITEM_CAT": "L",
+      "MATXT": "Cuplock Verticle 2.5Mtr Cuplock",
+      "EINHEIT": "NOS",
+      "BDTER": "20261129",
+      "SPECIAL_STOCK": "",
+      "PLANT": "3750",
+      "EKGRP": "362",
+      "RSNUM": "",
+      "RSPOS": "",
+      "BANFN": "",
+      "BNFPO": ""
     },
+    {
+      "COM_ACT": "CREATE",
+      "ITEMNO": "0020",
+      "ACTIVITY": "0010",
+      "MATNR": "500000450",
+      "LGORT": "",
+      "MENGE": 1,
+      "PRODUCTTYPE": "",
+      "ITEM_CAT": "L",
+      "MATXT": "Cuplock Verticle 2.5Mtr Cuplock",
+      "EINHEIT": "NOS",
+      "BDTER": "20261129",
+      "SPECIAL_STOCK": "",
+      "PLANT": "3750",
+      "EKGRP": "362",
+      "RSNUM": "",
+      "RSPOS": "",
+      "BANFN": "",
+      "BNFPO": ""
+    }
   ],
+  "SERVICES": [
+    {
+      "SER_ACT": "CREATE",
+      "ACTIVITY": "0010",
+      "SERVICE_NO": "5102626",
+      "QUANTITY": 10,
+      "GROSS_PRICE": 100,
+      "CURRENCY": "INR",
+      "NET_VALUE": 1000
+    }
+  ]
 };
 
 export const CREATE_WORK_ORDER_SAMPLE_RESPONSE = [
@@ -141,6 +194,8 @@ export interface CreateWorkOrderScreenValues {
   ConfiguredPayload?: unknown;
   Operations?: unknown[];
   Components?: unknown[];
+  /** External Processing popup values per operation row (includes SERVICES as a JSON string). */
+  OperationExternals?: Record<string, string>[];
 }
 
 export interface WorkOrderConfiguredField {
@@ -193,7 +248,7 @@ export const getConfiguredWorkOrderFields = (
   };
 
   Object.entries(root).forEach(([key, value]) => {
-    if (key === 'OPERATIONS' || key === 'COMPONENTS') return;
+    if (key === 'OPERATIONS' || key === 'COMPONENTS' || key === 'SERVICES') return;
     append(key, value, 'header');
   });
   const operation = Array.isArray(root.OPERATIONS) ? asRecord(root.OPERATIONS[0]) : {};
@@ -206,7 +261,7 @@ export const getConfiguredWorkOrderFields = (
 const mergeRows = (
   configuredRows: unknown,
   screenRows: unknown,
-  mapVisibleValues: (row: Record<string, unknown>) => Record<string, unknown>,
+  mapVisibleValues: (row: Record<string, unknown>, index: number) => Record<string, unknown>,
 ) => {
   const templates = Array.isArray(configuredRows) ? configuredRows.map(asRecord) : [];
   const rows = Array.isArray(screenRows) ? screenRows.map(asRecord) : [];
@@ -214,7 +269,7 @@ const mergeRows = (
 
   return rows.map((row, index) => cleanValue({
     ...(templates[index] || templates[0] || {}),
-    ...mapVisibleValues(row),
+    ...mapVisibleValues(row, index),
   }));
 };
 
@@ -247,8 +302,14 @@ export const buildCreateWorkOrderPayload = (
   setWhenDefined('GSTRP', sapDate(screen.StartDate));
   setWhenDefined('GLTRP', sapDate(screen.EndDate));
 
-  configured.OPERATIONS = mergeRows(configured.OPERATIONS, screen.Operations, row => ({
-    ACTIVITY: row.OperationNumber,
+  const pad4 = (value: unknown) => { const v = text(value); return /^\d+$/.test(v) ? v.padStart(4, '0') : v; };
+  const externals = screen.OperationExternals || [];
+  const EXTERNAL_TO_SAP = ['MATKL', 'EKGRP', 'PREIS', 'WAERS', 'PEINH', 'KONNR', 'KTPNR'];
+  const opNumbers = (Array.isArray(screen.Operations) ? screen.Operations.map(asRecord) : []).map(r => pad4(r.OperationNumber));
+  configured.OPERATIONS = mergeRows(configured.OPERATIONS, screen.Operations, (row, index) => ({
+    OP_ACT: 'CREATE',
+    ...Object.fromEntries(EXTERNAL_TO_SAP.filter(k => externals[index]?.[k] !== undefined).map(k => [k, externals[index][k]])),
+    ACTIVITY: pad4(row.OperationNumber),
     LTXA1: row.OperationText,
     LARNT: row.ActivityType,
     WORKHOURS: row.WorkHours,
@@ -256,7 +317,8 @@ export const buildCreateWorkOrderPayload = (
     ARBEH: row.Unit,
   }));
   configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, row => ({
-    ITEMNO: row.ItemNumber,
+    COM_ACT: 'CREATE',
+    ITEMNO: pad4(row.ItemNumber),
     MATNR: row.ComponentNumber,
     MATXT: row.Description,
     MENGE: row.Quantity,
@@ -264,6 +326,27 @@ export const buildCreateWorkOrderPayload = (
     PRODUCTTYPE: row.ProductType,
     LGORT: row.StorageLocation,
   }));
+
+  const serviceTemplate = Array.isArray(configured.SERVICES) ? asRecord(configured.SERVICES[0]) : {};
+  const services: Record<string, unknown>[] = [];
+  externals.forEach((ext, index) => {
+    let rows: unknown = [];
+    try { rows = JSON.parse(ext?.SERVICES || '[]'); } catch { rows = []; }
+    (Array.isArray(rows) ? rows.map(asRecord) : []).forEach(r => {
+      if (!text(r.SRVPOS) && !text(r.MENGE) && !text(r.BRTWR)) return;
+      services.push(cleanValue({
+        ...serviceTemplate,
+        SER_ACT: 'CREATE',
+        ACTIVITY: opNumbers[index] || pad4((index + 1) * 10),
+        SERVICE_NO: text(r.SRVPOS),
+        QUANTITY: text(r.MENGE),
+        GROSS_PRICE: text(r.BRTWR),
+        CURRENCY: text(r.WAERS),
+        NET_VALUE: text(r.NETWR),
+      }) as Record<string, unknown>);
+    });
+  });
+  if (services.length || externals.length) configured.SERVICES = services;
 
   const normalized = normalizeCreateWorkOrderPayload(configured);
   return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;
@@ -288,6 +371,7 @@ export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
 
   const components = Array.isArray(source.COMPONENTS) ? source.COMPONENTS : CREATE_WORK_ORDER_SAMPLE_PAYLOAD.COMPONENTS;
   normalized.COMPONENTS = components.map(item => cleanValue(asRecord(item)));
+  if (Array.isArray(source.SERVICES)) normalized.SERVICES = source.SERVICES.map(item => cleanValue(asRecord(item)));
 
   return normalized;
 };

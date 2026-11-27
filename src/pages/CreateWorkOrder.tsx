@@ -606,6 +606,7 @@ const CreateWorkOrder = () => {
         ConfiguredPayload: configuredPayload,
         Operations: latestOperations,
         Components: latestComponents,
+        OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
       });
       console.log('Create Work Order SAP payload:', payload);
 
