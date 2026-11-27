@@ -51,12 +51,12 @@ export const UserForm = ({ mode, initial, users, editingId, roles, onSubmit, onC
 
       <Card><CardHeader className="pb-3"><CardTitle className="text-base">Access</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5"><Label>Roles <span className="text-destructive">*</span></Label>
-            <MultiPick options={roles.map(r => ({ value: r.id, label: r.name }))} value={v.roleIds} onChange={x => set('roleIds', x)} placeholder="Select roles" empty="No roles yet — add them under Roles & Permissions" />
-            {show('roleIds') && <p className="text-xs text-destructive">{errors.roleIds}</p>}</div>
           <div className="space-y-1.5"><Label>Plants <span className="text-destructive">*</span></Label>
             <MultiPick options={plantOptions} value={v.plants} onChange={x => set('plants', x)} placeholder="Select plants" empty="No plants found" />
             {show('plants') && <p className="text-xs text-destructive">{errors.plants}</p>}</div>
+          <div className="space-y-1.5"><Label>Roles <span className="text-destructive">*</span></Label>
+            <MultiPick options={roles.map(r => ({ value: r.id, label: r.name }))} value={v.roleIds} onChange={x => set('roleIds', x)} placeholder="Select roles" empty="No roles yet — add them under Roles & Permissions" />
+            {show('roleIds') && <p className="text-xs text-destructive">{errors.roleIds}</p>}</div>
         </CardContent></Card>
 
       {mode === 'edit' && <Card><CardHeader className="pb-3 flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Password</CardTitle>
