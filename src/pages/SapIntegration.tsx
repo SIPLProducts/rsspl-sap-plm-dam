@@ -1366,7 +1366,6 @@ export default function SapIntegration() {
           <TabsTrigger value="api-details">API Details</TabsTrigger>
           <TabsTrigger value="request">Request</TabsTrigger>
           <TabsTrigger value="response">Response</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="test-api">Test API</TabsTrigger>
         </TabsList>
 
@@ -1514,65 +1513,6 @@ export default function SapIntegration() {
           />
         </TabsContent>
 
-        {/* ---- Settings ---- */}
-        <TabsContent value="settings" className="mt-6 space-y-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Base URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
-              <Input value={editingConfig.baseUrl} onChange={e => update({ baseUrl: e.target.value })} placeholder="Inherits from active SAP System" />
-              <p className="text-[11px] text-muted-foreground">Leave blank to inherit the host from the SAP Systems tab.</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Timeout (ms)</Label>
-              <Input value={editingConfig.timeout} onChange={e => update({ timeout: e.target.value })} placeholder="30000" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode</Label>
-              <Select value={editingConfig.connectionMode} onValueChange={v => {
-                const defaults = CONNECTION_MODE_DEFAULTS[v];
-                if (defaults) {
-                  update({ connectionMode: v, baseUrl: defaults.baseUrl, username: defaults.username, password: defaults.password, connectionModeUrl: defaults.connectionModeUrl, connectionModePassword: defaults.connectionModePassword });
-                  toast.info(`Auto-filled URL & credentials for ${v} mode`);
-                } else {
-                  update({ connectionMode: v });
-                }
-              }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="VPN Tunnel">VPN Tunnel</SelectItem>
-                  <SelectItem value="Direct">Direct</SelectItem>
-                  <SelectItem value="Cloud Connector">Cloud Connector</SelectItem>
-                  <SelectItem value="Proxy Tunnel">Proxy Tunnel</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode URL <span className="text-[11px] font-normal text-muted-foreground">(optional override)</span></Label>
-              <div className="flex gap-2">
-                <Input value={editingConfig.connectionModeUrl} onChange={e => update({ connectionModeUrl: e.target.value })} placeholder="Inherits from Middleware Configuration" />
-                {editingConfig.connectionModeUrl && (
-                  <Button type="button" variant="outline" size="sm" className="shrink-0 h-10" onClick={() => update({ connectionModeUrl: '' })}>Clear</Button>
-                )}
-              </div>
-              <p className="text-[11px] text-muted-foreground">Leave blank to always use the current Middleware URL (recommended for ngrok).</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Connection Mode Password</Label>
-              <Input type="password" value={editingConfig.connectionModePassword} onChange={e => update({ connectionModePassword: e.target.value })} placeholder="••••••••" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>SAP Client</Label>
-              <Input value={editingConfig.sapClient} onChange={e => update({ sapClient: e.target.value })} placeholder="100" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Status</Label>
-              <div className="flex items-center gap-2 pt-2">
-                <Switch checked={editingConfig.status === 'Active'} onCheckedChange={v => update({ status: v ? 'Active' : 'Inactive' })} />
-                <span className="text-sm">{editingConfig.status}</span>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
 
         {/* ---- Test API ---- */}
         <TabsContent value="test-api" className="mt-6 space-y-4">

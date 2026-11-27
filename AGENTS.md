@@ -44,3 +44,6 @@
 - Notification Create and Change both send header BUKRS from the displayed Company Code, ITEMS.DAMAGE_ITEM_SORT (item serial, unpadded) and CAUSE.CAUSE_SORT_NO (cause serial, 4-digit), because SAP needs them to link damage items and causes.
 
 - User Management roles confirmed by SAP persist in the um_roles table via savedRoles (SAP has no role-list API) and merge with SAP user role codes; RolesTab/RoleDialog configure roles, RoleScreenPermissions derives unique screens from sidebar navSections, and userManagementRoles validates immutable codes and isolated permission edits; these drafts never grant authenticated access or change demo RBAC.
+
+# API Settings
+- Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.

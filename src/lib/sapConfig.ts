@@ -269,13 +269,14 @@ export const resolveConfig = <T extends SapApiConfig>(cfg: T): T => {
   return {
     ...cfg,
     // The built-in sample host is a placeholder, never a real SAP server — inherit the active SAP System instead.
-    baseUrl: pick(isPlaceholderSapBaseUrl(cfg.baseUrl) ? '' : cfg.baseUrl, sys?.baseUrl),
-    sapClient: pick(cfg.sapClient, sys?.sapClient),
-    username: pick(cfg.username, sys?.username),
-    password: pick(cfg.password, sys?.password),
-    connectionMode: pick(cfg.connectionMode, mw.connectionMode),
-    connectionModeUrl: pick(cfg.connectionModeUrl, mw.middlewareUrl),
-    connectionModePassword: pick(cfg.connectionModePassword, mw.proxySecret),
+    // Per-API connection overrides are no longer editable; always inherit SAP System + Middleware settings.
+    baseUrl: sys?.baseUrl || (isPlaceholderSapBaseUrl(cfg.baseUrl) ? '' : cfg.baseUrl) || '',
+    sapClient: sys?.sapClient || cfg.sapClient || '',
+    username: sys?.username || cfg.username || '',
+    password: sys?.password || cfg.password || '',
+    connectionMode: mw.connectionMode || cfg.connectionMode || '',
+    connectionModeUrl: mw.middlewareUrl || '',
+    connectionModePassword: mw.proxySecret || cfg.connectionModePassword || '',
     timeout: pick(cfg.timeout, mw.timeout),
   };
 };
