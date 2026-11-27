@@ -18,7 +18,7 @@ import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
 const LOCAL_NOTE = 'Saved on this screen only – SAP sync not connected yet.';
-const toForm = (u: UmUser): UserFormValues => { const pw = getSapPassword(u.sapUserId || u.userId) ?? getSapPassword(u.userId); return { ...emptyUserForm(), ...u, password: pw?.password ?? '', confirmPassword: pw?.confirm ?? '' }; };
+const toForm = (u: UmUser): UserFormValues => { const pw = getSapPassword(u.sapUserId || u.userId) ?? getSapPassword(u.userId); return { ...emptyUserForm(), ...u, plantRoles: u.plantRoles ?? u.plants.flatMap(plant => u.roleIds.map(roleId => ({ plant, roleId }))), password: pw?.password ?? '', confirmPassword: pw?.confirm ?? '' }; };
 
 const UserRoleManagement = () => {
   const [tab, setTab] = useState('users');

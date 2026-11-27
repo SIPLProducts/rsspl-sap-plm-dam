@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { PlantRolePicker } from './PlantRolePicker';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useSapPlants } from './useSapPlants';
 import {
@@ -39,9 +39,6 @@ export const CreateUserWizard = ({ open, onOpenChange, users, roles, onCreate }:
   useEffect(() => { if (open) { setStep(0); setV(emptyWizard()); setErr({}); } }, [open]);
 
   const set = <K extends keyof CreateUserWizardValues>(k: K, val: CreateUserWizardValues[K]) => { setV(p => ({ ...p, [k]: val })); setErr(e => ({ ...e, [k]: '' })); };
-  const setRow = (i: number, patch: Partial<{ plant: string; roleId: string }>) => {
-    setV(p => ({ ...p, plantRoles: p.plantRoles.map((r, j) => j === i ? { ...r, ...patch } : r) })); setErr({});
-  };
   const validate = (s: number) => s === 0 ? validateStep1(v, users) : s === 1 ? validateStep2(v) : s === 2 ? validateStep3(v) : {};
   const next = () => { const e = validate(step); setErr(e); if (Object.keys(e).length === 0) setStep(s => s + 1); };
   const goTo = (s: number) => { for (let i = 0; i < s; i++) { const e = validate(i); if (Object.keys(e).length) { setStep(i); setErr(e); return; } } setErr({}); setStep(s); };
@@ -99,37 +96,10 @@ export const CreateUserWizard = ({ open, onOpenChange, users, roles, onCreate }:
 
         {step === 1 && (
           <div className="space-y-4 border-t pt-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">SAP plant roles</h3>
-              <Button type="button" variant="outline" onClick={() => setV(p => ({ ...p, plantRoles: [...p.plantRoles, { plant: '', roleId: '' }] }))}>
-                <Plus className="h-4 w-4 mr-1" />Add role
-              </Button>
-            </div>
-            {err.plantRoles && <p className="text-xs text-destructive">{err.plantRoles}</p>}
-            {v.plantRoles.map((r, i) => (
-              <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-start gap-3">
-                <Field id={`cu-p${i}`} label={`Plants ${i + 1}`} error={err[`plant${i}`]}>
-                  <Select value={r.plant} onValueChange={val => setRow(i, { plant: val })}>
-                    <SelectTrigger id={`cu-p${i}`}><SelectValue placeholder="Select plant" /></SelectTrigger>
-                    <SelectContent>{plants.map(p => <SelectItem key={p.code} value={p.code}>{p.code}{p.name ? ` – ${p.name}` : ''}</SelectItem>)}</SelectContent>
-                  </Select>
-                </Field>
-                <Field id={`cu-r${i}`} label={`Role ${i + 1}`} error={err[`role${i}`]}>
-                  <Select value={r.roleId} onValueChange={val => setRow(i, { roleId: val })}>
-                    <SelectTrigger id={`cu-r${i}`}><SelectValue placeholder={roles.length ? 'Select role' : 'Create a role first'} /></SelectTrigger>
-                    <SelectContent>
-                      {roles.length === 0
-                        ? <div className="px-2 py-1.5 text-sm text-muted-foreground">Create a role first in Roles &amp; Permissions</div>
-                        : roles.map(x => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Button type="button" variant="ghost" size="icon" className="mt-7 text-muted-foreground" aria-label={`Remove role ${i + 1}`}
-                  onClick={() => setV(p => ({ ...p, plantRoles: p.plantRoles.filter((_, j) => j !== i) }))}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
+            <h3 className="font-semibold">SAP plant roles</h3>
+            <PlantRolePicker plantOptions={plants.map(p => ({ value: p.code, label: p.name ? `${p.code} – ${p.name}` : p.code }))} roles={roles}
+              plants={v.plants ?? []} plantRoles={v.plantRoles} plantError={err.plants} roleError={err.plantRoles}
+              onChange={(pl, pr) => { setV(p => ({ ...p, plants: pl, plantRoles: pr })); setErr({}); }} />
           </div>
         )}
 
@@ -156,9 +126,9 @@ export const CreateUserWizard = ({ open, onOpenChange, users, roles, onCreate }:
             <Info label="Display Name" value={name} />
             <Info label="Contact Email" value={v.email.trim()} />
             <Info label="Contact Number" value={v.phone.trim()} />
-            <Info label="Plants" value={[...new Set(v.plantRoles.map(r => r.plant))].join(', ')} mono />
+            <Info label="Plants" value={(v.plants ?? [...new Set(v.plantRoles.map(r => r.plant))]).join(', ')} mono />
             <Info label="Acting SAP User ID" value={v.userId.trim()} mono />
-            <Info label="SAP plant roles" value={v.plantRoles.map(r => `${r.plant}: ${roleName(r.roleId)}`).join(', ')} />
+            <Info label="SAP plant roles" value={v.plantRoles.map(r => `${r.plant} - ${roleName(r.roleId)}`).join(', ')} />
           </div>
         )}
 

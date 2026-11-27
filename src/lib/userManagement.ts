@@ -21,6 +21,8 @@ export interface UserFormValues {
   userId: string; username: string; sapUserId: string; name: string; email: string; phone: string;
   roleIds: string[]; plants: string[]; department: string; designation: string;
   password: string; confirmPassword: string; status: 'Active' | 'Inactive';
+  /** Plant-wise role pairs (Edit User). When present they define plants/roles sent to SAP. */
+  plantRoles?: PlantRole[];
 }
 
 export const emptyUserForm = (): UserFormValues => ({
@@ -58,8 +60,9 @@ export const validateUserForm = (
   else if (others.some(u => same(u.email, v.email))) e.email = 'Email already exists';
   if (v.sapUserId.trim() && others.some(u => same(u.sapUserId, v.sapUserId))) e.sapUserId = 'SAP User ID already exists';
   if (v.phone.trim() && !/^\+?[0-9 -]{7,15}$/.test(v.phone.trim())) e.phone = 'Enter a valid phone number';
-  if (v.roleIds.length === 0) e.roleIds = 'Pick at least one role';
   if (v.plants.length === 0) e.plants = 'Pick at least one plant';
+  if (v.plantRoles) { const m = missingRolePlants(v.plants, v.plantRoles); if (m.length) e.roleIds = `Pick a role for plant ${m.join(', ')}`; }
+  else if (v.roleIds.length === 0) e.roleIds = 'Pick at least one role';
   if (mode === 'create' || v.password || originalPassword) {
     const probs = passwordProblems(v.password);
     if (!v.password) e.password = 'Password is required';
@@ -77,10 +80,16 @@ export interface PlantRole { plant: string; roleId: string }
 export interface CreateUserWizardValues {
   userId: string; firstName: string; lastName: string; email: string; phone: string;
   plantRoles: PlantRole[]; password: string; confirmPassword: string;
+  /** Selected plants (may include plants that have no role yet). Defaults to plants in plantRoles. */
+  plants?: string[];
 }
+/** Plants that have no role assigned. */
+export const missingRolePlants = (plants: string[], pr: PlantRole[]) => plants.filter(p => !pr.some(r => r.plant === p && r.roleId));
+/** Drop role pairs whose plant is no longer selected. */
+export const prunePlantRoles = (plants: string[], pr: PlantRole[]) => pr.filter(r => plants.includes(r.plant));
 export const emptyWizard = (): CreateUserWizardValues => ({
   userId: '', firstName: '', lastName: '', email: '', phone: '',
-  plantRoles: [{ plant: '', roleId: '' }], password: '', confirmPassword: '',
+  plantRoles: [], plants: [], password: '', confirmPassword: '',
 });
 export const displayNameOf = (v: { firstName: string; lastName: string }) =>
   [v.firstName.trim(), v.lastName.trim()].filter(Boolean).join(' ');
@@ -100,7 +109,11 @@ export const validateStep1 = (v: CreateUserWizardValues, existing: UmUser[]) => 
 };
 export const validateStep2 = (v: CreateUserWizardValues) => {
   const e: Record<string, string> = {};
+  const plants = v.plants ?? [...new Set(v.plantRoles.map(r => r.plant).filter(Boolean))];
+  if (plants.length === 0 && v.plantRoles.length === 0) e.plants = 'Please select at least one plant';
   if (v.plantRoles.length === 0) e.plantRoles = 'Add at least one plant role';
+  const missing = missingRolePlants(plants, v.plantRoles);
+  if (missing.length) e.plantRoles = `Pick a role for plant ${missing.join(', ')}`;
   const seen = new Set<string>();
   v.plantRoles.forEach((r, i) => {
     if (!r.plant) e[`plant${i}`] = 'Pick a plant';
@@ -137,6 +150,7 @@ export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[
 export interface EditUserPayload { edit: CreateUserPayload['create'] }
 /** Plant/role pairs for an edited user: keep saved pairs when plants and roles are unchanged, else pair every plant with every role. */
 export const editPlantRoles = (v: UserFormValues, u: UmUser): PlantRole[] => {
+  if (v.plantRoles) return prunePlantRoles(v.plants, v.plantRoles).filter(r => r.roleId);
   const same = v.plants.join() === u.plants.join() && v.roleIds.join() === u.roleIds.join();
   if (same && u.plantRoles?.length) return u.plantRoles;
   return v.plants.flatMap(plant => v.roleIds.map(roleId => ({ plant, roleId })));
