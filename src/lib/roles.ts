@@ -1,3 +1,4 @@
+import { HEADER_CONTEXT_EVENT, readHeaderActivities } from './headerContext';
 import { useEffect, useState } from 'react';
 import { Shield, ClipboardList, Bell, Wrench, Eye, ShoppingCart } from 'lucide-react';
 
@@ -90,7 +91,14 @@ const readSap = (): { roles: string[]; activities: string[] } | null => {
 
 export const hasAccess = (path: string, role?: RoleId): boolean => {
   const sap = readSap();
-  if (sap) return sapScreenAccess(path, sap);
+  if (sap) {
+    const scoped = readHeaderActivities();
+    if (scoped) {
+      if (scoped.includes('*')) return true;
+      return sapScreenAccess(path, { roles: [], activities: scoped });
+    }
+    return sapScreenAccess(path, sap);
+  }
   const r = role || getCurrentRole();
   const allowed = ROLE_NAV_ACCESS[r] || [];
   if (allowed.includes('*')) return true;
@@ -109,14 +117,17 @@ export const getRoleMeta = (role: RoleId): DemoRole => {
 
 export const useRole = () => {
   const [role, setRole] = useState<RoleId>(() => getCurrentRole());
+  const [, setTick] = useState(0);
 
   useEffect(() => {
-    const handler = () => setRole(getCurrentRole());
+    const handler = () => { setRole(getCurrentRole()); setTick(t => t + 1); };
     window.addEventListener(ROLE_CHANGE_EVENT, handler);
     window.addEventListener('storage', handler);
+    window.addEventListener(HEADER_CONTEXT_EVENT, handler);
     return () => {
       window.removeEventListener(ROLE_CHANGE_EVENT, handler);
       window.removeEventListener('storage', handler);
+      window.removeEventListener(HEADER_CONTEXT_EVENT, handler);
     };
   }, []);
 

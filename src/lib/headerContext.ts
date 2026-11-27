@@ -21,4 +21,28 @@ export const readHeaderSelection = (): HeaderSelection | null => {
   try { return JSON.parse(sessionStorage.getItem(HEADER_CONTEXT_KEY) || 'null'); } catch { return null; }
 };
 export const saveHeaderSelection = (s: HeaderSelection) => sessionStorage.setItem(HEADER_CONTEXT_KEY, JSON.stringify(s));
-export const clearHeaderSelection = () => sessionStorage.removeItem(HEADER_CONTEXT_KEY);
+export const clearHeaderSelection = () => { sessionStorage.removeItem(HEADER_CONTEXT_KEY); sessionStorage.removeItem('header_activities'); };
+
+export const HEADER_ACTIVITIES_KEY = 'header_activities';
+export const HEADER_CONTEXT_EVENT = 'header-context-change';
+export interface RoleActivities { werks: string; role: string; activities: string[] }
+
+/** Screen codes allowed by the selected role on the selected plants: ['*'] for ADMIN; SAP activities, else saved role screens. */
+export function activeActivities(roleActs: RoleActivities[], sel: HeaderSelection, savedScreens: Record<string, string[]>): string[] {
+  if (!sel.role) return [];
+  if (sel.role.trim().toUpperCase() === 'ADMIN') return ['*'];
+  const out = new Set<string>();
+  for (const r of roleActs) if (sel.plants.includes(r.werks) && r.role === sel.role) r.activities.forEach(a => out.add(a));
+  if (!out.size) (savedScreens[sel.role.trim().toUpperCase()] ?? []).forEach(a => out.add(a));
+  return [...out];
+}
+export const readHeaderActivities = (): string[] | null => {
+  try { return JSON.parse(sessionStorage.getItem(HEADER_ACTIVITIES_KEY) || 'null'); } catch { return null; }
+};
+export const saveHeaderActivities = (a: string[] | null) => {
+  const prev = sessionStorage.getItem(HEADER_ACTIVITIES_KEY);
+  const next = a ? JSON.stringify(a) : null;
+  if (prev === next) return;
+  if (next) sessionStorage.setItem(HEADER_ACTIVITIES_KEY, next); else sessionStorage.removeItem(HEADER_ACTIVITIES_KEY);
+  window.dispatchEvent(new CustomEvent(HEADER_CONTEXT_EVENT));
+};

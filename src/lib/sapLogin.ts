@@ -2,7 +2,7 @@
 import type { SapApiConfig } from './sapConfig';
 import { supabase } from '@/integrations/supabase/client';
 
-export interface SapSession { user: string; firstName: string; lastName: string; email: string; plants: string[]; roles: string[]; activities: string[]; plantRoles?: { werks: string; role: string }[] }
+export interface SapSession { user: string; firstName: string; lastName: string; email: string; plants: string[]; roles: string[]; activities: string[]; plantRoles?: { werks: string; role: string }[]; roleActivities?: { werks: string; role: string; activities: string[] }[] }
 export const SAP_SESSION_KEY = 'sap_session';
 
 const bodyOf = (c: SapApiConfig): unknown => {
@@ -36,17 +36,19 @@ export function parseLoginReply(body: string): { ok: boolean; message: string; s
   const status = s(row.STATUS).toUpperCase();
   if (status !== 'ACTIVE') return { ok: false, message: msg || `User ${user} is not active${status ? ` (${status})` : ''}.` };
   const plants = Array.isArray(row.PLANTS) ? row.PLANTS as Record<string, unknown>[] : [];
-  const roles = new Set<string>(); const activities = new Set<string>(); const plantRoles: { werks: string; role: string }[] = [];
+  const roles = new Set<string>(); const activities = new Set<string>(); const plantRoles: { werks: string; role: string }[] = []; const roleActivities: { werks: string; role: string; activities: string[] }[] = [];
   for (const p of plants) for (const r of (Array.isArray(p.ROLES) ? p.ROLES as Record<string, unknown>[] : [])) {
     if (s(r.ROLE)) { roles.add(s(r.ROLE).toUpperCase()); if (s(p.PLANT)) plantRoles.push({ werks: s(p.PLANT), role: s(r.ROLE) }); }
+    const acts: string[] = [];
     for (const a of (Array.isArray(r.ACTIVITIES) ? r.ACTIVITIES : [])) {
       const code = s(typeof a === 'object' && a ? (a as Record<string, unknown>).ACTIVITY : a).toUpperCase();
-      if (code) activities.add(code);
+      if (code) { activities.add(code); acts.push(code); }
     }
+    if (s(r.ROLE)) roleActivities.push({ werks: s(p.PLANT), role: s(r.ROLE), activities: acts });
   }
   return { ok: true, message: msg, session: {
     user, firstName: s(row.FIRST_NAME), lastName: s(row.LAST_NAME), email: s(row.EMAIL),
-    plants: plants.map(p => s(p.PLANT)).filter(Boolean), roles: [...roles], activities: [...activities], plantRoles,
+    plants: plants.map(p => s(p.PLANT)).filter(Boolean), roles: [...roles], activities: [...activities], plantRoles, roleActivities,
   } };
 }
 

@@ -5,7 +5,9 @@ import { cn } from '@/lib/utils';
 import { getSapSession } from '@/lib/sapLogin';
 import { useSapPlants } from '@/components/user-management/useSapPlants';
 import { useRole } from '@/lib/roles';
-import { pruneSelection, readHeaderSelection, rolesForPlants, saveHeaderSelection, type PlantRole } from '@/lib/headerContext';
+import { loadSavedRoles } from '@/lib/savedRoles';
+import { screenActivityCode } from '@/lib/userManagementService';
+import { activeActivities, saveHeaderActivities, pruneSelection, readHeaderSelection, rolesForPlants, saveHeaderSelection, type PlantRole } from '@/lib/headerContext';
 
 const trigger = 'flex h-8 items-center justify-between gap-2 rounded-md border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted transition-colors';
 
@@ -25,7 +27,15 @@ export function HeaderPlantRoleSelector() {
     const next = pruneSelection(base, pairs, plantCodes);
     if (JSON.stringify(next) !== JSON.stringify(sel)) setSel(next);
   }, [plantCodes, pairs]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { saveHeaderSelection(sel); }, [sel]);
+  const [saved, setSaved] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    if (!isSap) return;
+    loadSavedRoles().then(rs => setSaved(Object.fromEntries(rs.map(r => [(r.code ?? r.name).trim().toUpperCase(), Object.keys(r.permissions ?? {}).filter(k => (r.permissions[k] ?? []).length).map(screenActivityCode)])))).catch(() => {});
+  }, [isSap]);
+  useEffect(() => {
+    saveHeaderSelection(sel);
+    saveHeaderActivities(isSap ? activeActivities(session?.roleActivities ?? [], sel, saved) : null);
+  }, [sel, saved, isSap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const roles = rolesForPlants(pairs, sel.plants);
   const togglePlant = (c: string) => {
