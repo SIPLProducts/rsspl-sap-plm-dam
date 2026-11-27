@@ -148,3 +148,32 @@ export async function editRole(payload: ReturnType<typeof buildEditRolePayload>)
   if (r.message === 'SAP did not confirm the role was created.') return { ...r, message: 'SAP did not confirm the role was updated.' };
   return r;
 }
+
+/** Plant F4 API = active GET to a /pr/pr_attachments/approval address (identified by address, not name). */
+export const isPlantF4Config = (c: SapApiConfig) =>
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/pr_attachments\/approval(\?|$)/i.test(c.endpointPath || '');
+
+export interface SapPlant { code: string; name: string }
+export function parsePlantsReply(body: string): { ok: boolean; message: string; plants: SapPlant[] } {
+  let parsed: unknown;
+  try { parsed = JSON.parse(body); } catch { return { ok: false, message: body?.trim() ? body.slice(0, 300) : 'SAP returned an empty reply.', plants: [] }; }
+  const rows = (Array.isArray(parsed) ? parsed : [parsed]).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  const plants: SapPlant[] = [];
+  for (const r of rows) { const code = s(r.WERKS); if (code && !plants.some(p => p.code === code)) plants.push({ code, name: s(r.NAME1) }); }
+  if (!plants.length) { const msg = s(rows[0]?.MESSAGE ?? rows[0]?.MSGTXT); return { ok: !msg, message: msg || 'SAP returned no plants.', plants }; }
+  return { ok: true, message: `${plants.length} plants loaded.`, plants };
+}
+
+export async function fetchPlants(): Promise<{ ok: boolean; connected: boolean; message: string; plants: SapPlant[] }> {
+  try {
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+    const config = loadSapConfigs().find(isPlantF4Config);
+    if (!config) return { ok: false, connected: false, message: 'No active Plant API (GET /pr/pr_attachments/approval) is set up in API Settings.', plants: [] };
+    const result = await callSapViaProxy({ ...config, method: 'GET' });
+    const reply = parsePlantsReply(result.body);
+    if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).`, plants: [] };
+    return { ...reply, connected: true };
+  } catch (e) {
+    return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.', plants: [] };
+  }
+}

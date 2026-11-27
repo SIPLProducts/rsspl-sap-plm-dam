@@ -9,3 +9,4 @@
 - The Display Users API is identified by an active GET to a */pr/login/login address (Create/Edit are POSTs there); rows are grouped by ZUSER and SAP passwords never go on user rows; they are held in memory only to prefill the Edit form.
 - Create/Edit Role API = active PUT to */pr/login/login (User writes are POSTs; CREATE/EDIT body key picks the action); role saved only on STATUS SUCCESS/TRUE, never retried.
 - SAP Login runs in the `sap-login` backend function (signed-out visitors cannot read SAP settings); Login API = active POST to */pr/login/login with a LOGIN template (fallback: named Login); success needs a returned USER with STATUS=ACTIVE; sap_session drives screen access (ADMIN all, else role ACTIVITIES).
+- Plant F4 API = active GET to */pr/pr_attachments/approval (not by name); WERKS/NAME1 rows feed Create/Edit User plant pickers, falling back to the built-in plant list when absent.

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { SAP_PLANTS } from '@/lib/sapPlantMaster';
+import { useSapPlants } from './useSapPlants';
 import {
   displayNameOf, emptyWizard, validateStep1, validateStep2, validateStep3,
   type CreateUserWizardValues, type UmRole, type UmUser,
@@ -35,6 +35,7 @@ export const CreateUserWizard = ({ open, onOpenChange, users, roles, onCreate }:
   const [v, setV] = useState<CreateUserWizardValues>(emptyWizard());
   const [err, setErr] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const plants = useSapPlants(open);
   useEffect(() => { if (open) { setStep(0); setV(emptyWizard()); setErr({}); } }, [open]);
 
   const set = <K extends keyof CreateUserWizardValues>(k: K, val: CreateUserWizardValues[K]) => { setV(p => ({ ...p, [k]: val })); setErr(e => ({ ...e, [k]: '' })); };
@@ -110,7 +111,7 @@ export const CreateUserWizard = ({ open, onOpenChange, users, roles, onCreate }:
                 <Field id={`cu-p${i}`} label={`Plants ${i + 1}`} error={err[`plant${i}`]}>
                   <Select value={r.plant} onValueChange={val => setRow(i, { plant: val })}>
                     <SelectTrigger id={`cu-p${i}`}><SelectValue placeholder="Select plant" /></SelectTrigger>
-                    <SelectContent>{SAP_PLANTS.map(p => <SelectItem key={p.code} value={p.code}>{p.code} – {p.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>{plants.map(p => <SelectItem key={p.code} value={p.code}>{p.code}{p.name ? ` – ${p.name}` : ''}</SelectItem>)}</SelectContent>
                   </Select>
                 </Field>
                 <Field id={`cu-r${i}`} label={`Role ${i + 1}`} error={err[`role${i}`]}>

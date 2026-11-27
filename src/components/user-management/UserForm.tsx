@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Eye, EyeOff } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { MultiPick } from './MultiPick';
-import { SAP_PLANTS } from '@/lib/sapPlantMaster';
+import { useSapPlants } from './useSapPlants';
 import { validateUserForm, passwordProblems, type UserFormValues, type UmUser, type UmRole } from '@/lib/userManagement';
 
 interface Props {
@@ -14,7 +14,6 @@ interface Props {
   roles: UmRole[];
   onSubmit: (v: UserFormValues) => void; onCancel: () => void;
 }
-const plantOptions = SAP_PLANTS.map(p => ({ value: p.code, label: `${p.code} – ${p.name}` }));
 
 export const UserForm = ({ mode, initial, users, editingId, roles, onSubmit, onCancel }: Props) => {
   const [v, setV] = useState<UserFormValues>(initial);
@@ -25,6 +24,7 @@ export const UserForm = ({ mode, initial, users, editingId, roles, onSubmit, onC
   const show = (k: string) => (submitted || touched[k]) && errors[k];
   const set = <K extends keyof UserFormValues>(k: K, val: UserFormValues[K]) => { setV(p => ({ ...p, [k]: val })); setTouched(t => ({ ...t, [k]: true })); };
   const locked = mode === 'edit';
+  const plantOptions = useSapPlants(true, initial.plants).map(p => ({ value: p.code, label: p.name ? `${p.code} – ${p.name}` : p.code }));
 
   const field = (k: keyof UserFormValues, label: string, opts: { type?: string; required?: boolean; disabled?: boolean; placeholder?: string } = {}) => (
     <div className="space-y-1.5">
