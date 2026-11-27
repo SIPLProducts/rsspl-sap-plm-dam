@@ -7,7 +7,7 @@
 # User Management SAP APIs
 - The Create User API is identified by an active POST to a */pr/login/login address (not by name); a user is added only when SAP replies STATUS=TRUE, never retried. Delete User uses the same config with a `{DELETE:{USER}}` body and removes the user only on STATUS=TRUE.
 - The Display Users API is identified by an active GET to a */pr/login/login address (Create/Edit are POSTs there); rows are grouped by ZUSER and SAP passwords never go on user rows; they are held in memory only to prefill the Edit form.
-- Create/Edit Role API = active PUT to */pr/login/login (User writes are POSTs; CREATE/EDIT body key picks the action); role saved only on STATUS SUCCESS/TRUE, never retried.
+- Create/Edit/Delete Role API = active PUT to */pr/login/login (User writes are POSTs; CREATE/EDIT/DELETE body key picks the action, ROLE sent as saved); role saved or removed only on STATUS SUCCESS/TRUE, never retried.
 - SAP Login runs in the `sap-login` backend function (signed-out visitors cannot read SAP settings); Login API = active POST to */pr/login/login with a LOGIN template (fallback: named Login); success needs a returned USER with STATUS=ACTIVE; sap_session drives screen access (ADMIN all, else role ACTIVITIES).
 - Plant F4 API = active GET to */pr/pr_attachments/approval (not by name); WERKS/NAME1 rows feed Create/Edit User plant pickers, falling back to the built-in plant list when absent.
 - Header Plant/Role selector: plant-role pairs come from sap_session.plantRoles (else Plant F4 + demo role), stored in sessionStorage and cleared on logout. For SAP sessions the selected role scopes screen access (ADMIN all; else its SAP ACTIVITIES on selected plants, falling back to um_roles screens); it never changes SAP payloads or demo access.

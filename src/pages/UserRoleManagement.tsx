@@ -13,7 +13,7 @@ import { RolesTab } from '@/components/user-management/RolesTab';
 import { loadSavedRoles, upsertSavedRole, deleteSavedRole, mergeSapRoleCodes } from '@/lib/savedRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
-import { createUser, deleteUser, editUser, fetchUsers, getSapPassword, type SapUserRow } from '@/lib/userManagementService';
+import { createUser, deleteUser, deleteRole as deleteSapRole, editUser, fetchUsers, getSapPassword, type SapUserRow } from '@/lib/userManagementService';
 import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
@@ -124,7 +124,15 @@ const UserRoleManagement = () => {
   ];
   const deleteRole = async (r: UmRole) => {
     if (users.some(u => u.roleIds.includes(r.id))) return Swal.fire({ icon: 'error', title: 'Role in use', text: 'Remove this role from its users first.' });
-    if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { try { await deleteSavedRole(r); } catch { /* role may exist only on SAP users */ } setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
+    if (deleting || !(await confirm(`Delete role ${r.name}?`, 'The role will be deleted in SAP. This cannot be undone.'))) return;
+    setDeleting(true);
+    const res = await deleteSapRole(r.code ?? r.name).finally(() => setDeleting(false));
+    setAudit(a => [{ operationId: newOperationId(), action: 'Delete Role', targetUser: r.code ?? r.name, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: res.ok ? 'Success' : 'Failed', sapMessage: res.message }, ...a]);
+    if (!res.ok) { await Swal.fire({ icon: 'error', title: 'Role not deleted', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
+    try { await deleteSavedRole(r); } catch { /* role may exist only on SAP users */ }
+    setRoles(rs => rs.filter(x => x.id !== r.id));
+    await Swal.fire({ icon: 'success', title: 'Role deleted', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    loadUsers(false);
   };
 
   return (

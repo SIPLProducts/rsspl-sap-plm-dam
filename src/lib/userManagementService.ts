@@ -149,6 +149,29 @@ export async function editRole(payload: ReturnType<typeof buildEditRolePayload>)
   return r;
 }
 
+export const buildDeleteRolePayload = (code: string) => ({ DELETE: { ROLE: code.trim() } });
+
+export function parseDeleteRoleReply(body: string): ServiceResult {
+  const r = parseCreateRoleReply(body);
+  if (r.message === 'Role created successfully.') return { ...r, message: 'Role deleted successfully.' };
+  if (r.message === 'SAP did not confirm the role was created.') return { ...r, message: 'SAP did not confirm the role was deleted.' };
+  return r;
+}
+
+export async function deleteRole(code: string): Promise<ServiceResult> {
+  try {
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+    const config = loadSapConfigs().find(isCreateRoleConfig);
+    if (!config) return { ok: false, connected: false, message: 'No active Role API (PUT /pr/login/login) is set up in API Settings.' };
+    const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, buildDeleteRolePayload(code));
+    const reply = parseDeleteRoleReply(result.body);
+    if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
+    return reply;
+  } catch (e) {
+    return { ok: false, connected: false, message: e instanceof Error ? e.message : 'Could not reach SAP.' };
+  }
+}
+
 /** Plant F4 API = active GET to a /pr/pr_attachments/approval address (identified by address, not name). */
 export const isPlantF4Config = (c: SapApiConfig) =>
   c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/pr_attachments\/approval(\?|$)/i.test(c.endpointPath || '');
