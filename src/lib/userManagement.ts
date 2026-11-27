@@ -142,7 +142,7 @@ export const buildCreateUserPayload = (v: CreateUserWizardValues, roles: UmRole[
   create: {
     user: v.userId.trim(), first_name: v.firstName.trim(), last_name: v.lastName.trim(),
     plants: [...new Set(v.plantRoles.map(r => r.plant).filter(Boolean))].map(werks => ({ werks })),
-    roles: v.plantRoles.map(r => ({ werks: r.plant, role: roles.find(x => x.id === r.roleId)?.name ?? r.roleId })),
+    roles: v.plantRoles.filter(r => r.plant && r.roleId).map(r => { const x = roles.find(y => y.id === r.roleId); return { werks: r.plant, role: x?.code ?? x?.name ?? r.roleId }; }),
     email: v.email.trim(), contact: v.phone.trim(), password: v.password, zconfpswd: v.confirmPassword, status,
   },
 });
