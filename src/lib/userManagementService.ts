@@ -54,7 +54,10 @@ export interface SapUserRow { userId: string; firstName: string; lastName: strin
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
 
-/** One SAP row per user+plant+role; rows sharing ZUSER become one user. Passwords are discarded. */
+/** SAP passwords from the last Display reply, kept in memory only for prefilling the Edit form. */
+const sapPasswords = new Map<string, { password: string; confirm: string }>();
+export const getSapPassword = (userId: string) => sapPasswords.get(userId.trim());
+/** One SAP row per user+plant+role; rows sharing ZUSER become one user. Passwords never go on user rows. */
 export function parseDisplayUsersReply(body: string): { ok: boolean; message: string; users: SapUserRow[] } {
   let parsed: unknown;
   try { parsed = JSON.parse(body); } catch { return { ok: false, message: body?.trim() ? body.slice(0, 300) : 'SAP returned an empty reply.', users: [] }; }
@@ -68,8 +71,10 @@ export function parseDisplayUsersReply(body: string): { ok: boolean; message: st
     return { ok: true, message: msg || 'No users found in SAP.', users: [] };
   }
   const map = new Map<string, SapUserRow>();
+  sapPasswords.clear();
   for (const r of withUser) {
     const id = s(r.ZUSER);
+    if (!sapPasswords.has(id) && (s(r.ZPASSWORD) || s(r.ZCONFPSWD))) sapPasswords.set(id, { password: s(r.ZPASSWORD), confirm: s(r.ZCONFPSWD) || s(r.ZPASSWORD) });
     let u = map.get(id);
     if (!u) { u = { userId: id, firstName: s(r.ZFIRST_NAME), lastName: s(r.ZLAST_NAME), email: s(r.ZEMAIL), contact: s(r.ZCONTACT), status: s(r.ZSTATUS), plantRoles: [] }; map.set(id, u); }
     const plant = s(r.ZWERKS), role = s(r.ZROLE);

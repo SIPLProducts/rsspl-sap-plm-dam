@@ -13,12 +13,12 @@ import { RolesTab } from '@/components/user-management/RolesTab';
 import { loadSavedRoles, upsertSavedRole, deleteSavedRole, mergeSapRoleCodes } from '@/lib/savedRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
-import { createUser, deleteUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
+import { createUser, deleteUser, editUser, fetchUsers, getSapPassword, type SapUserRow } from '@/lib/userManagementService';
 import { getCurrentRole } from '@/lib/roles';
 import { emptyUserForm, newOperationId, passwordProblems, type UmAudit, type UmMaster, type UmRole, type UmUser, type UserFormValues, buildCreateUserPayload, buildEditUserPayload, editPlantRoles, displayNameOf, type CreateUserWizardValues } from '@/lib/userManagement';
 
 const LOCAL_NOTE = 'Saved on this screen only – SAP sync not connected yet.';
-const toForm = (u: UmUser): UserFormValues => ({ ...emptyUserForm(), ...u, password: '', confirmPassword: '' });
+const toForm = (u: UmUser): UserFormValues => { const pw = getSapPassword(u.sapUserId || u.userId) ?? getSapPassword(u.userId); return { ...emptyUserForm(), ...u, password: pw?.password ?? '', confirmPassword: pw?.confirm ?? '' }; };
 
 const UserRoleManagement = () => {
   const [tab, setTab] = useState('users');
@@ -147,7 +147,7 @@ const UserRoleManagement = () => {
         </TabsList></div>
         <TabsContent value="users">{editing
           ? <div className="space-y-3"><Button variant="ghost" size="sm" onClick={() => setEditing(null)}><ArrowLeft className="h-4 w-4 mr-1" />Back to users</Button>
-              <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => setEditing(null)} /></div>
+              <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} onSubmit={save} onCancel={() => setEditing(null)} /></div>
           : <UserList users={users} roles={roles} onView={u => setViewing(u)} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
         <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={async role => {
           const exists = roles.some(r => r.id === role.id);

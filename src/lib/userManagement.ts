@@ -43,7 +43,7 @@ export const passwordProblems = (pw: string): string[] => {
 
 /** Returns field → error message. Password is required only when creating. */
 export const validateUserForm = (
-  v: UserFormValues, mode: 'create' | 'edit', existing: UmUser[], editingId?: string,
+  v: UserFormValues, mode: 'create' | 'edit', existing: UmUser[], editingId?: string, originalPassword?: string,
 ): Record<string, string> => {
   const e: Record<string, string> = {};
   const others = existing.filter(u => u.id !== editingId);
@@ -60,10 +60,10 @@ export const validateUserForm = (
   if (v.phone.trim() && !/^\+?[0-9 -]{7,15}$/.test(v.phone.trim())) e.phone = 'Enter a valid phone number';
   if (v.roleIds.length === 0) e.roleIds = 'Pick at least one role';
   if (v.plants.length === 0) e.plants = 'Pick at least one plant';
-  if (mode === 'create' || v.password) {
+  if (mode === 'create' || v.password || originalPassword) {
     const probs = passwordProblems(v.password);
     if (!v.password) e.password = 'Password is required';
-    else if (probs.length) e.password = `Needs ${probs.join(', ')}`;
+    else if (probs.length && (mode === 'create' || v.password !== originalPassword)) e.password = `Needs ${probs.join(', ')}`;
     if (v.password !== v.confirmPassword) e.confirmPassword = 'Passwords do not match';
   }
   return e;

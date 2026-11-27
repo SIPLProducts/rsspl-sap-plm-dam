@@ -3,24 +3,25 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Eye, EyeOff } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { MultiPick } from './MultiPick';
 import { SAP_PLANTS } from '@/lib/sapPlantMaster';
-import { validateUserForm, passwordProblems, type UserFormValues, type UmUser, type UmRole, type UmMaster } from '@/lib/userManagement';
+import { validateUserForm, passwordProblems, type UserFormValues, type UmUser, type UmRole } from '@/lib/userManagement';
 
 interface Props {
   mode: 'create' | 'edit'; initial: UserFormValues; users: UmUser[]; editingId?: string;
-  roles: UmRole[]; departments: UmMaster[]; designations: UmMaster[];
+  roles: UmRole[];
   onSubmit: (v: UserFormValues) => void; onCancel: () => void;
 }
 const plantOptions = SAP_PLANTS.map(p => ({ value: p.code, label: `${p.code} – ${p.name}` }));
 
-export const UserForm = ({ mode, initial, users, editingId, roles, departments, designations, onSubmit, onCancel }: Props) => {
+export const UserForm = ({ mode, initial, users, editingId, roles, onSubmit, onCancel }: Props) => {
   const [v, setV] = useState<UserFormValues>(initial);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const errors = validateUserForm(v, mode, users, editingId);
+  const [showPw, setShowPw] = useState(false);
+  const errors = validateUserForm(v, mode, users, editingId, mode === 'edit' ? initial.password : undefined);
   const show = (k: string) => (submitted || touched[k]) && errors[k];
   const set = <K extends keyof UserFormValues>(k: K, val: UserFormValues[K]) => { setV(p => ({ ...p, [k]: val })); setTouched(t => ({ ...t, [k]: true })); };
   const locked = mode === 'edit';
@@ -58,16 +59,12 @@ export const UserForm = ({ mode, initial, users, editingId, roles, departments, 
             {show('plants') && <p className="text-xs text-destructive">{errors.plants}</p>}</div>
         </CardContent></Card>
 
-      <Card><CardHeader className="pb-3"><CardTitle className="text-base">Organisation</CardTitle></CardHeader>
+      {mode === 'edit' && <Card><CardHeader className="pb-3 flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Password</CardTitle>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setShowPw(x => !x)} aria-label={showPw ? 'Hide password' : 'Show password'}>{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          {([['department', 'Department', departments], ['designation', 'Designation', designations]] as const).map(([k, label, list]) => (
-            <div key={k} className="space-y-1.5"><Label>{label}</Label>
-              <Select value={v[k] || undefined} onValueChange={x => set(k, x)} disabled={list.length === 0}>
-                <SelectTrigger><SelectValue placeholder={list.length ? `Select ${label.toLowerCase()}` : `No ${label.toLowerCase()}s yet`} /></SelectTrigger>
-                <SelectContent>{list.map(d => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}</SelectContent>
-              </Select></div>
-          ))}
-        </CardContent></Card>
+          {field('password', 'Password', { type: showPw ? 'text' : 'password', required: true })}
+          {field('confirmPassword', 'Confirm Password', { type: showPw ? 'text' : 'password', required: true })}
+        </CardContent></Card>}
 
       <Card><CardHeader className="pb-3"><CardTitle className="text-base">{mode === 'create' ? 'Password & Status' : 'Status'}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
