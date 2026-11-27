@@ -106,8 +106,105 @@ const ACTION_WRAPPER_KEYS = /^(TECHCOMPLETED|CANCELBUSINESSCOMPLETED|BUSINESSCOM
 export const isChangeWorkOrderTemplate = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>) => {
   const template = asRecord(parseTemplate(config));
   if (Object.keys(template).some(key => ACTION_WRAPPER_KEYS.test(key))) return false;
+  if (isItemizedChangeTemplate(template)) return true;
   const { row } = templateTarget(config);
   return Object.keys(row).some(key => key.toLowerCase() === 'number');
+};
+
+/** Latest SAP Change shape: header keyed by AUFNR with OPERATIONS/COMPONENTS arrays (OP_ACT/COM_ACT). */
+const isItemizedChangeTemplate = (template: unknown) => {
+  const root = asRecord(template);
+  const keys = Object.keys(root).map(key => key.toUpperCase());
+  return keys.includes('AUFNR') && (Array.isArray(root.OPERATIONS) || Array.isArray(root.COMPONENTS));
+};
+
+const OPERATION_FIELDS: Partial<Record<keyof Operation, string>> = {
+  OperationNumber: 'ACTIVITY', OperationText: 'LTXA1', ActivityType: 'LARNT', WorkHours: 'WORKHOURS', NumberOfPersons: 'ANZZL', Unit: 'ARBEH',
+};
+const COMPONENT_FIELDS: Partial<Record<keyof Component, string>> = {
+  ItemNumber: 'ITEMNO', ComponentNumber: 'MATNR', Description: 'MATXT', Quantity: 'MENGE', Unit: 'EINHEIT', ProductType: 'PRODUCTTYPE', StorageLocation: 'LGORT',
+};
+const HEADER_SCREEN_FIELDS: Record<string, keyof ChangeScreenValues> = {
+  AUFNR: 'OrderNumber', KTEXT: 'Description', INGPR: 'PlannerGroup', VAPLZ: 'WorkCenter', IWERK: 'PlanningPlant',
+  PRIOK: 'Priority', EQUNR: 'Equipment', TPLNR: 'FunctionalLocation', ILART: 'MaintenanceActivityType', GSTRP: 'StartDate', GLTRP: 'EndDate',
+};
+const DATE_KEYS = /^(GSTRP|GLTRP|BDTER)$/i;
+const sameId = (a: unknown, b: unknown) => {
+  const x = String(a ?? '').trim(); const y = String(b ?? '').trim();
+  return x !== '' && (x === y || (/^\d+$/.test(x) && /^\d+$/.test(y) && Number(x) === Number(y)));
+};
+const blankOf = (value: unknown) => typeof value === 'number' ? 0 : '';
+
+/** Build one row from a template row: blanks first (sample values never leak), then live, then screen. */
+const buildItemRow = (
+  templateRow: Record<string, unknown>,
+  live: Record<string, unknown>,
+  screen: Record<string, unknown>,
+  fieldMap: Record<string, string | undefined>,
+  actKey: string,
+  existing: boolean,
+) => {
+  const row: Record<string, unknown> = {};
+  Object.keys(templateRow).forEach(key => { row[key] = blankOf(templateRow[key]); });
+  Object.keys(row).forEach(key => setConfiguredKey(row, [key], readCaseInsensitive(live, key)));
+  Object.entries(fieldMap).forEach(([screenKey, sapKey]) => {
+    if (sapKey) setConfiguredKey(row, [sapKey], screen[screenKey]);
+  });
+  Object.keys(row).forEach(key => { if (DATE_KEYS.test(key)) row[key] = sapDate(row[key]); });
+  const act = Object.keys(row).find(key => key.toUpperCase() === actKey);
+  if (act) row[act] = existing ? 'CHANGE' : 'CREATE';
+  return row;
+};
+
+const buildItemizedChangePayload = (template: Record<string, unknown>, screen: ChangeScreenValues) => {
+  const sap = asRecord(screen.SapResponse);
+  const configured = asRecord(screen.ConfiguredPayload);
+  const payload: Record<string, unknown> = {};
+  Object.entries(template).forEach(([key, value]) => {
+    if (Array.isArray(value)) return;
+    payload[key] = blankOf(value);
+    setConfiguredKey(payload, [key], readCaseInsensitive(configured, key) ?? readCaseInsensitive(sap, key));
+    const screenKey = HEADER_SCREEN_FIELDS[key.toUpperCase()];
+    if (screenKey) setConfiguredKey(payload, [key], screen[screenKey]);
+  });
+  Object.entries(screen.Edits?.header || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && typeof value !== 'object') setConfiguredKey(payload, [key], value);
+  });
+  Object.keys(payload).forEach(key => { if (DATE_KEYS.test(key)) payload[key] = sapDate(payload[key]); });
+
+  const liveRows = (key: string) => {
+    const list = readCaseInsensitive(sap, key) ?? readCaseInsensitive(configured, key);
+    return Array.isArray(list) ? list.map(asRecord) : [];
+  };
+  const opKey = Object.keys(template).find(key => key.toUpperCase() === 'OPERATIONS');
+  if (opKey) {
+    const tRow = asRecord((template[opKey] as unknown[])[0]);
+    const lives = liveRows('OPERATIONS');
+    payload[opKey] = (screen.Operations || []).map((op, index) => {
+      const live = lives.find(row => sameId(readCaseInsensitive(row, 'ACTIVITY', 'VORNR'), op.OperationNumber));
+      const built = buildItemRow(tRow, live || {}, op as unknown as Record<string, unknown>, OPERATION_FIELDS, 'OP_ACT', Boolean(live));
+      if (index === 0) Object.entries(screen.Edits?.operations || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && typeof value !== 'object' && !/^(OP_ACT)$/i.test(key)) setConfiguredKey(built, [key], value);
+      });
+      return built;
+    });
+  }
+  const compKey = Object.keys(template).find(key => key.toUpperCase() === 'COMPONENTS');
+  if (compKey) {
+    const tRow = asRecord((template[compKey] as unknown[])[0]);
+    const lives = liveRows('COMPONENTS');
+    const firstOp = screen.Operations?.[0]?.OperationNumber;
+    payload[compKey] = (screen.Components || []).map((comp, index) => {
+      const live = lives.find(row => sameId(readCaseInsensitive(row, 'ITEMNO', 'POSNR'), comp.ItemNumber));
+      const built = buildItemRow(tRow, live || {}, comp as unknown as Record<string, unknown>, COMPONENT_FIELDS, 'COM_ACT', Boolean(live));
+      if (!live && firstOp && readCaseInsensitive(built, 'OPER_NO') === undefined) setConfiguredKey(built, ['OPER_NO'], firstOp);
+      if (index === 0) Object.entries(screen.Edits?.components || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && typeof value !== 'object' && !/^(COM_ACT)$/i.test(key)) setConfiguredKey(built, [key], value);
+      });
+      return built;
+    });
+  }
+  return payload;
 };
 
 export const selectChangeWorkOrderConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
@@ -127,6 +224,10 @@ export const buildChangeWorkOrderPayload = (
   config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
   screen: ChangeScreenValues,
 ) => {
+  const parsed = parseTemplate(config);
+  if (!String(config.bodyRootKey || '').trim() && isItemizedChangeTemplate(parsed)) {
+    return buildItemizedChangePayload(asRecord(parsed), screen);
+  }
   const { template, rootKey, isArray, row } = templateTarget(config);
   const placeholders = clonePayload(row);
   const configured = asRecord(screen.ConfiguredPayload);
@@ -226,7 +327,7 @@ export const formatChangeWorkOrderSuccessMessage = (body: unknown, payload: unkn
   if (business.message) return business.message;
   const normalized = normalizeChangeWorkOrderPayload(payload);
   const root = Array.isArray(normalized) ? asRecord(normalized[0]) : asRecord(normalized);
-  const orderNumber = String(readCaseInsensitive(root, 'number') || '').trim();
+  const orderNumber = String(readCaseInsensitive(root, 'number', 'AUFNR') || '').trim();
   return orderNumber ? `Order ${orderNumber} updated successfully` : 'Work Order updated successfully';
 };
 
@@ -288,6 +389,13 @@ export const verifyChangeWorkOrderApplied = (
     const match = Object.keys(sent).find(k => k.toLowerCase() === key.toLowerCase());
     return match ? sent[match] : undefined;
   };
+  if (readCaseInsensitive(sent, 'AUFNR') !== undefined && readCaseInsensitive(sent, 'number') === undefined) {
+    const mismatchedSap = Object.keys(edits?.header || {})
+      .map(key => key.toUpperCase())
+      .filter(key => Object.values(CHANGE_WORK_ORDER_READBACK_KEYS).includes(key))
+      .filter(key => comparableValue(sentValue(key)) !== comparableValue(liveValue(key)));
+    return { applied: mismatchedSap.length === 0, mismatched: mismatchedSap };
+  }
   const checked = new Set<string>();
   Object.keys(edits?.header || {}).forEach(editKey => {
     const targets = CHANGE_WORK_ORDER_EDIT_ALIASES.header[editKey.toUpperCase()] || [editKey.toLowerCase()];
