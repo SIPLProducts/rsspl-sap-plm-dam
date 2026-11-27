@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DEMO_ROLES, useRole, clearRole } from '@/lib/roles';
 import { toast } from 'sonner';
+import { HeaderPlantRoleSelector } from './HeaderPlantRoleSelector';
+import { clearHeaderSelection } from '@/lib/headerContext';
 import { ThemeMenu } from '@/components/theme/ThemeMenu';
 
 interface AppLayoutProps {
@@ -21,7 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { role, meta, setRole } = useRole();
 
   const handleLogout = async () => {
-    clearRole();
+    clearRole(); clearHeaderSelection();
     localStorage.removeItem('demo_session'); localStorage.removeItem('sap_session'); await supabase.auth.signOut();
     navigate('/login');
   };
@@ -42,7 +44,10 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="sticky top-0 z-30">
             <div className="flex items-center justify-between bg-card border-b px-2 py-1.5 gap-2">
-              <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
+              <div className="flex items-center gap-2 min-w-0">
+                <SidebarTrigger className="text-muted-foreground hover:text-foreground shrink-0" />
+                <HeaderPlantRoleSelector />
+              </div>
 
               <div className="flex items-center gap-1.5">
                 <ThemeMenu />

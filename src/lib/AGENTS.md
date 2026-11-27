@@ -10,3 +10,4 @@
 - Create/Edit Role API = active PUT to */pr/login/login (User writes are POSTs; CREATE/EDIT body key picks the action); role saved only on STATUS SUCCESS/TRUE, never retried.
 - SAP Login runs in the `sap-login` backend function (signed-out visitors cannot read SAP settings); Login API = active POST to */pr/login/login with a LOGIN template (fallback: named Login); success needs a returned USER with STATUS=ACTIVE; sap_session drives screen access (ADMIN all, else role ACTIVITIES).
 - Plant F4 API = active GET to */pr/pr_attachments/approval (not by name); WERKS/NAME1 rows feed Create/Edit User plant pickers, falling back to the built-in plant list when absent.
+- Header Plant/Role selector is display-only context: plant-role pairs come from sap_session.plantRoles (else Plant F4 + demo role), stored in sessionStorage and cleared on logout, so it never changes access or SAP payloads.
