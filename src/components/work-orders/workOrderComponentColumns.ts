@@ -10,7 +10,7 @@ export const COMPONENT_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'IC', title: 'Item Category (L/N)', aliases: ['ITEM_CAT', 'POSTP', 'ITEM_CATEGORY'], width: 60 },
   { label: 'SLoc', title: 'Storage Location', aliases: ['LGORT', 'STGE_LOC', 'STORAGE_LOCATION'], width: 80 },
   { label: 'Plnt', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 70 },
-  { label: 'OpAc', title: 'Operation/Activity', aliases: ['VORNR', 'ACTIVITY', 'OPERATION'], width: 70 },
+  { label: 'Operation No. *', title: 'Operation number (required)', aliases: ['OPER_NO', 'VORNR', 'ACTIVITY', 'OPERATION'], width: 110 },
 ];
 
 /** Hidden from the table only; their configured values still go to SAP. */

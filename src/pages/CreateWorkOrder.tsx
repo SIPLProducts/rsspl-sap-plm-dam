@@ -1,3 +1,4 @@
+import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
@@ -593,6 +594,14 @@ const CreateWorkOrder = () => {
     const latestForm = formRef.current;
     const latestOperations = operationsRef.current;
     const latestComponents = componentsRef.current;
+    const componentOperNos = latestComponents.map((_, idx) => componentCellValue(idx, ['OPER_NO']).trim());
+    const missingOper = componentOperNos.findIndex(v => !v);
+    if (!isDisplayMode && missingOper >= 0) {
+      const item = String((latestComponents[missingOper] as any)?.ItemNumber || (missingOper + 1) * 10);
+      toast.error(`Component item ${item}: Operation Number is required`);
+      return;
+    }
+    const applyComponentOperNos = (payload: Record<string, unknown>) => applyWorkOrderComponentOperNos(payload, componentOperNos);
     if (!isEditMode) {
       const configs = await fetchSapConfigs();
       const createConfig = createConfigRef.current || findCreateWorkOrderConfig(configs) || findActiveConfig('Create Work Order', 'POST') || findActiveConfig('Create Workorder', 'POST');
@@ -608,6 +617,7 @@ const CreateWorkOrder = () => {
         Components: latestComponents,
         OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
       });
+      applyComponentOperNos(payload as Record<string, unknown>);
       console.log('Create Work Order SAP payload:', payload);
 
       setSaving(true);
@@ -649,6 +659,7 @@ const CreateWorkOrder = () => {
       Operations: latestOperations,
       Components: latestComponents,
     });
+    applyComponentOperNos(payload as Record<string, unknown>);
 
     setSaving(true);
     try {
