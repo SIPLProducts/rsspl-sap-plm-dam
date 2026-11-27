@@ -173,6 +173,36 @@ export type Database = {
         }
         Relationships: []
       }
+      um_roles: {
+        Row: {
+          code: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+          permissions: Json
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          permissions?: Json
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          permissions?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

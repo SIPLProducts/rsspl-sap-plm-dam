@@ -10,6 +10,7 @@ import { ArrowLeft, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { UserList } from '@/components/user-management/UserList';
 import { UserForm } from '@/components/user-management/UserForm';
 import { RolesTab } from '@/components/user-management/RolesTab';
+import { loadSavedRoles, upsertSavedRole, deleteSavedRole, mergeSapRoleCodes } from '@/lib/savedRoles';
 import { AuditHistory } from '@/components/user-management/AuditHistory';
 import { CreateUserWizard } from '@/components/user-management/CreateUserWizard';
 import { createUser, deleteUser, editUser, fetchUsers, type SapUserRow } from '@/lib/userManagementService';
@@ -46,8 +47,9 @@ const UserRoleManagement = () => {
   };
   const loadUsers = useCallback(async (notify: boolean) => {
     setLoading(true);
-    const res = await fetchUsers();
+    const [res, saved] = await Promise.all([fetchUsers(), loadSavedRoles().catch(() => null)]);
     setLoading(false);
+    if (saved) setRoles(rs => mergeSapRoleCodes(saved.length || !rs.length ? saved : rs, res.ok ? res.users.flatMap(u => u.plantRoles.map(p => p.role)) : []));
     if (!res.ok) { if (notify || res.connected) Swal.fire({ icon: 'error', title: 'Users not loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
     setRoles(rs => { setUsers(res.users.map(r => toUmUser(r, rs))); return rs; });
     if (notify) Swal.fire({ icon: 'success', title: 'Users loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
@@ -122,7 +124,7 @@ const UserRoleManagement = () => {
   ];
   const deleteRole = async (r: UmRole) => {
     if (users.some(u => u.roleIds.includes(r.id))) return Swal.fire({ icon: 'error', title: 'Role in use', text: 'Remove this role from its users first.' });
-    if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
+    if (await confirm(`Delete role ${r.name}?`, 'This cannot be undone.')) { try { await deleteSavedRole(r); } catch { /* role may exist only on SAP users */ } setRoles(rs => rs.filter(x => x.id !== r.id)); log('Role Change', `Role ${r.name} deleted`); }
   };
 
   return (
@@ -147,9 +149,11 @@ const UserRoleManagement = () => {
           ? <div className="space-y-3"><Button variant="ghost" size="sm" onClick={() => setEditing(null)}><ArrowLeft className="h-4 w-4 mr-1" />Back to users</Button>
               <UserForm key={editing.id} mode="edit" initial={toForm(editing)} users={users} editingId={editing.id} roles={roles} departments={departments} designations={designations} onSubmit={save} onCancel={() => setEditing(null)} /></div>
           : <UserList users={users} roles={roles} onView={u => setViewing(u)} onEdit={u => setEditing(u)} onReset={u => { setResetFor(u); setPw({ a: '', b: '', err: '' }); }} onDelete={del} />}</TabsContent>
-        <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={role => {
+        <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={async role => {
           const exists = roles.some(r => r.id === role.id);
           setRoles(current => exists ? current.map(r => r.id === role.id ? role : r) : [...current, role]);
+          try { const stored = await upsertSavedRole(role); setRoles(current => current.map(r => r.id === role.id ? stored : r)); }
+          catch (e) { Swal.fire({ icon: 'warning', title: 'Role not stored', text: `SAP accepted the role, but the app could not keep it for later: ${(e as Error).message}` }); }
           log(exists ? 'Edit Role' : 'Create Role', role.name);
         }} onDelete={deleteRole} /></TabsContent>
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
