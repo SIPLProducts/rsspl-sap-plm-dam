@@ -44,7 +44,6 @@ const requisitionChildren = (type: 'RGP' | 'NRGP'): NavChild[] => {
   const base = requisitionBase(type);
   const icons = { create: FilePlus2, change: Pencil, display: Eye, report: BarChart3, 'hod-actions': CheckCircle2 };
   return [
-    { title: `${type} Dashboard`, url: base, icon: Home, match: p => p === base || p === `${base}/` },
     ...requisitionActions.map(action => ({ title: `${type} ${action.label}`, url: `${base}/${action.key}`, icon: icons[action.key], match: (p: string) => p === `${base}/${action.key}` })),
   ];
 };
