@@ -129,8 +129,8 @@ export const navSections: NavSection[] = [
   {
     label: 'Requisition Letter-Gate Pass',
     items: [
-      { title: 'Requisition Letter Returnable Gate Pass', url: '/gate-pass/rgp', icon: DoorOpen, children: requisitionChildren('RGP') },
-      { title: 'Requisition Letter Non-Returnable Gate Pass', url: '/gate-pass/nrgp', icon: DoorOpen, children: requisitionChildren('NRGP') },
+      { title: 'Requisition Letter RGP', url: '/gate-pass/rgp', icon: DoorOpen, children: requisitionChildren('RGP') },
+      { title: 'Requisition Letter NRGP', url: '/gate-pass/nrgp', icon: DoorOpen, children: requisitionChildren('NRGP') },
     ],
   },
   {
@@ -175,6 +175,12 @@ export function AppSidebar() {
     navSections.forEach(s => { initial[s.label] = true; });
     return initial;
   });
+
+  const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
+  const itemOpen = (item: { url: string; children?: NavChild[] }) =>
+    openItems[item.url] ?? !!item.children?.some(c => c.match(location.pathname));
+  const toggleItem = (item: { url: string; children?: NavChild[] }) =>
+    setOpenItems(prev => ({ ...prev, [item.url]: !itemOpen(item) }));
 
   const toggleSection = (label: string) => {
     setOpenSections(prev => ({ ...prev, [label]: !prev[label] }));
@@ -224,17 +230,21 @@ export function AppSidebar() {
                       if (item.children) return (
                         <SidebarMenuItem key={item.title}>
                           <SidebarMenuButton asChild isActive={isActive} className={/^\/gate-pass\/(rgp|nrgp)$/.test(item.url) ? 'h-auto min-h-8' : undefined}>
-                            <NavLink to={item.url}
+                            <NavLink to={item.url} onClick={() => setOpenItems(prev => ({ ...prev, [item.url]: true }))}
                               className={cn('relative flex items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm transition-colors duration-150',
                                 'text-sidebar-foreground/72 hover:border-sidebar-border/45 hover:bg-sidebar-accent hover:text-sidebar-foreground',
                                 isActive && 'font-semibold text-sidebar-foreground')}
                               activeClassName="">
                               <item.icon className="h-4 w-4 shrink-0" />
                               {!collapsed && <span className={cn('min-w-0 flex-1', /^\/gate-pass\/(rgp|nrgp)$/.test(item.url) ? 'whitespace-normal break-words leading-5' : 'truncate')} title={item.title}>{item.title}</span>}
-                              {!collapsed && <ChevronDown className="h-3 w-3 opacity-60" />}
+                              {!collapsed && <span role="button" tabIndex={0} aria-label={itemOpen(item) ? `Collapse ${item.title}` : `Expand ${item.title}`} aria-expanded={itemOpen(item)}
+                                onClick={e => { e.preventDefault(); e.stopPropagation(); toggleItem(item); }}
+                                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleItem(item); } }}
+                                className="-mr-1 rounded p-1 opacity-70 hover:bg-sidebar-border/40 hover:opacity-100">
+                                <ChevronDown className={cn('h-3 w-3 transition-transform', !itemOpen(item) && '-rotate-90')} /></span>}
                             </NavLink>
                           </SidebarMenuButton>
-                          {!collapsed && (
+                          {!collapsed && itemOpen(item) && (
                             <SidebarMenuSub className="border-sidebar-border/60">
                               {item.children.map(child => {
                                 const childActive = child.match(location.pathname);

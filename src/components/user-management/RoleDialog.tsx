@@ -4,11 +4,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, Save, X } from 'lucide-react';
+import { Check, ChevronDown, Save, Search } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { UmRole } from '@/lib/userManagement';
 import { makeRole, roleScreens, validateRole, withRoleScreens, type RoleValues } from '@/lib/userManagementRoles';
-import { getRoleScreenList } from './roleScreenList';
+import { getRoleScreenGroups, getRoleScreenList } from './roleScreenList';
 import Swal from 'sweetalert2';
 import { swalTarget } from '@/lib/swalTarget';
 import { buildCreateRolePayload, buildEditRolePayload, createRole, editRole } from '@/lib/userManagementService';
@@ -19,6 +20,10 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
   const screens = useMemo(getRoleScreenList, []);
   const [values, setValues] = useState<RoleValues>({ name: role?.name ?? '', code: role?.code ?? '', description: role?.description ?? '' });
   const [selected, setSelected] = useState<string[]>(() => role ? roleScreens(role).filter(k => screens.some(s => s.key === k)) : []);
+  const groups = useMemo(getRoleScreenGroups, []);
+  const [query, setQuery] = useState('');
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const setMany = (keys: string[], on: boolean) => setSelected(s => on ? [...new Set([...s, ...keys])] : s.filter(k => !keys.includes(k)));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const toggle = (key: string) => setSelected(s => s.includes(key) ? s.filter(k => k !== key) : [...s, key]);
   const [busy, setBusy] = useState(false);
@@ -60,15 +65,36 @@ export const RoleDialog = ({ role, roles, onClose, onSave }: {
             <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Select which screens this role can access</p>
               <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => setSelected(screens.map(s => s.key))}>Select All</Button>
                 <Button type="button" variant="outline" onClick={() => setSelected([])}>Deselect All</Button></div></div>
-            <div className="grid gap-3 sm:grid-cols-2">{screens.map(screen => {
-              const on = selected.includes(screen.key);
-              return <button type="button" key={screen.key} aria-pressed={on} onClick={() => toggle(screen.key)}
-                className={cn('flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
-                  on ? 'border-primary bg-primary/10' : 'bg-card hover:bg-muted/60')}>
-                <span className="text-sm font-medium">{screen.label}</span>
-                <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full', on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
-                  {on ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}</span>
-              </button>;
+            <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search screens or modules" value={query} onChange={e => setQuery(e.target.value)} /></div>
+            <div className="space-y-2">{groups.map(group => {
+              const q = query.trim().toLowerCase();
+              const list = q && !group.label.toLowerCase().includes(q) ? group.screens.filter(s => s.label.toLowerCase().includes(q)) : group.screens;
+              if (!list.length) return null;
+              const keys = group.screens.map(s => s.key);
+              const count = keys.filter(k => selected.includes(k)).length;
+              const all = count === keys.length;
+              const open = !!q || (openGroups[group.label] ?? false);
+              return <div key={group.label} className="rounded-lg border bg-card">
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <Checkbox checked={all ? true : count ? 'indeterminate' : false} aria-label={`Select all ${group.label}`}
+                    onCheckedChange={() => setMany(keys, !all)} />
+                  <button type="button" className="flex flex-1 items-center justify-between gap-2 text-left" aria-expanded={open}
+                    onClick={() => setOpenGroups(o => ({ ...o, [group.label]: !open }))}>
+                    <span className="font-medium">{group.label}</span>
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className={cn('rounded-full px-2 py-0.5', count ? 'bg-primary/10 text-primary' : 'bg-muted')}>{count}/{keys.length}</span>
+                      <ChevronDown className={cn('h-4 w-4 transition-transform', !open && '-rotate-90')} /></span>
+                  </button>
+                </div>
+                {open && <div className="grid gap-2 border-t px-4 py-3 sm:grid-cols-2">{list.map(screen => {
+                  const on = selected.includes(screen.key);
+                  return <label key={screen.key} className={cn('flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors', on ? 'border-primary bg-primary/10' : 'hover:bg-muted/60')}>
+                    <Checkbox checked={on} onCheckedChange={() => toggle(screen.key)} />
+                    <span>{screen.label}</span>{on && <Check className="ml-auto h-4 w-4 text-primary" />}
+                  </label>;
+                })}</div>}
+              </div>;
             })}</div>
           </div>
         </div>
