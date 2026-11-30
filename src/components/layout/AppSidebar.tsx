@@ -95,6 +95,7 @@ export const navSections: NavSection[] = [
       { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
       { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
       { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
+      { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
     ],
   },
   {
@@ -103,7 +104,6 @@ export const navSections: NavSection[] = [
       { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
       { title: 'Functional Locations', url: '/functional-locations', icon: MapPin, children: flocChildren },
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
-      { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
       { title: 'Work Centre', url: '/work-centres', icon: Factory, children: workCentreChildren },
       { title: 'Calibration Due', url: '/calibration-due', icon: Gauge },
       { title: 'Maintenance Due', url: '/maintenance-due', icon: CalendarCheck },
