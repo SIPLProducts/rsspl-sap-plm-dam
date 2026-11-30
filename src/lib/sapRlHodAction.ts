@@ -1,5 +1,6 @@
-import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
-import { getRgpCreateResult } from '@/lib/sapRgpCreate';
+import { callSapViaProxy, loadSapConfigs, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
+import { parseSapBody } from '@/lib/sapNotificationChange';
+import { getSapSession } from '@/lib/sapLogin';
 import type { GatePassType } from '@/lib/sapRgpChange';
 
 export type HodAction = 'Approve' | 'Reject' | 'Revoke';
@@ -17,18 +18,39 @@ export const findRlHodActionConfig = (action: HodAction, configs: SapApiConfig[]
     || usable.find(c => { const t = parseTemplate(c); const k = keyFor(t, 'action'); return !!k && String(t[k]).toLowerCase() === action.toLowerCase(); });
 };
 
-export const buildRlHodActionPayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, action: HodAction, rlNo: string, remarks: string, gpType: GatePassType) => {
-  const t = parseTemplate(config);
-  const upper = !!keyFor(t, 'ACTION') && keyFor(t, 'ACTION') === 'ACTION';
-  const k = (name: string) => keyFor(t, name) || (upper ? name.toUpperCase() : name.toLowerCase());
-  return { ...t, [k('action')]: action, [k('rl_no')]: rlNo.trim(), [k('remarks')]: remarks.trim(), [k('gp_type')]: gpType };
+/** SAP contract: { ACTION, RL_NO, WEB_USER, REMARKS } — exactly these keys, so saved template samples never reach SAP. */
+export const buildRlHodActionPayload = (action: HodAction, rlNo: string, webUser: string, remarks: string) => ({
+  ACTION: action.toUpperCase(), RL_NO: rlNo.trim(), WEB_USER: webUser.trim(), REMARKS: remarks.trim(),
+});
+
+const EXPECTED: Record<HodAction, string> = { Approve: 'APPROVED', Reject: 'REJECTED', Revoke: 'PENDING' };
+
+/** Success only when SAP returns an S message, no E/A message, the expected STATUS and (when sent) the screen's GP_TYPE. */
+export const getRlHodActionResult = (body: unknown, action: HodAction, rlNo: string, gpType: GatePassType) => {
+  const p = parseSapBody(body);
+  const r: Rec = Array.isArray(p) ? (p.find(x => x && typeof x === 'object') as Rec) || {} : p && typeof p === 'object' ? p as Rec : {};
+  const get = (o: Rec, k: string) => { const key = keyFor(o, k); return key ? String(o[key] ?? '').trim() : ''; };
+  const mk = keyFor(r, 'MESSAGES');
+  const msgs = (mk && Array.isArray(r[mk]) ? r[mk] as unknown[] : []).filter((m): m is Rec => !!m && typeof m === 'object');
+  const message = msgs.map(m => get(m, 'MESSAGE')).filter(Boolean).join('\n') || get(r, 'MESSAGE') || get(r, 'MSGTXT');
+  const failed = msgs.some(m => /^(e|a)$/i.test(get(m, 'TYPE')));
+  const okMsg = msgs.some(m => /^s$/i.test(get(m, 'TYPE')));
+  const status = get(r, 'STATUS').toUpperCase();
+  const replyType = get(r, 'GP_TYPE').toUpperCase();
+  const replyRl = get(r, 'RL_NO').replace(/^0+/, '');
+  if (replyType && replyType !== gpType) return { success: false, status, message: `SAP replied for a ${replyType} letter, not ${gpType}.` };
+  if (replyRl && replyRl !== rlNo.trim().replace(/^0+/, '')) return { success: false, status, message: `SAP replied for letter ${replyRl}, not ${rlNo}.` };
+  const success = okMsg && !failed && status === EXPECTED[action];
+  return { success, status, message: message || (success ? `Requisition Letter ${status.toLowerCase()}.` : 'SAP did not confirm the action.') };
 };
+
+export const rlWebUser = (config: SapApiConfig) => getSapSession()?.user || resolveConfig(config).username || '';
 
 export const submitRlHodAction = async (config: SapApiConfig, action: HodAction, rlNo: string, remarks: string, gpType: GatePassType) => {
   if (!rlNo.trim()) throw new Error('Search a Requisition Letter first.');
   if (action === 'Reject' && !remarks.trim()) throw new Error('Remarks are required to reject.');
-  const res = await callSapViaProxy({ ...config, method: 'POST' }, buildRlHodActionPayload(config, action, rlNo, remarks, gpType));
-  const r = getRgpCreateResult(res.body);
-  if (res.status < 200 || res.status >= 300) return { success: false, message: r.message || `SAP returned HTTP ${res.status}.` };
-  return { success: r.success, message: r.message || 'SAP did not return a confirmation message.' };
+  const res = await callSapViaProxy({ ...config, method: 'POST', bodyRootKey: '' }, buildRlHodActionPayload(action, rlNo, rlWebUser(config), remarks));
+  const r = getRlHodActionResult(res.body, action, rlNo, gpType);
+  if (res.status < 200 || res.status >= 300) return { success: false, message: r.message !== 'SAP did not confirm the action.' ? r.message : `SAP returned HTTP ${res.status}.` };
+  return { success: r.success, message: r.message };
 };

@@ -25,9 +25,9 @@ const make = (id: string, name: string, description: string, method: string, end
 
 export const REQUISITION_LETTER_CONFIGS = [
   make('rl-create', 'RL Create', 'Create a Requisition Letter', 'POST', RL_PATH, { ACTION: 'CREATE', ...header, ITEMS: items(2) }),
-  make('rl-approve', 'RL Approve', 'Approve a Requisition Letter', 'POST', RL_PATH, { action: 'Approve', rl_no: '1000000003', remarks: '' }),
-  make('rl-reject', 'RL Reject', 'Reject a Requisition Letter', 'POST', RL_PATH, { action: 'Reject', rl_no: '1000000003', remarks: 'Fault' }),
-  make('rl-revoke', 'RL Revoke', 'Revoke a Requisition Letter action', 'POST', RL_PATH, { action: 'Revoke', rl_no: '1000000003', remarks: '' }),
+  make('rl-approve', 'RL Approve', 'Approve a Requisition Letter', 'POST', RL_PATH, { ACTION: 'APPROVE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
+  make('rl-reject', 'RL Reject', 'Reject a Requisition Letter', 'POST', RL_PATH, { ACTION: 'REJECT', RL_NO: '', WEB_USER: '', REMARKS: '' }),
+  make('rl-revoke', 'RL Revoke', 'Revoke a Requisition Letter action', 'POST', RL_PATH, { ACTION: 'REVOKE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-change', 'RL Change', 'Change a Requisition Letter', 'PUT', RL_PATH, { RL_NO: '1000000003', ...header, PURPOSE: 'Test Purpose', ITEMS: items(4) }),
   make('rl-display', 'RL Display', 'Display Requisition Letters', 'GET', RL_PATH, undefined),
   make('rl-report', 'RL Report', 'Requisition Letter report', 'POST', RL_REPORT_PATH, {
