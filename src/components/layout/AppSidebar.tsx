@@ -4,7 +4,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus, LayoutDashboard,
+  DollarSign, AlertTriangle, BarChart3, Globe, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus, LayoutDashboard,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -77,7 +77,6 @@ const gatePassChildren = (slug: GatePassScreenSlug, type: 'RGP' | 'NRGP'): NavCh
 export const navSections: NavSection[] = [
   { label: 'Overview', icon: LayoutDashboard, items: [
     { title: 'Dashboard', url: '/', icon: Home },
-    { title: 'Sharvi AI', url: '/sharvi-ai', icon: Sparkles },
   ] },
   { label: 'Asset Management', icon: HardDrive, items: [
     { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
@@ -97,7 +96,7 @@ export const navSections: NavSection[] = [
     { title: 'Stock Lookup', url: '/stock', icon: Archive },
     { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
   ] },
-  { label: 'Material Reservation Slip', icon: PackageMinus, items: [
+  { label: 'Reservation Slip', icon: PackageMinus, items: [
     { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
     { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
   ] },

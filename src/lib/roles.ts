@@ -31,23 +31,23 @@ const ROLE_CHANGE_EVENT = 'demo-role-change';
 export const ROLE_NAV_ACCESS: Record<RoleId, string[]> = {
   ADMIN: ['*'],
   PLANNER: [
-    '/', '/dashboard', '/sharvi-ai',
+    '/', '/dashboard',
     '/work-orders', '/notifications', '/order-confirmation',
     '/maintenance-plans', '/task-lists', '/bom', '/characteristics', '/classes', '/catalog',
     '/kpi', '/help', '/salient-features',
   ],
   PRODUCTION_USER: [
-    '/', '/dashboard', '/sharvi-ai', '/notifications', '/help', '/salient-features',
+    '/', '/dashboard', '/notifications', '/help', '/salient-features',
   ],
   TECHNICIAN: [
-    '/', '/dashboard', '/sharvi-ai',
+    '/', '/dashboard',
     '/work-orders', '/notifications', '/order-confirmation',
     '/equipment', '/functional-locations', '/measuring-points', '/measuring-documents',
     '/calibration-due', '/maintenance-due',
     '/help', '/salient-features',
   ],
   VIEWER: [
-    '/', '/dashboard', '/sharvi-ai',
+    '/', '/dashboard',
     '/work-orders', '/notifications', '/order-confirmation',
     '/equipment', '/functional-locations', '/measuring-points', '/measuring-documents',
     '/calibration-due', '/maintenance-due', '/work-centres',

@@ -5,7 +5,7 @@ import type { LookupResult, Reservation, ReservationLookupService, SlipKind } fr
 const MAT_PATH = '/dam_form_apis/mat_issue_ret/mat?sap-client=300';
 
 const make = (id: string, name: string, description: string, issue: boolean) => ({
-  id, name, description, module: 'Material Reservation Slip', baseUrl: '', endpointPath: MAT_PATH, method: 'POST',
+  id, name, description, module: 'Reservation Slip', baseUrl: '', endpointPath: MAT_PATH, method: 'POST',
   authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
   status: 'Active' as const, username: 'SARVIINFO4', password: '', connectionModeUrl: '', connectionModePassword: '',
   fields: [],
