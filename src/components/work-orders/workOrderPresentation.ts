@@ -2,7 +2,7 @@ import type { WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 
 // Presentation buckets only: SAP keys, field bindings and request values remain unchanged.
 export const workOrderTabs = [
-  { key: 'header', label: 'HeaderData' },
+  { key: 'header', label: 'General Information' },
   { key: 'operations', label: 'Operations' },
   { key: 'components', label: 'Components' },
   { key: 'costs', label: 'Costs' },

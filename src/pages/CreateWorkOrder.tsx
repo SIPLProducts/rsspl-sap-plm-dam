@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play } from 'lucide-react';
+import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, operations: ListChecks, components: Package, costs: Coins, partner: Users, objects: Boxes, additional: FileText, location: MapPin, planning: CalendarClock, control: SlidersHorizontal };
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { fetchComponentDetails } from '@/lib/sapWorkOrderComponentFetch';
@@ -996,7 +997,7 @@ const CreateWorkOrder = () => {
   };
 
   return (
-    <div className="work-order-screen min-w-0 space-y-3">
+    <div className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -1004,7 +1005,7 @@ const CreateWorkOrder = () => {
           <h1><span className="work-order-number">{decodedOrderNumber || 'New'}</span>{String(headerValue('KTEXT') ?? '').trim() && <span className="work-order-title-text">{String(headerValue('KTEXT'))}</span>}</h1>
           {notificationPrefill?.NotificationNumber && <p className="text-xs text-muted-foreground">Pre-filled from Notification {notificationPrefill.NotificationNumber.replace(/^0+/, '') || notificationPrefill.NotificationNumber} — review and save to create the Work Order.</p>}
           <dl className="work-order-facts">
-            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']].map(([label, key]) => {
+            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']].map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
               return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
             })}
@@ -1019,7 +1020,7 @@ const CreateWorkOrder = () => {
           </dl>
         )}
         <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
-        {isDisplayMode ? <div className="flex flex-wrap items-center gap-2"><Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
+        {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
@@ -1048,7 +1049,7 @@ const CreateWorkOrder = () => {
           <TabsList className="work-order-tabs">
             {workOrderTabs.map(tab => {
               const count = tab.key === 'operations' ? operations.length : tab.key === 'components' ? components.length : null;
-              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{tab.label}{count ? ` (${count})` : ''}</TabsTrigger>;
+              return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{(() => { const Icon = workOrderTabIcons[tab.key]; return Icon ? <Icon className="work-order-tab-icon h-3.5 w-3.5" aria-hidden="true" /> : null; })()}{tab.label}{count ? ` (${count})` : ''}</TabsTrigger>;
             })}
           </TabsList>
         </div>
