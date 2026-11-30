@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useRole } from '@/lib/roles';
+import { requisitionActions, requisitionBase } from '@/lib/requisitionLetterScreens';
 
 interface NavChild { title: string; url: string; icon: React.ElementType; match: (path: string) => boolean }
 export interface NavSection {
@@ -38,6 +39,15 @@ const workOrderChildren: NavChild[] = [
   { title: 'Work Order Change', url: '/work-orders/edit', icon: Pencil, match: p => p === '/work-orders/edit' || (/^\/work-orders\/[^/]+$/.test(p) && !['/work-orders/create', '/work-orders/display'].includes(p)) },
   { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
 ];
+
+const requisitionChildren = (type: 'RGP' | 'NRGP'): NavChild[] => {
+  const base = requisitionBase(type);
+  const icons = { create: FilePlus2, change: Pencil, display: Eye, report: BarChart3, 'hod-actions': CheckCircle2 };
+  return [
+    { title: `${type} Dashboard`, url: base, icon: Home, match: p => p === base || p === `${base}/` },
+    ...requisitionActions.map(action => ({ title: `${type} ${action.label}`, url: `${base}/${action.key}`, icon: icons[action.key], match: (p: string) => p === `${base}/${action.key}` })),
+  ];
+};
 
 export const navSections: NavSection[] = [
   {
@@ -113,8 +123,8 @@ export const navSections: NavSection[] = [
   {
     label: 'Requisition Letter-Gate Pass',
     items: [
-      { title: 'Requisition Letter-RGP', url: '/gate-pass/rgp', icon: DoorOpen },
-      { title: 'Requisition Letter-NRGP', url: '/gate-pass/nrgp', icon: DoorOpen },
+      { title: 'Requisition Letter Returnable Gate Pass', url: '/gate-pass/rgp', icon: DoorOpen, children: requisitionChildren('RGP') },
+      { title: 'Requisition Letter Non-Returnable Gate Pass', url: '/gate-pass/nrgp', icon: DoorOpen, children: requisitionChildren('NRGP') },
     ],
   },
   {
@@ -149,7 +159,9 @@ export function AppSidebar() {
 
   // Filter sections by role-based access
   const visibleSections = navSections
-    .map(s => ({ ...s, items: s.items.filter(i => hasAccess(i.url)) }))
+    .map(s => ({ ...s, items: s.items.filter(i => hasAccess(i.url)).map(i => /^\/gate-pass\/(rgp|nrgp)$/.test(i.url)
+      ? { ...i, children: i.children?.filter(child => hasAccess(child.url)) }
+      : i) }))
     .filter(s => s.items.length > 0);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
@@ -205,14 +217,14 @@ export function AppSidebar() {
 
                       if (item.children) return (
                         <SidebarMenuItem key={item.title}>
-                          <SidebarMenuButton asChild isActive={isActive}>
+                          <SidebarMenuButton asChild isActive={isActive} className={/^\/gate-pass\/(rgp|nrgp)$/.test(item.url) ? 'h-auto min-h-8' : undefined}>
                             <NavLink to={item.url}
                               className={cn('relative flex items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm transition-colors duration-150',
                                 'text-sidebar-foreground/72 hover:border-sidebar-border/45 hover:bg-sidebar-accent hover:text-sidebar-foreground',
                                 isActive && 'font-semibold text-sidebar-foreground')}
                               activeClassName="">
                               <item.icon className="h-4 w-4 shrink-0" />
-                              {!collapsed && <span className="flex-1">{item.title}</span>}
+                              {!collapsed && <span className={cn('min-w-0 flex-1', /^\/gate-pass\/(rgp|nrgp)$/.test(item.url) ? 'whitespace-normal break-words leading-5' : 'truncate')} title={item.title}>{item.title}</span>}
                               {!collapsed && <ChevronDown className="h-3 w-3 opacity-60" />}
                             </NavLink>
                           </SidebarMenuButton>

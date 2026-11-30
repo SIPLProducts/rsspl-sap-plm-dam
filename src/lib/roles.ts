@@ -1,4 +1,5 @@
 import { HEADER_CONTEXT_EVENT, readHeaderActivities } from './headerContext';
+import { requisitionScreenAccess } from './requisitionLetterScreens';
 import { useEffect, useState } from 'react';
 import { Shield, ClipboardList, Bell, Wrench, Eye, ShoppingCart } from 'lucide-react';
 
@@ -79,6 +80,8 @@ const pathCode = (path: string) => path.replace(/^\/+|\/+$/g, '').toUpperCase().
 /** Screen access for a signed-in SAP user: ADMIN sees all; others see only their role ACTIVITIES (screen codes), plus Dashboard. */
 export const sapScreenAccess = (path: string, sap: { roles: string[]; activities: string[] }): boolean => {
   if (sap.roles.includes('ADMIN')) return true;
+  const requisitionAccess = requisitionScreenAccess(path, sap.activities);
+  if (requisitionAccess !== null) return requisitionAccess;
   const code = pathCode(path);
   if (code === 'DASHBOARD') return true;
   return sap.activities.some(a => a === code || a.startsWith(code + '_') || code.startsWith(a + '_'));

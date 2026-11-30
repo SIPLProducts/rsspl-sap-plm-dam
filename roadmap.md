@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Reorganize RGP/NRGP requisition letters into dashboard and five individual sidebar screens; remove option cards and expose granular role permissions without changing SAP contracts. 36 focused tests pass; Admin demo walkthrough verified live RGP/NRGP lists, filtered record Display, child pages, selectable HOD permissions and mobile layout. No SAP writes or role assignment saves performed.
+
 - [x] Add a presentation-only Release action to the Work Orders list (selected-order toolbar with row checkboxes) and the Edit header beside Save/Cancel; button stays disabled with "SAP action is not connected" until a Work Order Release API is configured. 452 tests pass; connected screens unchanged, no SAP requests sent.
 - [x] Add a presentation-only Technical Completion button beside Release on the Work Orders list toolbar and the Change Work Order header; disabled with "SAP action is not connected", no SAP requests until a TECO API is provided.
 - [x] Connect Work Order Release API: active POST /dam/workorder/order config identified by the `release` root key in its body template (separate from AUTO/KEY lookups); dynamic aufnr from the selected/displayed order, CSRF pre-fetch, confirmation dialog, MSGTXT shown verbatim in a SweetAlert popup, list refresh after release with separate refresh warning. New sapWorkOrderRelease tests cover config selection, payload overlay, and success/failure/empty business results. Live SAP writes not performed from sandbox.
