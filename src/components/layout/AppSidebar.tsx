@@ -4,7 +4,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus,
+  DollarSign, AlertTriangle, BarChart3, Globe, Sparkles, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus, LayoutDashboard,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -24,6 +24,7 @@ import { gatePassActions, gatePassBase, type GatePassScreenSlug } from '@/lib/ga
 interface NavChild { title: string; url: string; icon: React.ElementType; match: (path: string) => boolean }
 export interface NavSection {
   label: string;
+  icon?: React.ElementType;
   items: { title: string; url: string; icon: React.ElementType; children?: NavChild[] }[];
 }
 
@@ -74,105 +75,59 @@ const gatePassChildren = (slug: GatePassScreenSlug, type: 'RGP' | 'NRGP'): NavCh
 };
 
 export const navSections: NavSection[] = [
-  {
-    label: 'Overview',
-    items: [
-      { title: 'Dashboard', url: '/', icon: Home },
-    ],
-  },
-  {
-    label: 'AI Assistant',
-    items: [
-      { title: 'Sharvi AI', url: '/sharvi-ai', icon: Sparkles },
-    ],
-  },
-  {
-    label: 'Operations',
-    items: [
-      { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
-      { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
-      { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
-      { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
-    ],
-  },
-  {
-    label: 'Asset Management',
-    items: [
-      { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
-      { title: 'Functional Locations', url: '/functional-locations', icon: MapPin, children: flocChildren },
-      { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
-      { title: 'Work Centre', url: '/work-centres', icon: Factory, children: workCentreChildren },
-      { title: 'Calibration Due', url: '/calibration-due', icon: Gauge },
-      { title: 'Maintenance Due', url: '/maintenance-due', icon: CalendarCheck },
-    ],
-  },
-  {
-    label: 'Planning',
-    items: [
-      { title: 'Maintenance Plans', url: '/maintenance-plans', icon: Calendar },
-      { title: 'Task Lists', url: '/task-lists', icon: List },
-      { title: 'BOM', url: '/bom', icon: Package },
-      { title: 'Characteristics', url: '/characteristics', icon: Settings },
-      { title: 'Class Management', url: '/classes', icon: BookOpen },
-      { title: 'Catalog', url: '/catalog', icon: Search },
-    ],
-  },
-  {
-    label: 'Inventory',
-    items: [
-      { title: 'Stock Lookup', url: '/stock', icon: Archive },
-      { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
-      { title: 'PR Approvals', url: '/purchase-requisition/approvals', icon: CheckCircle2 },
-      { title: 'Permits', url: '/permits', icon: Shield },
-    ],
-  },
-  {
-    label: 'Plant Maintenance KPIs',
-    items: [
-      { title: 'Equipment Availability', url: '/kpi/equipment-availability', icon: Activity },
-      { title: 'MTBF', url: '/kpi/mtbf', icon: TrendingUp },
-      { title: 'MTTR', url: '/kpi/mttr', icon: Clock },
-      { title: 'Maintenance Cost', url: '/kpi/maintenance-cost', icon: DollarSign },
-      { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
-      { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
-      { title: 'Spare Life', url: '/kpi/spare-life', icon: Package },
-    ],
-  },
-  {
-    label: 'SAP Integration',
-    items: [
-      { title: 'API Settings', url: '/sap-integration', icon: Globe },
-    ],
-  },
-  {
-    label: 'Requisition Letter-Gate Pass',
-    items: [
-      { title: 'Requisition Letter RGP', url: '/gate-pass/rgp', icon: DoorOpen, children: requisitionChildren('RGP') },
-      { title: 'Requisition Letter NRGP', url: '/gate-pass/nrgp', icon: DoorOpen, children: requisitionChildren('NRGP') },
-    ],
-  },
-  {
-    label: 'Gate Pass',
-    items: [
-      { title: 'Returnable Gate Pass', url: '/gate-pass/returnable', icon: DoorOpen, children: gatePassChildren('returnable', 'RGP') },
-      { title: 'Non-Returnable Gate Pass', url: '/gate-pass/non-returnable', icon: DoorOpen, children: gatePassChildren('non-returnable', 'NRGP') },
-    ],
-  },
-  {
-    label: 'Material Reservation Slip',
-    items: [
-      { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
-      { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { title: 'User Management', url: '/user-management', icon: Users },
-      { title: 'Help & Support', url: '/help', icon: HelpCircle },
-      { title: 'Salient Features', url: '/salient-features', icon: Star },
-    ],
-  },
+  { label: 'Overview', icon: LayoutDashboard, items: [
+    { title: 'Dashboard', url: '/', icon: Home },
+    { title: 'Sharvi AI', url: '/sharvi-ai', icon: Sparkles },
+  ] },
+  { label: 'Asset Management', icon: HardDrive, items: [
+    { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
+    { title: 'Functional Locations', url: '/functional-locations', icon: MapPin, children: flocChildren },
+    { title: 'Work Centre', url: '/work-centres', icon: Factory, children: workCentreChildren },
+    { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
+    { title: 'BOM', url: '/bom', icon: Package },
+    { title: 'Characteristics', url: '/characteristics', icon: Settings },
+  ] },
+  { label: 'Operations', icon: Wrench, items: [
+    { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
+    { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
+    { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
+    { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
+  ] },
+  { label: 'Inventory', icon: Archive, items: [
+    { title: 'Stock Lookup', url: '/stock', icon: Archive },
+    { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
+  ] },
+  { label: 'Material Reservation Slip', icon: PackageMinus, items: [
+    { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
+    { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
+  ] },
+  { label: 'Planning', icon: Calendar, items: [
+    { title: 'Maintenance Plans', url: '/maintenance-plans', icon: Calendar },
+    { title: 'Task Lists', url: '/task-lists', icon: List },
+  ] },
+  { label: '(RGP/NRGP) Letters', icon: FileText, items: [
+    { title: 'Requisition Letter RGP', url: '/gate-pass/rgp', icon: FileText, children: requisitionChildren('RGP') },
+    { title: 'Requisition Letter NRGP', url: '/gate-pass/nrgp', icon: FileText, children: requisitionChildren('NRGP') },
+  ] },
+  { label: '(RGP/NRGP) Gatepass', icon: DoorOpen, items: [
+    { title: 'Returnable Gate Pass', url: '/gate-pass/returnable', icon: DoorOpen, children: gatePassChildren('returnable', 'RGP') },
+    { title: 'Non-Returnable Gate Pass', url: '/gate-pass/non-returnable', icon: DoorOpen, children: gatePassChildren('non-returnable', 'NRGP') },
+  ] },
+  { label: 'KPIs', icon: BarChart3, items: [
+    { title: 'Equipment Availability', url: '/kpi/equipment-availability', icon: Activity },
+    { title: 'MTBF', url: '/kpi/mtbf', icon: TrendingUp },
+    { title: 'MTTR', url: '/kpi/mttr', icon: Clock },
+    { title: 'Maintenance Cost', url: '/kpi/maintenance-cost', icon: DollarSign },
+    { title: 'Breakdown Frequency', url: '/kpi/breakdown-frequency', icon: AlertTriangle },
+    { title: 'PM Compliance', url: '/kpi/pm-compliance', icon: CalendarCheck },
+    { title: 'Spare Life', url: '/kpi/spare-life', icon: Package },
+  ] },
+  { label: 'Admin', icon: Shield, items: [
+    { title: 'User Management', url: '/user-management', icon: Users },
+    { title: 'API Settings', url: '/sap-integration', icon: Globe },
+    { title: 'Help & Support', url: '/help', icon: HelpCircle },
+    { title: 'Salient Features', url: '/salient-features', icon: Star },
+  ] },
 ];
 
 export function AppSidebar() {
@@ -232,7 +187,7 @@ export function AppSidebar() {
                   onClick={() => toggleSection(section.label)}
                   className="app-sidebar-heading flex w-full items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45 transition-colors duration-150 hover:text-sidebar-foreground/75"
                 >
-                  {section.label}
+                  <span className="flex items-center gap-1.5">{section.icon && <section.icon className="h-3 w-3" />}{section.label}</span>
                   {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                 </button>
               )}

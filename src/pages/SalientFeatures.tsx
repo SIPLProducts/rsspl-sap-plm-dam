@@ -119,13 +119,19 @@ const breakdownPhases = [
 /*  Section 5 — Smart Features                                         */
 /* ------------------------------------------------------------------ */
 const smartFeatures = [
-  { icon: Monitor, title: 'Real-Time Equipment Dashboard', desc: 'Live equipment health status — Running / Breakdown / Under Maintenance' },
-  { icon: Zap, title: 'Digital Breakdown Reporting', desc: 'Operators report issues instantly from any device — no SAP login needed' },
-  { icon: Wrench, title: 'Automated Work Orders', desc: 'Work orders auto-generated from notifications with smart assignment' },
-  { icon: CalendarCheck, title: 'Preventive Maintenance Scheduling', desc: 'Time / counter-based schedules to avoid unexpected failures' },
-  { icon: Package, title: 'Spare Parts Tracking (MM)', desc: 'Integrated with SAP MM for reservations, availability checks & consumption' },
-  { icon: Smartphone, title: 'Technician Mobile Interface', desc: 'Execute, confirm & close work orders from tablets and mobile devices' },
-  { icon: Bot, title: 'AI Maintenance Assistant', desc: '"Show all breakdown machines today" — natural language queries for instant answers' },
+  { icon: Monitor, title: 'Real-Time Dashboard', desc: 'Live overview of equipment, notifications and work orders read straight from SAP' },
+  { icon: Factory, title: 'Asset Master Data', desc: 'Create, change and display Equipment, Functional Locations and Work Centres, plus Measuring Points, BOM and Characteristics' },
+  { icon: Zap, title: 'Notifications', desc: 'Create, change and display SAP notifications with damage, cause, task and activity codes, plus status actions' },
+  { icon: Wrench, title: 'Work Orders', desc: 'Create, change and display work orders with operations and components; Release, TECO and other actions' },
+  { icon: CheckCircle2, title: 'Order Confirmation & Measuring Documents', desc: 'Mass fetch, save and cancel time confirmations (IW41) and record measurement readings' },
+  { icon: Package, title: 'Inventory & Material Slips', desc: 'Stock lookup, purchase requisitions and material issue / return slips' },
+  { icon: CalendarCheck, title: 'Planning', desc: 'Maintenance plans and task lists for preventive maintenance' },
+  { icon: FileText, title: 'RGP / NRGP Letters & Gate Passes', desc: 'Requisition letters and returnable / non-returnable gate passes with reports and approval steps (HOD, Store Incharge, Plant SCM Head, Plant Head)' },
+  { icon: BarChart3, title: 'Maintenance KPIs', desc: 'Equipment availability, MTBF, MTTR, maintenance cost, breakdown frequency, PM compliance and spare life' },
+  { icon: Shield, title: 'Users, Roles & Plant Access', desc: 'SAP user login, plant-wise roles and screen-level permissions managed by admins' },
+  { icon: Settings, title: 'SAP API Settings', desc: 'One console for SAP systems, middleware and every connected SAP API' },
+  { icon: Smartphone, title: 'Mobile & Installable App', desc: 'Works on phones, tablets and desktops and can be installed like an app' },
+  { icon: Bot, title: 'Sharvi AI Assistant', desc: 'Ask questions in plain language for instant maintenance answers' },
 ];
 
 /* ------------------------------------------------------------------ */
