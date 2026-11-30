@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Save, X, Loader2, AlertTriangle } from 'lucide-react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Save, X, Loader2, AlertTriangle, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { createWorkCenterInSap } from '@/lib/sapWorkCenterCreate';
 import { changeWorkCenterInSap } from '@/lib/sapWorkCenterChange';
@@ -56,6 +56,8 @@ const CreateWorkCentre = () => {
   const { arbpl: routeArbpl } = useParams();
   const [params] = useSearchParams();
   const isEdit = Boolean(routeArbpl);
+  const { pathname } = useLocation();
+  const isDisplay = isEdit && pathname.startsWith('/work-centres/display/');
   const plantParam = params.get('werks') || '';
 
   const [header, setHeader] = useState<Record<string, string>>(() => emptyState(HEADER_FIELDS));
@@ -258,13 +260,19 @@ const CreateWorkCentre = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isEdit ? 'Edit Work Centre' : 'Create Work Centre'}
-        description={isEdit ? 'Update this work centre directly in SAP' : 'Create a work centre directly in SAP'}
+        title={isDisplay ? 'Display Work Centre' : isEdit ? 'Change Work Centre' : 'Create Work Centre'}
+        description={isDisplay ? 'Read-only view of this work centre from SAP' : isEdit ? 'Update this work centre directly in SAP' : 'Create a work centre directly in SAP'}
       >
-        <Button variant="success" onClick={handleSave} disabled={saving || loading}>
-          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save
-        </Button>
-        <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        {isDisplay ? (
+          <Button variant="success" onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(routeArbpl || '')}${plantParam ? `?werks=${encodeURIComponent(plantParam)}` : ''}`)}>
+            <Pencil className="h-4 w-4 mr-1" /> Change
+          </Button>
+        ) : (
+          <Button variant="success" onClick={handleSave} disabled={saving || loading}>
+            {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> {isDisplay ? 'Close' : 'Cancel'}</Button>
       </PageHeader>
 
       {loading && (
@@ -286,7 +294,7 @@ const CreateWorkCentre = () => {
       )}
 
       {!loading && (
-        <>
+        <fieldset disabled={isDisplay} className="min-w-0 space-y-6">
           <Card className="glass-card">
             <CardHeader><CardTitle className="text-base">Work Centre Details</CardTitle></CardHeader>
             <CardContent>
@@ -315,7 +323,7 @@ const CreateWorkCentre = () => {
               </CardContent>
             </Card>
           )}
-        </>
+        </fieldset>
       )}
     </div>
   );

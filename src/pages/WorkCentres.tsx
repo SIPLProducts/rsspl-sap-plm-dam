@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, Eye, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import {
@@ -103,6 +103,24 @@ const WorkCentres = () => {
         </Button>
         <Button variant="success" onClick={() => navigate('/work-centres/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create</Button>
       </PageHeader>
+
+      <Card className="glass-card">
+        <CardContent className="p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quick Actions</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { label: 'Create', hint: 'Register a new work centre', icon: Plus, url: '/work-centres/create' },
+              { label: 'Change', hint: 'Update master data and capacity', icon: Pencil, url: '/work-centres/edit' },
+              { label: 'Display', hint: 'Read-only view', icon: Eye, url: '/work-centres/display' },
+            ].map(a => (
+              <button key={a.url} type="button" onClick={() => navigate(a.url)} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5">
+                <span className="rounded-md bg-primary/10 p-2 text-primary"><a.icon className="h-4 w-4" /></span>
+                <span><span className="block text-sm font-medium text-foreground">{a.label}</span><span className="block text-xs text-muted-foreground">{a.hint}</span></span>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Filters */}
       <Card className="glass-card">
@@ -293,14 +311,22 @@ const WorkCentres = () => {
                               ) : formatWorkCenterFieldValue(fieldValue(wc.SapFields, column))}
                             </TableCell>
                           ))}
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs"
+                              onClick={() => navigate(`/work-centres/display/${encodeURIComponent(wc.ARBPL)}?werks=${encodeURIComponent(wc.WERKS)}`)}
+                            >
+                              <Eye className="h-3.5 w-3.5 mr-1" /> View
+                            </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               className="text-xs"
                               onClick={() => navigate(`/work-centres/edit/${encodeURIComponent(wc.ARBPL)}?werks=${encodeURIComponent(wc.WERKS)}`)}
                             >
-                              <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
+                              <Pencil className="h-3.5 w-3.5 mr-1" /> Change
                             </Button>
                           </TableCell>
                         </TableRow>,

@@ -48,6 +48,13 @@ const flocChildren: NavChild[] = [
   { title: 'Functional Locations Display', url: '/functional-locations/display', icon: Eye, match: p => p === '/functional-locations/display' || /^\/functional-locations\/[^/]+\/display$/.test(p) },
 ];
 
+const workCentreChildren: NavChild[] = [
+  { title: 'Work Centre Dashboard', url: '/work-centres', icon: ListChecks, match: p => p === '/work-centres' || p === '/work-centres/' },
+  { title: 'Work Centre Create', url: '/work-centres/create', icon: FilePlus2, match: p => p === '/work-centres/create' },
+  { title: 'Work Centre Change', url: '/work-centres/edit', icon: Pencil, match: p => p === '/work-centres/edit' || p.startsWith('/work-centres/edit/') },
+  { title: 'Work Centre Display', url: '/work-centres/display', icon: Eye, match: p => p === '/work-centres/display' || p.startsWith('/work-centres/display/') },
+];
+
 const equipmentChildren: NavChild[] = [
   { title: 'Equipment Dashboard', url: '/equipment', icon: ListChecks, match: p => p === '/equipment' || p === '/equipment/' },
   { title: 'Equipment Create', url: '/equipment/create', icon: FilePlus2, match: p => p === '/equipment/create' },
@@ -97,7 +104,7 @@ export const navSections: NavSection[] = [
       { title: 'Functional Locations', url: '/functional-locations', icon: MapPin, children: flocChildren },
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
       { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
-      { title: 'Work Centre', url: '/work-centres', icon: Factory },
+      { title: 'Work Centre', url: '/work-centres', icon: Factory, children: workCentreChildren },
       { title: 'Calibration Due', url: '/calibration-due', icon: Gauge },
       { title: 'Maintenance Due', url: '/maintenance-due', icon: CalendarCheck },
     ],

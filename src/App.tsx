@@ -46,6 +46,7 @@ import CreateMeasuringDocument from "./pages/CreateMeasuringDocument";
 import DisplayMeasuringDocument from "./pages/DisplayMeasuringDocument";
 import WorkCentres from "./pages/WorkCentres";
 import CreateWorkCentre from "./pages/CreateWorkCentre";
+import WorkCenterNumberEntry from "./pages/WorkCenterNumberEntry";
 import {
   Characteristics, CreateCharacteristic, BOMPage, CreateBOM,
   ClassManagement, CreateClass, ChangeClass, MaintenancePlans, CreateMaintenancePlan,
@@ -173,7 +174,10 @@ const App = () => {
             {/* Work Centres */}
             <Route path="/work-centres" element={<WorkCentres />} />
             <Route path="/work-centres/create" element={<CreateWorkCentre />} />
-            <Route path="/work-centres/edit/:arbpl" element={<CreateWorkCentre />} />
+            <Route path="/work-centres/edit" element={<WorkCenterNumberEntry key="wc-edit-entry" mode="edit" />} />
+            <Route path="/work-centres/display" element={<WorkCenterNumberEntry key="wc-display-entry" mode="display" />} />
+            <Route path="/work-centres/edit/:arbpl" element={<CreateWorkCentre key="wc-edit" />} />
+            <Route path="/work-centres/display/:arbpl" element={<CreateWorkCentre key="wc-display" />} />
 
             {/* Planning */}
             <Route path="/characteristics" element={<Characteristics />} />
