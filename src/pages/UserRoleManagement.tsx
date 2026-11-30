@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/components/shared/ConfirmDialog';
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { swalTarget } from '@/lib/swalTarget';
@@ -59,7 +60,7 @@ const UserRoleManagement = () => {
 
   const log = (action: string, targetUser: string) => setAudit(a => [{ operationId: newOperationId(), action, targetUser, doneBy: getCurrentRole(), timestamp: new Date().toISOString(), status: 'Local only', sapMessage: 'SAP not connected' }, ...a]);
   const done = (title: string) => Swal.fire({ icon: 'success', title, text: LOCAL_NOTE, confirmButtonColor: 'hsl(var(--primary))' });
-  const confirm = async (title: string, text: string) => (await Swal.fire({ icon: 'warning', title, text, showCancelButton: true, confirmButtonText: 'Yes', cancelButtonText: 'No', confirmButtonColor: 'hsl(var(--destructive))' })).isConfirmed;
+  const confirm = (title: string, text: string) => confirmDialog({ title, description: text, confirmText: 'Delete', cancelText: 'Cancel', destructive: true });
 
   const create = (v: UserFormValues) => {
     const { password: _p, confirmPassword: _c, ...rest } = v;

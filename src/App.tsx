@@ -1,80 +1,92 @@
-import RlHodActionsScreen from './pages/RlHodActionsScreen';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "next-themes";
-import GatePass from "./pages/GatePass";
-import MaterialSlipScreen from "./pages/MaterialSlipScreen";
-import RgpInputScreen from "./pages/RgpInputScreen";
-import RgpCreateScreen from "./pages/RgpCreateScreen";
-import RgpChangeScreen from './pages/RgpChangeScreen';
-import RgpDisplayScreen from './pages/RgpDisplayScreen';
-import RgpReportScreen from './pages/RgpReportScreen';
-import NrgpInputScreen from './pages/NrgpInputScreen';
-import NrgpCreateScreen from './pages/NrgpCreateScreen';
-import NrgpChangeScreen from './pages/NrgpChangeScreen';
-import NrgpDisplayScreen from './pages/NrgpDisplayScreen';
-import NrgpReportScreen from './pages/NrgpReportScreen';
-import GatePassScreen from './pages/GatePassScreen';
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { PageLoadingSkeleton } from "./components/shared/PageLoadingSkeleton";
+import { ConfirmDialogHost } from "./components/shared/ConfirmDialog";
 import { toast } from "sonner";
 import { AppLayout } from "./components/layout/AppLayout";
 import { useRole } from "./lib/roles";
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from "./lib/sapConfig";
 
 // Pages
-import Dashboard from "./pages/Dashboard";
-import WorkOrders from "./pages/WorkOrders";
-import CreateWorkOrder from "./pages/CreateWorkOrder";
-import Notifications from "./pages/Notifications";
-import NotificationNumberEntry from "./pages/NotificationNumberEntry";
-import WorkOrderNumberEntry from "./pages/WorkOrderNumberEntry";
-import CreateNotification from "./pages/CreateNotification";
-import OrderConfirmation from "./pages/OrderConfirmation";
-import EquipmentPage from "./pages/EquipmentPage";
-import CreateEquipment from "./pages/CreateEquipment";
-import EquipmentNumberEntry from "./pages/EquipmentNumberEntry";
-import FunctionalLocationNumberEntry from "./pages/FunctionalLocationNumberEntry";
-import FunctionalLocations from "./pages/FunctionalLocations";
-import CreateFunctionalLocation from "./pages/CreateFunctionalLocation";
-import MeasuringPoints from "./pages/MeasuringPoints";
-import CreateMeasuringPoint from "./pages/CreateMeasuringPoint";
-import MeasuringDocuments from "./pages/MeasuringDocuments";
-import CreateMeasuringDocument from "./pages/CreateMeasuringDocument";
-import DisplayMeasuringDocument from "./pages/DisplayMeasuringDocument";
-import WorkCentres from "./pages/WorkCentres";
-import CreateWorkCentre from "./pages/CreateWorkCentre";
-import WorkCenterNumberEntry from "./pages/WorkCenterNumberEntry";
-import {
-  Characteristics, CreateCharacteristic, BOMPage, CreateBOM,
-  ClassManagement, CreateClass, ChangeClass, MaintenancePlans, CreateMaintenancePlan,
-  TaskLists, CreateTaskList, Catalog,
-} from "./pages/PlanningPages";
-import {
-  Permits, CreatePermit,
-  PurchaseRequisitionPage, CreatePurchaseRequisition, ChangePurchaseRequisition, PRApprovals,
-  StockLookup,
-} from "./pages/InventoryPages";
-import Login from "./pages/Login";
 import { AuthGate } from "./components/AuthGate";
-import NotFound from "./pages/NotFound";
-import CalibrationDue from "./pages/CalibrationDue";
-import MaintenanceDue from "./pages/MaintenanceDue";
-import UserRoleManagement from "./pages/UserRoleManagement";
-import HelpSupport from "./pages/HelpSupport";
-import SalientFeatures from "./pages/SalientFeatures";
-import EquipmentAvailability from "./pages/kpi/EquipmentAvailability";
-import MTBFReport from "./pages/kpi/MTBFReport";
-import MTTRReport from "./pages/kpi/MTTRReport";
-import MaintenanceCostReport from "./pages/kpi/MaintenanceCostReport";
-import BreakdownFrequency from "./pages/kpi/BreakdownFrequency";
-import PMCompliance from "./pages/kpi/PMCompliance";
-import SpareLifeReport from "./pages/kpi/SpareLifeReport";
-import SapIntegration from "./pages/SapIntegration";
-import InstallApp from "./pages/InstallApp";
-import SharviAI from "./pages/SharviAI";
+
+const RlHodActionsScreen = lazy(() => import("./pages/RlHodActionsScreen"));
+const GatePass = lazy(() => import("./pages/GatePass"));
+const MaterialSlipScreen = lazy(() => import("./pages/MaterialSlipScreen"));
+const RgpInputScreen = lazy(() => import("./pages/RgpInputScreen"));
+const RgpCreateScreen = lazy(() => import("./pages/RgpCreateScreen"));
+const RgpChangeScreen = lazy(() => import("./pages/RgpChangeScreen"));
+const RgpDisplayScreen = lazy(() => import("./pages/RgpDisplayScreen"));
+const RgpReportScreen = lazy(() => import("./pages/RgpReportScreen"));
+const NrgpInputScreen = lazy(() => import("./pages/NrgpInputScreen"));
+const NrgpCreateScreen = lazy(() => import("./pages/NrgpCreateScreen"));
+const NrgpChangeScreen = lazy(() => import("./pages/NrgpChangeScreen"));
+const NrgpDisplayScreen = lazy(() => import("./pages/NrgpDisplayScreen"));
+const NrgpReportScreen = lazy(() => import("./pages/NrgpReportScreen"));
+const GatePassScreen = lazy(() => import("./pages/GatePassScreen"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const WorkOrders = lazy(() => import("./pages/WorkOrders"));
+const CreateWorkOrder = lazy(() => import("./pages/CreateWorkOrder"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const NotificationNumberEntry = lazy(() => import("./pages/NotificationNumberEntry"));
+const WorkOrderNumberEntry = lazy(() => import("./pages/WorkOrderNumberEntry"));
+const CreateNotification = lazy(() => import("./pages/CreateNotification"));
+const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
+const EquipmentPage = lazy(() => import("./pages/EquipmentPage"));
+const CreateEquipment = lazy(() => import("./pages/CreateEquipment"));
+const EquipmentNumberEntry = lazy(() => import("./pages/EquipmentNumberEntry"));
+const FunctionalLocationNumberEntry = lazy(() => import("./pages/FunctionalLocationNumberEntry"));
+const FunctionalLocations = lazy(() => import("./pages/FunctionalLocations"));
+const CreateFunctionalLocation = lazy(() => import("./pages/CreateFunctionalLocation"));
+const MeasuringPoints = lazy(() => import("./pages/MeasuringPoints"));
+const CreateMeasuringPoint = lazy(() => import("./pages/CreateMeasuringPoint"));
+const MeasuringDocuments = lazy(() => import("./pages/MeasuringDocuments"));
+const CreateMeasuringDocument = lazy(() => import("./pages/CreateMeasuringDocument"));
+const DisplayMeasuringDocument = lazy(() => import("./pages/DisplayMeasuringDocument"));
+const WorkCentres = lazy(() => import("./pages/WorkCentres"));
+const CreateWorkCentre = lazy(() => import("./pages/CreateWorkCentre"));
+const WorkCenterNumberEntry = lazy(() => import("./pages/WorkCenterNumberEntry"));
+const Characteristics = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.Characteristics })));
+const CreateCharacteristic = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.CreateCharacteristic })));
+const BOMPage = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.BOMPage })));
+const CreateBOM = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.CreateBOM })));
+const ClassManagement = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.ClassManagement })));
+const CreateClass = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.CreateClass })));
+const ChangeClass = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.ChangeClass })));
+const MaintenancePlans = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.MaintenancePlans })));
+const CreateMaintenancePlan = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.CreateMaintenancePlan })));
+const TaskLists = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.TaskLists })));
+const CreateTaskList = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.CreateTaskList })));
+const Catalog = lazy(() => import("./pages/PlanningPages").then(m => ({ default: m.Catalog })));
+const Permits = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.Permits })));
+const CreatePermit = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.CreatePermit })));
+const PurchaseRequisitionPage = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.PurchaseRequisitionPage })));
+const CreatePurchaseRequisition = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.CreatePurchaseRequisition })));
+const ChangePurchaseRequisition = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.ChangePurchaseRequisition })));
+const PRApprovals = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.PRApprovals })));
+const StockLookup = lazy(() => import("./pages/InventoryPages").then(m => ({ default: m.StockLookup })));
+const Login = lazy(() => import("./pages/Login"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const CalibrationDue = lazy(() => import("./pages/CalibrationDue"));
+const MaintenanceDue = lazy(() => import("./pages/MaintenanceDue"));
+const UserRoleManagement = lazy(() => import("./pages/UserRoleManagement"));
+const HelpSupport = lazy(() => import("./pages/HelpSupport"));
+const SalientFeatures = lazy(() => import("./pages/SalientFeatures"));
+const EquipmentAvailability = lazy(() => import("./pages/kpi/EquipmentAvailability"));
+const MTBFReport = lazy(() => import("./pages/kpi/MTBFReport"));
+const MTTRReport = lazy(() => import("./pages/kpi/MTTRReport"));
+const MaintenanceCostReport = lazy(() => import("./pages/kpi/MaintenanceCostReport"));
+const BreakdownFrequency = lazy(() => import("./pages/kpi/BreakdownFrequency"));
+const PMCompliance = lazy(() => import("./pages/kpi/PMCompliance"));
+const SpareLifeReport = lazy(() => import("./pages/kpi/SpareLifeReport"));
+const SapIntegration = lazy(() => import("./pages/SapIntegration"));
+const InstallApp = lazy(() => import("./pages/InstallApp"));
+const SharviAI = lazy(() => import("./pages/SharviAI"));
 
 const queryClient = new QueryClient();
 
@@ -116,12 +128,15 @@ const App = () => {
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <ConfirmDialogHost />
       <BrowserRouter>
+        <Suspense fallback={<PageLoadingSkeleton />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="*" element={
             <AuthGate><AppLayout>
               <RoleGuard>
+              <Suspense fallback={<PageLoadingSkeleton />}>
               <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/calibration-due" element={<CalibrationDue />} />
@@ -236,10 +251,12 @@ const App = () => {
 
             <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
               </RoleGuard>
             </AppLayout></AuthGate>
           } />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

@@ -6,7 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle, Eye } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle, Eye, Wrench, PanelRightOpen } from 'lucide-react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { humanizeSapField } from '@/lib/sapFieldLabels';
+import { workOrderPrefillFromNotification } from '@/lib/notificationToWorkOrder';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
@@ -52,7 +55,7 @@ const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', 
 const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isReadOnly } = useRole();
+  const { isReadOnly, hasAccess } = useRole();
   const [searchParams, setSearchParams] = useSearchParams();
   const routeState = (location.state as { newNotification?: Notification; creationMessage?: string; createdNotificationNumber?: string } | null) ?? null;
   const newNotifNumber = searchParams.get('new');
@@ -201,7 +204,10 @@ const Notifications = () => {
     () => buildNotificationDisplayFields(notifications, displayFieldMappings),
     [notifications, displayFieldMappings],
   );
-  const tableColumnCount = displayFields.length + 1;
+  const tableColumnCount = displayFields.length + 2;
+  const [drawerRow, setDrawerRow] = useState<SapNotification | null>(null);
+  const convertToWorkOrder = (n: SapNotification) => navigate('/work-orders/create', { state: { fromNotification: workOrderPrefillFromNotification(n) } });
+  const shortNum = (v: string) => (v || '').replace(/^0+/, '') || v;
   const selectedNotification = !loading && !error ? paginatedData.find(row => row.NotificationNumber === selectedId && row.SapResponse) : undefined;
   const visibleSelectionId = selectedNotification?.NotificationNumber;
   useEffect(() => {
@@ -502,9 +508,10 @@ const Notifications = () => {
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
-                    {field.uiFieldName || field.sapParameter}
+                    {field.uiFieldName || humanizeSapField(String(field.sapParameter || ''))}
                   </TableHead>
                 ))}
+                <TableHead className="text-[10px] uppercase text-right whitespace-nowrap">Quick Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -614,6 +621,14 @@ const Notifications = () => {
                         </TableCell>
                       );
                     })}
+                    <TableCell className="text-right whitespace-nowrap" onClick={event => event.stopPropagation()}>
+                      <div className="inline-flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Display" aria-label={`Display notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}/display`)}><Eye className="h-3.5 w-3.5" /></Button>
+                        {hasAccess('/notifications/edit') && <Button variant="ghost" size="icon" className="h-7 w-7" title="Change" aria-label={`Change notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}`)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                        {hasAccess('/work-orders/create') && <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" title="Convert to Work Order" onClick={() => convertToWorkOrder(n)}><Wrench className="h-3 w-3 mr-1" /> Work Order</Button>}
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="More actions" aria-label={`Open quick actions for ${displayNum}`} onClick={() => setDrawerRow(n)}><PanelRightOpen className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                   );
                 })
@@ -709,6 +724,32 @@ const Notifications = () => {
           </DialogContent>
         </Dialog>
       )}
+      <Sheet open={!!drawerRow} onOpenChange={o => { if (!o) setDrawerRow(null); }}>
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+          {drawerRow && (<>
+            <SheetHeader>
+              <SheetTitle>Notification {shortNum(drawerRow.NotificationNumber)}</SheetTitle>
+              <SheetDescription>{drawerRow.Description || 'No description'}</SheetDescription>
+            </SheetHeader>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <NotifStatusBadge status={drawerRow.Status} />
+              {drawerRow.Priority && <PriorityBadge priority={drawerRow.Priority} />}
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              {([['Notification Type', drawerRow.NotificationType], ['Equipment', drawerRow.Equipment], ['Functional Location', drawerRow.FunctionalLocation], ['Plant', drawerRow.Plant], ['Work Centre', drawerRow.WorkCenter], ['Reported By', drawerRow.ReportedBy], ['Reported On', drawerRow.ReportedDate]] as const).map(([label, value]) => (
+                <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-medium break-words">{value || ''}</dd></div>
+              ))}
+            </dl>
+            <div className="mt-6 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
+              {hasAccess('/work-orders/create') && <Button className="w-full justify-start" onClick={() => convertToWorkOrder(drawerRow)}><Wrench className="h-4 w-4 mr-2" /> Convert to Work Order</Button>}
+              <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/notifications/${drawerRow.NotificationNumber}/display`)}><Eye className="h-4 w-4 mr-2" /> Display Notification</Button>
+              {hasAccess('/notifications/edit') && <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/notifications/${drawerRow.NotificationNumber}`)}><Pencil className="h-4 w-4 mr-2" /> Change Notification</Button>}
+              {!drawerRow.SapResponse ? null : <Button variant="ghost" className="w-full justify-start" disabled={isReadOnly} onClick={() => { setSelectedId(drawerRow.NotificationNumber); setDrawerRow(null); }}>Select for status actions</Button>}
+            </div>
+          </>)}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { confirmUnsavedLeave } from '@/components/shared/ConfirmDialog';
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -51,8 +52,8 @@ const NrgpChangeScreen = () => {
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
 
-  const confirmLeave = () => !dirty || window.confirm('You have unsaved changes. Leave without saving?');
-  const goBack = () => { if (confirmLeave()) navigate('/gate-pass/nrgp'); };
+  const confirmLeave = async () => !dirty || await confirmUnsavedLeave();
+  const goBack = async () => { if (await confirmLeave()) navigate('/gate-pass/nrgp'); };
 
   const load = (r: RgpRecord) => {
     const form: Form = { order: r.order, po: r.po, purpose: r.purpose, address: r.address, vehicle: r.vehicle, returnDate: r.returnDate, remarks: r.remarks };
@@ -64,7 +65,7 @@ const NrgpChangeScreen = () => {
   const search = async () => {
     const no = rlNo.trim();
     if (!no) { setNotFound('Enter a Requisition Letter number.'); return; }
-    if (!confirmLeave()) return;
+    if (!(await confirmLeave())) return;
     const config = findRlDisplayConfig();
     if (!config) { toast.error('No active "RL Display" API found in SAP API Settings.'); return; }
     setSearching(true); setNotFound('');

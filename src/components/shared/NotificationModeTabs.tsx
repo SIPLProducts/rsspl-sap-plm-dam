@@ -1,3 +1,4 @@
+import { confirmUnsavedLeave } from '@/components/shared/ConfirmDialog';
 import { useNavigate } from 'react-router-dom';
 import { FilePlus2, Pencil, Eye, ListChecks } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,9 +24,9 @@ export const notificationModePath = (mode: NotificationMode, number?: string) =>
 
 export function NotificationModeTabs({ mode, number, state, hasUnsavedChanges }: Props) {
   const navigate = useNavigate();
-  const go = (target: TabKey) => {
+  const go = async (target: TabKey) => {
     if (target === mode) return;
-    if (hasUnsavedChanges?.() && !window.confirm('You have unsaved changes. Leave without saving?')) return;
+    if (hasUnsavedChanges?.() && !(await confirmUnsavedLeave())) return;
     if (target === 'actions') { navigate('/notifications'); return; }
     navigate(notificationModePath(target, target === 'create' ? undefined : number), { state });
   };

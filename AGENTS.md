@@ -49,3 +49,6 @@
 - Requisition dashboards reuse RL Display reads; action permissions match exact child screens.
 - Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.
 - Gate Pass dashboards read only their type's Report API; child permissions match exact child screens.
+- Page routes in App.tsx are React.lazy with a Suspense skeleton fallback, so each screen downloads only when opened.
+- Confirmations use the shared `confirmDialog` (ConfirmDialogHost mounted in App), never window.confirm; SAP result popups stay SweetAlert.
+- Notification "Convert to Work Order" passes `fromNotification` router state; Work Order Create overlays only its non-blank values onto the template form (also after config hydration), never changing payload structure.

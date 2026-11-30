@@ -1,3 +1,4 @@
+import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -177,6 +178,7 @@ const CreateWorkOrder = () => {
   const isEditMode = Boolean(orderNumber);
   const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
+  const notificationPrefill = isEditMode ? null : (location.state as { fromNotification?: WorkOrderPrefill } | null)?.fromNotification ?? null;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
   const [operationView, setOperationView] = useState<string>('General');
@@ -314,7 +316,7 @@ const CreateWorkOrder = () => {
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
     MaintenanceActivityType: 'YB1',
-  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : createFormFromCreatePayload(createTemplate));
+  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : applyWorkOrderPrefill(createFormFromCreatePayload(createTemplate), notificationPrefill));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
     return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate);
@@ -381,7 +383,7 @@ const CreateWorkOrder = () => {
       const payload = rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
         ? root[rootKey] as Record<string, unknown>
         : root;
-      const nextForm = createFormFromCreatePayload(payload);
+      const nextForm = applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill);
       const nextOperations = createOperationsFromPayload(payload);
       const nextComponents = createComponentsFromPayload(payload);
       touchedForm.current.forEach(key => Object.assign(nextForm, { [key]: formRef.current[key] }));
@@ -1000,6 +1002,7 @@ const CreateWorkOrder = () => {
         <div className="min-w-0">
           <p className="work-order-kicker">{isDisplayMode ? 'Display Maintenance Order' : isEditMode ? 'Change Maintenance Order' : 'Create Maintenance Order'}</p>
           <h1><span className="work-order-number">{decodedOrderNumber || 'New'}</span>{String(headerValue('KTEXT') ?? '').trim() && <span className="work-order-title-text">{String(headerValue('KTEXT'))}</span>}</h1>
+          {notificationPrefill?.NotificationNumber && <p className="text-xs text-muted-foreground">Pre-filled from Notification {notificationPrefill.NotificationNumber.replace(/^0+/, '') || notificationPrefill.NotificationNumber} — review and save to create the Work Order.</p>}
           <dl className="work-order-facts">
             {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']].map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
