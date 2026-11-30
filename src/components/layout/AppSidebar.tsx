@@ -42,21 +42,18 @@ const workOrderChildren: NavChild[] = [
 ];
 
 const flocChildren: NavChild[] = [
-  { title: 'Functional Locations Dashboard', url: '/functional-locations', icon: ListChecks, match: p => p === '/functional-locations' || p === '/functional-locations/' },
   { title: 'Functional Locations Create', url: '/functional-locations/create', icon: FilePlus2, match: p => p === '/functional-locations/create' },
   { title: 'Functional Locations Change', url: '/functional-locations/edit', icon: Pencil, match: p => p === '/functional-locations/edit' || (/^\/functional-locations\/[^/]+$/.test(p) && !['/functional-locations/create', '/functional-locations/display'].includes(p)) },
   { title: 'Functional Locations Display', url: '/functional-locations/display', icon: Eye, match: p => p === '/functional-locations/display' || /^\/functional-locations\/[^/]+\/display$/.test(p) },
 ];
 
 const workCentreChildren: NavChild[] = [
-  { title: 'Work Centre Dashboard', url: '/work-centres', icon: ListChecks, match: p => p === '/work-centres' || p === '/work-centres/' },
   { title: 'Work Centre Create', url: '/work-centres/create', icon: FilePlus2, match: p => p === '/work-centres/create' },
   { title: 'Work Centre Change', url: '/work-centres/edit', icon: Pencil, match: p => p === '/work-centres/edit' || p.startsWith('/work-centres/edit/') },
   { title: 'Work Centre Display', url: '/work-centres/display', icon: Eye, match: p => p === '/work-centres/display' || p.startsWith('/work-centres/display/') },
 ];
 
 const equipmentChildren: NavChild[] = [
-  { title: 'Equipment Dashboard', url: '/equipment', icon: ListChecks, match: p => p === '/equipment' || p === '/equipment/' },
   { title: 'Equipment Create', url: '/equipment/create', icon: FilePlus2, match: p => p === '/equipment/create' },
   { title: 'Equipment Change', url: '/equipment/edit', icon: Pencil, match: p => p === '/equipment/edit' || (/^\/equipment\/[^/]+$/.test(p) && !['/equipment/create', '/equipment/display'].includes(p)) },
   { title: 'Equipment Display', url: '/equipment/display', icon: Eye, match: p => p === '/equipment/display' || /^\/equipment\/[^/]+\/display$/.test(p) },
