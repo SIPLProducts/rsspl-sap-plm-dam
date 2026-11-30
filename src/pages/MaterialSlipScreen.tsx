@@ -17,12 +17,12 @@ const ADDRESS = 'Survey No: 173, Jawahar Nagar, CRPF Road, Near Army College of 
 
 const CFG = {
   issue: {
-    heading: 'Material Issue Slip', title: 'MATERIAL REQUISITION CUM ISSUE SLIP', stores: ['To Stores DEPT,'],
+    heading: 'Issue Slip', title: 'MATERIAL REQUISITION CUM ISSUE SLIP', stores: ['To Stores DEPT,'],
     extra: ['Issued Qty', 'SAP DOC NO', 'Remarks'],
     signatures: ['Indented By', 'Authorised Signature', 'Issued By', 'Received By', 'Posted By'],
   },
   return: {
-    heading: 'Material Return Slip', title: 'MATERIAL RETURN REQUISITION SLIP', stores: ['To Stores DEPT.,', 'Returning the following items,'],
+    heading: 'Return Slip', title: 'MATERIAL RETURN REQUISITION SLIP', stores: ['To Stores DEPT.,', 'Returning the following items,'],
     extra: ['Received Qty', 'MRIS NO/Date', 'SAP DOC NO', 'Remarks'],
     signatures: ['Prepared By', 'Authorised Signature', 'Returned By', 'Received By', 'Stores Incharge', 'Posted By'],
   },

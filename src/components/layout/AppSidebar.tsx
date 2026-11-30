@@ -97,8 +97,8 @@ export const navSections: NavSection[] = [
     { title: 'Purchase Requisition', url: '/purchase-requisition', icon: ShoppingCart },
   ] },
   { label: 'Reservation Slip', icon: PackageMinus, items: [
-    { title: 'Material Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
-    { title: 'Material Return Slip', url: '/material-slip/return', icon: PackagePlus },
+    { title: 'Issue Slip', url: '/material-slip/issue', icon: PackageMinus },
+    { title: 'Return Slip', url: '/material-slip/return', icon: PackagePlus },
   ] },
   { label: 'Planning', icon: Calendar, items: [
     { title: 'Maintenance Plans', url: '/maintenance-plans', icon: Calendar },

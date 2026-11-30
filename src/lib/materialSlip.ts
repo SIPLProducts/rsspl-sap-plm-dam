@@ -50,7 +50,7 @@ export const checkSlipEligibility = (kind: SlipKind, r: Reservation): SlipCheck 
   const [mt] = types;
   if (mt !== '261' && mt !== '262') return { ok: false, message: `Movement type ${mt || '(blank)'} is not supported. Only 261 (Issue) and 262 (Return) can be printed.` };
   if (mt !== SLIP_MOVEMENT_TYPE[kind]) {
-    const other = mt === '261' ? 'Material Issue Slip' : 'Material Return Slip';
+    const other = mt === '261' ? 'Issue Slip' : 'Return Slip';
     return { ok: false, message: `Reservation ${r.reservationNo} has movement type ${mt}. Use the ${other} screen instead.` };
   }
   const warnings: string[] = [];
