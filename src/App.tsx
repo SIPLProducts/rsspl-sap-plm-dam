@@ -35,6 +35,7 @@ import CreateNotification from "./pages/CreateNotification";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import EquipmentPage from "./pages/EquipmentPage";
 import CreateEquipment from "./pages/CreateEquipment";
+import EquipmentNumberEntry from "./pages/EquipmentNumberEntry";
 import FunctionalLocations from "./pages/FunctionalLocations";
 import CreateFunctionalLocation from "./pages/CreateFunctionalLocation";
 import MeasuringPoints from "./pages/MeasuringPoints";
@@ -146,7 +147,10 @@ const App = () => {
             {/* Equipment */}
             <Route path="/equipment" element={<EquipmentPage />} />
             <Route path="/equipment/create" element={<CreateEquipment />} />
-            <Route path="/equipment/:equipmentNumber" element={<CreateEquipment />} />
+            <Route path="/equipment/edit" element={<EquipmentNumberEntry mode="edit" />} />
+            <Route path="/equipment/display" element={<EquipmentNumberEntry mode="display" />} />
+            <Route path="/equipment/:equipmentNumber/display" element={<CreateEquipment key="equipment-display" />} />
+            <Route path="/equipment/:equipmentNumber" element={<CreateEquipment key="equipment-edit" />} />
 
             {/* Functional Locations */}
             <Route path="/functional-locations" element={<FunctionalLocations />} />

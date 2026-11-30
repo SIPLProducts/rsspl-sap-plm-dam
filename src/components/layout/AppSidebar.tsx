@@ -41,6 +41,13 @@ const workOrderChildren: NavChild[] = [
   { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
 ];
 
+const equipmentChildren: NavChild[] = [
+  { title: 'Equipment Dashboard', url: '/equipment', icon: ListChecks, match: p => p === '/equipment' || p === '/equipment/' },
+  { title: 'Equipment Create', url: '/equipment/create', icon: FilePlus2, match: p => p === '/equipment/create' },
+  { title: 'Equipment Change', url: '/equipment/edit', icon: Pencil, match: p => p === '/equipment/edit' || (/^\/equipment\/[^/]+$/.test(p) && !['/equipment/create', '/equipment/display'].includes(p)) },
+  { title: 'Equipment Display', url: '/equipment/display', icon: Eye, match: p => p === '/equipment/display' || /^\/equipment\/[^/]+\/display$/.test(p) },
+];
+
 const requisitionChildren = (type: 'RGP' | 'NRGP'): NavChild[] => {
   const base = requisitionBase(type);
   const icons = { create: FilePlus2, change: Pencil, display: Eye, report: BarChart3, 'hod-actions': CheckCircle2 };
@@ -79,7 +86,7 @@ export const navSections: NavSection[] = [
   {
     label: 'Asset Management',
     items: [
-      { title: 'Equipment', url: '/equipment', icon: HardDrive },
+      { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
       { title: 'Functional Locations', url: '/functional-locations', icon: MapPin },
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
       { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },

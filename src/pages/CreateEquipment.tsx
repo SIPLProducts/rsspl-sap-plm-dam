@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, QrCode, Download, Printer, Loader2 } from 'lucide-react';
+import { Save, X, Pencil, QrCode, Download, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
@@ -68,6 +68,7 @@ const CreateEquipment = () => {
   const location = useLocation();
   const { equipmentNumber } = useParams();
   const isEditMode = Boolean(equipmentNumber);
+  const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
   const qrRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [loadingEquipment, setLoadingEquipment] = useState(isEditMode);
@@ -552,17 +553,21 @@ const CreateEquipment = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={isEditMode ? 'Change Equipment' : 'Create Equipment'} description={isEditMode ? 'Update equipment master data in SAP' : 'Register new equipment in the system'}>
+      <PageHeader title={isDisplayMode ? 'Display Equipment' : isEditMode ? 'Change Equipment' : 'Create Equipment'} description={isDisplayMode ? `Read-only view of equipment ${equipmentNumber}` : isEditMode ? 'Update equipment master data in SAP' : 'Register new equipment in the system'}>
+        {isDisplayMode ? (
+          <Button variant="outline" onClick={() => navigate(`/equipment/${encodeURIComponent(equipmentNumber || '')}`, { state: location.state })}><Pencil className="h-4 w-4 mr-1" /> Change</Button>
+        ) : (
         <Button variant="success" onClick={handleSave} disabled={saving || loadingEquipment}>
           {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : loadingEquipment ? 'Loading...' : 'Save'}
         </Button>
-        <Button variant="outline" onClick={() => navigate('/equipment')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        )}
+        <Button variant="outline" onClick={() => navigate('/equipment')} disabled={saving}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Back' : 'Cancel'}</Button>
       </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Form */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2"><fieldset disabled={isDisplayMode} className="m-0 min-w-0 border-0 p-0">
           <Card className="glass-card">
             <CardHeader><CardTitle className="text-base">Equipment Details</CardTitle></CardHeader>
             <CardContent>
@@ -819,7 +824,7 @@ const CreateEquipment = () => {
 
             </CardContent>
           </Card>
-        </div>
+        </fieldset></div>
 
         {/* QR Code Panel */}
         <div>

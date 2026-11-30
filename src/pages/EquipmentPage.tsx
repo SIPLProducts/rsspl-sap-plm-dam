@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2, AlertTriangle, Eye, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { QRCodeSVG } from 'qrcode.react';
@@ -175,6 +175,10 @@ const EquipmentPage = () => {
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
           Refresh
         </Button>
+        <Button variant="outline" onClick={() => navigate('/equipment/display')}><Eye className="h-4 w-4 mr-1" /> Display</Button>
+        {!isReadOnly && (
+          <Button variant="outline" onClick={() => navigate('/equipment/edit')}><Pencil className="h-4 w-4 mr-1" /> Change</Button>
+        )}
         {!isReadOnly && (
           <Button variant="success" onClick={() => navigate('/equipment/create')} className="gradient-primary border-0 text-white">
             <Plus className="h-4 w-4 mr-1" /> Create Equipment
@@ -357,8 +361,7 @@ const EquipmentPage = () => {
                         <Button
                           variant="link"
                           className="h-auto p-0 font-mono text-xs font-medium text-primary"
-                          onClick={() => navigate(`/equipment/${encodeURIComponent(e.EquipmentNumber)}`, { state: { equipment: e } })}
-                          disabled={isReadOnly}
+                          onClick={() => navigate(`/equipment/${encodeURIComponent(e.EquipmentNumber)}${isReadOnly ? '/display' : ''}`, { state: { equipment: e } })}
                         >
                           {e.EquipmentNumber}
                         </Button>
