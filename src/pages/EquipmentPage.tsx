@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
+import { TablePagination, usePagination } from '@/components/shared/TablePagination';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2, AlertTriangle, Eye, Pencil } from 'lucide-react';
@@ -72,6 +73,7 @@ const EquipmentPage = () => {
     const matchManufacturer = manufacturerFilter === 'all' || e.Manufacturer === manufacturerFilter;
     return matchSearch && matchPlant && matchType && matchLocation && matchStatus && matchManufacturer;
   });
+  const pager = usePagination(filtered, filtered.length + '|' + JSON.stringify(filtered.slice(0, 1)));
 
   const resetFilters = () => {
     setSearch('');
@@ -355,7 +357,7 @@ const EquipmentPage = () => {
                 </TableRow>
               ) : (
 
-                filtered.map(e => (
+                pager.pageRows.map(e => (
                     <TableRow key={e.EquipmentNumber} className="hover:bg-muted/50">
                       <TableCell>
                         <Button
@@ -386,6 +388,7 @@ const EquipmentPage = () => {
               )}
             </TableBody>
           </Table>
+          <TablePagination {...pager} />
         </CardContent>
       </Card>
 

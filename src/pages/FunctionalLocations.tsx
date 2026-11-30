@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
+import { TablePagination, usePagination } from '@/components/shared/TablePagination';
 import { Plus, MapPin, Pencil, Eye, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
@@ -85,6 +86,7 @@ const FunctionalLocations = () => {
     const matchParent = parentFilter === 'all' || fl.ParentLocation === parentFilter;
     return matchSearch && matchPlant && matchCategory && matchParent;
   });
+  const pager = usePagination(filtered, filtered.length + '|' + JSON.stringify(filtered.slice(0, 1)));
   const equipmentColumns = useMemo(() => getFunctionalLocationEquipmentColumns(filtered), [filtered]);
   const equipmentLabels = useMemo(
     () => getFunctionalLocationEquipmentFieldLabels(equipmentColumns, fieldMappings),
@@ -267,7 +269,7 @@ const FunctionalLocations = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(fl => (
+                pager.pageRows.map(fl => (
                   <TableRow key={fl.LocationId} className="hover:bg-muted/50">
                     {tableColumns.map(column => (
                       <TableCell key={column} className="max-w-72 whitespace-nowrap text-xs">
@@ -290,10 +292,11 @@ const FunctionalLocations = () => {
               )}
             </TableBody>
           </Table>
+          <TablePagination {...pager} />
 
-          {!loading && filtered.some(location => (location.EquipmentRows?.length ?? 0) > 0) && (
+          {!loading && pager.pageRows.some(location => (location.EquipmentRows?.length ?? 0) > 0) && (
             <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
-              {filtered.map(location => {
+              {pager.pageRows.map(location => {
                 const rows = location.EquipmentRows ?? [];
                 if (rows.length === 0) return null;
                 return (

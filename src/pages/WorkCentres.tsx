@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
+import { TablePagination, usePagination } from '@/components/shared/TablePagination';
 import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, Eye, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
@@ -73,6 +74,7 @@ const WorkCentres = () => {
     const matchControlKey = controlKeyFilter === 'all' || wc.STEUS === controlKeyFilter;
     return matchSearch && matchPlant && matchCategory && matchControlKey;
   });
+  const pager = usePagination(filtered, filtered.length + '|' + JSON.stringify(filtered.slice(0, 1)));
 
   const resetFilters = () => { setSearch(''); setPlantFilter('all'); setCategoryFilter('all'); setControlKeyFilter('all'); };
   const hasActiveFilters = search || plantFilter !== 'all' || categoryFilter !== 'all' || controlKeyFilter !== 'all';
@@ -276,7 +278,8 @@ const WorkCentres = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filtered.map((wc, i) => {
+                    pager.pageRows.map((wc, idx) => {
+                      const i = pager.offset + idx;
                       const rowKey = `${wc.ARBPL}-${wc.WERKS}-${i}`;
                       const expanded = expandedRows.has(rowKey);
                       return [
@@ -364,6 +367,7 @@ const WorkCentres = () => {
                   )}
                 </TableBody>
               </Table>
+              <TablePagination {...pager} />
             </CardContent>
           </Card>
         </>
