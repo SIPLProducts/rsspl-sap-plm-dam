@@ -98,7 +98,7 @@ const RoleGuard = ({ children }: { children: React.ReactNode }) => {
 
   // Allow root and login through
   const path = location.pathname;
-  const allowed = path === '/' || path === '/login' || hasAccess(path);
+  const allowed = path === '/' || path === '/login' || path === '/sharvi-ai' || hasAccess(path);
 
   useEffect(() => {
     if (!allowed && lastBlocked.current !== path) {
