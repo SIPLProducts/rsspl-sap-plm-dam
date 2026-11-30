@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
+import { GatePassDashboard } from '@/components/gatepass/GatePassDashboard';
 import {
   DEPARTMENTS, GP_STATUSES, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, findGatePassConfig, gatePassTCode, gatePassTitle,
   kindFromSlug, MATERIAL_ROWS, emptyRows, type ApprovalHistory, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
@@ -106,23 +107,7 @@ const GatePassScreen = () => {
   const base = `/gate-pass/${type}`;
   const back = () => navigate(base);
 
-  if (!tab) return (
-    <div className="space-y-6">
-      <Header kind={kind} back={back} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {TABS.map(({ key, label, description, icon: Icon }) => (
-          <button key={key} type="button" onClick={() => navigate(`${base}/${key}`)} className="text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Card className="glass-card h-full transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
-              <CardContent className="flex flex-col gap-3 p-6">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-6 w-6" /></div>
-                <div><p className="font-semibold">{label}</p><p className="text-sm text-muted-foreground">{description}</p></div>
-              </CardContent>
-            </Card>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  if (!tab) return <GatePassDashboard kind={kind} />;
 
   const apply = (r: Ok) => {
     const h = r.header;

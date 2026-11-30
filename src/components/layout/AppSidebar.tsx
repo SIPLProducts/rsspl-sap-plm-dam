@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useRole } from '@/lib/roles';
 import { requisitionActions, requisitionBase } from '@/lib/requisitionLetterScreens';
+import { gatePassActions, gatePassBase, type GatePassScreenSlug } from '@/lib/gatePassScreens';
 
 interface NavChild { title: string; url: string; icon: React.ElementType; match: (path: string) => boolean }
 export interface NavSection {
@@ -46,6 +47,12 @@ const requisitionChildren = (type: 'RGP' | 'NRGP'): NavChild[] => {
   return [
     ...requisitionActions.map(action => ({ title: `${type} ${action.label}`, url: `${base}/${action.key}`, icon: icons[action.key], match: (p: string) => p === `${base}/${action.key}` })),
   ];
+};
+
+const gatePassChildren = (slug: GatePassScreenSlug, type: 'RGP' | 'NRGP'): NavChild[] => {
+  const base = gatePassBase(slug);
+  const icons = { create: FilePlus2, change: Pencil, display: Eye, report: BarChart3, 'store-incharge': CheckCircle2, 'plant-scm-head': CheckCircle2, 'plant-head': CheckCircle2 };
+  return gatePassActions.map(action => ({ title: `${type} ${action.label}`, url: `${base}/${action.key}`, icon: icons[action.key], match: (p: string) => p === `${base}/${action.key}` }));
 };
 
 export const navSections: NavSection[] = [
@@ -129,8 +136,8 @@ export const navSections: NavSection[] = [
   {
     label: 'Gate Pass',
     items: [
-      { title: 'Returnable Gate Pass', url: '/gate-pass/returnable', icon: DoorOpen },
-      { title: 'Non-Returnable Gate Pass', url: '/gate-pass/non-returnable', icon: DoorOpen },
+      { title: 'Returnable Gate Pass', url: '/gate-pass/returnable', icon: DoorOpen, children: gatePassChildren('returnable', 'RGP') },
+      { title: 'Non-Returnable Gate Pass', url: '/gate-pass/non-returnable', icon: DoorOpen, children: gatePassChildren('non-returnable', 'NRGP') },
     ],
   },
   {
@@ -158,7 +165,7 @@ export function AppSidebar() {
 
   // Filter sections by role-based access
   const visibleSections = navSections
-    .map(s => ({ ...s, items: s.items.filter(i => hasAccess(i.url)).map(i => /^\/gate-pass\/(rgp|nrgp)$/.test(i.url)
+    .map(s => ({ ...s, items: s.items.filter(i => hasAccess(i.url)).map(i => /^\/gate-pass\/(rgp|nrgp|returnable|non-returnable)$/.test(i.url)
       ? { ...i, children: i.children?.filter(child => hasAccess(child.url)) }
       : i) }))
     .filter(s => s.items.length > 0);

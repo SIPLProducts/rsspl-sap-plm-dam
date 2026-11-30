@@ -48,3 +48,4 @@
 # API Settings
 - Requisition dashboards reuse RL Display reads; their action permissions match exact child screens to prevent overview access granting HOD actions.
 - Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.
+- Gate Pass (returnable/non-returnable) dashboards read only the type's Report API; child permissions (actions and each approval stage) match exact child screens so dashboard access never grants actions.
