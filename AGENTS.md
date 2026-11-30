@@ -46,6 +46,6 @@
 - User Management roles confirmed by SAP persist in the um_roles table via savedRoles (SAP has no role-list API) and merge with SAP user role codes; RolesTab/RoleDialog configure roles, RoleScreenPermissions derives unique screens from sidebar navSections, and userManagementRoles validates immutable codes and isolated permission edits; these drafts never grant authenticated access or change demo RBAC.
 
 # API Settings
-- Requisition dashboards reuse RL Display reads; their action permissions match exact child screens to prevent overview access granting HOD actions.
+- Requisition dashboards reuse RL Display reads; action permissions match exact child screens.
 - Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.
 - Gate Pass dashboards read only their type's Report API; child permissions match exact child screens.
