@@ -36,6 +36,7 @@ import OrderConfirmation from "./pages/OrderConfirmation";
 import EquipmentPage from "./pages/EquipmentPage";
 import CreateEquipment from "./pages/CreateEquipment";
 import EquipmentNumberEntry from "./pages/EquipmentNumberEntry";
+import FunctionalLocationNumberEntry from "./pages/FunctionalLocationNumberEntry";
 import FunctionalLocations from "./pages/FunctionalLocations";
 import CreateFunctionalLocation from "./pages/CreateFunctionalLocation";
 import MeasuringPoints from "./pages/MeasuringPoints";
@@ -155,7 +156,10 @@ const App = () => {
             {/* Functional Locations */}
             <Route path="/functional-locations" element={<FunctionalLocations />} />
             <Route path="/functional-locations/create" element={<CreateFunctionalLocation />} />
-            <Route path="/functional-locations/:locationId" element={<CreateFunctionalLocation />} />
+            <Route path="/functional-locations/edit" element={<FunctionalLocationNumberEntry mode="edit" />} />
+            <Route path="/functional-locations/display" element={<FunctionalLocationNumberEntry mode="display" />} />
+            <Route path="/functional-locations/:locationId/display" element={<CreateFunctionalLocation key="floc-display" />} />
+            <Route path="/functional-locations/:locationId" element={<CreateFunctionalLocation key="floc-edit" />} />
 
             {/* Measuring Points */}
             <Route path="/measuring-points" element={<MeasuringPoints />} />

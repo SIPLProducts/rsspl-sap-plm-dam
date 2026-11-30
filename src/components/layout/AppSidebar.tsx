@@ -41,6 +41,13 @@ const workOrderChildren: NavChild[] = [
   { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
 ];
 
+const flocChildren: NavChild[] = [
+  { title: 'Functional Locations Dashboard', url: '/functional-locations', icon: ListChecks, match: p => p === '/functional-locations' || p === '/functional-locations/' },
+  { title: 'Functional Locations Create', url: '/functional-locations/create', icon: FilePlus2, match: p => p === '/functional-locations/create' },
+  { title: 'Functional Locations Change', url: '/functional-locations/edit', icon: Pencil, match: p => p === '/functional-locations/edit' || (/^\/functional-locations\/[^/]+$/.test(p) && !['/functional-locations/create', '/functional-locations/display'].includes(p)) },
+  { title: 'Functional Locations Display', url: '/functional-locations/display', icon: Eye, match: p => p === '/functional-locations/display' || /^\/functional-locations\/[^/]+\/display$/.test(p) },
+];
+
 const equipmentChildren: NavChild[] = [
   { title: 'Equipment Dashboard', url: '/equipment', icon: ListChecks, match: p => p === '/equipment' || p === '/equipment/' },
   { title: 'Equipment Create', url: '/equipment/create', icon: FilePlus2, match: p => p === '/equipment/create' },
@@ -87,7 +94,7 @@ export const navSections: NavSection[] = [
     label: 'Asset Management',
     items: [
       { title: 'Equipment', url: '/equipment', icon: HardDrive, children: equipmentChildren },
-      { title: 'Functional Locations', url: '/functional-locations', icon: MapPin },
+      { title: 'Functional Locations', url: '/functional-locations', icon: MapPin, children: flocChildren },
       { title: 'Measuring Points', url: '/measuring-points', icon: Gauge },
       { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
       { title: 'Work Centre', url: '/work-centres', icon: Factory },

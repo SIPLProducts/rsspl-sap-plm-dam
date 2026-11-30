@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, MapPin, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Plus, MapPin, Pencil, Eye, Search, RotateCcw, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
@@ -122,6 +122,24 @@ const FunctionalLocations = () => {
           <Plus className="h-4 w-4 mr-1" /> Create Location
         </Button>
       </PageHeader>
+
+      <Card className="glass-card">
+        <CardContent className="p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quick Actions</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { label: 'Create', hint: 'Register a new location', icon: Plus, url: '/functional-locations/create' },
+              { label: 'Change', hint: 'Update master data', icon: Pencil, url: '/functional-locations/edit' },
+              { label: 'Display', hint: 'Read-only view', icon: Eye, url: '/functional-locations/display' },
+            ].map(a => (
+              <button key={a.url} type="button" onClick={() => navigate(a.url)} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5">
+                <span className="rounded-md bg-primary/10 p-2 text-primary"><a.icon className="h-4 w-4" /></span>
+                <span><span className="block text-sm font-medium text-foreground">{a.label}</span><span className="block text-xs text-muted-foreground">{a.hint}</span></span>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {loadError && !loading && (
         <Card className="glass-card border-l-4 border-l-destructive">

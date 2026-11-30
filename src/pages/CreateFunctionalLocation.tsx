@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Upload, Loader2 } from 'lucide-react';
+import { Save, X, Upload, Loader2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
@@ -59,6 +59,7 @@ const CreateFunctionalLocation = () => {
   const location = useLocation();
   const { locationId: routeLocationId } = useParams();
   const isEditMode = Boolean(routeLocationId);
+  const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
   const passedLocation = (location.state as { location?: FunctionalLocation } | null)?.location;
   const decodedLocationId = useMemo(() => decodeURIComponent(routeLocationId || ''), [routeLocationId]);
   const [locationId, setLocationId] = useState('');
@@ -475,10 +476,15 @@ const CreateFunctionalLocation = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={isEditMode ? 'Change Functional Location' : 'Create Functional Location'} description={isEditMode ? 'Update functional location master data in SAP' : 'Add a new location to the hierarchy'}>
-        <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
-        <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+      <PageHeader title={isDisplayMode ? 'Display Functional Location' : isEditMode ? 'Change Functional Location' : 'Create Functional Location'} description={isDisplayMode ? 'Read-only view of functional location master data' : isEditMode ? 'Update functional location master data in SAP' : 'Add a new location to the hierarchy'}>
+        {isDisplayMode ? (
+          <Button variant="success" onClick={() => navigate(`/functional-locations/${encodeURIComponent(decodedLocationId)}`)}><Pencil className="h-4 w-4 mr-1" /> Change</Button>
+        ) : (
+          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        )}
+        <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Close' : 'Cancel'}</Button>
       </PageHeader>
+      <fieldset disabled={isDisplayMode} className="min-w-0 space-y-6">
 
 
 
@@ -708,6 +714,7 @@ const CreateFunctionalLocation = () => {
           </div>
         </div>
       </CardContent></Card>
+      </fieldset>
 
     </div>
   );
