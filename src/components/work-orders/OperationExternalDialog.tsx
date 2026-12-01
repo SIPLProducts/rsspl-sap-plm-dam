@@ -15,21 +15,30 @@ export const EXTERNAL_FIELD_ALIASES: Record<string, string[]> = {
 
 type ServiceRow = Record<string, string>;
 export const SERVICE_COLUMNS: { key: string; label: string; aliases: string[] }[] = [
-  { key: 'LINE', label: 'Line', aliases: [] },
+  { key: 'LINE', label: 'Line', aliases: ['SRV_LINE'] },
   { key: 'SRVPOS', label: 'Service No.', aliases: ['SRVPOS', 'SERVICE_NO'] },
   { key: 'KTEXT1', label: 'Short Text', aliases: ['KTEXT1', 'SHORT_TEXT'] },
   { key: 'MENGE', label: 'Quantity', aliases: ['MENGE', 'QUANTITY'] },
-  { key: 'MEINS', label: 'Unit', aliases: ['MEINS', 'UNIT'] },
+  { key: 'MEINS', label: 'Unit', aliases: ['MEINS', 'UNIT', 'UOM'] },
   { key: 'BRTWR', label: 'Gross Price', aliases: ['BRTWR', 'GROSS_PRICE'] },
   { key: 'WAERS', label: 'Currency', aliases: ['WAERS', 'CURRENCY'] },
-  { key: 'SAKTO', label: 'Cost Element', aliases: ['SAKTO', 'COST_ELEMENT'] },
+  { key: 'SAKTO', label: 'Cost Element', aliases: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'] },
   { key: 'NETWR', label: 'Net Value', aliases: ['NETWR', 'NET_VALUE'] },
   { key: 'TAXTARIFFCODE', label: 'Tax Tariff Code', aliases: ['TAXTARIFFCODE', 'TAX_TARIFF_CODE'] },
 ];
 
-function parseServices(draft: string | undefined, sapRow?: Record<string, unknown>): ServiceRow[] {
+const stripZeros = (v: unknown) => String(v ?? '').trim().replace(/^0+(?=.)/, '');
+/** Top-level reply SERVICES rows belonging to one operation (ACTIVITY compared without leading zeros). */
+export function servicesForOperation(reply: Record<string, unknown> | undefined, operation: string): Record<string, unknown>[] {
+  const list = reply && pickByAliases(reply, ['SERVICES', 'ESLL']);
+  if (!Array.isArray(list)) return [];
+  return list.filter(r => r && typeof r === 'object' && stripZeros(pickByAliases(r as Record<string, unknown>, ['ACTIVITY', 'VORNR'])) === stripZeros(operation)) as Record<string, unknown>[];
+}
+
+export function parseServices(draft: string | undefined, sapRow?: Record<string, unknown>, sapServices?: Record<string, unknown>[]): ServiceRow[] {
   if (draft) { try { const v = JSON.parse(draft); if (Array.isArray(v) && v.length) return v; } catch { /* ignore */ } }
-  const live = sapRow && (pickByAliases(sapRow, ['SERVICES', 'ESLL']) as unknown);
+  const nested = sapRow && (pickByAliases(sapRow, ['SERVICES', 'ESLL']) as unknown);
+  const live = sapServices && sapServices.length ? sapServices : nested;
   if (Array.isArray(live) && live.length) return live.map(r => Object.fromEntries(SERVICE_COLUMNS.filter(c => c.aliases.length).map(c => {
     const v = pickByAliases(r as Record<string, unknown>, c.aliases); return [c.key, v == null ? '' : String(v)];
   })));
@@ -45,14 +54,16 @@ type Props = {
   quantity: string;
   unit: string;
   sapRow?: Record<string, unknown>;
+  sapServices?: Record<string, unknown>[];
   drafts: Record<string, string>;
   onConfirm: (shortText: string, values: Record<string, string>) => void;
   onServiceLookup?: (row: { SERVICE_NUMBER: string; QUANTITY: string }) => Promise<Record<string, string> | null>;
 };
 
-export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, drafts, onConfirm, onServiceLookup }: Props) {
+export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
-    const live = pickByAliases(sapRow, aliases);
+    let live = pickByAliases(sapRow, aliases);
+    if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
   })) });
   const [text, setText] = useState(shortText);
@@ -62,7 +73,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
-  const services = parseServices(values.SERVICES, sapRow);
+  const services = parseServices(values.SERVICES, sapRow, sapServices);
   const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next) }));
   const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j === i ? { ...r, [key]: v } : r));
   const lookupSeq = useRef<Record<number, number>>({});
@@ -81,7 +92,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     if (lookupSeq.current[i] !== seq) return;
     if (!result) { lastLookup.current[i] = ''; return; }
     setValues(p => {
-      const current = parseServices(p.SERVICES, sapRow);
+      const current = parseServices(p.SERVICES, sapRow, sapServices);
       if (String(current[i]?.SRVPOS ?? '').trim() !== srv) return p;
       const next = current.map((r, j) => j === i ? { ...r, ...result } : r);
       lastLookup.current[i] = `${srv}|${String(next[i].MENGE ?? '').trim()}`;

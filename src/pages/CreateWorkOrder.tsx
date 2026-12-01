@@ -8,7 +8,7 @@ import '@/styles/work-order-workspace.css';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
-import { OperationExternalDialog } from '@/components/work-orders/OperationExternalDialog';
+import { OperationExternalDialog, servicesForOperation } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1065,7 +1065,7 @@ const CreateWorkOrder = () => {
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalOpIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Operation ${number}`}
             shortText={text} quantity={String(op?.NumberOfPersons ?? pickByAliases(row, ['ANZZL', 'MENGE']) ?? '')} unit={String(op?.Unit ?? pickByAliases(row, ['ARBEH', 'MEINH']) ?? '')}
-            sapRow={row} drafts={drafts}
+            sapRow={row} sapServices={servicesForOperation(liveDetails, number)} drafts={drafts}
             onServiceLookup={isDisplayMode ? undefined : async ({ SERVICE_NUMBER, QUANTITY }) => {
               try {
                 const result = await fetchServiceDetails({ SERVICE_NUMBER, QUANTITY, ACTIVITY: number });
