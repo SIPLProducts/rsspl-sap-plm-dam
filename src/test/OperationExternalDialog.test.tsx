@@ -3,6 +3,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { OperationExternalDialog } from '@/components/work-orders/OperationExternalDialog';
 
 describe('Operation External Processing popup', () => {
+  it.each([true, false])('closes without confirming changes when readOnly is %s', readOnly => {
+    const onConfirm = vi.fn();
+    const onOpenChange = vi.fn();
+    render(<OperationExternalDialog open readOnly={readOnly} onOpenChange={onOpenChange} title="External Processing" shortText="" quantity="" unit="" drafts={{}} onConfirm={onConfirm} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close services popup' }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    onOpenChange.mockClear();
+    fireEvent.click(screen.getByText('Close', { selector: 'button' }));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
   it('shows the row text and live SAP values and returns edits on OK', () => {
     const onConfirm = vi.fn();
     render(<OperationExternalDialog open onOpenChange={() => {}} title="External Processing" shortText="Pump repair" quantity="1" unit="MIN"

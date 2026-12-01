@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { pickByAliases } from '@/components/work-orders/workOrderPresentation';
 
 /** SAP aliases for every popup box; values are screen-only drafts and never extend the write template. */
@@ -101,10 +102,10 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   };
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="op-external-dialog max-w-5xl gap-0 overflow-hidden p-0 [&>button]:hidden">
+    <DialogContent className="op-external-dialog max-w-5xl grid-cols-1 gap-0 overflow-hidden p-0 [&>button]:hidden">
       <div className="flex items-center justify-between bg-primary px-3 py-1.5 text-primary-foreground">
-        <DialogTitle className="text-xs font-semibold">{title}</DialogTitle>
-        <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="rounded p-0.5 hover:bg-primary-foreground/20"><X className="h-3.5 w-3.5" /></button>
+        <DialogTitle className="min-w-0 text-xs font-semibold">{title}</DialogTitle>
+        <Button type="button" variant="ghost" size="icon" aria-label="Close services popup" title="Close" onClick={() => onOpenChange(false)} className="h-7 w-7 shrink-0 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground focus-visible:ring-primary-foreground"><X className="h-4 w-4" /></Button>
       </div>
       <div className="space-y-3 p-3">
         <div className="rounded border border-border">
@@ -146,7 +147,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
       </div>
       <div className="flex justify-end gap-1.5 border-t border-border bg-muted/40 px-3 py-2">
         {!readOnly && <button type="button" aria-label="OK" onClick={() => { onConfirm(text, values); onOpenChange(false); }} className="rounded border border-border bg-background p-1 text-success hover:bg-muted"><Check className="h-4 w-4" /></button>}
-        <button type="button" aria-label="Cancel" onClick={() => onOpenChange(false)} className="rounded border border-border bg-background p-1 text-destructive hover:bg-muted"><X className="h-4 w-4" /></button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} className="h-8 gap-1.5 text-xs"><X className="h-4 w-4" />Close</Button>
       </div>
     </DialogContent>
   </Dialog>;
