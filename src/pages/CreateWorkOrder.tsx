@@ -1,4 +1,7 @@
-import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
+import { liveRowCellValue, liveRows, extraLiveColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
+import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
+import { OPERATION_COLUMNS } from '@/components/work-orders/workOrderOperationColumns';
+import { COMPONENT_COLUMNS } from '@/components/work-orders/workOrderComponentColumns';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
 import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
@@ -856,6 +859,8 @@ const CreateWorkOrder = () => {
   };
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
   const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
+  const extraOperationKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'OPERATIONS'), OPERATION_COLUMNS.flatMap(c => c.aliases)) : [];
+  const extraComponentKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'COMPONENTS'), COMPONENT_COLUMNS.flatMap(c => c.aliases)) : [];
   const [externalOpIndex, setExternalOpIndex] = useState<number | null>(null);
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
@@ -1131,6 +1136,7 @@ const CreateWorkOrder = () => {
                 <TableHeader>
                   <TableRow>
                     {operationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
+                    {extraOperationKeys.map(key => <TableHead key={`extra-${key}`} className="h-8 px-2 text-xs" style={{ minWidth: 130 }}>{workOrderFieldLabel(key) ?? humanizeSapField(key)}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1146,6 +1152,7 @@ const CreateWorkOrder = () => {
                         const value = boundKey ? op[boundKey] : (configuredRows('operations')[idx]?.[field.key] ?? pickByAliases(configuredRows('operations')[idx] || {}, [field.key]));
                          return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
+                      {extraOperationKeys.map(key => <TableCell key={`extra-${key}`} className="px-1 py-1"><Input readOnly aria-label={`${workOrderFieldLabel(key) ?? humanizeSapField(key)} ${idx + 1}`} value={liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], [key])} className="h-7 text-xs" style={{ minWidth: 122 }} /></TableCell>)}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove operation ${idx + 1}`} title="Remove operation" onClick={() => {
                           touchedOperations.current = true;
@@ -1181,12 +1188,13 @@ const CreateWorkOrder = () => {
                 <TableHeader>
                   <TableRow>
                     {componentColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
+                    {extraComponentKeys.map(key => <TableHead key={`extra-${key}`} className="h-8 px-2 text-xs" style={{ minWidth: 130 }}>{workOrderFieldLabel(key) ?? humanizeSapField(key)}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {components.length === 0 ? (
-                    <TableRow><TableCell colSpan={componentColumns.length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={componentColumns.length + extraComponentKeys.length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
                     <TableRow key={idx}>
                       {componentColumns.map((col, ci) => {
@@ -1201,6 +1209,7 @@ const CreateWorkOrder = () => {
                         const isMaterialCell = col.aliases?.includes('MATNR');
                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onKeyDown={isMaterialCell ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupComponent(idx); } } : undefined} onBlur={isMaterialCell ? () => { void lookupComponent(idx); } : undefined} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
+                      {extraComponentKeys.map(key => <TableCell key={`extra-${key}`} className="px-1 py-1"><Input readOnly aria-label={`${workOrderFieldLabel(key) ?? humanizeSapField(key)} ${idx + 1}`} value={liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], [key])} className="h-7 text-xs" style={{ minWidth: 122 }} /></TableCell>)}
                       <TableCell>
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
                           touchedComponents.current = true;

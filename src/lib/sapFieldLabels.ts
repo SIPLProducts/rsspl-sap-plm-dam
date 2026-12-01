@@ -33,6 +33,9 @@ export const WORK_ORDER_FIELD_LABELS: Record<string, string> = {
   ARBEH: 'Work Unit', ACTIVITY: 'Activity / Operation Number', WORKHOURS: 'Work Hours', DAUNO: 'Duration',
   VSTTXT: 'Operation Text', RUECK: 'Confirmation Number', OFMNW: 'Operation Value', ITEMNO: 'Component Item Number',
   MATNR: 'Material Number', LGORT: 'Storage Location', MENGE: 'Component Quantity', PRODUCTTYPE: 'Product Type',
+  SPECIAL_STOCK: 'Special Stock', EKGRP: 'Purchasing Group', RSNUM: 'Reservation Number', RSPOS: 'Reservation Item',
+  BANFN: 'Purchase Requisition', BNFPO: 'Requisition Item', WORK_ACTUAL: 'Actual Work', DAUNORE: 'Duration Unit', CALC_KEY: 'Calculation Key',
+  MATKL: 'Material Group', MEINS: 'Unit', PREIS: 'Price', WAERS: 'Currency', PEINH: 'Price Unit', KONNR: 'Contract', KTPNR: 'Contract Item', PLANT: 'Plant',
   ITEM_CAT: 'Item Category', MATXT: 'Material Description', EINHEIT: 'Unit of Measure', BDTER: 'Requirement Date',
 };
 

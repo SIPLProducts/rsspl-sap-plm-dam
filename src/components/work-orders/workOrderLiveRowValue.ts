@@ -18,3 +18,17 @@ export const liveRows = (details: Record<string, unknown>, key: 'OPERATIONS' | '
   const v = found ? details[found] : undefined;
   return Array.isArray(v) ? v as Record<string, unknown>[] : [];
 };
+
+/** Keys present in live SAP rows that no fixed column shows (union in reply order); *_ACT change flags excluded. */
+export const extraLiveColumnKeys = (rows: Record<string, unknown>[], knownAliases: string[]): string[] => {
+  const known = new Set(knownAliases.map(a => a.toUpperCase()));
+  const out: string[] = [];
+  for (const row of rows) for (const key of Object.keys(row || {})) {
+    const up = key.toUpperCase();
+    if (known.has(up) || /_ACT$/.test(up) || out.some(k => k.toUpperCase() === up)) continue;
+    const v = row[key];
+    if (v !== null && typeof v === 'object') continue;
+    out.push(key);
+  }
+  return out;
+};
