@@ -11,7 +11,7 @@ export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Work Unit (ARBEH)', title: 'Work unit', aliases: ['ARBEH', 'UN_WORK'], width: 120 },
   { label: 'No. of Capacities (ANZMA)', title: 'Number of capacities', aliases: ['ANZZL', 'ANZMA', 'NUMBER_OF_CAPACITIES'], width: 140 },
   { label: 'Duration (DAUNO)', title: 'Normal duration', aliases: ['DAUNO', 'DURATION_NORMAL'], width: 110 },
-  { label: 'Duration Unit (DAUNE)', title: 'Duration unit', aliases: ['DAUNE', 'DURATION_NORMAL_UNIT'], width: 130 },
+  { label: 'Duration Unit (DAUNE)', title: 'Duration unit', aliases: ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'], width: 130 },
   { label: 'Calculation Key', title: 'Calculation key', aliases: ['INDET', 'CALC_KEY'], width: 130 },
 ];
 
@@ -20,7 +20,7 @@ export const HIDDEN_OPERATION_KEYS = ['KTSCH', 'STANDARD_TEXT_KEY', 'VSTTXT', 'R
 
 export const OPERATION_SUB_TABS = ['General', 'Internal', 'External', 'Dates', 'Act. Data', 'Enhancement'] as const;
 
-export interface OperationColumn { id: string; label: string; title: string; width: number; field?: WorkOrderConfiguredField }
+export interface OperationColumn { id: string; label: string; title: string; width: number; field?: WorkOrderConfiguredField; aliases?: string[] }
 
 /** Orders configured operation fields in SAP layout; unmatched SAP columns have no field (read-only). */
 export function arrangeOperationColumns(fields: WorkOrderConfiguredField[]): OperationColumn[] {
@@ -28,7 +28,7 @@ export function arrangeOperationColumns(fields: WorkOrderConfiguredField[]): Ope
   const columns: OperationColumn[] = OPERATION_COLUMNS.map((col, i) => {
     const field = fields.find(f => !used.has(f) && col.aliases.includes(f.key.toUpperCase()));
     if (field) used.add(field);
-    return { id: field?.path ?? `sap-layout.${i}`, label: col.label, title: col.title, width: col.width, field };
+    return { id: field?.path ?? `sap-layout.${i}`, label: col.label, title: col.title, width: col.width, field, aliases: col.aliases };
   });
   // Unmatched configured fields stay in the SAP payload but are not shown.
   return columns;

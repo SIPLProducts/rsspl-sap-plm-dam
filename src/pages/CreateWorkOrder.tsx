@@ -1,3 +1,4 @@
+import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
 import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
@@ -1139,7 +1140,7 @@ const CreateWorkOrder = () => {
                       {operationColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
-                        if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
+                        if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = operationBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? op[boundKey] : (configuredRows('operations')[idx]?.[field.key] ?? pickByAliases(configuredRows('operations')[idx] || {}, [field.key]));
@@ -1192,7 +1193,7 @@ const CreateWorkOrder = () => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
                         if (col.readOnly) { const row = configuredRows('components')[idx] || {}; const v = pickByAliases(row, col.aliases ?? []); return <TableCell key={col.id} className={`${cellClass} text-xs text-muted-foreground`} style={{ minWidth: col.width }}>{v === undefined || v === null || v === '' ? '—' : String(v)}</TableCell>; }
-                        if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? ''} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
+                        if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = componentBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `components.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('components')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
                         const value = boundKey ? comp[boundKey] : (configuredRows('components')[idx]?.[field.key] ?? pickByAliases(configuredRows('components')[idx] || {}, [field.key]));
