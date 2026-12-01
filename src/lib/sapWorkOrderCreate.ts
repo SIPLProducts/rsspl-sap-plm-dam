@@ -1,3 +1,4 @@
+import { workOrderFieldLabel } from '@/lib/sapFieldLabels';
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
@@ -207,7 +208,7 @@ export interface WorkOrderConfiguredField {
   section: 'header' | 'operations' | 'components';
 }
 
-const readableFieldName = (key: string) => key
+const readableFieldName = (key: string) => workOrderFieldLabel(key) ?? key
   .replace(/_/g, ' ')
   .toLowerCase()
   .replace(/(^|\s)\S/g, letter => letter.toUpperCase());
@@ -233,7 +234,7 @@ export const getConfiguredWorkOrderFields = (
       return {
         path,
         key,
-        label: String(field.uiFieldName || '').trim() || readableFieldName(key),
+        label: ((name: string) => name && name.toUpperCase() !== key.toUpperCase() ? name : readableFieldName(key))(String(field.uiFieldName || '').trim()),
         dataType: String(field.dataType || 'String'),
         required: Boolean(field.required),
         section,

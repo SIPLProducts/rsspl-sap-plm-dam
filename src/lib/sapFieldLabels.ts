@@ -20,3 +20,23 @@ export const humanizeSapField = (key: string): string => {
   if (/[a-z][A-Z]/.test(last)) return last.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
   return last;
 };
+
+/** Work Order field descriptions from the SAP Work Order API document (display only). */
+export const WORK_ORDER_FIELD_LABELS: Record<string, string> = {
+  ORDER: 'Order Number', AUFNR: 'Order Number', TXT04: 'System Status Code', STATUS: 'Detailed Order Processing Status',
+  AUART: 'Order Type', KTEXT: 'Order Short Text / Description', PRIOK: 'Priority', QMNUM: 'Notification Number',
+  TPLNR: 'Functional Location', EQUNR: 'Equipment Number', INGPR: 'Planner Group', IWERK: 'Maintenance Planning Plant',
+  ANLZU: 'System Condition', GEWRK: 'Main Work Center', VAPLZ: 'Main Work Center / Work Center', VAWRK: 'Work Center Plant',
+  ILART: 'Maintenance Activity Type', LARNT: 'Activity Type', SWERK: 'Maintenance Plant', GSTRP: 'Basic Start Date',
+  GLTRP: 'Basic Finish Date', KOSTL: 'Cost Center', BUKRS: 'Company Code', GSUZP: 'Basic Start Time',
+  ARBPL: 'Work Center', WERKS: 'Plant', STEUS: 'Control Key', LTXA1: 'Operation Short Text', ANZZL: 'Number of Persons',
+  ARBEH: 'Work Unit', ACTIVITY: 'Activity / Operation Number', WORKHOURS: 'Work Hours', DAUNO: 'Duration',
+  VSTTXT: 'Operation Text', RUECK: 'Confirmation Number', OFMNW: 'Operation Value', ITEMNO: 'Component Item Number',
+  MATNR: 'Material Number', LGORT: 'Storage Location', MENGE: 'Component Quantity', PRODUCTTYPE: 'Product Type',
+  ITEM_CAT: 'Item Category', MATXT: 'Material Description', EINHEIT: 'Unit of Measure', BDTER: 'Requirement Date',
+};
+
+export const workOrderFieldLabel = (key: string): string | undefined => {
+  const last = String(key || '').replace(/\[\]$/g, '').split('.').pop() || '';
+  return WORK_ORDER_FIELD_LABELS[last.toUpperCase()];
+};
