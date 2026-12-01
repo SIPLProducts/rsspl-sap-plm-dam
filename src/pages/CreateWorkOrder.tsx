@@ -385,7 +385,7 @@ const CreateWorkOrder = () => {
       const payload = rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
         ? root[rootKey] as Record<string, unknown>
         : root;
-      const nextForm = applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill);
+      const nextForm = withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill));
       const nextOperations = createOperationsFromPayload(payload);
       const nextComponents = createComponentsFromPayload(payload);
       touchedForm.current.forEach(key => Object.assign(nextForm, { [key]: formRef.current[key] }));
