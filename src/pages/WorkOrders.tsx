@@ -27,6 +27,7 @@ import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrd
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
+import { techCancelWorkOrder, selectWorkOrderTechCancelConfig } from '@/lib/sapWorkOrderTechCancel';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
@@ -67,6 +68,8 @@ const WorkOrders = () => {
   const [businessCompleting, setBusinessCompleting] = useState(false);
   const [cancelBusinessAvailable, setCancelBusinessAvailable] = useState(false);
   const [cancellingBusiness, setCancellingBusiness] = useState(false);
+  const [techCancelAvailable, setTechCancelAvailable] = useState(false);
+  const [techCancelling, setTechCancelling] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -77,8 +80,9 @@ const WorkOrders = () => {
         setTechCompleteAvailable(Boolean(selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
         setBusinessCompleteAvailable(Boolean(selectWorkOrderBusinessCompleteConfig(getActiveConfigs('POST'), getActiveSapSystem())));
         setCancelBusinessAvailable(Boolean(selectWorkOrderCancelBusinessCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
+        setTechCancelAvailable(Boolean(selectWorkOrderTechCancelConfig(getActiveConfigs('PUT'), getActiveSapSystem())));
       })
-      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); setBusinessCompleteAvailable(false); setCancelBusinessAvailable(false); } });
+      .catch(() => { if (active) { setReleaseAvailable(false); setTechCompleteAvailable(false); setBusinessCompleteAvailable(false); setCancelBusinessAvailable(false); setTechCancelAvailable(false); } });
     return () => { active = false; };
   }, []);
 
@@ -220,6 +224,35 @@ const WorkOrders = () => {
       setCancellingBusiness(false);
     }
   }, [selectedOrder, cancellingBusiness, fetchWorkOrders]);
+
+  const handleTechCancel = useCallback(async () => {
+    const order = selectedOrder?.trim();
+    if (!order || techCancelling) return;
+    const confirmation = await Swal.fire({
+      title: 'Cancel TECO',
+      text: `Cancel the technical completion (TECO) of Work Order ${order} in SAP?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Cancel TECO',
+      cancelButtonText: 'Back',
+    });
+    if (!confirmation.isConfirmed) return;
+    setTechCancelling(true);
+    try {
+      const business = await techCancelWorkOrder(order);
+      let refreshMessage: string | undefined;
+      try {
+        await fetchWorkOrders();
+      } catch {
+        refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
+      }
+      await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
+    } catch (err) {
+      await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order TECO Cancellation failed', data: {} });
+    } finally {
+      setTechCancelling(false);
+    }
+  }, [selectedOrder, techCancelling, fetchWorkOrders]);
 
   const fetchSingleWorkOrder = useCallback(async () => {
     const order = sapOrderNumber.trim();
@@ -500,6 +533,24 @@ const WorkOrders = () => {
             </TooltipTrigger>
             <TooltipContent>
               {!cancelBusinessAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Cancel the business completion of the selected work order in SAP'}
+            </TooltipContent>
+          </UITooltip>
+          <UITooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button
+                  disabled={!selectedOrder || !techCancelAvailable || techCancelling}
+                  variant="warning"
+                  size="sm"
+                  aria-label="Cancel TECO of selected work order"
+                  onClick={handleTechCancel}
+                >
+                  {techCancelling ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <XCircle className="h-3.5 w-3.5 mr-1" />} Cancel TECO
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {!techCancelAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Cancel the technical completion (TECO) of the selected work order in SAP'}
             </TooltipContent>
           </UITooltip>
         </CardContent>
