@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { ArrowLeft, Search, Loader2, CheckCircle2, XCircle, Undo2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
@@ -113,7 +114,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
           <div className="space-y-1">
             <Label htmlFor="hod-rl">Requisition Letter No.</Label>
             <Input id="hod-rl" className="w-56" value={rlNo} inputMode="numeric" maxLength={10}
-              onChange={e => setRlNo(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="e.g. 1000000005" />
+              onChange={e => setRlNo(documentNumberInput(e.target.value))} placeholder="e.g. 1000000005" />
           </div>
           <Button type="submit" disabled={searching}>{searching ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Search className="mr-1 h-4 w-4" />}Search</Button>
           {rec && <Button type="button" variant="outline" onClick={backToList}><ArrowLeft className="mr-1 h-4 w-4" />Back to List</Button>}

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FilePlus2, FilePen, Eye, FileBarChart, PackageCheck, Building2, Factory, Printer, Search, type LucideIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -173,7 +174,7 @@ const GatePassScreen = () => {
       <ApiNotice kind={kind} actions={actions} />
       <Label htmlFor="gate-pass-lookup">{label}</Label>
       <div className="flex gap-2">
-        <Input id="gate-pass-lookup" value={lookup} onChange={e => setLookup(e.target.value)} onKeyDown={e => e.key === 'Enter' && onGo()} />
+        <Input id="gate-pass-lookup" maxLength={10} inputMode="numeric" value={lookup} onChange={e => setLookup(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && onGo()} />
         <Button onClick={onGo} disabled={loading || !lookup.trim()}><Search className="mr-1 h-4 w-4" />{loading ? 'Loading…' : 'Continue'}</Button>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -223,7 +224,7 @@ const GatePassScreen = () => {
               {REPORT_FIELDS.map(([l, a, b, ty]) => (
                 <div key={a} className="contents">
                   <Label className="self-center text-xs">{l}</Label>
-                  {([a, b] as const).map(k => REPORT_F4[k] ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={REPORT_F4[k]!} /> : k === 'gpFrom' || k === 'gpTo' ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} /> : a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
+                  {([a, b] as const).map(k => REPORT_F4[k] ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={REPORT_F4[k]!} /> : k === 'gpFrom' || k === 'gpTo' ? <OptionF4Input key={k} className="h-8" allowCustom maxLength={10} inputMode="numeric" value={rf[k]} onChange={v => setRf({ ...rf, [k]: documentNumberInput(v) })} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} /> : a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
                 </div>
               ))}
             </div>

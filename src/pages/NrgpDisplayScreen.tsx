@@ -1,4 +1,5 @@
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
+import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
@@ -98,7 +99,7 @@ const NrgpDisplayScreen = () => {
         <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1.5">
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
-            <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && search()} />
+            <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
           <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
           {rec && <Button variant="outline" onClick={backToList}><ArrowLeft className="mr-2 h-4 w-4" />Back to List</Button>}

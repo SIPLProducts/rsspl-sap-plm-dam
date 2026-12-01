@@ -1,4 +1,5 @@
 import { confirmUnsavedLeave } from '@/components/shared/ConfirmDialog';
+import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -131,7 +132,7 @@ const RgpChangeScreen = () => {
         <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1.5">
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
-            <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && search()} />
+            <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
           <Button onClick={search} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
         </CardContent>

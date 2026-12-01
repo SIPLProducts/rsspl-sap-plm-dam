@@ -9,6 +9,7 @@ export interface F4Option { value: string; label?: string }
 interface Props {
   value: string; onChange: (v: string) => void; options: F4Option[]; placeholder?: string; className?: string;
   disabled?: boolean; allowCustom?: boolean; onOpen?: () => void; loading?: boolean; 'aria-label'?: string;
+  maxLength?: number; inputMode?: 'numeric';
 }
 
 /** Searchable dropdown (F4). With allowCustom the typed search text can be used as the value. */
@@ -29,7 +30,7 @@ export const OptionF4Input = ({ value, onChange, options, placeholder, className
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[240px] p-0" align="start">
           <Command>
-            <CommandInput placeholder="Search…" value={q} onValueChange={setQ} onKeyDown={e => { if (e.key === 'Enter' && allowCustom && q.trim() && !options.some(o => o.value.toLowerCase().includes(q.toLowerCase()))) pickVal(q.trim()); }} />
+            <CommandInput placeholder="Search…" value={q} maxLength={rest.maxLength} inputMode={rest.inputMode} onValueChange={v => setQ((rest.inputMode === 'numeric' ? v.replace(/\D/g, '') : v).slice(0, rest.maxLength))} onKeyDown={e => { if (e.key === 'Enter' && allowCustom && q.trim() && !options.some(o => o.value.toLowerCase().includes(q.toLowerCase()))) pickVal(q.trim()); }} />
             <CommandList>
               <CommandEmpty>{loading ? 'Loading…' : allowCustom && q.trim() ? <button type="button" className="text-sm underline" onClick={() => pickVal(q.trim())}>Use “{q.trim()}”</button> : 'No matches.'}</CommandEmpty>
               {options.map(o => (

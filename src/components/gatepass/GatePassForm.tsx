@@ -27,11 +27,11 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, remar
     <div className="space-y-4 rounded-xl border bg-card p-4">
       <h2 className="text-center text-lg font-bold">{gatePassTitle(kind)}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        {showGpNo && field('Gate Pass No.', 'gpNo', { locked: true })}
+        {showGpNo && field('Gate Pass No.', 'gpNo', { locked: true, max: 10 })}
         {field('Plant Name', 'plantName', { locked: true })}
         {field('Date', 'date', { locked: true, type: 'date' })}
         {field('Plant Code', 'plant', { locked: true })}
-        {field(`${kind}-RL No.`, 'rlNo', { locked: true })}
+        {field(`${kind}-RL No.`, 'rlNo', { locked: true, max: 10 })}
         <div className="space-y-1">
           <Label className="text-xs">Department</Label>
           <OptionF4Input className="h-8" allowCustom disabled={ro} value={form.department} onChange={v => onForm?.({ ...form, department: v })}
