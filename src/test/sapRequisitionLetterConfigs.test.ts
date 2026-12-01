@@ -7,7 +7,7 @@ describe('Requisition Letter API configs', () => {
     const rl = '/dam_form_apis/req_letter/rgp?sap-client=300';
     expect(map).toEqual({
       'RL Create': `POST ${rl}`, 'RL Approve': `POST ${rl}`, 'RL Reject': `POST ${rl}`, 'RL Revoke': `POST ${rl}`,
-      'RL Change': `PUT ${rl}`, 'RL Display': `GET ${rl}`,
+      'RL Change': `POST ${rl}`, 'RL Display': `GET ${rl}`,
       'RL Report': 'POST /dam_form_apis/rl_report/report?sap-client=300',
     });
     expect(REQUISITION_LETTER_CONFIGS.every(c => c.password === '')).toBe(true);

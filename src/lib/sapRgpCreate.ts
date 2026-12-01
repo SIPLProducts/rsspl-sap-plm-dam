@@ -5,7 +5,7 @@ export interface RgpFormInput {
   plant: string; department: string; order: string; po: string; purpose: string;
   address: string; vehicle: string; returnDate: string; remarks: string;
 }
-export interface RgpRowInput { code: string; desc: string; uom: string; qty: string }
+export interface RgpRowInput { code: string; desc: string; uom: string; qty: string; equipmentNo?: string; materialType?: string }
 
 const isRlCreate = (c: SapApiConfig) => {
   if ((c.method || '').toUpperCase() !== 'POST' || c.status !== 'Active') return false;
@@ -31,7 +31,7 @@ export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>
     PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(), VEHICLE_NO: f.vehicle.trim(),
     RETURN_DATE: toSapDate(f.returnDate), REMARKS: f.remarks.trim(),
     ITEMS: rows.filter(r => r.code || r.desc || r.qty).map(r => ({
-      MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
+      MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), EQUIPMENT_NO: (r.equipmentNo || '').trim(), MATERIAL_TYPE: (r.materialType || '').trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
     })),
   };
   if (gpType === 'NRGP') for (const k of Object.keys(out)) if (/^(return_date|ret_date)$/i.test(k)) delete out[k];

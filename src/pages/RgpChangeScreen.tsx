@@ -15,9 +15,9 @@ import { toast } from 'sonner';
 
 const ROWS = 5;
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-interface Row { code: string; desc: string; uom: string; qty: string }
+interface Row { code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string }
 type Form = { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string };
-const padRows = (rows: Row[]) => [...rows, ...Array.from({ length: Math.max(0, ROWS - rows.length) }, () => ({ code: '', desc: '', uom: '', qty: '' }))];
+const padRows = (rows: Row[]) => [...rows, ...Array.from({ length: Math.max(0, ROWS - rows.length) }, () => ({ code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }))];
 
 const Field = ({ label, error, children, required }: { label: string; error?: string; children: React.ReactNode; required?: boolean }) => (
   <div className="space-y-1.5">
@@ -57,7 +57,7 @@ const RgpChangeScreen = () => {
 
   const load = (r: RgpRecord) => {
     const form: Form = { order: r.order, po: r.po, purpose: r.purpose, address: r.address, vehicle: r.vehicle, returnDate: r.returnDate, remarks: r.remarks };
-    const rs = padRows(r.rows.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty })));
+    const rs = padRows(r.rows.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, equipmentNo: x.equipmentNo, materialType: x.materialType })));
     setRec(r); setF(form); setRows(rs); setErrors({});
     setBaseline(JSON.stringify({ f: form, rows: rs }));
   };
@@ -80,7 +80,7 @@ const RgpChangeScreen = () => {
 
   const set = (k: keyof Form, v: string) => setF(p => (p ? { ...p, [k]: v } : p));
   const setRow = (i: number, k: keyof Row, v: string) => setRows(r => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-  const filled = useMemo(() => rows.map((r, i) => ({ ...r, n: i + 1 })).filter(r => r.code || r.desc || r.qty), [rows]);
+  const filled = useMemo(() => rows.map((r, i) => ({ ...r, n: i + 1 })).filter(r => r.code || r.desc || r.qty || r.equipmentNo || r.materialType), [rows]);
 
   const validate = () => {
     if (!f) return false;
@@ -165,15 +165,17 @@ const RgpChangeScreen = () => {
           <CardHeader><CardTitle className="text-base">Material Details (Name &amp; Quantity)</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
             {errors.rows && <p className="mb-2 text-xs text-destructive">{errors.rows}</p>}
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
+                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
               </tr></thead>
               <tbody>{rows.map((r, i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
                   <td className="p-2"><Input maxLength={40} disabled={dis} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, rec.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                   <td className="p-2"><Input maxLength={40} disabled={dis} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
+                  <td className="p-2"><Input maxLength={18} disabled={dis} value={r.equipmentNo} onChange={e => setRow(i, 'equipmentNo', e.target.value)} /></td>
+                  <td className="p-2"><Input maxLength={20} disabled={dis} placeholder="e.g. DEFECTIVE" value={r.materialType} onChange={e => setRow(i, 'materialType', e.target.value.toUpperCase())} /></td>
                   <td className="p-2"><Input maxLength={3} disabled={dis} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                   <td className="p-2">
                     <Input inputMode="decimal" maxLength={10} disabled={dis} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/[^\d.]/g, ''))} />

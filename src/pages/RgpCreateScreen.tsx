@@ -31,8 +31,8 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-interface Row { code: string; desc: string; uom: string; qty: string }
-const emptyRows = (): Row[] => Array.from({ length: ROWS }, () => ({ code: '', desc: '', uom: '', qty: '' }));
+interface Row { code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string }
+const emptyRows = (): Row[] => Array.from({ length: ROWS }, () => ({ code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }));
 
 const Field = ({ label, error, children, required }: { label: string; error?: string; children: React.ReactNode; required?: boolean }) => (
   <div className="space-y-1.5">
@@ -50,7 +50,7 @@ const RgpCreateScreen = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof f, v: string) => setF(p => ({ ...p, [k]: v }));
   const setRow = (i: number, k: keyof Row, v: string) => setRows(r => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-  const filled = useMemo(() => rows.map((r, i) => ({ ...r, n: i + 1 })).filter(r => r.code || r.desc || r.qty), [rows]);
+  const filled = useMemo(() => rows.map((r, i) => ({ ...r, n: i + 1 })).filter(r => r.code || r.desc || r.qty || r.equipmentNo || r.materialType), [rows]);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -125,15 +125,17 @@ const RgpCreateScreen = () => {
         <CardHeader><CardTitle className="text-base">Material Details (Name &amp; Quantity)</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           {errors.rows && <p className="mb-2 text-xs text-destructive">{errors.rows}</p>}
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
-              <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
+              <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
             </tr></thead>
             <tbody>{rows.map((r, i) => (
               <tr key={i} className="border-b last:border-0">
                 <td className="p-2 text-muted-foreground">{i + 1}</td>
                 <td className="p-2"><Input maxLength={40} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, f.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                 <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
+                  <td className="p-2"><Input maxLength={18} value={r.equipmentNo} onChange={e => setRow(i, 'equipmentNo', e.target.value)} /></td>
+                  <td className="p-2"><Input maxLength={20} placeholder="e.g. DEFECTIVE" value={r.materialType} onChange={e => setRow(i, 'materialType', e.target.value.toUpperCase())} /></td>
                 <td className="p-2"><Input maxLength={3} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                 <td className="p-2">
                   <Input inputMode="numeric" maxLength={6} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/\D/g, ''))} />
@@ -141,7 +143,7 @@ const RgpCreateScreen = () => {
                 </td>
               </tr>))}</tbody><datalist id="sap-material-list">{getMaterials(f.plant).map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
           </table>
-          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '' }])}>+ Add Row</Button>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }])}>+ Add Row</Button>
         </CardContent>
       </Card>
 

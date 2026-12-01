@@ -15,10 +15,13 @@ const str = (v: unknown) => (v === undefined || v === null ? '' : String(v).trim
 const active = (c: SapApiConfig, method: string) => (c.method || '').toUpperCase() === method && c.status === 'Active' && /req_letter/i.test(c.endpointPath);
 export const findRlDisplayConfig = (configs: SapApiConfig[] = loadSapConfigs()) =>
   configs.find(c => c.name.trim().toLowerCase() === 'rl display' && active(c, 'GET')) || configs.find(c => active(c, 'GET'));
+/** Change = POST to req_letter whose template has RL_NO and no ACTION (Create/Approve/... carry ACTION); legacy PUT still accepted. */
+const isChangeTemplate = (c: SapApiConfig) => { try { const t = JSON.parse(c.bodyTemplate || '{}'); return isObj(t) && 'RL_NO' in t && !('ACTION' in t); } catch { return false; } };
+const isChange = (c: SapApiConfig) => active(c, 'PUT') || (active(c, 'POST') && isChangeTemplate(c));
 export const findRlChangeConfig = (configs: SapApiConfig[] = loadSapConfigs()) =>
-  configs.find(c => c.name.trim().toLowerCase() === 'rl change' && active(c, 'PUT')) || configs.find(c => active(c, 'PUT'));
+  configs.find(c => c.name.trim().toLowerCase() === 'rl change' && isChange(c)) || configs.find(c => active(c, 'POST') && isChangeTemplate(c)) || configs.find(c => active(c, 'PUT'));
 
-export interface RgpRecordRow { itemNo: string; code: string; desc: string; uom: string; qty: string; raw: Rec }
+export interface RgpRecordRow { itemNo: string; code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string; raw: Rec }
 export interface RgpRecord {
   rlNo: string; gpType: string; plant: string; plantName: string; department: string; passDate: string;
   order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string;
@@ -60,7 +63,7 @@ export const normalizeRgpRecord = (r: Rec): RgpRecord => {
     hodRemarks: str(get(r, 'HOD_REMARKS')), hodUser: str(get(r, 'HOD_USER')),
     editable: typeof editable === 'boolean' ? editable : /^(true|x)$/i.test(str(editable)) ? true : /^false$/i.test(str(editable)) ? false : null,
     rows: (Array.isArray(items) ? items.filter(isObj) : [])
-      .map(i => ({ itemNo: str(get(i, 'ITEM_NO')), code: str(get(i, 'MAT_CODE')), desc: str(get(i, 'MAT_DESC', 'MAT_DESCR')), uom: str(get(i, 'UOM')), qty: qtyStr(get(i, 'QTY')), raw: i }))
+      .map(i => ({ itemNo: str(get(i, 'ITEM_NO')), code: str(get(i, 'MAT_CODE')), desc: str(get(i, 'MAT_DESC', 'MAT_DESCR')), uom: str(get(i, 'UOM')), qty: qtyStr(get(i, 'QTY')), equipmentNo: str(get(i, 'EQUIPMENT_NO', 'EQUNR')), materialType: str(get(i, 'MATERIAL_TYPE')), raw: i }))
       .sort((a, b) => Number(a.itemNo || 0) - Number(b.itemNo || 0)),
     raw: r,
   };
@@ -104,7 +107,7 @@ export const fetchRgpRecords = async (config: SapApiConfig, want: GatePassType =
 };
 
 export interface RgpChangeInput { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string }
-export interface RgpChangeRow { code: string; desc: string; uom: string; qty: string }
+export interface RgpChangeRow { code: string; desc: string; uom: string; qty: string; equipmentNo?: string; materialType?: string }
 
 /** Plant, Department, RL_NO and GP_TYPE always come from the loaded record — never from the form. */
 export const buildRgpChangePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[], want: GatePassType = 'RGP') => {
@@ -117,7 +120,7 @@ export const buildRgpChangePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>
     MNTNCE_ORDER: f.order.trim(), PURCHASE_ORDER: f.po.trim(), PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(),
     VEHICLE_NO: f.vehicle.trim(), RETURN_DATE: f.returnDate.replace(/-/g, ''), REMARKS: f.remarks.trim(),
     ITEMS: rows.filter(r => r.code.trim() || r.desc.trim() || r.qty.trim()).map(r => ({
-      MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
+      MAT_CODE: r.code.trim(), MAT_DESC: r.desc.trim(), EQUIPMENT_NO: (r.equipmentNo || '').trim(), MATERIAL_TYPE: (r.materialType || '').trim(), UOM: r.uom.trim(), QTY: Number(r.qty),
     })),
   };
   if (want === 'NRGP') for (const k of Object.keys(out)) if (/^(return_date|ret_date)$/i.test(k)) delete out[k];
@@ -144,7 +147,8 @@ export const getRgpChangeResult = (body: unknown) => {
 
 export const submitRgpChange = async (config: SapApiConfig, rec: RgpRecord, f: RgpChangeInput, rows: RgpChangeRow[], want: GatePassType = 'RGP') => {
   if (!matchesGatePassType(rec.gpType, want)) return { success: false, message: `Requisition ${rec.rlNo} is not a ${want} record.` };
-  const res = await callSapViaProxy({ ...config, method: 'PUT' }, buildRgpChangePayload(config, rec, f, rows, want));
+  const method = (config.method || '').toUpperCase() === 'PUT' ? 'PUT' : 'POST';
+  const res = await callSapViaProxy({ ...config, method }, buildRgpChangePayload(config, rec, f, rows, want));
   const r = getRgpChangeResult(res.body);
   if (res.status < 200 || res.status >= 300) return { success: false, message: r.message || `SAP returned HTTP ${res.status}.` };
   return { success: r.success, message: r.message || 'SAP did not return a confirmation message. The change was not confirmed.' };

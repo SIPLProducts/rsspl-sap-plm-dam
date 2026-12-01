@@ -5,8 +5,8 @@ const RL_REPORT_PATH = '/dam_form_apis/rl_report/report?sap-client=300';
 const RL_USER = 'SARVIINFO4';
 
 const items = (secondQty: number) => [
-  { MAT_CODE: '', MAT_DESC: 'Mat1', UOM: 'EA', QTY: 2 },
-  { MAT_CODE: '', MAT_DESC: 'Mat2', UOM: 'NOS', QTY: secondQty },
+  { MAT_CODE: '', MAT_DESC: 'Mat1', EQUIPMENT_NO: '', MATERIAL_TYPE: '', UOM: 'EA', QTY: 2 },
+  { MAT_CODE: '', MAT_DESC: 'Mat2', EQUIPMENT_NO: '', MATERIAL_TYPE: '', UOM: 'NOS', QTY: secondQty },
 ];
 
 const header = {
@@ -28,7 +28,7 @@ export const REQUISITION_LETTER_CONFIGS = [
   make('rl-approve', 'RL Approve', 'Approve a Requisition Letter', 'POST', RL_PATH, { ACTION: 'APPROVE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-reject', 'RL Reject', 'Reject a Requisition Letter', 'POST', RL_PATH, { ACTION: 'REJECT', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-revoke', 'RL Revoke', 'Revoke a Requisition Letter action', 'POST', RL_PATH, { ACTION: 'REVOKE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
-  make('rl-change', 'RL Change', 'Change a Requisition Letter', 'PUT', RL_PATH, { RL_NO: '1000000003', ...header, PURPOSE: 'Test Purpose', ITEMS: items(4) }),
+  make('rl-change', 'RL Change', 'Change a Requisition Letter', 'POST', RL_PATH, { RL_NO: '1000000003', ...header, PURPOSE: 'Test Purpose', ITEMS: items(4) }),
   make('rl-display', 'RL Display', 'Display Requisition Letters', 'GET', RL_PATH, undefined),
   make('rl-report', 'RL Report', 'Requisition Letter report', 'POST', RL_REPORT_PATH, {
     PLANT: [{ LOW: '3750', HIGH: '' }], PASS_DATE: [{ LOW: '', HIGH: '' }],
