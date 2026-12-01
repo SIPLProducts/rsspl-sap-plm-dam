@@ -1,0 +1,56 @@
+import { useCallback, useState } from 'react';
+import { ChevronsUpDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
+
+const cache = new Map<string, SapF4Option[]>();
+
+/** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
+export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr'; label: string; onSelect: (value: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try { const next = await fetchFunctionalLocationF4Options(field); cache.set(field, next); setOptions(next); }
+    catch (e) { setError(e instanceof Error ? e.message : `Unable to load ${label} values`); }
+    finally { setLoading(false); }
+  }, [field, label]);
+  const onOpenChange = (next: boolean) => { setOpen(next); if (next && !cache.has(field) && !loading) void load(); };
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" size="icon" aria-label={`Select ${label.toLowerCase()}`} title={`Select ${label.toLowerCase()}`} className="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary" disabled={disabled}>
+          <ChevronsUpDown className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
+        {loading ? <p className="p-3 text-xs text-muted-foreground">Loading {label.toLowerCase()} values...</p>
+          : error ? <div className="flex items-center justify-between gap-2 p-3"><p className="text-xs text-destructive">{error}</p><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => void load()}>Retry</Button></div>
+          : <Command>
+            <CommandInput placeholder="Search code or description" />
+            <CommandList>
+              <CommandEmpty>No {label.toLowerCase()} found.</CommandEmpty>
+              <CommandGroup>
+                {options.map(option => (
+                  <CommandItem key={option.value} value={`${option.value} ${option.text}`} onSelect={() => { onSelect(option.value); setOpen(false); }}>
+                    {option.text ? `${option.value} - ${option.text}` : option.value}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | null => {
+  const k = key.toUpperCase();
+  if (['TPLNR', 'FUNCT_LOC'].includes(k)) return 'tplnr';
+  if (['EQUNR', 'EQUIPMET', 'EQUIPMENT'].includes(k)) return 'equnr';
+  return null;
+};
