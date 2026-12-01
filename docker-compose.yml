@@ -1,0 +1,9 @@
+services:
+  dam-app:
+    build: .
+    restart: always
+    env_file: ./middleware/.env
+    environment:
+      STATIC_DIR: ../dist
+    ports:
+      - "3009:3009"

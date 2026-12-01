@@ -371,10 +371,21 @@ app.use((error, req, res, next) => {
   return next(error);
 });
 
+// Optional: serve the built web app from the same server (STATIC_DIR=../dist),
+// so the browser reaches /proxy on the same address and no tunnel is needed.
+const path = require('path');
+const fs = require('fs');
+const STATIC_DIR = process.env.STATIC_DIR ? path.resolve(__dirname, process.env.STATIC_DIR) : '';
+if (STATIC_DIR && fs.existsSync(path.join(STATIC_DIR, 'index.html'))) {
+  app.use(express.static(STATIC_DIR, { index: false, maxAge: '1h' }));
+  app.get(/^\/(?!proxy|health).*/, (_req, res) => res.sendFile(path.join(STATIC_DIR, 'index.html')));
+}
+
 app.use((_req, res) => res.status(404).json({ error: 'Not found. Use POST /proxy or GET /health.' }));
 
 if (require.main === module) {
-  app.listen(PORT, () => {
+  app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+    if (STATIC_DIR) log(`Serving web app from ${STATIC_DIR}`);
     log(`SAP middleware listening on http://localhost:${PORT}`);
     log(`Full request/response capture: ${VERBOSE ? 'ENABLED (business data is logged; credentials redacted)' : 'DISABLED (VERBOSE=false)'}`);
     log(`Allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
