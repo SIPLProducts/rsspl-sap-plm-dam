@@ -1,3 +1,4 @@
+import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
 import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -317,7 +318,7 @@ const CreateWorkOrder = () => {
     EndDate: savedWorkOrder.EndDate,
     CreatedDate: savedWorkOrder.CreatedDate,
     MaintenanceActivityType: 'YB1',
-  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : applyWorkOrderPrefill(createFormFromCreatePayload(createTemplate), notificationPrefill));
+  } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(createTemplate), notificationPrefill)));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
     return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate);
