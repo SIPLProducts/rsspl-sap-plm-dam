@@ -70,7 +70,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const [values, setValues] = useState<Record<string, string>>(initial);
   useEffect(() => { if (open) { setText(shortText); setValues(initial()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs`} />;
+  const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
   const services = parseServices(values.SERVICES, sapRow, sapServices);
@@ -111,7 +111,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
           <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
             <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
-              {row('Operation Qty', <><Input aria-label="Operation qty" value={quantity} readOnly className="h-6 w-36 bg-muted/40 px-1.5 text-xs" /><Input aria-label="Operation unit" value={unit} readOnly className="h-6 w-14 bg-muted/40 px-1.5 text-xs" /></>)}
+              {row('Operation Qty', <><Input aria-label="Operation qty" value={quantity} readOnly disabled={readOnly} className="h-6 w-36 bg-muted/40 disabled:opacity-100 disabled:cursor-default px-1.5 text-xs" /><Input aria-label="Operation unit" value={unit} readOnly disabled={readOnly} className="h-6 w-14 bg-muted/40 disabled:opacity-100 disabled:cursor-default px-1.5 text-xs" /></>)}
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', box('MATKL', 'w-24'))}
@@ -134,7 +134,8 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               <tbody>{services.map((r, i) => <tr key={i}>
                 {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
                   {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
-                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={readOnly} onChange={e => updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
+                    : readOnly ? <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly disabled title={String(r[c.key] ?? '')} size={Math.max(6, String(r[c.key] ?? '').length + 1)} className="h-6 w-auto min-w-16 cursor-default bg-muted/40 px-1 text-xs disabled:cursor-default disabled:opacity-100" />
+                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} onChange={e => updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
                 </td>)}
                 {!readOnly && <td className="border border-border text-center"><button type="button" aria-label={`Remove line ${(i + 1) * 10}`} onClick={() => setServices(services.length > 1 ? services.filter((_, j) => j !== i) : [{}])} className="text-destructive"><Trash2 className="h-3 w-3" /></button></td>}
               </tr>)}</tbody>
