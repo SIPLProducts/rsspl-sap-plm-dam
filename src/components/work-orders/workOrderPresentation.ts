@@ -126,10 +126,10 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
 
 export interface WorkOrderSapTable { tab: string; title: string; aliases: string[]; columns: WorkOrderSapSlot[]; empty: string }
 export const workOrderSapTables: WorkOrderSapTable[] = [
-  { tab: 'costs', title: 'Cost overview', aliases: ['COSTS', 'COST_OVERVIEW', 'COST'], empty: 'The order has no costs', columns: [s('Value cat. descript.', 'VALUE_CAT', 'WRTKAT_TXT', 'DESCRIPTION'), s('Estimated costs', 'ESTIMATED', 'EST_COSTS'), s('Planned costs', 'PLANNED', 'PLAN_COSTS'), s('Actual costs', 'ACTUAL', 'ACT_COSTS'), s('Crcy', 'WAERS', 'CURRENCY')] },
+  { tab: 'costs', title: 'Cost overview', aliases: ['COSTS', 'COST_OVERVIEW', 'COST_OVER_VIEW', 'COST'], empty: 'The order has no costs', columns: [s('Value cat. descript.', 'VALUE_CAT', 'WRTKAT_TXT', 'DESCRIPTION', 'VALUE_CATEGORY'), s('Estimated costs', 'ESTIMATED', 'EST_COSTS', 'COSTS_EST'), s('Planned costs', 'PLANNED', 'PLAN_COSTS', 'COSTS_PLAN'), s('Actual costs', 'ACTUAL', 'ACT_COSTS', 'COSTS_ACT'), s('Crcy', 'WAERS', 'CURRENCY')] },
   { tab: 'costs', title: 'Key figures', aliases: ['KEY_FIGURES', 'COST_KEYFIGURES'], empty: 'No key figures returned by SAP', columns: [s('Key figure text', 'TEXT', 'KEY_FIGURE'), s('Actual value', 'VALUE', 'ACTUAL'), s('Crcy', 'WAERS', 'CURRENCY')] },
   { tab: 'partner', title: 'Partner', aliases: ['PARTNER', 'PARTNERS', 'IHPA'], empty: 'No partners returned by SAP', columns: [s('Function', 'PARVW', 'FUNCTION'), s('Partner', 'PARNR', 'PARTNER'), s('Name', 'NAME', 'NAME1')] },
-  { tab: 'objects', title: 'Object List', aliases: ['OBJECTS', 'OBJECT_LIST', 'OBJK'], empty: 'No objects returned by SAP', columns: [s('Sort', 'SORTF', 'SORT'), s('Serial No.', 'SERNR'), s('Material', 'MATNR'), s('Material description', 'MAKTX'), s('Equipment', 'EQUNR'), s('Object Description', 'EQKTX'), s('Functional loc.', 'TPLNR'), s('FuncLocDescrip.', 'PLTXT'), s('Notification', 'IHNUM', 'QMNUM'), s('Description', 'QMTXT', 'KTEXT'), s('Assembly', 'BAUTL')] },
+  { tab: 'objects', title: 'Object List', aliases: ['OBJECTS', 'OBJECT_LIST', 'OBJK'], empty: 'No objects returned by SAP', columns: [s('Sort', 'SORTF', 'SORT', 'COUNTER'), s('Serial No.', 'SERNR', 'SERMAT'), s('Material', 'MATNR'), s('Material description', 'MAKTX', 'MATL_DESC'), s('Equipment', 'EQUNR', 'EQUIPMENT'), s('Object Description', 'EQKTX', 'EQUIDESCR'), s('Functional loc.', 'TPLNR', 'FUNCLOC_DISP', 'FUNCT_LOC'), s('FuncLocDescrip.', 'PLTXT', 'FUNCLDESCR'), s('Notification', 'IHNUM', 'QMNUM', 'NOTIF_NO'), s('Description', 'QMTXT', 'KTEXT', 'SHORT_TEXT'), s('Assembly', 'BAUTL')] },
 ];
 
 export function pickByAliases(source: Record<string, unknown> | undefined, aliases: string[]): unknown {
@@ -140,4 +140,18 @@ export function pickByAliases(source: Record<string, unknown> | undefined, alias
     if (key !== undefined && source[key] !== undefined && source[key] !== null) return source[key];
   }
   return undefined;
+}
+
+/** Rows of a SAP table reply: arrays as-is; an object such as COST_OVER_VIEW yields its nested detail rows plus a totals row. */
+export function sapTableRows(raw: unknown): Record<string, unknown>[] {
+  const isRow = (row: unknown): row is Record<string, unknown> => !!row && typeof row === 'object' && !Array.isArray(row);
+  if (Array.isArray(raw)) return raw.filter(isRow);
+  if (!isRow(raw)) return [];
+  const nested = Object.values(raw).find(Array.isArray) as unknown[] | undefined;
+  const rows = nested ? nested.filter(isRow) : [];
+  const pick = (k: string) => pickByAliases(raw, [k]);
+  if (['TOTAL_COSTS_EST', 'TOTAL_COSTS_PLAN', 'TOTAL_COSTS_ACT'].some(k => pick(k) !== undefined)) {
+    rows.push({ VALUE_CATEGORY: 'Total', COSTS_EST: pick('TOTAL_COSTS_EST') ?? '', COSTS_PLAN: pick('TOTAL_COSTS_PLAN') ?? '', COSTS_ACT: pick('TOTAL_COSTS_ACT') ?? '', CURRENCY: pick('CURRENCY') ?? '' });
+  }
+  return rows;
 }

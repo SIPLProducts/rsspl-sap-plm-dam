@@ -43,7 +43,7 @@ const COMPONENT_SAP_KEYS: Partial<Record<keyof Component, string>> = {
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
-import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases } from '@/components/work-orders/workOrderPresentation';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -816,6 +816,7 @@ const CreateWorkOrder = () => {
   };
   const displayFieldValue = (field: WorkOrderConfiguredField, value: unknown) => {
     const raw = String(value ?? '');
+    if (/^0000-?00-?00$/.test(raw) || (isEditMode && raw === '00:00:00')) return '';
     return fieldInputType(field) === 'date' ? raw.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : raw;
   };
   const normalizedFieldValue = (field: WorkOrderConfiguredField, value: string) => {
@@ -928,7 +929,7 @@ const CreateWorkOrder = () => {
   </section>;
   const renderSapTable = (table: typeof workOrderSapTables[number]) => {
     const rowsRaw = pickByAliases(liveSource, table.aliases);
-    const liveRows = Array.isArray(rowsRaw) ? rowsRaw.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object') : [];
+    const liveRows = sapTableRows(rowsRaw);
     const rows = uiTables[table.title] ?? liveRows;
     const changeRows = (next: Record<string, unknown>[]) => setUiTables(previous => ({ ...previous, [table.title]: next }));
     return <section key={table.title} className="work-order-section" aria-label={table.title}>
