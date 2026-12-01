@@ -168,13 +168,12 @@ const GatePassScreen = () => {
     finally { if (seq === reportSeq.current) setReportLoading(false); }
   };
 
-  const lookupStep = (label: string, onGo: () => void, actions: GatePassAction[], gpF4 = false) => (
+  const lookupStep = (label: string, onGo: () => void, actions: GatePassAction[]) => (
     <Card className="max-w-lg"><CardContent className="space-y-3 p-6">
       <ApiNotice kind={kind} actions={actions} />
-      <Label>{label}</Label>
+      <Label htmlFor="gate-pass-lookup">{label}</Label>
       <div className="flex gap-2">
-        {gpF4 ? <OptionF4Input allowCustom value={lookup} onChange={setLookup} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} placeholder="Select or type Gate Pass No." />
-          : <Input value={lookup} onChange={e => setLookup(e.target.value)} onKeyDown={e => e.key === 'Enter' && onGo()} />}
+        <Input id="gate-pass-lookup" value={lookup} onChange={e => setLookup(e.target.value)} onKeyDown={e => e.key === 'Enter' && onGo()} />
         <Button onClick={onGo} disabled={loading || !lookup.trim()}><Search className="mr-1 h-4 w-4" />{loading ? 'Loading…' : 'Continue'}</Button>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -203,7 +202,7 @@ const GatePassScreen = () => {
                 <Button disabled={loading || !!form.gpNo} onClick={() => write('Create', 'GENERATE_GP', form.rlNo, `Generate the gate pass for requisition letter ${form.rlNo} and send it for approval?`)}>{form.gpNo ? `Gate Pass ${form.gpNo} generated` : 'Generate Gate Pass'}</Button>
               </div>
             </>)}
-        {(tab === 'change' || tab === 'display' || stage) && step === 1 && lookupStep(gpLabel, loadGp, tab === 'change' ? ['Display', 'Change'] : tab === 'display' ? ['Display'] : ['Display', 'Approve', 'Reject', 'Revoke'], true)}
+        {(tab === 'change' || tab === 'display' || stage) && step === 1 && lookupStep(gpLabel, loadGp, tab === 'change' ? ['Display', 'Change'] : tab === 'display' ? ['Display'] : ['Display', 'Approve', 'Reject', 'Revoke'])}
         {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
           {view({ remarksOnly: tab === 'change' })}
           <div className="flex flex-wrap justify-end gap-2">
