@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { WORK_ORDER_ORDER_TYPES } from '@/lib/workOrderOrderTypes';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -992,7 +993,7 @@ const CreateWorkOrder = () => {
                   {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
-                    <><Input id={`work-order-${instance || field.path}`} list="work-order-order-types" placeholder="Type or select" maxLength={4} autoComplete="off" value={String(value ?? '')} onChange={event => onChange(event.target.value.toUpperCase().slice(0, 4))} onKeyDown={lookupKeyDown(field.key)} /><datalist id="work-order-order-types"><option value="YBA1">Maintenance Order</option><option value="ZM01">ZM01</option><option value="PM01">Corrective</option><option value="PM02">Preventive</option><option value="PM03">Inspection</option></datalist></>
+                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${instance || field.path}`}><SelectValue placeholder="Select order type" /></SelectTrigger><SelectContent>{value && !WORK_ORDER_ORDER_TYPES.some(t => t.code === String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}{WORK_ORDER_ORDER_TYPES.map(t => <SelectItem key={t.code} value={t.code}>{t.code} - {t.description}</SelectItem>)}</SelectContent></Select>
                   ) : field.key === 'PRIOK' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
                   ) : (
