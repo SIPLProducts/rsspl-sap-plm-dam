@@ -8,7 +8,7 @@ describe('arrangeOperationColumns', () => {
     const cols = arrangeOperationColumns([f('WORKHOURS'), f('ACTIVITY'), f('LTXA1'), f('EXTRA')]);
     expect(cols[0]).toMatchObject({ label: 'Operation No. (VORNR) *', field: { key: 'ACTIVITY' } });
     expect(cols.find(c => c.label === 'Operation Description (LTXA1) *')?.field?.key).toBe('LTXA1');
-    expect(cols.find(c => c.label === 'Actual Work (ARBEI)')?.field?.key).toBe('WORKHOURS');
+    expect(cols.find(c => c.label === 'Work (ARBEI)')?.field?.key).toBe('WORKHOURS');
     expect(cols.find(c => c.label === 'Plant (WERKS) *')?.field).toBeUndefined();
     expect(cols).toHaveLength(11);
     expect(cols.map(c => c.label)).not.toContain('EXTRA');
