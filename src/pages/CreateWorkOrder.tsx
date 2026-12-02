@@ -70,6 +70,25 @@ const blankLeaves = (value: unknown): unknown => {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, blankLeaves(v)]));
   return typeof value === 'string' ? '' : value;
 };
+const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
+const visibleRowKeys = (columns: { aliases: string[] }[]) => new Set(columns.flatMap(c => c.aliases).filter(a => !KEEP_ROW_KEYS.has(a)));
+const VISIBLE_OPERATION_KEYS = visibleRowKeys(OPERATION_COLUMNS);
+const VISIBLE_COMPONENT_KEYS = visibleRowKeys(COMPONENT_COLUMNS);
+/** Create screen: visible Operation/Component boxes start blank; hidden SAP-only keys keep their configured values. */
+export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<string, unknown> => {
+  const next = { ...payload };
+  const blank = (collection: string, keys: Set<string>) => {
+    const k = Object.keys(next).find(x => x.toUpperCase() === collection);
+    if (!k || !Array.isArray(next[k])) return;
+    next[k] = (next[k] as unknown[]).map(row => row && typeof row === 'object' && !Array.isArray(row)
+      ? Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([key, v]) => [key, keys.has(key.toUpperCase()) ? '' : v]))
+      : row);
+  };
+  blank('OPERATIONS', VISIBLE_OPERATION_KEYS);
+  blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
+  return next;
+};
+const blankOrNumber = (v: unknown) => (v === '' || v === null || v === undefined ? '' : Number(v)) as number;
 const hasValues = (row: Record<string, unknown>) => Object.values(row).some(v => v !== '' && v !== null && v !== undefined);
 
 const createDefaultOperation = (): Operation => ({
@@ -126,8 +145,8 @@ const createOperationsFromPayload = (payload: Record<string, unknown>): Operatio
     OperationNumber: String(op.ACTIVITY || ''),
     OperationText: String(op.LTXA1 || ''),
     ActivityType: String(op.LARNT || ''),
-    WorkHours: Number(op.WORKHOURS || 0),
-    NumberOfPersons: Number(op.ANZZL || 0),
+    WorkHours: blankOrNumber(op.WORKHOURS),
+    NumberOfPersons: blankOrNumber(op.ANZZL),
     Unit: String(op.ARBEH || ''),
   })) : [];
 };
@@ -138,7 +157,7 @@ const createComponentsFromPayload = (payload: Record<string, unknown>): Componen
     ItemNumber: String(comp.ITEMNO || ''),
     ComponentNumber: String(comp.MATNR || ''),
     Description: String(comp.MATXT || ''),
-    Quantity: Number(comp.MENGE || 0),
+    Quantity: blankOrNumber(comp.MENGE),
     Unit: String(comp.EINHEIT || ''),
     ProductType: String(comp.PRODUCTTYPE || ''),
     StorageLocation: String(comp.LGORT || ''),
@@ -311,7 +330,7 @@ const CreateWorkOrder = () => {
     }
   };
   const savedWorkOrder = passedWorkOrder;
-  const createTemplate = useMemo(() => blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>, []);
+  const createTemplate = useMemo(() => blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>), []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -400,9 +419,9 @@ const CreateWorkOrder = () => {
       const root = template && typeof template === 'object' && !Array.isArray(template)
         ? template as Record<string, unknown>
         : {};
-      const payload = rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
+      const payload = blankVisibleRowValues(rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
         ? root[rootKey] as Record<string, unknown>
-        : root;
+        : root);
       const nextForm = withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill));
       const nextOperations = createOperationsFromPayload(payload);
       const nextComponents = createComponentsFromPayload(payload);
@@ -607,13 +626,13 @@ const CreateWorkOrder = () => {
   const addOperation = () => {
     touchedOperations.current = true;
     const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
-    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: 1, NumberOfPersons: 1, Unit: 'H' }];
+    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: '' as unknown as number, NumberOfPersons: '' as unknown as number, Unit: '' }];
     operationsRef.current = next;
     setOperations(next);
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-      payload.OPERATIONS = [...rows, { ...(rows[0] || {}), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: 1, ANZZL: 1, ARBEH: 'H' }];
+      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: '' }];
       return payload;
     });
   };
@@ -621,13 +640,13 @@ const CreateWorkOrder = () => {
   const addComponent = () => {
     touchedComponents.current = true;
     const num = String((componentsRef.current.length + 1) * 10).padStart(4, '0');
-    const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }];
+    const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: '' as unknown as number, Unit: '', ProductType: '', StorageLocation: '' }];
     componentsRef.current = next;
     setComponents(next);
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
-      payload.COMPONENTS = [...rows, { ...(rows[0] || {}), ITEMNO: num, MATNR: '', MATXT: '', MENGE: 1, EINHEIT: 'EA', PRODUCTTYPE: '', LGORT: '' }];
+      payload.COMPONENTS = [...rows, { ...((blankVisibleRowValues({ COMPONENTS: [rows[0] || {}] }).COMPONENTS as Record<string, unknown>[])[0]), ITEMNO: num, MATNR: '', MATXT: '', MENGE: '', EINHEIT: '', PRODUCTTYPE: '', LGORT: '' }];
       return payload;
     });
   };
