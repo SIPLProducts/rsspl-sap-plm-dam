@@ -1,3 +1,4 @@
+import { servicesTotal, withNetValue } from '@/lib/workOrderServiceTotals';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -75,8 +76,8 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
   const services = parseServices(values.SERVICES, sapRow, sapServices);
-  const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next) }));
-  const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j === i ? { ...r, [key]: v } : r));
+  const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next), PREIS: servicesTotal(next) }));
+  const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j !== i ? r : (key === 'MENGE' || key === 'BRTWR') ? withNetValue({ ...r, [key]: v }) : { ...r, [key]: v }));
   const lookupSeq = useRef<Record<number, number>>({});
   const lastLookup = useRef<Record<number, string>>({});
   const lookupService = async (i: number) => {
@@ -95,9 +96,9 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     setValues(p => {
       const current = parseServices(p.SERVICES, sapRow, sapServices);
       if (String(current[i]?.SRVPOS ?? '').trim() !== srv) return p;
-      const next = current.map((r, j) => j === i ? { ...r, ...result } : r);
+      const next = current.map((r, j) => j === i ? withNetValue({ ...r, ...result }) : r);
       lastLookup.current[i] = `${srv}|${String(next[i].MENGE ?? '').trim()}`;
-      return { ...p, SERVICES: JSON.stringify(next) };
+      return { ...p, SERVICES: JSON.stringify(next), PREIS: servicesTotal(next) };
     });
   };
 
@@ -136,11 +137,12 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
                 {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
                   {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
                     : readOnly ? <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly disabled title={String(r[c.key] ?? '')} size={Math.max(6, String(r[c.key] ?? '').length + 1)} className="h-6 w-auto min-w-16 cursor-default bg-muted/40 px-1 text-xs disabled:cursor-default disabled:opacity-100" />
-                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} onChange={e => updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
+                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={c.key === 'NETWR'} tabIndex={c.key === 'NETWR' ? -1 : undefined} onChange={e => c.key === 'NETWR' ? undefined : updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
                 </td>)}
                 {!readOnly && <td className="border border-border text-center"><button type="button" aria-label={`Remove line ${(i + 1) * 10}`} onClick={() => setServices(services.length > 1 ? services.filter((_, j) => j !== i) : [{}])} className="text-destructive"><Trash2 className="h-3 w-3" /></button></td>}
               </tr>)}</tbody>
             </table>
+            {!readOnly && <div className="mt-1.5 flex justify-end text-xs"><span className="text-muted-foreground">Total Net Value:</span><span aria-label="Total net value" className="ml-2 font-semibold">{servicesTotal(services)}</span></div>}
             {!readOnly && <button type="button" onClick={() => setServices([...services, {}])} className="mt-1.5 flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="h-3 w-3" />Add line</button>}
           </div>
         </div>
