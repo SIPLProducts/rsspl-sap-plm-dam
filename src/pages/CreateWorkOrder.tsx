@@ -1,3 +1,4 @@
+import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { liveRowCellValue, liveRows, extraLiveColumnKeys, createExtraColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
 import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
@@ -515,6 +516,27 @@ const CreateWorkOrder = () => {
       }
       return next;
     });
+  };
+
+  /** Work = No. of Capacities × Duration; written through the Work column's existing edit path. */
+  const recalcOperationWork = (idx: number, editedAliases: string[], editedValue: unknown) => {
+    const CAP = ['ANZMA', 'ANZZL'], DUR = ['DAUNO'];
+    const isCap = editedAliases.some(a => CAP.includes(a)), isDur = editedAliases.some(a => DUR.includes(a));
+    if (!isCap && !isDur) return;
+    const colFor = (keys: string[]) => operationColumns.find(c => (c.aliases ?? []).some(a => keys.includes(a)) && c.field && !c.field.path.startsWith('ui.'));
+    const cellValue = (c: ReturnType<typeof colFor>) => {
+      if (!c?.field) return undefined;
+      const bk = operationBindings[c.field.key];
+      return bk ? operationsRef.current[idx]?.[bk] : (configuredRows('operations')[idx]?.[c.field.key] ?? pickByAliases(configuredRows('operations')[idx] || {}, [c.field.key]));
+    };
+    const workCol = colFor(['ARBEI']);
+    if (!workCol?.field) return;
+    const work = calculateOperationWork(isCap ? editedValue : cellValue(colFor(CAP)), isDur ? editedValue : cellValue(colFor(DUR)));
+    if (work === null) return;
+    const wf = workCol.field;
+    const wv = normalizedFieldValue(wf, String(work));
+    const wbk = operationBindings[wf.key];
+    if (wbk) updateOperation(idx, wbk, wv as string | number); else updateConfiguredValue('operations', wf.key, wv, idx);
   };
 
   const updateComponent = (idx: number, field: keyof Component, value: string | number) => {
@@ -1173,7 +1195,7 @@ const CreateWorkOrder = () => {
                          if (field.key.toUpperCase() === 'STEUS') {
                            return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={String(displayFieldValue(field, value) ?? '')} onChange={e => boundKey ? updateOperation(idx, boundKey, e.target.value) : updateConfiguredValue('operations', field.key, e.target.value, idx)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{controlKeyOptions(displayFieldValue(field, value)).map(option => <option key={option} value={option}>{option}</option>)}</select></TableCell>;
                          }
-                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => boundKey ? updateOperation(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('operations', field.key, normalizedFieldValue(field, e.target.value), idx)} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                         return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => { const v = normalizedFieldValue(field, e.target.value); if (boundKey) updateOperation(idx, boundKey, v as string | number); else updateConfiguredValue('operations', field.key, v, idx); recalcOperationWork(idx, col.aliases ?? [], v); }} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                       })}
                       {extraOperationKeys.map(key => <TableCell key={`extra-${key}`} className="px-1 py-1"><Input readOnly aria-label={`${workOrderFieldLabel(key) ?? humanizeSapField(key)} ${idx + 1}`} value={liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], [key])} className="h-7 text-xs" style={{ minWidth: 122 }} /></TableCell>)}
                       <TableCell>
