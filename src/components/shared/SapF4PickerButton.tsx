@@ -8,7 +8,7 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 const cache = new Map<string, SapF4Option[]>();
 
 /** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
-export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr'; label: string; onSelect: (value: string) => void; disabled?: boolean }) {
+export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr' | 'ingrp'; label: string; onSelect: (value: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
   const [loading, setLoading] = useState(false);
@@ -48,8 +48,12 @@ export function SapF4PickerButton({ field, label, onSelect, disabled }: { field:
   );
 }
 
-export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | null => {
+export const workOrderF4Label = (field: 'tplnr' | 'equnr' | 'ingrp') =>
+  field === 'tplnr' ? 'Functional location' : field === 'equnr' ? 'Equipment' : 'Planner group';
+
+export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | null => {
   const k = key.toUpperCase();
+  if (['INGPR', 'INGRP', 'PLNGRP'].includes(k)) return 'ingrp';
   if (['TPLNR', 'FUNCT_LOC'].includes(k)) return 'tplnr';
   if (['EQUNR', 'EQUIPMET', 'EQUIPMENT'].includes(k)) return 'equnr';
   return null;

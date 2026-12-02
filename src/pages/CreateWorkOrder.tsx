@@ -15,7 +15,7 @@ import { calculationKeyOptions } from '@/lib/workOrderCalculationKeys';
 import { itemCategoryOptions } from '@/lib/workOrderItemCategories';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
-import { SapF4PickerButton, workOrderF4Field } from '@/components/shared/SapF4PickerButton';
+import { SapF4PickerButton, workOrderF4Field, workOrderF4Label } from '@/components/shared/SapF4PickerButton';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
 import { OperationExternalDialog, servicesForOperation } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
@@ -909,7 +909,7 @@ const CreateWorkOrder = () => {
     const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
     const input = <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
     const f4 = readOnlyText || isDisplayMode ? null : workOrderF4Field(draftKey);
-    return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={f4 === 'tplnr' ? 'Functional location' : 'Equipment'} onSelect={onChange} /></span> : input;
+    return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} /></span> : input;
   };
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
@@ -1003,7 +1003,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'PRIOK' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
                   ) : (
-                    (() => { const input = <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />; const f4 = isDisplayMode ? null : workOrderF4Field(field.key); return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={f4 === 'tplnr' ? 'Functional location' : 'Equipment'} onSelect={onChange} /></div> : input; })()
+                    (() => { const input = <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />; const f4 = isDisplayMode ? null : workOrderF4Field(field.key); return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} /></div> : input; })()
                   )}
                   {lookupFeedback(field.key)}
                 </div>
