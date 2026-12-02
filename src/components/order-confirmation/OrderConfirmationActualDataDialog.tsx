@@ -1,0 +1,77 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
+import { lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
+import { CONFIRMATION_SLOTS, TOTAL_SLOTS, additionalKeys, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
+import { humanizeSapField as sapFieldLabel } from '@/lib/sapFieldLabels';
+
+type Row = Record<string, unknown>;
+interface Props {
+  open: boolean; onOpenChange: (v: boolean) => void;
+  lines: Row[]; index: number; onIndexChange: (i: number) => void;
+  order: string; orderText?: string; systemStatus?: string;
+  onChange: (index: number, key: string, value: string) => void;
+}
+
+export default function OrderConfirmationActualDataDialog({ open, onOpenChange, lines, index, onIndexChange, order, orderText, systemStatus, onChange }: Props) {
+  const row = lines[index];
+  const set = (key: string, v: string) => onChange(index, key, v);
+  const box = (key: string | undefined, ro: boolean, kind: DetailSlot['kind'] = 'text', cls = '') => {
+    if (!key) return null;
+    const v = slotText(row, key);
+    if (kind === 'flag') return <Checkbox disabled={ro} checked={v.toUpperCase() === 'X'} onCheckedChange={c => set(key, c === true ? 'X' : '')} />;
+    if (kind === 'date') return <Input type="date" disabled={ro} className={`h-8 w-40 text-sm ${cls}`} value={lineDateToInput(v)} onChange={e => set(key, inputToLineDate(e.target.value, row?.[key]))} />;
+    return <Input disabled={ro} className={`h-8 text-sm ${cls}`} value={v} onChange={e => set(key, e.target.value)} />;
+  };
+  const renderSlot = (s: DetailSlot) => {
+    const ro = !!s.readOnly;
+    const unit = resolveKey(row, s.unitKeys); const time = resolveKey(row, s.timeKeys);
+    return (
+      <div key={s.id} className={`grid items-center gap-2 ${s.kind === 'flag' ? 'grid-cols-[1rem_1fr]' : 'grid-cols-[9rem_1fr]'}`}>
+        {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className="text-xs">{s.label}</span></> : <>
+          <span className="text-xs text-muted-foreground">{s.label}</span>
+          <div className="flex gap-1.5">{box(resolveKey(row, s.keys), ro, s.kind)}{time && <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
+        </>}
+      </div>
+    );
+  };
+  const section = (title: string, body: React.ReactNode) => (
+    <div className="overflow-hidden rounded-lg border border-border">
+      <div className="border-b border-border bg-muted/50 px-3 py-1.5 text-sm font-semibold">{title}</div>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-2 p-3 md:grid-cols-2">{body}</div>
+    </div>
+  );
+  const op = slotText(row, resolveKey(row, ['OPERATION', 'ACTIVITY', 'VORNR']));
+  const opText = slotText(row, resolveKey(row, ['OPERATION_SHORT_TEXT', 'LTXA1']));
+  const extra = additionalKeys(row);
+  const last = lines.length - 1;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Enter PM Order Confirmation: Actual Data</DialogTitle></DialogHeader>
+        {row ? <div className="space-y-3">
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="outline" aria-label="First line" disabled={index <= 0} onClick={() => onIndexChange(0)}><ChevronFirst className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" aria-label="Previous line" disabled={index <= 0} onClick={() => onIndexChange(index - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" aria-label="Next line" disabled={index >= last} onClick={() => onIndexChange(index + 1)}><ChevronRight className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" aria-label="Last line" disabled={index >= last} onClick={() => onIndexChange(last)}><ChevronLast className="h-4 w-4" /></Button>
+            <span className="ml-2 text-xs text-muted-foreground">Line {index + 1} of {lines.length}</span>
+          </div>
+          <div className="grid grid-cols-[9rem_1fr] gap-y-1 text-sm">
+            <span className="text-muted-foreground">Order</span><span><span className="font-mono font-semibold">{order}</span>{orderText ? <span className="ml-2">{orderText}</span> : null}</span>
+            <span className="text-muted-foreground">Oper./Act.</span><span><span className="font-mono">{op}</span>{opText ? <span className="ml-2">{opText}</span> : null}</span>
+            <span className="text-muted-foreground">System Status</span><span>{systemStatus || slotText(row, 'SYSTEM_STATUS')}</span>
+          </div>
+          {section('Confirmation Data', presentSlots(row, CONFIRMATION_SLOTS).map(renderSlot))}
+          {presentSlots(row, TOTAL_SLOTS).length > 0 && section('Total Confirmation Data', presentSlots(row, TOTAL_SLOTS).map(renderSlot))}
+          {extra.length > 0 && section('Additional', extra.map(k => (
+            <div key={k} className="grid grid-cols-[9rem_1fr] items-center gap-2"><span className="text-xs text-muted-foreground">{sapFieldLabel(k)}</span>{box(k, false)}</div>
+          )))}
+          <div className="flex justify-end"><Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button></div>
+        </div> : <p className="text-sm text-muted-foreground">Select a line first.</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -11,7 +11,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { groupOrderConfirmationFields, UNIT_PARTNER } from '@/lib/orderConfirmationLayout';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Search, Save, X, Ban } from 'lucide-react';
+import { Search, Save, X, Ban, FileText } from 'lucide-react';
+import OrderConfirmationActualDataDialog from '@/components/order-confirmation/OrderConfirmationActualDataDialog';
 import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -114,7 +115,7 @@ const OrderConfirmation = () => {
         if (result.isHtml) {
           toast.error(`SAP returned an error page for order ${form.AUFNRD} (${result.status}). Check the request body in API Settings.`);
         } else if (result.status >= 200 && result.status < 300 && details) {
-          setOrderDetails(details); setSelectedLines(new Set());
+          setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);
           setStage('lines');
           setForm(prev => mapMassFetchRowToForm({ ...prev, AUFNRD: String(details.AUFNR || prev.AUFNRD || '') }, details.OPERATIONS[0]));
           toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
@@ -142,7 +143,7 @@ const OrderConfirmation = () => {
       const details = result.orderDetails as OrderDetails;
       if (result.status >= 200 && result.status < 300 && details && typeof details === 'object') {
         const firstOperation = Array.isArray(details.OPERATIONS) ? details.OPERATIONS[0] : undefined;
-        setOrderDetails(details); setSelectedLines(new Set());
+        setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);
         setStage('lines');
         setForm(prev => ({
           ...prev,
@@ -190,6 +191,9 @@ const OrderConfirmation = () => {
   };
 
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [actualDataOpen, setActualDataOpen] = useState(false);
+  const openActualData = () => { if (selectedIndex === null) { toast.error('Select a line first'); return; } setActualDataOpen(true); };
   const cancellingRef = useRef(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const handleCancelConfirmations = async (confirmed = false) => {
@@ -371,7 +375,7 @@ const OrderConfirmation = () => {
       ) : (<>
       <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-2 text-sm shadow-sm">
         <div><span className="text-muted-foreground">Order </span><span className="font-mono font-semibold">{String(orderDetails?.AUFNR || form.AUFNRD)}</span>{orderDetails?.KTEXT ? <span className="ml-2">{String(orderDetails.KTEXT)}</span> : null}{orderDetails?.SYSTEM_STATUS ? <span className="ml-3 text-xs text-muted-foreground">{String(orderDetails.SYSTEM_STATUS)}</span> : null}</div>
-        <Button variant="link" size="sm" onClick={() => { setOrderDetails(null); setStage('start'); }}>Change order</Button>
+        <Button variant="link" size="sm" onClick={() => { setOrderDetails(null); setSelectedIndex(null); setActualDataOpen(false); setStage('start'); }}>Change order</Button>
       </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         {sectionHead('Order')}
@@ -380,15 +384,16 @@ const OrderConfirmation = () => {
 
       {orderDetails && Array.isArray(orderDetails.OPERATIONS) && orderDetails.OPERATIONS.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-          {sectionHead('Time confirmation')}
+          <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-1.5"><span className="text-sm font-semibold">Time confirmation</span><Button size="sm" variant="outline" onClick={openActualData} disabled={selectedIndex === null}><FileText className="h-4 w-4 mr-1" /> Actual Data</Button></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 w-8" />{lineColumns.map(c => <th key={c.key} className="p-2 text-left">{c.label}</th>)}</tr></thead>
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 w-8" /><th className="p-2 w-8" />{lineColumns.map(c => <th key={c.key} className="p-2 text-left">{c.label}</th>)}</tr></thead>
               <tbody>{orderDetails.OPERATIONS.map((op: any, index: number) => {
-                const active = String(op.ACTIVITY || '') === String(form.VORNR || '');
+                const active = selectedIndex === index;
                 return (
-                  <tr key={`${op.ACTIVITY}-${index}`} onClick={() => pickOperation(op)} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
-                    <td className="p-1.5" onClick={e => e.stopPropagation()}><Checkbox aria-label="Select line" checked={selectedLines.has(index)} onCheckedChange={v => setSelectedLines(prev => { const n = new Set(prev); if (v === true) n.add(index); else n.delete(index); return n; })} /></td>
+                  <tr key={`${op.ACTIVITY}-${index}`} onClick={() => { setSelectedIndex(index); pickOperation(op); }} onDoubleClick={() => { setSelectedIndex(index); pickOperation(op); setActualDataOpen(true); }} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
+                    <td className="p-1.5"><input type="radio" name="oc-line" aria-label="Select line for Actual Data" className="h-4 w-4 accent-primary" checked={active} onChange={() => { setSelectedIndex(index); pickOperation(op); }} /></td>
+                    <td className="p-1.5" onClick={e => e.stopPropagation()}><Checkbox aria-label="Tick line for cancellation" checked={selectedLines.has(index)} onCheckedChange={v => setSelectedLines(prev => { const n = new Set(prev); if (v === true) n.add(index); else n.delete(index); return n; })} /></td>
                     {lineColumns.map(c => <td key={c.key} className="p-1.5" onClick={e => { if (!READ_ONLY_LINE_KEYS.has(c.key)) e.stopPropagation(); }}>{
                       READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
                       : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />
@@ -401,6 +406,15 @@ const OrderConfirmation = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {orderDetails && Array.isArray(orderDetails.OPERATIONS) && (
+        <OrderConfirmationActualDataDialog open={actualDataOpen} onOpenChange={setActualDataOpen}
+          lines={orderDetails.OPERATIONS as any[]} index={selectedIndex ?? 0}
+          onIndexChange={i => { setSelectedIndex(i); pickOperation((orderDetails.OPERATIONS as any[])[i]); }}
+          order={String(orderDetails.AUFNR || form.AUFNRD || '')} orderText={orderDetails.KTEXT ? String(orderDetails.KTEXT) : undefined}
+          systemStatus={orderDetails.SYSTEM_STATUS ? String(orderDetails.SYSTEM_STATUS) : undefined}
+          onChange={updateLine} />
       )}
 
       {groups.additional.length > 0 && (
