@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
@@ -5,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { ArrowLeft, Search, Loader2 } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { displayMeasuringDocument, type MeasuringDocumentDetail } from '@/lib/sapMeasuringDocumentDisplay';
 
 const FIELD = '!h-8 !py-1 text-sm';
@@ -64,7 +65,7 @@ const DisplayMeasuringDocument = () => {
             onChange={(e) => { setDocNo(e.target.value); seq.current++; setLoading(false); }}
             onKeyDown={(e) => { if (e.key === 'Enter') void load(); }} />
           <Button size="sm" onClick={() => void load()} disabled={loading} className="gradient-primary border-0 text-white">
-            {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />} Display
+            {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Search className="h-4 w-4 mr-1" />} Display
           </Button>
         </Row>
         {error && <p className="whitespace-pre-wrap py-2 text-sm text-destructive">{error}</p>}

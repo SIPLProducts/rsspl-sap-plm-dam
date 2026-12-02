@@ -1,11 +1,11 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { matchesApiSearch, type SearchableApi } from '@/lib/apiSearch';
 import { describeTestNetworkError, parseProxyText, proxySecretHint } from '@/lib/sapTestError';
 import { useState, useEffect } from 'react';
 import {
   Globe, Plus, Pencil, Play, Trash2, ArrowLeft, Save, ChevronDown,
-  Copy, Eye, EyeOff, Send, Loader2, CheckCircle2, XCircle, Server, Network, Search,
-} from 'lucide-react';
+  Copy, Eye, EyeOff, Send, CheckCircle2, XCircle, Server, Network, Search } from 'lucide-react';
 import { SapSystemsTab } from '@/components/sap/SapSystemsTab';
 import { MiddlewareTab } from '@/components/sap/MiddlewareTab';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -1249,7 +1249,7 @@ export default function SapIntegration() {
 
             {loading && (
               <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading SAP configurations…
+                <RingSpinner className="h-4 w-4 mr-2" /> Loading SAP configurations…
               </div>
             )}
 
@@ -1354,7 +1354,7 @@ export default function SapIntegration() {
           </div>
           <Button type="button" variant="outline" className="gap-2" onClick={() => { setActiveTab('test-api'); runTest(); }}><Play className="h-4 w-4" /> Test</Button>
           <Button type="button" className="gap-2" onClick={saveConfig} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <RingSpinner className="h-4 w-4 " /> : <Save className="h-4 w-4" />}
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>
@@ -1493,7 +1493,7 @@ export default function SapIntegration() {
               disabled={saving || !!bodyTemplateError}
               onClick={saveConfig}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {saving ? <RingSpinner className="h-4 w-4 " /> : <Save className="h-4 w-4" />}
               {saving ? 'Saving…' : 'Save request'}
             </Button>
           </div>
@@ -1521,7 +1521,7 @@ export default function SapIntegration() {
             <Badge className={`font-mono text-xs border ${METHOD_COLORS[editingConfig.method] || ''}`}>{editingConfig.method}</Badge>
             <code className="flex-1 text-xs bg-muted/50 rounded px-3 py-2 truncate">{editingConfig.baseUrl}{editingConfig.endpointPath}</code>
             <Button type="button" className="gap-2" onClick={runTest} disabled={isTesting}>
-              {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {isTesting ? <RingSpinner className="h-4 w-4 " /> : <Send className="h-4 w-4" />}
               {isTesting ? 'Sending…' : 'Send Request'}
             </Button>
           </div>

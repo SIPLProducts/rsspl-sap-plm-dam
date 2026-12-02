@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Pencil, QrCode, Download, Printer, Loader2 } from 'lucide-react';
+import { Save, X, Pencil, QrCode, Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { findActiveConfig, callSapViaProxy } from '@/lib/sapConfig';
@@ -558,7 +559,7 @@ const CreateEquipment = () => {
           <Button variant="outline" onClick={() => navigate(`/equipment/${encodeURIComponent(equipmentNumber || '')}`, { state: location.state })}><Pencil className="h-4 w-4 mr-1" /> Change</Button>
         ) : (
         <Button variant="success" onClick={handleSave} disabled={saving || loadingEquipment}>
-          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+          {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : loadingEquipment ? 'Loading...' : 'Save'}
         </Button>
         )}

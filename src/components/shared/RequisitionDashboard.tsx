@@ -1,6 +1,7 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, FileBarChart, FilePlus2, Loader2, Pencil, RefreshCw, Search, UserCheck } from 'lucide-react';
+import { Eye, FileBarChart, FilePlus2, Pencil, RefreshCw, Search, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -114,7 +115,7 @@ export function RequisitionDashboard({ type }: { type: GatePassType }) {
                 <TableCell>{r.status && <Badge variant={state === 'approved' ? 'default' : state === 'rejected' ? 'destructive' : 'secondary'}>{state === 'unknown' ? r.status : states.find(s => s.key === state)?.label}</Badge>}</TableCell>
                 <TableCell><div className="flex gap-1">{(['display', 'change'] as const).filter(a => hasAccess(`${base}/${a}`)).map(a => { const Icon = icons[a]; return <Button key={a} size="icon" variant="ghost" title={`${a === 'display' ? 'Display' : 'Change'} ${r.rlNo}`} aria-label={`${a === 'display' ? 'Display' : 'Change'} ${r.rlNo}`} onClick={() => navigate(`${base}/${a}?rl=${encodeURIComponent(r.rlNo)}`)}><Icon className="h-4 w-4" /></Button>; })}</div></TableCell>
               </TableRow>; })}
-              {!displayed.length && <TableRow><TableCell colSpan={8} className="h-28 text-center text-muted-foreground">{loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Loading requisition letters…</span> : records ? 'No requisition letters found.' : 'No requisition data loaded.'}</TableCell></TableRow>}
+              {!displayed.length && <TableRow><TableCell colSpan={8} className="h-28 text-center">{loading ? <span className="inline-flex items-center gap-2"><RingSpinner className="h-4 w-4 " />Loading requisition letters…</span> : records ? 'No requisition letters found.' : 'No requisition data loaded.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

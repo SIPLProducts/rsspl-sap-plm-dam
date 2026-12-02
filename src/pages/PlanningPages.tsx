@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 // Planning & Configuration pages - combined for brevity
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { Badge } from '@/components/ui/badge';
 import { mockCharacteristics, mockBOMs, mockMaintenancePlans, mockTaskLists, mockCatalog } from '@/data/mockData';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Save, X, Search, Trash2, Loader2, AlertTriangle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { Plus, Save, X, Search, Trash2, AlertTriangle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useEffect, useMemo, useState } from 'react';
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
@@ -216,7 +217,7 @@ export const ClassManagement = () => {
               <Input id="class-type" value={classType} onChange={event => setClassType(event.target.value)} placeholder="Enter class type" />
             </div>
             <Button onClick={searchClasses} disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />}
+              {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Search className="h-4 w-4 mr-1" />}
               Search
             </Button>
           </div>
@@ -247,7 +248,7 @@ export const ClassManagement = () => {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={columnCount} className="py-8 text-center text-sm text-muted-foreground">
-                  <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading class data from SAP...</span>
+                  <span className="inline-flex items-center gap-2"><RingSpinner className="h-4 w-4 " /> Loading class data from SAP...</span>
                 </TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={columnCount} className="py-8 text-center text-sm text-muted-foreground">
@@ -371,7 +372,7 @@ export const CreateClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Create Class">
-        <Button variant="success" onClick={submitClass} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitClass} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
@@ -477,10 +478,10 @@ export const ChangeClass = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Change Class">
-        <Button variant="success" onClick={submitChange} disabled={loading || saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+        <Button variant="success" onClick={submitChange} disabled={loading || saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
-      {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 mr-2 inline animate-spin" />Loading class data from SAP...</CardContent></Card> : <>
+      {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm"><RingSpinner className="h-4 w-4 mr-2 inline " />Loading class data from SAP...</CardContent></Card> : <>
         <Card className="glass-card"><CardContent className="pt-6"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-number">Class number</Label><Input id="change-class-number" value={form.KLASSE_D} readOnly /></div>
           <div className="space-y-1.5"><Label className="text-xs" htmlFor="change-class-type">Class type</Label><Input id="change-class-type" value={form.KLASSENART} readOnly /></div>

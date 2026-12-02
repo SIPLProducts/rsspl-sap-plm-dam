@@ -1,6 +1,6 @@
 import {
   buildRequestBody,
-  callSapViaProxy,
+  callSapViaProxySilent as callSapViaProxy,
   fetchMiddlewareSettings,
   fetchSapConfigs,
   fetchSapSystems,

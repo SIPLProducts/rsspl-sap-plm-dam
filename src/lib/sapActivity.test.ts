@@ -52,3 +52,12 @@ describe('SAP request activity', () => {
     }
   });
 });
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+import { beginSapRequest as b2, getSapActivity as g2 } from './sapActivity';
+d2('silent F4 requests', () => {
+  i2('do not show the loading overlay', () => {
+    const end = b2('silent');
+    e2(g2()).toBe('idle');
+    end();
+  });
+});

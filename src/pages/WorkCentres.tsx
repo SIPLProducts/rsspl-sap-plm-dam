@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { TablePagination, usePagination } from '@/components/shared/TablePagination';
-import { Plus, Search, RotateCcw, Loader2, AlertTriangle, Pencil, Eye, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { Plus, Search, RotateCcw, AlertTriangle, Pencil, Eye, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import {
@@ -166,7 +167,7 @@ const WorkCentres = () => {
 
       {loading && (
         <Card className="glass-card"><CardContent className="p-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Fetching work centres from SAP...
+          <RingSpinner className="h-4 w-4 " /> Fetching work centres from SAP...
         </CardContent></Card>
       )}
 

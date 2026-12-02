@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { TablePagination, usePagination } from '@/components/shared/TablePagination';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, Loader2, AlertTriangle, Eye, Pencil } from 'lucide-react';
+import { Plus, Search, RotateCcw, QrCode, Download, Printer, RefreshCw, AlertTriangle, Eye, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { QRCodeSVG } from 'qrcode.react';
@@ -174,7 +175,7 @@ const EquipmentPage = () => {
           {loading ? 'Loading…' : usingSap ? 'Live SAP' : 'Not connected'}
         </Badge>
         <Button variant="outline" onClick={() => fetchEquipment(true)} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
+          {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <RefreshCw className="h-4 w-4 mr-1" />}
           Refresh
         </Button>
         <Button variant="outline" onClick={() => navigate('/equipment/display')}><Eye className="h-4 w-4 mr-1" /> Display</Button>
@@ -337,7 +338,7 @@ const EquipmentPage = () => {
                   <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
                     {loading ? (
                       <span className="inline-flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Loading equipment from SAP…
+                        <RingSpinner className="h-4 w-4 " /> Loading equipment from SAP…
                       </span>
                     ) : loadError ? (
                       <span className="inline-flex flex-col items-center gap-2">

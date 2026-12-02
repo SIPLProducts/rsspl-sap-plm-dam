@@ -1,9 +1,10 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Send, X, Info, Loader2 } from 'lucide-react';
+import { ArrowLeft, Send, X, Info } from 'lucide-react';
 import { findRlCreateConfig, submitRgpCreate } from '@/lib/sapRgpCreate';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -196,7 +197,7 @@ const RgpCreateScreen = () => {
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={() => navigate('/gate-pass/rgp')}><X className="mr-2 h-4 w-4" />Cancel</Button>
-        <Button onClick={submit} disabled={submitting}>{submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{submitting ? "Submitting…" : "Submit for HOD Approval"}</Button>
+        <Button onClick={submit} disabled={submitting}>{submitting ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Send className="mr-2 h-4 w-4" />}{submitting ? "Submitting…" : "Submit for HOD Approval"}</Button>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Printer, Search, Loader2, AlertTriangle, FlaskConical, ArrowLeft } from 'lucide-react';
+import { Printer, Search, AlertTriangle, FlaskConical, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -160,7 +161,7 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
               <Input id="rsnum" inputMode="numeric" value={value} onChange={e => setValue(e.target.value)} placeholder="Enter reservation number" disabled={loading} />
             </div>
             <Button type="submit" disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Print Form
+              {loading ? <RingSpinner className="h-4 w-4 " /> : <Search className="h-4 w-4" />} Print Form
             </Button>
           </form>
         </CardContent>

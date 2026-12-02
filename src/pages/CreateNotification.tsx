@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
 import { resolveCreateRevision } from '@/lib/notificationRevision';
 import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
@@ -37,7 +38,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, Loader2, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
@@ -1797,7 +1798,7 @@ const CreateNotification = () => {
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
         <Button onClick={handleSave} disabled={saving || taskActionPending || notificationActionPending} className="bg-primary text-primary-foreground">
-          {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+          {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : 'Save'}
         </Button>
         <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>

@@ -1,5 +1,6 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useMemo, useState } from 'react';
-import { Eye, Loader2, RefreshCw, Search } from 'lucide-react';
+import { Eye, RefreshCw, Search } from 'lucide-react';
 import { rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +33,7 @@ export function RlRecordList({ pendingLabel = 'Pending', records, loading, error
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="h-9 w-56 pl-8" placeholder="Filter list…" value={q} onChange={e => setQ(e.target.value)} aria-label="Filter requisition letters" />
           </div>
-          <Button size="sm" onClick={onRefresh} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Refresh</Button>
+          <Button size="sm" onClick={onRefresh} disabled={loading}>{loading ? <RingSpinner className="mr-2 h-4 w-4 " /> : <RefreshCw className="mr-2 h-4 w-4" />}Refresh</Button>
         </div>
       </CardHeader>
       <CardContent>

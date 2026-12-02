@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-type ActivityKind = 'read' | 'write';
+type ActivityKind = 'read' | 'write' | 'silent';
 const requests = new Map<symbol, ActivityKind>();
 const listeners = new Set<() => void>();
 
 // Only request counts/types are observed. No destinations, credentials or payloads.
 export function getSapActivity() {
-  return requests.size === 0 ? 'idle' : [...requests.values()].includes('write') ? 'processing' : 'loading';
+  const kinds = [...requests.values()].filter(kind => kind !== 'silent');
+  return kinds.length === 0 ? 'idle' : kinds.includes('write') ? 'processing' : 'loading';
 }
 
 function publish() {

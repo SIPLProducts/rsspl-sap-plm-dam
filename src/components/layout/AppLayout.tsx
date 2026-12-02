@@ -9,7 +9,7 @@ import { HeaderPlantRoleSelector } from './HeaderPlantRoleSelector';
 import { clearHeaderSelection } from '@/lib/headerContext';
 import { ThemeMenu } from '@/components/theme/ThemeMenu';
 import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
-import { isSapActivityScreen, useSapBusy } from '@/lib/sapActivity';
+import { useSapBusy } from '@/lib/sapActivity';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -29,8 +29,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <SidebarProvider>
-      <ApiBusyIndicator active={isSapActivityScreen(pathname) && sapActivity !== 'idle'}
-        label={sapActivity === 'processing' ? 'Processing in SAP…' : 'Loading from SAP…'} />
+      <ApiBusyIndicator active={sapActivity !== 'idle'}
+        label={sapActivity === 'processing' ? 'Saving...' : 'Loading...'} />
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">

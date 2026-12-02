@@ -1,6 +1,7 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState } from 'react';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
-import { ArrowLeft, Search, Loader2, CheckCircle2, XCircle, Undo2 } from 'lucide-react';
+import { ArrowLeft, Search, CheckCircle2, XCircle, Undo2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -100,7 +101,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
 
   const state = rec ? rgpApprovalState(rec.status) : 'unknown';
   const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, 5 - rec.rows.length) }, () => null)] : [];
-  const icon = (a: HodAction, I: typeof CheckCircle2) => busy === a ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <I className="mr-1 h-4 w-4" />;
+  const icon = (a: HodAction, I: typeof CheckCircle2) => busy === a ? <RingSpinner className="mr-1 h-4 w-4 " /> : <I className="mr-1 h-4 w-4" />;
 
   return (
     <div className="space-y-6">
@@ -116,7 +117,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
             <Input id="hod-rl" className="w-56" value={rlNo} inputMode="numeric" maxLength={10}
               onChange={e => setRlNo(documentNumberInput(e.target.value))} placeholder="e.g. 1000000005" />
           </div>
-          <Button type="submit" disabled={searching}>{searching ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Search className="mr-1 h-4 w-4" />}Search</Button>
+          <Button type="submit" disabled={searching}>{searching ? <RingSpinner className="mr-1 h-4 w-4 " /> : <Search className="mr-1 h-4 w-4" />}Search</Button>
           {rec && <Button type="button" variant="outline" onClick={backToList}><ArrowLeft className="mr-1 h-4 w-4" />Back to List</Button>}
         </form>
         {msg && <p className="mt-3 text-sm text-destructive">{msg}</p>}

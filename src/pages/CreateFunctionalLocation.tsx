@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Upload, Loader2, Pencil } from 'lucide-react';
+import { Save, X, Upload, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult } from '@/lib/sapFunctionalLocationCreate';
 import { callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult } from '@/lib/sapFunctionalLocationChange';
@@ -480,7 +481,7 @@ const CreateFunctionalLocation = () => {
         {isDisplayMode ? (
           <Button variant="success" onClick={() => navigate(`/functional-locations/${encodeURIComponent(decodedLocationId)}`)}><Pencil className="h-4 w-4 mr-1" /> Change</Button>
         ) : (
-          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
+          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         )}
         <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Close' : 'Cancel'}</Button>
       </PageHeader>

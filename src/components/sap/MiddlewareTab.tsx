@@ -1,6 +1,7 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { useEffect, useState } from 'react';
-import { Network, Save, Eye, EyeOff, Loader2, Copy } from 'lucide-react';
+import { Network, Save, Eye, EyeOff, Copy } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,7 +60,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {loading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          <div className="flex items-center gap-2 text-sm"><RingSpinner className="h-4 w-4 " /> Loading…</div>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -122,7 +123,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
         </div>
 
         <Button onClick={save} disabled={saving} className="gap-2">
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Configuration
+          {saving ? <RingSpinner className="h-4 w-4 " /> : <Save className="h-4 w-4" />} Save Configuration
         </Button>
       </CardContent>
     </Card>

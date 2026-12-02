@@ -909,3 +909,6 @@ export const fetchMiddlewareSettings = () => trackSapRequest(readMiddlewareSetti
 export const fetchSapConfigs = () => trackSapRequest(readSapConfigs);
 export const callSapViaProxy = (...args: Parameters<typeof sendSapViaProxy>) =>
   trackSapRequest(() => sendSapViaProxy(...args), args[0].method.toUpperCase() === 'GET' ? 'read' : 'write');
+/** Same transport; F4 lookups use it so their own popup spinner shows instead of the full-screen overlay. */
+export const callSapViaProxySilent = (...args: Parameters<typeof sendSapViaProxy>) =>
+  trackSapRequest(() => sendSapViaProxy(...args), 'silent');

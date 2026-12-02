@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Save, X, Loader2, AlertTriangle, Pencil } from 'lucide-react';
+import { Save, X, AlertTriangle, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { createWorkCenterInSap } from '@/lib/sapWorkCenterCreate';
 import { changeWorkCenterInSap } from '@/lib/sapWorkCenterChange';
@@ -269,7 +270,7 @@ const CreateWorkCentre = () => {
           </Button>
         ) : (
           <Button variant="success" onClick={handleSave} disabled={saving || loading}>
-            {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Save
+            {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save
           </Button>
         )}
         <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> {isDisplay ? 'Close' : 'Cancel'}</Button>
@@ -277,7 +278,7 @@ const CreateWorkCentre = () => {
 
       {loading && (
         <Card className="glass-card"><CardContent className="p-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading work centre from SAP...
+          <RingSpinner className="h-4 w-4 " /> Loading work centre from SAP...
         </CardContent></Card>
       )}
 

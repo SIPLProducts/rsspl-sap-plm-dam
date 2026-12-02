@@ -1,9 +1,9 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { useEffect, useState } from 'react';
 import {
-  Database, Plus, Trash2, Save, Eye, EyeOff, Loader2, CheckCircle2,
-  ShieldCheck, Activity, ChevronDown,
-} from 'lucide-react';
+  Database, Plus, Trash2, Save, Eye, EyeOff, CheckCircle2,
+  ShieldCheck, Activity, ChevronDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -171,7 +171,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
             </CardDescription>
           </div>
           <Button variant="outline" className="gap-2" onClick={testConnection} disabled={testing}>
-            {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+            {testing ? <RingSpinner className="h-4 w-4 " /> : <Activity className="h-4 w-4" />}
             Test connection
           </Button>
         </div>
@@ -180,7 +180,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
       <CardContent className="space-y-8">
         {loading && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading systems…
+            <RingSpinner className="h-3.5 w-3.5 " /> Loading systems…
           </div>
         )}
 
@@ -319,7 +319,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
             )}
           </div>
           <Button onClick={save} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <RingSpinner className="h-4 w-4 " /> : <Save className="h-4 w-4" />}
             Save SAP connection
           </Button>
         </div>

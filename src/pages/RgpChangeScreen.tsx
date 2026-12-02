@@ -1,10 +1,11 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { confirmUnsavedLeave } from '@/components/shared/ConfirmDialog';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
 import { getPlantMaterial, getMaterials } from '@/lib/sapMaterialMaster';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, X, Search, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, Save, X, Search, Lock } from 'lucide-react';
 import { fetchRgpRecord, findRlChangeConfig, findRlDisplayConfig, rgpApprovalState, submitRgpChange, type RgpRecord } from '@/lib/sapRgpChange';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -134,7 +135,7 @@ const RgpChangeScreen = () => {
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
             <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
-          <Button onClick={search} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
+          <Button onClick={search} disabled={searching}>{searching ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
         </CardContent>
         {notFound && <p className="px-6 pb-4 text-sm text-destructive">{notFound}</p>}
       </Card>
@@ -219,7 +220,7 @@ const RgpChangeScreen = () => {
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={goBack}><X className="mr-2 h-4 w-4" />Cancel</Button>
-          <Button onClick={save} disabled={saving || locked || !dirty}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{saving ? 'Saving…' : 'Save Changes'}</Button>
+          <Button onClick={save} disabled={saving || locked || !dirty}>{saving ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Save className="mr-2 h-4 w-4" />}{saving ? 'Saving…' : 'Save Changes'}</Button>
         </div>
       </>)}
     </div>

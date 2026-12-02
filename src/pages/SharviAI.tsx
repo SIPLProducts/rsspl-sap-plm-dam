@@ -1,5 +1,6 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Trash2, Loader2, User } from 'lucide-react';
+import { Sparkles, Send, Trash2, User } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -220,7 +221,7 @@ export default function SharviAI() {
                   <Sparkles className="h-4 w-4 text-primary-foreground" />
                 </div>
                 <div className="rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <RingSpinner className="h-4 w-4" />
                 </div>
               </div>
             )}
@@ -241,7 +242,7 @@ export default function SharviAI() {
             disabled={isLoading}
           />
           <Button onClick={() => send(input)} disabled={!input.trim() || isLoading} size="icon" className="shrink-0">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {isLoading ? <RingSpinner className="h-4 w-4 " /> : <Send className="h-4 w-4" />}
           </Button>
         </div>
       </Card>

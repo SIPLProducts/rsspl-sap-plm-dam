@@ -1,8 +1,9 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Search, Loader2, Printer } from 'lucide-react';
+import { ArrowLeft, Search, Printer } from 'lucide-react';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
 import { RlRecordList } from '@/components/shared/RlRecordList';
 import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState, type RgpRecord } from '@/lib/sapRgpChange';
@@ -101,7 +102,7 @@ const NrgpDisplayScreen = () => {
             <Label htmlFor="rl-no">Requisition Letter No.</Label>
             <Input id="rl-no" maxLength={10} inputMode="numeric" value={rlNo} onChange={e => setRlNo(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && search()} />
           </div>
-          <Button onClick={() => search()} disabled={searching}>{searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
+          <Button onClick={() => search()} disabled={searching}>{searching ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Search className="mr-2 h-4 w-4" />}{searching ? 'Searching…' : 'Search'}</Button>
           {rec && <Button variant="outline" onClick={backToList}><ArrowLeft className="mr-2 h-4 w-4" />Back to List</Button>}
         </CardContent>
         {msg && <p className="px-6 pb-4 text-sm text-destructive">{msg}</p>}

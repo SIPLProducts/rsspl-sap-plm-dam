@@ -1,5 +1,5 @@
 import {
-  callSapViaProxy,
+  callSapViaProxySilent as callSapViaProxy,
   fetchMiddlewareSettings,
   fetchSapConfigs,
   fetchSapSystems,

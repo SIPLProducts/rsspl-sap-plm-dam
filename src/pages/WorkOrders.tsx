@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { AlertTriangle, CheckCircle, Loader2, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -355,7 +356,7 @@ const WorkOrders = () => {
     <div className="space-y-6">
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
         <Button variant="info" size="sm" className="h-7 px-2.5 text-[13px]" onClick={fetchWorkOrders} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
+          {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
         </Button>
       </PageHeader>
 
@@ -377,7 +378,7 @@ const WorkOrders = () => {
                   />
                 </div>
                 <Button variant="info" onClick={fetchSingleWorkOrder} disabled={loading} className="shrink-0">
-                  {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
+                  {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
                 </Button>
               </div>
             </div>
@@ -473,7 +474,7 @@ const WorkOrders = () => {
                   aria-label="Release selected work order"
                   onClick={handleRelease}
                 >
-                  {releasing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1" />} Release
+                  {releasing ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <Play className="h-3.5 w-3.5 mr-1" />} Release
                 </Button>
               </span>
             </TooltipTrigger>
@@ -491,7 +492,7 @@ const WorkOrders = () => {
                   aria-label="Technically complete selected work order"
                   onClick={handleTechComplete}
                 >
-                  {techCompleting ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Technical Completion
+                  {techCompleting ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Technical Completion
                 </Button>
               </span>
             </TooltipTrigger>
@@ -509,7 +510,7 @@ const WorkOrders = () => {
                   aria-label="Business complete selected work order"
                   onClick={handleBusinessComplete}
                 >
-                  {businessCompleting ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Business Completion
+                  {businessCompleting ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Business Completion
                 </Button>
               </span>
             </TooltipTrigger>
@@ -527,7 +528,7 @@ const WorkOrders = () => {
                   aria-label="Cancel business completion of selected work order"
                   onClick={handleCancelBusinessComplete}
                 >
-                  {cancellingBusiness ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <XCircle className="h-3.5 w-3.5 mr-1" />} Cancel Business Completion
+                  {cancellingBusiness ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <XCircle className="h-3.5 w-3.5 mr-1" />} Cancel Business Completion
                 </Button>
               </span>
             </TooltipTrigger>
@@ -545,7 +546,7 @@ const WorkOrders = () => {
                   aria-label="Cancel TECO of selected work order"
                   onClick={handleTechCancel}
                 >
-                  {techCancelling ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <XCircle className="h-3.5 w-3.5 mr-1" />} Cancel TECO
+                  {techCancelling ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <XCircle className="h-3.5 w-3.5 mr-1" />} Cancel TECO
                 </Button>
               </span>
             </TooltipTrigger>
@@ -574,7 +575,7 @@ const WorkOrders = () => {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-10">
-                    <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading work orders from SAP…</span>
+                    <span className="inline-flex items-center gap-2"><RingSpinner className="h-4 w-4 " /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
               ) : error ? (

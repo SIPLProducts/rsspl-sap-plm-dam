@@ -1,6 +1,7 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Loader2, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -90,7 +91,7 @@ const NrgpReportScreen = () => {
           </div>
           <div className="flex max-w-xl justify-end gap-2">
             <Button variant="warning" onClick={reset} disabled={loading}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
-            <Button onClick={search} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{loading ? 'Searching…' : 'Search'}</Button>
+            <Button onClick={search} disabled={loading}>{loading ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Search className="mr-2 h-4 w-4" />}{loading ? 'Searching…' : 'Search'}</Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </CardContent>

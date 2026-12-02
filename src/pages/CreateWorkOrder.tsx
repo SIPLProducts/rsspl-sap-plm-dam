@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { liveRowCellValue, liveRows, extraLiveColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
 import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS } from '@/components/work-orders/workOrderOperationColumns';
@@ -27,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, Loader2, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { CheckCircle, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, operations: ListChecks, components: Package, costs: Coins, partner: Users, objects: Boxes, additional: FileText, location: MapPin, planning: CalendarClock, control: SlidersHorizontal };
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -757,7 +758,7 @@ const CreateWorkOrder = () => {
     event.preventDefault(); event.stopPropagation();
     void runEquipmentLookup(event.currentTarget.value);
   };
-  const equipmentFeedback = <>{equipmentLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading Equipment details…</span>}{equipmentError && <p role="alert" className="text-xs text-destructive">{equipmentError}</p>}</>;
+  const equipmentFeedback = <>{equipmentLoading && <span role="status" className="flex items-center gap-1 text-xs"><RingSpinner className="h-3 w-3 " />Loading Equipment details…</span>}{equipmentError && <p role="alert" className="text-xs text-destructive">{equipmentError}</p>}</>;
   const runControlKeyLookup = async (workCenter: string) => {
     const entered = workCenter.trim();
     if (!entered || controlKeyPending.current === entered || saving) return;
@@ -788,7 +789,7 @@ const CreateWorkOrder = () => {
     event.preventDefault(); event.stopPropagation();
     void runControlKeyLookup(event.currentTarget.value);
   };
-  const controlKeyFeedback = <>{controlKeyLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading Control Key…</span>}{controlKeyError && <p role="alert" className="text-xs text-destructive">{controlKeyError}</p>}</>;
+  const controlKeyFeedback = <>{controlKeyLoading && <span role="status" className="flex items-center gap-1 text-xs"><RingSpinner className="h-3 w-3 " />Loading Control Key…</span>}{controlKeyError && <p role="alert" className="text-xs text-destructive">{controlKeyError}</p>}</>;
   const isWorkCenterKey = (key: string) => ['VAPLZ', 'GEWRK', 'MWRK_CENT', 'ARBPL'].includes(key.toUpperCase());
   const lookupKeyDown = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentKeyDown : isWorkCenterKey(key) ? controlKeyKeyDown : undefined;
   const lookupFeedback = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentFeedback : isWorkCenterKey(key) ? controlKeyFeedback : null;
@@ -1036,7 +1037,7 @@ const CreateWorkOrder = () => {
         )}
         <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
-          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} {saving ? 'Saving...' : 'Save'}</Button>
+          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
@@ -1049,7 +1050,7 @@ const CreateWorkOrder = () => {
 
       {loadingDetails && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading Work Order details from SAP…
+          <RingSpinner className="h-4 w-4 " /> Loading Work Order details from SAP…
         </div>
       )}
 

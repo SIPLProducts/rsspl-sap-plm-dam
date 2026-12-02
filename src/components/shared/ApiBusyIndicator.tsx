@@ -1,14 +1,16 @@
-import { Loader2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { RingSpinner } from './RingSpinner';
 
-/** Floating, non-blocking spinner shown while a SAP request is in progress. Render-only. */
-export function ApiBusyIndicator({ active, label = 'Loading from SAP…' }: { active: boolean; label?: string }) {
+/** Centered overlay while a SAP request runs; blocks clicks so actions can't be submitted twice. Render-only. */
+export function ApiBusyIndicator({ active, label = 'Loading...' }: { active: boolean; label?: string }) {
   if (!active) return null;
   return createPortal(
     <div role="status" aria-live="polite" aria-busy="true"
-      className="pointer-events-none fixed right-4 top-16 z-[1100] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-lg backdrop-blur">
-      <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none text-primary" />
-      <span>{label}</span>
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-background/40 backdrop-blur-[2px] animate-in fade-in duration-150">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card/95 px-8 py-6 shadow-2xl">
+        <RingSpinner className="h-10 w-10" />
+        <span className="text-sm font-medium text-foreground">{label}</span>
+      </div>
     </div>, document.body
   );
 }

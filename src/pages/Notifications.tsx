@@ -1,3 +1,4 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, RefreshCw, Loader2, Pencil, AlertTriangle, Eye, Wrench, PanelRightOpen } from 'lucide-react';
+import { Plus, Search, RotateCcw, RefreshCw, Pencil, AlertTriangle, Eye, Wrench, PanelRightOpen } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { humanizeSapField } from '@/lib/sapFieldLabels';
 import { workOrderPrefillFromNotification } from '@/lib/notificationToWorkOrder';
@@ -268,7 +269,7 @@ const Notifications = () => {
       >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            {loading ? <RingSpinner className="h-4 w-4 " /> : <RefreshCw className="h-4 w-4" />}
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
         </div>
@@ -519,7 +520,7 @@ const Notifications = () => {
                 <TableRow>
                   <TableCell colSpan={tableColumnCount} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading notifications from SAP…
+                      <RingSpinner className="h-4 w-4 " /> Loading notifications from SAP…
                     </span>
                   </TableCell>
                 </TableRow>

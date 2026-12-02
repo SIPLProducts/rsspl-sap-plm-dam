@@ -1,6 +1,7 @@
+import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Eye, Factory, FileBarChart, FilePlus2, Loader2, PackageCheck, Pencil, RefreshCw, Search } from 'lucide-react';
+import { Building2, Eye, Factory, FileBarChart, FilePlus2, PackageCheck, Pencil, RefreshCw, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +83,7 @@ export function GatePassDashboard({ kind }: { kind: GatePassKind }) {
                 <TableCell className="font-mono font-medium">{p.gpNo}</TableCell><TableCell className="font-mono">{p.rlNo}</TableCell><TableCell className="whitespace-nowrap">{p.passDate}</TableCell><TableCell>{p.plant}</TableCell><TableCell>{p.department}</TableCell><TableCell>{p.requester}</TableCell>
                 <TableCell>{p.gpStatus && <Badge variant={stateOf(p.gpStatus) === 'approved' ? 'default' : stateOf(p.gpStatus) === 'rejected' ? 'destructive' : 'secondary'}>{p.gpStatus}</Badge>}</TableCell><TableCell>{p.gpLevel}</TableCell>
               </TableRow>)}
-              {!shown.length && <TableRow><TableCell colSpan={8} className="h-28 text-center text-muted-foreground">{loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Loading gate passes…</span> : rows ? 'No gate passes found.' : 'No gate pass data loaded.'}</TableCell></TableRow>}
+              {!shown.length && <TableRow><TableCell colSpan={8} className="h-28 text-center">{loading ? <span className="inline-flex items-center gap-2"><RingSpinner className="h-4 w-4 " />Loading gate passes…</span> : rows ? 'No gate passes found.' : 'No gate pass data loaded.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
