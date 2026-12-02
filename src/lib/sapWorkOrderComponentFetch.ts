@@ -19,7 +19,7 @@ export const selectComponentFetchConfig = (configs: SapApiConfig[], system: stri
       && (!system || !config.system || config.system === system);
   });
 
-export type ComponentFetchRow = { MATNR: string; ITEMNO?: string; ACTIVITY?: string; ITEM_CAT?: string };
+export type ComponentFetchRow = { MATNR: string; ITEMNO?: string; ACTIVITY?: string; ITEM_CAT?: string; PLANT?: string };
 
 export const buildComponentFetchPayload = (config: SapApiConfig, row: ComponentFetchRow) => {
   const body = { ...record(buildRequestBody(config)) };
@@ -31,6 +31,7 @@ export const buildComponentFetchPayload = (config: SapApiConfig, row: ComponentF
   set('ITEM_CAT', row.ITEM_CAT);
   set('ACTIVITY', row.ACTIVITY);
   set('ITEMNO', row.ITEMNO);
+  if (row.PLANT !== undefined) set('PLANT', row.PLANT.trim());
   return body;
 };
 
