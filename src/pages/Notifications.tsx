@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -256,7 +255,6 @@ const Notifications = () => {
 
   return (
     <div className="space-y-6">
-      <ApiBusyIndicator active={loading} label="Loading notifications…" />
       <PageHeader
         title="Notifications"
         description={

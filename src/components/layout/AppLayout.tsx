@@ -2,12 +2,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { clearRole } from '@/lib/roles';
 import { HeaderPlantRoleSelector } from './HeaderPlantRoleSelector';
 import { clearHeaderSelection } from '@/lib/headerContext';
 import { ThemeMenu } from '@/components/theme/ThemeMenu';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
+import { isSapActivityScreen, useSapBusy } from '@/lib/sapActivity';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -15,6 +17,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const sapActivity = useSapBusy();
 
   const handleLogout = async () => {
     clearRole(); clearHeaderSelection();
@@ -25,6 +29,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <SidebarProvider>
+      <ApiBusyIndicator active={isSapActivityScreen(pathname) && sapActivity !== 'idle'}
+        label={sapActivity === 'processing' ? 'Processing in SAP…' : 'Loading from SAP…'} />
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">

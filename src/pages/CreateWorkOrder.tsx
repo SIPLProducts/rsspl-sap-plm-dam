@@ -1,5 +1,4 @@
 import { liveRowCellValue, liveRows, extraLiveColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
-import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS } from '@/components/work-orders/workOrderOperationColumns';
 import { COMPONENT_COLUMNS } from '@/components/work-orders/workOrderComponentColumns';
@@ -1011,7 +1010,6 @@ const CreateWorkOrder = () => {
 
   return (
     <div className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
-      <ApiBusyIndicator active={loadingDetails || saving || equipmentLoading || controlKeyLoading} label={saving ? 'Saving to SAP…' : 'Loading from SAP…'} />
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">

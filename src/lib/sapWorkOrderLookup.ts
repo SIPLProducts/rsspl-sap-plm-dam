@@ -10,6 +10,7 @@ import {
   type SapFieldMapping,
 } from '@/lib/sapConfig';
 import { normalizeWorkOrderRows, type SapWorkOrder } from '@/lib/sapWorkOrders';
+import { trackSapRequest } from '@/lib/sapActivity';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 export type WorkOrderLookupData = { row: SapWorkOrder; fields: SapFieldMapping[] };
@@ -95,7 +96,7 @@ export const callWorkOrderLookup = async (
   payload: unknown,
 ): Promise<SapProxyResult> => {
   const normalized = normalizeWorkOrderLookupPayload(payload);
-  return callProxyWithGetRawBody(config, normalized);
+  return trackSapRequest(() => callProxyWithGetRawBody(config, normalized));
 };
 
 export const getWorkOrderLookupConfig = async (): Promise<SapApiConfig | undefined> => {

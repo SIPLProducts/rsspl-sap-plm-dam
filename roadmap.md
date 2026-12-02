@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Fix SAP loading indicators across Work Orders, Notifications, Order Confirmation and Measuring Documents; track overlapping requests through response completion and verify success/error cleanup.
 - [x] Restrict Gate Pass and Requisition Letter number entry across both types to 10 digits, including paste and report ranges; 20 focused tests pass and Admin demo browser checks passed across 18 entry screens and both reports. SAP contracts unchanged; existing Create mapping test still fails because its expected item omits equipment/material-type keys.
 
 - [x] Reorganize RGP/NRGP requisition letters into dashboard and five individual sidebar screens; remove option cards and expose granular role permissions without changing SAP contracts. 36 focused tests pass; Admin demo walkthrough verified live RGP/NRGP lists, filtered record Display, child pages, selectable HOD permissions and mobile layout. No SAP writes or role assignment saves performed.

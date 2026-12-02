@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,7 +128,6 @@ const CreateMeasuringDocument = () => {
   );
   return (
     <div className="space-y-4">
-      <ApiBusyIndicator active={saving || mpLoading} label={saving ? 'Saving to SAP…' : 'Loading from SAP…'} />
       <PageHeader title="Create Measuring Document" description="General Data">
         <Button variant="success" onClick={save} disabled={saving || Boolean(docNo)} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}</Button>
         <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>

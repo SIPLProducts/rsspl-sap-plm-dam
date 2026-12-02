@@ -6,6 +6,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { withDemoAdmin } from '@/lib/demoAdminSession';
 import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
+import { trackSapRequest } from '@/lib/sapActivity';
 
 export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
 
@@ -126,7 +127,7 @@ const systemRowToSystem = (r: SystemRow): SapSystem => ({
   isActive: !!r.is_active,
 });
 
-export const fetchSapSystems = async (): Promise<SapSystem[]> => {
+const readSapSystems = async (): Promise<SapSystem[]> => {
   try {
     const { data, error } = await supabase
       .from('sap_systems')
@@ -174,7 +175,7 @@ export const deleteSapSystem = async (id: string): Promise<void> => {
   saveSapSystemsCache(loadSapSystems().filter(s => s.id !== id));
 };
 
-export const fetchMiddlewareSettings = async (): Promise<SapMiddlewareSettings> => {
+const readMiddlewareSettings = async (): Promise<SapMiddlewareSettings> => {
   try {
     const { data, error } = await supabase
       .from('sap_middleware_settings')
@@ -632,7 +633,7 @@ const ensureUuid = (id: string): string => {
 };
 
 /** Fetch all configs from cloud, hydrate localStorage cache, and return them. */
-export const fetchSapConfigs = async (): Promise<SapApiConfig[]> => {
+const readSapConfigs = async (): Promise<SapApiConfig[]> => {
   try {
     const { data, error } = await supabase
       .from('sap_api_configs')
@@ -777,7 +778,7 @@ export const buildSapHeaders = (config: SapApiConfig & { _csrfToken?: string }):
  * Uses config.connectionModeUrl as proxy base URL + /proxy
  * Uses config.connectionModePassword as x-proxy-secret
  */
-export const callSapViaProxy = async (
+const sendSapViaProxy = async (
   rawConfig: SapApiConfig,
   body?: unknown,
   options: { fetchCsrfOnRead?: boolean; onReadDiagnostic?: (diagnostic: SapReadDiagnostic) => void } = {},
@@ -901,3 +902,10 @@ export const callSapViaProxy = async (
     }
   }
 };
+
+// Observe the complete response lifecycle without altering transport or error handling.
+export const fetchSapSystems = () => trackSapRequest(readSapSystems);
+export const fetchMiddlewareSettings = () => trackSapRequest(readMiddlewareSettings);
+export const fetchSapConfigs = () => trackSapRequest(readSapConfigs);
+export const callSapViaProxy = (...args: Parameters<typeof sendSapViaProxy>) =>
+  trackSapRequest(() => sendSapViaProxy(...args), args[0].method.toUpperCase() === 'GET' ? 'read' : 'write');
