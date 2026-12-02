@@ -7,8 +7,7 @@ import {
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useState } from 'react';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -266,42 +265,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border/40 bg-sidebar-background/60 p-3">
-        {!collapsed && <SapBackendSelector />}
       </SidebarFooter>
     </Sidebar>
-  );
-}
-
-const SAP_BACKEND_KEY = 'sap_backend_variant';
-const SAP_BACKENDS = [
-  { value: 'ecc', label: 'SAP ECC 6.0' },
-  { value: 'hana', label: 'SAP S/4HANA' },
-  { value: 'public', label: 'SAP Public Cloud' },
-];
-
-function SapBackendSelector() {
-  const [variant, setVariant] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'ecc';
-    return localStorage.getItem(SAP_BACKEND_KEY) || 'ecc';
-  });
-
-  useEffect(() => {
-    localStorage.setItem(SAP_BACKEND_KEY, variant);
-  }, [variant]);
-
-  return (
-    <div className="space-y-1.5 rounded-md border border-sidebar-border/60 bg-sidebar-accent/70 p-3 shadow-sm">
-      <p className="app-sidebar-heading text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/55">Connected to</p>
-      <Select value={variant} onValueChange={setVariant}>
-        <SelectTrigger className="h-7 border-sidebar-border/50 bg-sidebar-background/35 px-2 text-xs font-bold text-sidebar-foreground focus:ring-sidebar-ring">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {SAP_BACKENDS.map(b => (
-            <SelectItem key={b.value} value={b.value} className="text-xs">{b.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
   );
 }
