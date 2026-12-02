@@ -213,3 +213,7 @@ export const validateNotificationObjectPartContract = (
   const missing = [targets.groupField, targets.codeField].filter(key => !matchingKey(rowTemplate, key));
   return missing.length ? `The configured ITEMS row is missing Object Part target fields: ${missing.join(', ')}. Update the save body template before saving.` : '';
 };
+
+/** Description of the selected code in a group, used to auto-fill Object Part Item Text (FETXT). */
+export const f4CodeText = (lookup: { groups: { value: string; codes?: { code: string; text: string }[] }[] } | null | undefined, group: string, code: string) =>
+  lookup?.groups.find(g => g.value === group)?.codes?.find(c => c.code === code)?.text || '';
