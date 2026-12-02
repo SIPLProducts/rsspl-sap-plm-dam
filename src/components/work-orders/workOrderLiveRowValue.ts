@@ -32,3 +32,18 @@ export const extraLiveColumnKeys = (rows: Record<string, unknown>[], knownAliase
   }
   return out;
 };
+
+/** Row templates for OPERATIONS/COMPONENTS in a configured body (top level or one wrapper deep). */
+export const templateRows = (body: unknown, key: 'OPERATIONS' | 'COMPONENTS'): Record<string, unknown>[] => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return [];
+  const direct = liveRows(body as Record<string, unknown>, key);
+  if (direct.length) return direct;
+  for (const v of Object.values(body as Record<string, unknown>)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) { const r = liveRows(v as Record<string, unknown>, key); if (r.length) return r; }
+  }
+  return [];
+};
+
+/** Create-screen extra columns: keys from the Change config row templates, minus fixed and hidden columns. */
+export const createExtraColumnKeys = (body: unknown, key: 'OPERATIONS' | 'COMPONENTS', knownAliases: string[], hidden: string[]): string[] =>
+  extraLiveColumnKeys(templateRows(body, key), [...knownAliases, ...hidden]);

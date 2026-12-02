@@ -1,8 +1,8 @@
 import { RingSpinner } from '@/components/shared/RingSpinner';
-import { liveRowCellValue, liveRows, extraLiveColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
+import { liveRowCellValue, liveRows, extraLiveColumnKeys, createExtraColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
 import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
-import { OPERATION_COLUMNS } from '@/components/work-orders/workOrderOperationColumns';
-import { COMPONENT_COLUMNS } from '@/components/work-orders/workOrderComponentColumns';
+import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orders/workOrderOperationColumns';
+import { COMPONENT_COLUMNS, HIDDEN_COMPONENT_KEYS } from '@/components/work-orders/workOrderComponentColumns';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
 import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
@@ -339,6 +339,13 @@ const CreateWorkOrder = () => {
   });
   const [uiFields, setUiFields] = useState<Record<string, string>>({});
   const [uiTables, setUiTables] = useState<Record<string, Record<string, unknown>[]>>({});
+  const [changeTemplateBody, setChangeTemplateBody] = useState<unknown>(null);
+  useEffect(() => {
+    if (isEditMode) return;
+    let active = true;
+    getChangeWorkOrderConfig().then(cfg => { if (active && cfg) setChangeTemplateBody(buildRequestBody(cfg)); }).catch(() => {});
+    return () => { active = false; };
+  }, [isEditMode]);
   const [liveDetails, setLiveDetails] = useState<Record<string, unknown>>((savedWorkOrder as SapWorkOrder | undefined)?.SapResponse || {});
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [equipmentError, setEquipmentError] = useState('');
@@ -865,8 +872,8 @@ const CreateWorkOrder = () => {
   };
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
   const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
-  const extraOperationKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'OPERATIONS'), OPERATION_COLUMNS.flatMap(c => c.aliases)) : [];
-  const extraComponentKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'COMPONENTS'), COMPONENT_COLUMNS.flatMap(c => c.aliases)) : [];
+  const extraOperationKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'OPERATIONS'), OPERATION_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'OPERATIONS', OPERATION_COLUMNS.flatMap(c => c.aliases), HIDDEN_OPERATION_KEYS);
+  const extraComponentKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'COMPONENTS'), COMPONENT_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'COMPONENTS', COMPONENT_COLUMNS.flatMap(c => c.aliases), HIDDEN_COMPONENT_KEYS);
   const [externalOpIndex, setExternalOpIndex] = useState<number | null>(null);
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
