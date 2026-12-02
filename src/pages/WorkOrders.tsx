@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -353,6 +354,7 @@ const WorkOrders = () => {
 
   return (
     <div className="space-y-6">
+      <ApiBusyIndicator active={loading || releasing || techCompleting || businessCompleting || cancellingBusiness || techCancelling} label={loading ? 'Loading work orders…' : 'Processing in SAP…'} />
       <PageHeader title="Work Orders" description="Manage and track maintenance work orders">
         <Button variant="info" size="sm" className="h-7 px-2.5 text-[13px]" onClick={fetchWorkOrders} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh

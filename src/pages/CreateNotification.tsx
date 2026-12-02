@@ -1,4 +1,5 @@
 import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { resolveCreateRevision } from '@/lib/notificationRevision';
 import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
@@ -1772,6 +1773,7 @@ const CreateNotification = () => {
   });
   return (
     <div className="notification-screen min-w-0 space-y-5">
+      <ApiBusyIndicator active={saving || loadingLiveNotification || fetchingTechnicalObject || taskActionPending || notificationActionPending || Object.values(f4Loading).some(Boolean)} label={saving ? 'Saving to SAP…' : taskActionPending || notificationActionPending ? 'Processing in SAP…' : 'Loading from SAP…'} />
       <div className="notification-topbar overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="notification-page-heading flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">

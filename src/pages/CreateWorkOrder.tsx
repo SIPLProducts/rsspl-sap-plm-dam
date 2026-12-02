@@ -1,4 +1,5 @@
 import { liveRowCellValue, liveRows, extraLiveColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS } from '@/components/work-orders/workOrderOperationColumns';
 import { COMPONENT_COLUMNS } from '@/components/work-orders/workOrderComponentColumns';
@@ -1010,6 +1011,7 @@ const CreateWorkOrder = () => {
 
   return (
     <div className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
+      <ApiBusyIndicator active={loadingDetails || saving || equipmentLoading || controlKeyLoading} label={saving ? 'Saving to SAP…' : 'Loading from SAP…'} />
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -1033,7 +1035,7 @@ const CreateWorkOrder = () => {
         )}
         <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={() => navigate('/work-orders')}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
-          <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
+          <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} {saving ? 'Saving...' : 'Save'}</Button>
           <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
