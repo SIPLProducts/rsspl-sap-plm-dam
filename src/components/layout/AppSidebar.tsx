@@ -87,6 +87,7 @@ export const navSections: NavSection[] = [
   { label: 'Operations', icon: Wrench, items: [
     { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
     { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
+    { title: 'Calibration', url: '/calibration', icon: Gauge },
     { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
     { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
   ] },
