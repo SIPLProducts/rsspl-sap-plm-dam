@@ -11,6 +11,7 @@ import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-o
 import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
 import { controlKeyOptions } from '@/lib/workOrderControlKeys';
+import { calculationKeyOptions } from '@/lib/workOrderCalculationKeys';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { SapF4PickerButton, workOrderF4Field } from '@/components/shared/SapF4PickerButton';
@@ -1158,6 +1159,10 @@ const CreateWorkOrder = () => {
                          if (isDisplayMode && field.key.toUpperCase() === 'STEUS') {
                            const open = () => setExternalOpIndex(idx);
                            return <TableCell key={col.id} className={cellClass}><div tabIndex={0} aria-label={`${col.title} ${idx + 1} – press Enter to open services`} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); open(); } }} className="flex items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"><Input aria-label={`${col.title} ${idx + 1}`} value={displayFieldValue(field, value)} readOnly className="h-7 text-xs" style={{ minWidth: col.width - 40 }} /><span role="button" tabIndex={0} aria-label={`Open services for operation ${idx + 1}`} title="Open services" onClick={open} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } }} className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-background text-primary hover:bg-muted"><Plus className="h-3.5 w-3.5" /></span></div></TableCell>;
+                         }
+                         if (!isDisplayMode && field.key.toUpperCase() === 'INDET') {
+                           const current = String(displayFieldValue(field, value) ?? '').trim();
+                           return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => boundKey ? updateOperation(idx, boundKey, e.target.value) : updateConfiguredValue('operations', field.key, e.target.value, idx)} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{calculationKeyOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>;
                          }
                          if (field.key.toUpperCase() === 'STEUS') {
                            return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={String(displayFieldValue(field, value) ?? '')} onChange={e => boundKey ? updateOperation(idx, boundKey, e.target.value) : updateConfiguredValue('operations', field.key, e.target.value, idx)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{controlKeyOptions(displayFieldValue(field, value)).map(option => <option key={option} value={option}>{option}</option>)}</select></TableCell>;
