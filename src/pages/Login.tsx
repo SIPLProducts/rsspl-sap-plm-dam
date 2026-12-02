@@ -4,7 +4,6 @@ import { hasAccess } from '@/lib/roles';
 import { navSections } from '@/components/layout/AppSidebar';
 import { supabase } from '@/integrations/supabase/client';
 import { ensureDemoAdminSession } from '@/lib/demoAdminSession';
-import pulseLogo from '@/assets/pulse-logo.png.asset.json';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -242,7 +241,7 @@ const Login = () => {
             transition={{ duration: 0.6 }}
             className="flex items-center gap-3"
           >
-            <div className="rounded-xl bg-card px-4 py-2 shadow-lg"><img src={pulseLogo.url} alt="Pulse" className="h-10 w-auto" /></div>
+            <div className="rounded-xl bg-card px-4 py-2 shadow-lg"><img src="/pulse-logo.png" alt="Pulse" className="h-10 w-auto" /></div>
           </motion.div>
 
           {/* Center content with images */}
@@ -494,7 +493,7 @@ const Login = () => {
         >
           {/* Mobile logo + image */}
           <div className="flex lg:hidden items-center gap-3 mb-6">
-            <img src={pulseLogo.url} alt="Pulse" className="h-10 w-auto" />
+            <img src="/pulse-logo.png" alt="Pulse" className="h-10 w-auto" />
           </div>
 
           {/* Mobile refinery banner */}

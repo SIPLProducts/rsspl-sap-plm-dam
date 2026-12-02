@@ -1,4 +1,3 @@
-import pulseLogo from '@/assets/pulse-logo.png.asset.json';
 import {
   Home, Wrench, Bell, HardDrive, MapPin, Gauge, FileText, Factory,
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
@@ -164,7 +163,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-2">
           <div className="flex h-10 w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-card px-2 shadow-sm ring-1 ring-sidebar-border/50 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-1">
             <img
-              src={collapsed ? '/favicon.png' : pulseLogo.url}
+              src={collapsed ? '/favicon.png' : '/pulse-logo.png'}
               alt="Pulse"
               className="block h-auto max-h-8 w-full object-contain"
             />
