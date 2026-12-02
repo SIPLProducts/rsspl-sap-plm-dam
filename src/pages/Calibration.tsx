@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Printer, Gauge, RotateCcw } from 'lucide-react';
+import { Printer, Gauge, RotateCcw, Download, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { fetchCalibrationCertificate } from '@/lib/sapCalibration';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,6 +88,18 @@ const Calibration = () => {
   const [type, setType] = useState<CalibrationType>('pressure-gauge');
   const [values, setValues] = useState<Values>({});
   const set = (k: string, x: string) => setValues(p => ({ ...p, [k]: x }));
+  const [loading, setLoading] = useState(false);
+  const fetchFromSap = async () => {
+    setLoading(true);
+    try {
+      const r = await fetchCalibrationCertificate({ orderType: CALIBRATION_ORDER_TYPE, ...head });
+      if (r.type) setType(r.type);
+      setValues(r.values);
+      toast.success('Calibration certificate loaded from SAP');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
+    } finally { setLoading(false); }
+  };
   return (
     <div className="space-y-6">
       <style>{`@media print {
@@ -112,6 +126,7 @@ const Calibration = () => {
           </Select>
         </div>
         <div className="flex items-end gap-2">
+          <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
           <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
           <Button variant="outline" onClick={() => { setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
