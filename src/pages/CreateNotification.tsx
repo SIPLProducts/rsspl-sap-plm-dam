@@ -1360,7 +1360,7 @@ const CreateNotification = () => {
                 if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
                 const ids = rows.map(r => notificationTaskSortNumber(r));
                 if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
-                if (rows.length && ids.some(id => !taskExistsOnce(tasks, id))) return <p role="status" className="mt-2 text-xs text-destructive">SAP returned the same Task Sort Number for more than one task, so those tasks can't be selected safely.</p>;
+                if (rows.length && ids.some(id => !taskExistsOnce(tasks, id))) { const dup = Array.from(new Set(ids.filter(id => !taskExistsOnce(tasks, id)).map(id => sameTaskId(id)))).join(', '); return <p role="status" className="mt-2 text-xs text-destructive">Task Sort Number {dup} is used by more than one task, so those tasks can't be selected. Give each task a unique number and Save; the other tasks can still be selected.</p>; }
                 if (rows.length && ids.some(id => !taskExistsOnce(verifiedTasks.current, id))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
                 return null;
               })()}
