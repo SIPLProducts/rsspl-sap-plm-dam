@@ -1,3 +1,4 @@
+import { orderConfirmationStatus } from '@/lib/orderConfirmationStatus';
 import { buildMassCreatePayload, parseMassCreateResponse, pickMassCreateConfig } from '@/lib/orderConfirmationMassCreate';
 import { callSapViaProxy } from '@/lib/sapConfig';
 import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
@@ -380,7 +381,9 @@ const OrderConfirmation = () => {
       </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         {sectionHead('Order')}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.order)}</div>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.order)}{(() => { const st = orderConfirmationStatus(orderDetails?.SYSTEM_STATUS); return (
+          <div className="grid grid-cols-[minmax(0,40%)_1fr] items-center gap-2"><span className="text-xs font-medium text-muted-foreground">Status</span>
+            <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-muted/30 px-3 text-sm">{st ? <><span className={`h-2.5 w-2.5 rounded-full ${st.tone === 'success' ? 'bg-[hsl(var(--success))]' : 'bg-[hsl(var(--warning))]'}`} /><span className={`font-semibold ${st.tone === 'success' ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--warning))]'}`}>{st.label}</span></> : null}</div></div>); })()}</div>
       </div>
 
       {orderDetails && Array.isArray(orderDetails.OPERATIONS) && orderDetails.OPERATIONS.length > 0 && (
