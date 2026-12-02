@@ -8,6 +8,10 @@ The Operations and Components tables have a fixed set of columns in all three sc
 - On Create, these extra columns are blank and read-only, just as they are read-only on Change and Display. SAP fills them in after the order is created.
 - Change and Display stay as they are: their extra columns still come from the live SAP reply.
 
+## Expected extra columns (from your SAP reply)
+- Operations: Activity Type (LARNT), Material Group (MATKL), Purchasing Group (EKGRP), Quantity (MENGE), Unit (MEINS), Price (PREIS), Currency (WAERS), Price Unit (PEINH), Agreement (KONNR), Agreement Item (KTPNR)
+- Components: Special Stock, Purchasing Group (EKGRP), Reservation (RSNUM/RSPOS), Purchase Requisition (BANFN/BNFPO)
+
 ## Unchanged
 - What Create sends to SAP, required fields and checks, the Add and Remove row buttons, F4 lookups, Component Fetch, and the Change and Display screens.
 
