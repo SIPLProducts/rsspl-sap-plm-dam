@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,7 @@ const DisplayMeasuringDocument = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
+      <ApiBusyIndicator active={loading} />
       <PageHeader title="Display Measurement Document" description="Enter a document number to view it from SAP">
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
       </PageHeader>

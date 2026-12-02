@@ -1,4 +1,5 @@
 import { buildMassCreatePayload, parseMassCreateResponse, pickMassCreateConfig } from '@/lib/orderConfirmationMassCreate';
+import { ApiBusyIndicator } from '@/components/shared/ApiBusyIndicator';
 import { callSapViaProxy } from '@/lib/sapConfig';
 import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
 import { buildLineColumns, formatLineCell, READ_ONLY_LINE_KEYS, lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
@@ -344,6 +345,7 @@ const OrderConfirmation = () => {
 
   return (
     <div className="space-y-6">
+      <ApiBusyIndicator active={fetchingDetails || saving} label={saving ? 'Saving to SAP…' : 'Loading from SAP…'} />
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
         {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
         {stage === 'lines' && <Button variant="destructive" onClick={() => handleCancelConfirmations()} disabled={saving || selectedLines.size === 0}><Ban className="h-4 w-4 mr-1" /> Cancel Confirmation</Button>}
