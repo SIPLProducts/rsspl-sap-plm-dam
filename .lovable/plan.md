@@ -1,19 +1,18 @@
-# Fix "Notification could not be refreshed from SAP" in Change and Display
+# Planner Group lookup on Work Order
 
-## What is happening
-When you open a notification in Change or Display, the app asks SAP for its details using the **Fetch Notification** setting (sends `{"QMNUM":"110000000615"}`). That setting is saved correctly.
-The message appears when SAP's reply does not contain a row the app recognises as notification 110000000615. Today the app only looks for the number in three reply shapes: a plain list, a list under `data`, or a single flat record. If SAP wraps the details another way (e.g. under `HEADER`, `NOTIFICATION`, `RESULT`, or uses another number key such as `NOTIF_NO`), the app says "not found" even though SAP sent the data. Then all boxes stay empty, as in your screenshot.
+## What changes
+- The Planner Group box in Work Order Create and Change ("Person responsible" section) gets the same lookup button already used next to Functional Location and Equipment.
+- Clicking it opens a searchable popup listing every Planner Group SAP returns, e.g. "001 - Others", "OPR - Operations PG", "MEC - Mech.PG". Blank entries are skipped.
+- Picking one puts its code (e.g. `OPR`) into the Planner Group box. You can still type in the box yourself.
+- Display stays read-only with no lookup button.
 
-The exact cause is not confirmed yet, because SAP is only reachable from your network, not from here.
-
-## Plan
-1. **Confirm the cause**: open the notification once and read the real SAP reply for 110000000615 (from the browser's network log or the middleware log). If SAP itself says the notification does not exist, it is a data issue, not the app, and I'll tell you.
-2. **Read the reply SAP actually sends**: let the detail reader also find the notification inside one level of a known wrapper (`HEADER`, `NOTIFICATION`, `RESULT`, `DATA`, `ET_*`), and match the number from `QMNUM`, `NOTIF_NO` or `NOTIFICATION_NUMBER`, with or without leading zeros. Items, Causes, Tasks and Activities next to the header are picked up as today.
-3. **Clearer message**: when it still fails, say whether SAP answered with an error message (show SAP's own text) or with an empty reply, instead of always "not found".
-4. Add a small test with the real reply shape so it stays fixed.
-
-Nothing changes in what is sent to SAP, in Save, or in any other screen.
+## What stays the same
+- No new API. The list comes from the same F4 lookup Notifications already uses: the `ingrp` list in the existing `f4_help/f4help` reply, called once and then remembered.
+- The value goes to SAP in the same Planner Group field as today, so Create and Change requests to SAP don't change. Checks such as the required star don't change either.
+- The Functional Location and Equipment lookups don't change.
 
 ## Technical details
-- `src/lib/sapNotificationFetch.ts` `parseNotificationFetchReply`: bounded envelope unwrapping + ID alias list; `fetchNotificationDetail` surfaces SAP `MESSAGE`/`MSGTXT` in `reason`.
-- Test in `src/test/` using the captured reply.
+- `SapF4PickerButton.tsx`: widen `field` to `'tplnr' | 'equnr' | 'ingrp'`. `workOrderF4Field` maps `INGPR`, `INGRP` and `PLNGRP` to `'ingrp'`. Add `workOrderF4Label(field)` that returns Functional location, Equipment or Planner group.
+- `CreateWorkOrder.tsx` (two render sites, lines ~912 and ~1006): replace the label ternary with `workOrderF4Label(f4)`. The picker's existing `onSelect` → `onChange` sends the code through the current field path.
+- Reuse `fetchFunctionalLocationF4Options('ingrp')`. It already reads `code`/`text` items.
+- Test: normalising the uploaded `ingrp` sample returns `OPR` with "Operations PG" and drops the blank row. The field mapping returns `'ingrp'` for `INGPR`.
