@@ -1375,7 +1375,9 @@ const CreateNotification = () => {
                       {columns.map(column => (
                         <TableCell key={column.key}>
                           {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
-                            <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
+                            <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}
+                              placeholder={String(displayIndex + 1)} inputMode="numeric" maxLength={4} readOnly={section === 'CAUSE' || isDisplayMode}
+                              onChange={section === 'CAUSE' || isDisplayMode ? undefined : event => { const value = event.target.value.replace(/\D/g, '').slice(0, 4); setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, serialKey)]: value } : item)); }} />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
                             const currentValue = String(row[matchingRowKey(row, column.key)] ?? '');
                             const options = f4Lookup[section]?.groups || [];
