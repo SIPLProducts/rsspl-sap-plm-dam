@@ -5,7 +5,7 @@ import {
   fetchSapConfigs,
   fetchSapSystems,
   findActiveConfig,
-  RENDER_PROXY_URL,
+  resolveProxyEndpoint,
   type SapApiConfig,
   type SapFieldMapping,
 } from '@/lib/sapConfig';
@@ -47,9 +47,7 @@ const callProxyWithGetRawBody = async (
   const sapHeaders = buildSapHeaders(requestConfig);
   delete (sapHeaders as Record<string, string>)['X-CSRF-Token'];
   delete (sapHeaders as Record<string, string>)['Content-Length'];
-  const proxyUrl = config.connectionModeUrl
-    ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
-    : RENDER_PROXY_URL;
+  const proxyUrl = resolveProxyEndpoint(config.connectionModeUrl);
 
   const res = await fetch(proxyUrl, {
     method: 'POST',

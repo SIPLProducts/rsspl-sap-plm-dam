@@ -685,7 +685,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* Component                                                           */
 /* ================================================================== */
 import {
-  saveSapConfigs, loadSapConfigs, RENDER_PROXY_URL,
+  saveSapConfigs, loadSapConfigs, resolveProxyEndpoint,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings, callSapViaProxy,
@@ -989,7 +989,7 @@ export default function SapIntegration() {
     if (resolved.authType === 'Basic Auth' && !(resolved.username && resolved.password)) {
       toast.warning('No SAP username/password on this card or the active SAP System — SAP may reply 401.');
     }
-    const testProxyUrl = resolved.connectionModeUrl ? `${resolved.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
+    const testProxyUrl = resolveProxyEndpoint(resolved.connectionModeUrl);
     setIsTesting(true);
     setNotificationReadDiagnostic(undefined);
     setNotificationTestUsesEdits(false);
@@ -1009,7 +1009,7 @@ export default function SapIntegration() {
       }
 
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
-      const proxyUrl = resolved.connectionModeUrl ? `${resolved.connectionModeUrl.replace(/\/$/, '')}/proxy` : RENDER_PROXY_URL;
+      const proxyUrl = resolveProxyEndpoint(resolved.connectionModeUrl);
       const proxySecret = resolved.connectionModePassword || '';
 
 

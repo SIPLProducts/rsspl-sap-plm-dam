@@ -12,6 +12,14 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
+    // Same-origin gateway for local development: /api/proxy/* -> DEV middleware (3009).
+    proxy: {
+      "/api/proxy": {
+        target: process.env.DAM_MIDDLEWARE_TARGET || "http://127.0.0.1:3009",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/proxy/, "") || "/",
+      },
+    },
   },
   plugins: [
     react(),
@@ -51,7 +59,7 @@ export default defineConfig(({ mode }) => ({
         // The main application bundle exceeds Workbox's default 2 MiB limit.
         // Keep a bounded allowance so service-worker generation can finish.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/~oauth/],
+        navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
       },
     }),

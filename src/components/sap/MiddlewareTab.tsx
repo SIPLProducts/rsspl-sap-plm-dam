@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  SapMiddlewareSettings, fetchMiddlewareSettings, saveMiddlewareSettings, loadMiddlewareSettings,
+  SapMiddlewareSettings, fetchMiddlewareSettings, saveMiddlewareSettings, loadMiddlewareSettings, resolveProxyEndpoint, isLegacyMiddlewareUrl,
 } from '@/lib/sapConfig';
 
 export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
@@ -55,9 +55,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
     }
   };
 
-  const proxyEndpoint = settings.middlewareUrl
-    ? `${settings.middlewareUrl.replace(/\/$/, '')}/proxy`
-    : '—';
+  const proxyEndpoint = resolveProxyEndpoint(settings.middlewareUrl);
 
   return (
     <Card className="max-w-3xl">
@@ -98,7 +96,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
             <Select value={settings.deploymentMode} onValueChange={v => update({ deploymentMode: v })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Local">Local (on-premise / ngrok)</SelectItem>
+                <SelectItem value="Local">Local (on-premise)</SelectItem>
                 <SelectItem value="Cloud">Cloud (hosted proxy)</SelectItem>
               </SelectContent>
             </Select>
@@ -125,15 +123,20 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Node.js Middleware URL</Label>
-            <Input value={settings.middlewareUrl} onChange={e => update({ middlewareUrl: e.target.value })} placeholder="https://your-tunnel.ngrok-free.app" />
+            <Input value={settings.middlewareUrl} onChange={e => update({ middlewareUrl: e.target.value })} placeholder="/api/proxy" />
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
               <span className="font-mono truncate">POST {proxyEndpoint}</span>
-              {settings.middlewareUrl && (
+              {(
                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => { navigator.clipboard.writeText(proxyEndpoint); toast.success('Copied'); }}>
                   <Copy className="h-3 w-3" />
                 </Button>
               )}
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              {isLegacyMiddlewareUrl(settings.middlewareUrl)
+                ? <span className="text-destructive">Old tunnel address — requests use /api/proxy instead. Set this to /api/proxy.</span>
+                : 'Use /api/proxy: the web server forwards it to this environment\'s middleware port (DEV 3009, QAS 3011, PRD 3013).'}
+            </p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <div className="flex items-center gap-2">

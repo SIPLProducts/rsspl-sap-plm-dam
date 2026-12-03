@@ -1,4 +1,6 @@
 /** Isolated helpers for the Middleware settings screen: dedicated DAM ports and /health checks. */
+import { resolveMiddlewareBase } from '@/lib/sapConfig';
+
 export interface MiddlewarePreset { env: 'DEV' | 'QAS' | 'PRD'; label: string; port: string }
 
 /** Dedicated DAM middleware ports. 3010/3012 belong to PR Hub and are never offered. */
@@ -12,7 +14,7 @@ export const RESERVED_PR_HUB_PORTS = ['3010', '3012'];
 
 export const isReservedPort = (port: string) => RESERVED_PR_HUB_PORTS.includes(String(port).trim());
 
-/** Replace (or add) the port in a middleware URL; non-URL values (e.g. "/") are returned unchanged. */
+/** Replace (or add) the port in an absolute middleware URL; relative gateway paths (e.g. /api/proxy) are returned unchanged. */
 export const applyPortToUrl = (url: string, port: string): string => {
   const trimmed = (url || '').trim();
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) return trimmed;
@@ -37,10 +39,8 @@ export interface MiddlewareHealthResult {
   error?: string;
 }
 
-export const healthUrl = (middlewareUrl: string) => {
-  const base = (middlewareUrl || '').trim().replace(/\/$/, '');
-  return base ? `${base}/health` : '/health';
-};
+/** /api/proxy -> /api/proxy/health; blank or legacy tunnel URLs use the same-origin gateway. */
+export const healthUrl = (middlewareUrl: string) => `${resolveMiddlewareBase(middlewareUrl)}/health`;
 
 export async function checkMiddlewareHealth(
   middlewareUrl: string,

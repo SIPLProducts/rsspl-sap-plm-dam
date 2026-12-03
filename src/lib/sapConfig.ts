@@ -8,7 +8,20 @@ import { withDemoAdmin } from '@/lib/demoAdminSession';
 import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { trackSapRequest } from '@/lib/sapActivity';
 
-export const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy';
+/** Same-origin gateway: Nginx (or the Vite dev server) forwards /api/proxy/* to this environment's middleware port. */
+export const DEFAULT_MIDDLEWARE_GATEWAY = '/api/proxy';
+
+/** Legacy tunnel / hosted proxy addresses that must no longer receive DAM traffic. */
+export const isLegacyMiddlewareUrl = (url: string) => /ngrok|onrender\.com/i.test(String(url || ''));
+
+/** Base middleware address: the saved URL, or the same-origin gateway when blank or a legacy tunnel. */
+export const resolveMiddlewareBase = (url?: string) => {
+  const trimmed = String(url || '').trim().replace(/\/+$/, '');
+  return !trimmed || isLegacyMiddlewareUrl(trimmed) ? DEFAULT_MIDDLEWARE_GATEWAY : trimmed;
+};
+
+/** The middleware /proxy endpoint, e.g. /api/proxy -> /api/proxy/proxy. */
+export const resolveProxyEndpoint = (url?: string) => `${resolveMiddlewareBase(url)}/proxy`;
 
 export interface SapApiConfig {
   id: string;
@@ -792,9 +805,7 @@ const sendSapViaProxy = async (
     delete sapHeaders['X-CSRF-Token'];
   }
 
-  const proxyUrl = config.connectionModeUrl
-    ? `${config.connectionModeUrl.replace(/\/$/, '')}/proxy`
-    : RENDER_PROXY_URL;
+  const proxyUrl = resolveProxyEndpoint(config.connectionModeUrl);
 
   console.log('🔌 Proxy Request:', {
     proxyUrl,

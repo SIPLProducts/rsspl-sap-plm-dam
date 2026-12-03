@@ -125,7 +125,7 @@ app.use((req, res, next) => {
   req.capture = { id: randomUUID(), started: Date.now() };
   const originalJson = res.json;
   res.json = function capturedJson(value) {
-    if (!req.sapResponseCaptured && req.path === '/proxy') {
+    if (!req.sapResponseCaptured && (req.path === '/proxy' || req.path === '/api/proxy/proxy')) {
       capture(req.capture, 'MIDDLEWARE RESPONSE (not a SAP response)', { status: res.statusCode }, value);
     }
     return originalJson.call(this, value);
@@ -250,7 +250,7 @@ async function fetchCsrf(url, headers, timeout, context) {
 /* Routes                                                              */
 /* ------------------------------------------------------------------ */
 
-app.get('/health', (_req, res) => {
+app.get(['/health', '/api/proxy/health'], (_req, res) => {
   res.json({
     ok: true,
     service: 'sap-local-middleware',
@@ -262,7 +262,7 @@ app.get('/health', (_req, res) => {
   });
 });
 
-app.post('/proxy', async (req, res) => {
+app.post(['/proxy', '/api/proxy/proxy'], async (req, res) => {
   const context = req.capture;
   capture(context, 'INCOMING PROXY REQUEST', { method: req.body?.method || 'GET', url: req.body?.url ? redactLogUrl(req.body.url) : undefined, headers: req.body?.headers }, req.body?.body);
   // --- shared secret check -------------------------------------------------
