@@ -1,3 +1,4 @@
+import { numberPayloadOperations, operationNumberFor } from '@/components/work-orders/workOrderOperationNumbers';
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { liveRowCellValue, liveRows, extraLiveColumnKeys, createExtraColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
@@ -330,7 +331,7 @@ const CreateWorkOrder = () => {
     }
   };
   const savedWorkOrder = passedWorkOrder;
-  const createTemplate = useMemo(() => blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>), []);
+  const createTemplate = useMemo(() => numberPayloadOperations(blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>)), []);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -351,7 +352,7 @@ const CreateWorkOrder = () => {
   } : isEditMode ? { ...emptyWorkOrderForm, OrderNumber: decodedOrderNumber, NotificationNumber: '', OrderType: '', Description: '', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', MaintenanceActivityType: '' } : withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(createTemplate), notificationPrefill)));
   const [operations, setOperations] = useState<Operation[]>(() => {
     const initial = cloneOperations(savedWorkOrder?.Operations);
-    return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate);
+    return initial.length ? initial : isEditMode ? [] : createOperationsFromPayload(createTemplate).map((op, i) => op.OperationNumber ? op : { ...op, OperationNumber: operationNumberFor(i) });
   });
   const [components, setComponents] = useState<Component[]>(() => {
     const initial = cloneComponents(savedWorkOrder?.Components);
