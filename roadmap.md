@@ -132,3 +132,5 @@
 - [x] Hide MALFUNCTION_TPLNR and MALFUNCTION_EQUIPMENT from Notification Create/Edit presentation only via the shared hidden-header field set; configured values stay in Create/Change requests, endpoints, templates, actions and other fields unchanged. 491 tests pass, build OK, browser smoke check of the Malfunction data tab shows neither box with no page errors.
 
 - [x] Match Roles and Role Screen Permissions to reference: create/edit dialog with immutable unique code, role table and live user counts, six-action grid and local audit events. 23 focused tests pass; normal Admin demo navigation verified create/edit, permission tab retention, audit and mobile overflow. UI-only, no SAP/auth writes.
+
+- [ ] Split Calibration into an isolated dashboard and Calibration Certificate child page; preserve all certificate fields, six forms, SAP lookup and printing.

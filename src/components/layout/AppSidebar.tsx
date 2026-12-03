@@ -40,6 +40,11 @@ const workOrderChildren: NavChild[] = [
   { title: 'Work Order Display', url: '/work-orders/display', icon: Eye, match: p => p === '/work-orders/display' || /^\/work-orders\/[^/]+\/display$/.test(p) },
 ];
 
+const calibrationChildren: NavChild[] = [
+  { title: 'Calibration Dashboard', url: '/calibration', icon: LayoutDashboard, match: p => p === '/calibration' || p === '/calibration/' },
+  { title: 'Calibration Certificate', url: '/calibration/certificate', icon: FileText, match: p => p === '/calibration/certificate' },
+];
+
 const flocChildren: NavChild[] = [
   { title: 'Functional Locations Create', url: '/functional-locations/create', icon: FilePlus2, match: p => p === '/functional-locations/create' },
   { title: 'Functional Locations Change', url: '/functional-locations/edit', icon: Pencil, match: p => p === '/functional-locations/edit' || (/^\/functional-locations\/[^/]+$/.test(p) && !['/functional-locations/create', '/functional-locations/display'].includes(p)) },
@@ -87,7 +92,7 @@ export const navSections: NavSection[] = [
   { label: 'Operations', icon: Wrench, items: [
     { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
     { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
-    { title: 'Calibration', url: '/calibration', icon: Gauge },
+    { title: 'Calibration', url: '/calibration', icon: Gauge, children: calibrationChildren },
     { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
     { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
   ] },

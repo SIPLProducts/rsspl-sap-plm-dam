@@ -1,137 +1,128 @@
-import { useState } from 'react';
-import { Printer, Gauge, RotateCcw, Download, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
-import { fetchCalibrationCertificate } from '@/lib/sapCalibration';
-import { Card, CardContent } from '@/components/ui/card';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, FileText, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-  CALIBRATION_FORMS, CALIBRATION_ORDER_TYPE, CAL_ACCURACY, CAL_ADDRESS, CAL_COMPANY, CAL_ENV, CAL_REMARKS,
-  calibrationForm, type CalibrationType,
-} from '@/lib/calibrationForms';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/shared/StatusBadges';
+import { RingSpinner } from '@/components/shared/RingSpinner';
+import { calibrationOrders, countCalibrationGroups } from '@/components/calibration/calibrationDashboardData';
+import { fetchWorkOrderDisplayData, type SapWorkOrder } from '@/lib/sapWorkOrders';
+import { STATUS_LABELS } from '@/types/sap';
+import { useRole } from '@/lib/roles';
 
-type Values = Record<string, string>;
-const cell = 'border border-foreground/60 px-2 py-1 align-middle';
-
-const Field = ({ id, v, set, className = '' }: { id: string; v: Values; set: (k: string, x: string) => void; className?: string }) => (
-  <input aria-label={id} value={v[id] ?? ''} onChange={e => set(id, e.target.value)} className={`w-full bg-transparent outline-none ${className}`} />
-);
-
-const Certificate = ({ type, head, v, set }: { type: CalibrationType; head: Values; v: Values; set: (k: string, x: string) => void }) => {
-  const f = calibrationForm(type);
-  const F = (id: string, c?: string) => <Field id={id} v={v} set={set} className={c} />;
-  const pair = (l1: string, k1: React.ReactNode, l2: string, k2: React.ReactNode) => (
-    <tr><td className={`${cell} font-semibold w-1/4`}>{l1}</td><td className={cell}>{k1}</td><td className={`${cell} font-semibold w-1/4`}>{l2}</td><td className={cell}>{k2}</td></tr>
-  );
-  const readCols = f.transmitter ? ['S.No', f.columns[0], f.columns[1], f.columns[2]] : ['S.No', f.columns[0], f.columns[1]];
-  const obs = f.transmitter ? f.columns[3] : f.columns[2];
-  const err = f.transmitter ? f.columns[4] : f.columns[3];
-  return (
-    <div className="cal-print mx-auto max-w-4xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
-      <div className="flex items-center gap-3 border-b border-foreground/60 pb-2">
-        <img src="/renvion-logo.png" alt="Renvion" className="h-12 w-auto" />
-        <div className="flex-1 text-center"><div className="text-base font-bold">{CAL_COMPANY}</div><div>{CAL_ADDRESS}</div></div>
-      </div>
-      <h1 className="my-2 text-center text-sm font-bold">CALIBRATION CERTIFICATE — {f.label.toUpperCase()}</h1>
-      <table className="w-full border-collapse"><tbody>
-        {pair('Certificate No', F('certNo'), 'Date of Calibration', F('calDate'))}
-        {pair('Date of Issue', F('issueDate'), 'Calibration Valid Up to', F('validUpto'))}
-        {pair('Plant', head.plant, 'Plant Name', F('plantName'))}
-        {pair('Maintenance Order No', head.order, 'Inspection Lot No', head.lot)}
-      </tbody></table>
-      <h2 className="mt-3 mb-1 font-bold">Details of Instrument under Calibration</h2>
-      <table className="w-full border-collapse"><tbody>
-        {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'))}
-        {pair('Make', F('make'), 'Range', F('range'))}
-        {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY)}
-        {pair('Serial No', F('serialNo'), 'Type', F('instType'))}
-      </tbody></table>
-      <h2 className="mt-3 mb-1 font-bold">Master Instrument Digital Details &amp; Calibration Data</h2>
-      <table className="w-full border-collapse">
-        <thead><tr>{['Nomenclature', 'Make/Model', 'Serial No', 'Certificate No', 'Validity'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
-        <tbody>{Array.from({ length: f.masterRows }, (_, i) => (
-          <tr key={i}>{['nom', 'make', 'serial', 'cert', 'validity'].map(k => <td key={k} className={cell}>{F(`m${i}_${k}`)}</td>)}</tr>
-        ))}</tbody>
-      </table>
-      <table className="mt-3 w-full border-collapse text-center">
-        <thead>
-          <tr>{readCols.map(h => <th key={h} rowSpan={2} className={cell}>{h}</th>)}<th colSpan={2} className={cell}>{obs}</th><th colSpan={2} className={cell}>{err}</th></tr>
-          <tr>{['UP ↑', 'DOWN ↓', 'UP ↑', 'DOWN ↓'].map((h, i) => <th key={i} className={cell}>{h}</th>)}</tr>
-        </thead>
-        <tbody>{Array.from({ length: f.rows }, (_, r) => (
-          <tr key={r}><td className={cell}>{r + 1}</td>
-            {Array.from({ length: readCols.length - 1 + 4 }, (_, c) => <td key={c} className={cell}>{F(`r${r}_${c}`, 'text-center')}</td>)}
-          </tr>
-        ))}</tbody>
-      </table>
-      <table className="mt-3 w-full border-collapse"><tbody>
-        <tr><td rowSpan={2} className={`${cell} font-semibold`}>Environmental Condition</td><td className={cell}>Temperature(deg C)</td><td className={cell}>{CAL_ENV.temperature}</td>
-          {f.transmitter && <><td className={cell}>Calibration Reference</td><td className={cell}>{F('calRef')}</td></>}</tr>
-        <tr><td className={cell}>Humidity(%RH)</td><td className={cell}>{CAL_ENV.humidity}</td>
-          {f.transmitter && <><td className={cell}>Calibration Procedure</td><td className={cell}>{F('calProc')}</td></>}</tr>
-      </tbody></table>
-      {f.transmitter && <div className="mt-2"><div className="font-semibold">Remarks:</div>{CAL_REMARKS.map(r => <div key={r}>{r}</div>)}</div>}
-      <table className="cal-sign mt-3 w-full border-collapse"><tbody>
-        <tr><td className={cell} /><th className={cell}>Calibrated By</th><th className={cell}>Witnessed BY</th><th className={cell}>Accepted BY</th></tr>
-        {['NAME', 'SIGNATURE', 'DATE'].map(l => (
-          <tr key={l}><td className={`${cell} font-semibold`}>{l}</td>{['cal', 'wit', 'acc'].map(k => <td key={k} className={`${cell} h-8`}>{l !== 'SIGNATURE' && F(`s_${l}_${k}`)}</td>)}</tr>
-        ))}
-      </tbody></table>
-    </div>
-  );
-};
+const chartColors = ['hsl(var(--primary))', 'hsl(var(--warning))', 'hsl(var(--info))', 'hsl(var(--success))', 'hsl(var(--muted-foreground))'];
+const PAGE_SIZE = 20;
 
 const Calibration = () => {
-  const [head, setHead] = useState({ plant: '', order: '', lot: '' });
-  const [type, setType] = useState<CalibrationType>('pressure-gauge');
-  const [values, setValues] = useState<Values>({});
-  const set = (k: string, x: string) => setValues(p => ({ ...p, [k]: x }));
-  const [loading, setLoading] = useState(false);
-  const fetchFromSap = async () => {
+  const navigate = useNavigate();
+  const { hasAccess } = useRole();
+  const [rows, setRows] = useState<SapWorkOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const sequence = useRef(0);
+  const [search, setSearch] = useState('');
+  const [plant, setPlant] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const canOpenCertificate = hasAccess('/calibration/certificate');
+
+  const refresh = useCallback(async () => {
+    const current = ++sequence.current;
     setLoading(true);
+    setError('');
     try {
-      const r = await fetchCalibrationCertificate({ orderType: CALIBRATION_ORDER_TYPE, ...head });
-      if (r.type) setType(r.type);
-      setValues(r.values);
-      toast.success('Calibration certificate loaded from SAP');
+      const result = await fetchWorkOrderDisplayData();
+      if (current === sequence.current) setRows(calibrationOrders(result.rows));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
-    } finally { setLoading(false); }
+      if (current === sequence.current) {
+        setRows([]);
+        setError(e instanceof Error ? e.message : 'Unable to load calibration orders');
+      }
+    } finally {
+      if (current === sequence.current) setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    return () => { sequence.current += 1; };
+  }, [refresh]);
+
+  const filtered = useMemo(() => rows.filter(row => {
+    const matchesSearch = [row.OrderNumber, row.Description, row.Equipment, row.FunctionalLocation].some(value => value.toLowerCase().includes(search.toLowerCase()));
+    return matchesSearch && (plant === 'all' || row.PlanningPlant === plant) && (status === 'all' || row.Status === status)
+      && (!dateFrom || row.StartDate >= dateFrom) && (!dateTo || (!!row.StartDate && row.StartDate <= dateTo));
+  }), [rows, search, plant, status, dateFrom, dateTo]);
+  useEffect(() => { setPage(1); }, [search, plant, status, dateFrom, dateTo]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const plants = [...new Set(rows.map(row => row.PlanningPlant).filter(Boolean))].sort();
+  const statuses = [...new Set(rows.map(row => row.Status))];
+  const charts = [
+    { title: 'By Status', data: countCalibrationGroups(filtered, 'Status').map(group => ({ ...group, name: STATUS_LABELS[group.name as SapWorkOrder['Status']] || group.name })) },
+    { title: 'By Plant', data: countCalibrationGroups(filtered, 'PlanningPlant') },
+    { title: 'By Work Centre', data: countCalibrationGroups(filtered, 'WorkCenter') },
+  ];
+  const summaries = [
+    { title: 'Total Calibration Orders', value: filtered.length, color: 'text-primary' },
+    { title: 'Released', value: filtered.filter(row => row.Status === 'REL').length, color: 'text-warning' },
+    { title: 'Confirmed', value: filtered.filter(row => row.Status === 'CNF').length, color: 'text-success' },
+    { title: 'Technically Completed', value: filtered.filter(row => row.Status === 'TECO').length, color: 'text-info' },
+  ];
+  const openCertificate = (row?: SapWorkOrder) => {
+    const params = new URLSearchParams();
+    if (row) {
+      params.set('order', row.OrderNumber);
+      if (row.PlanningPlant) params.set('plant', row.PlanningPlant);
+    }
+    navigate(`/calibration/certificate${params.size ? `?${params}` : ''}`);
   };
+
   return (
     <div className="space-y-6">
-      <style>{`@media print {
-        @page { size: A4 portrait; margin: 10mm; }
-        body * { visibility: hidden !important; }
-        .cal-print, .cal-print * { visibility: visible !important; }
-        .cal-print { position: absolute; left: 0; top: 0; width: 100%; }
-        .cal-print tr, .cal-sign { break-inside: avoid; }
-        .no-print { display: none !important; }
-      }`}</style>
-      <div className="no-print">
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Gauge className="h-6 w-6 text-primary" />Calibration</h1>
-        <p className="text-sm text-muted-foreground">Enter the order details, pick the instrument and print the certificate</p>
+      <PageHeader title="Calibration">
+        <Button variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+        {canOpenCertificate && <Button onClick={() => openCertificate()}><FileText className="mr-2 h-4 w-4" />Calibration Certificate</Button>}
+      </PageHeader>
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search calibration orders" placeholder="Search order, equipment or description…" className="pl-9" value={search} onChange={e => setSearch(e.target.value)} /></div>
+          <Button variant="ghost" onClick={() => { setSearch(''); setPlant('all'); setStatus('all'); setDateFrom(''); setDateTo(''); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Select value={plant} onValueChange={setPlant}><SelectTrigger aria-label="Plant filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All Plants</SelectItem>{plants.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
+          <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Status filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All Statuses</SelectItem>{statuses.map(value => <SelectItem key={value} value={value}>{STATUS_LABELS[value]}</SelectItem>)}</SelectContent></Select>
+          <Input type="date" aria-label="Start date from" title="Start date from" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+          <Input type="date" aria-label="Start date to" title="Start date to" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+        </div>
       </div>
-      <Card className="glass-card no-print"><CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="space-y-1"><Label htmlFor="cal-ot">Order Type</Label><Input id="cal-ot" value={CALIBRATION_ORDER_TYPE} disabled readOnly className="bg-muted" /></div>
-        <div className="space-y-1"><Label htmlFor="cal-plant">Plant</Label><Input id="cal-plant" value={head.plant} onChange={e => setHead(h => ({ ...h, plant: e.target.value }))} /></div>
-        <div className="space-y-1"><Label htmlFor="cal-order">Maintenance Order No</Label><Input id="cal-order" value={head.order} onChange={e => setHead(h => ({ ...h, order: e.target.value }))} /></div>
-        <div className="space-y-1"><Label htmlFor="cal-lot">Inspection Lot No</Label><Input id="cal-lot" value={head.lot} onChange={e => setHead(h => ({ ...h, lot: e.target.value }))} /></div>
-        <div className="space-y-1"><Label>Certificate Type</Label>
-          <Select value={type} onValueChange={v => setType(v as CalibrationType)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{CALIBRATION_FORMS.map(f => <SelectItem key={f.type} value={f.type}>{f.label}</SelectItem>)}</SelectContent>
-          </Select>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {summaries.map(summary => <Card key={summary.title} className="glass-card"><CardContent className="p-4"><p className="text-xs text-muted-foreground">{summary.title}</p><p className={`mt-1 text-2xl font-bold ${summary.color}`}>{loading || error ? '—' : summary.value}</p></CardContent></Card>)}
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {charts.map((chart, index) => <Card key={chart.title} className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">{chart.title}</CardTitle></CardHeader><CardContent>
+          {loading || error || !filtered.length ? <div className="flex h-[180px] items-center justify-center text-sm text-muted-foreground">{loading ? 'Loading…' : error ? 'Data unavailable' : 'No calibration orders'}</div> : <ResponsiveContainer width="100%" height={180}>
+            {index === 2 ? <PieChart><Pie data={chart.data} dataKey="count" nameKey="name" outerRadius={65}>{chart.data.map((entry, i) => <Cell key={entry.name} fill={chartColors[i % chartColors.length]} />)}</Pie><Tooltip /></PieChart> : <BarChart data={chart.data}><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="count" radius={[4, 4, 0, 0]}>{chart.data.map((entry, i) => <Cell key={entry.name} fill={chartColors[i % chartColors.length]} />)}</Bar></BarChart>}
+          </ResponsiveContainer>}
+        </CardContent></Card>)}
+      </div>
+      <div className="space-y-3">
+        <h2 className="text-base font-semibold">Calibration Orders <span className="text-muted-foreground">({loading || error ? '—' : filtered.length})</span></h2>
+        <div className="overflow-x-auto rounded-md border">
+          <Table><TableHeader><TableRow>{['Maintenance Order No', 'Description', 'Plant', 'Equipment', 'Status', 'Start Date', 'End Date', ...(canOpenCertificate ? ['Certificate'] : [])].map(label => <TableHead key={label} className="whitespace-nowrap text-xs">{label}</TableHead>)}</TableRow></TableHeader>
+            <TableBody>{loading ? <TableRow><TableCell colSpan={8} className="py-10 text-center"><RingSpinner className="mx-auto h-8 w-8" /><p className="mt-2 text-sm text-muted-foreground">Loading calibration orders from SAP…</p></TableCell></TableRow> : error ? <TableRow><TableCell colSpan={8} className="py-8 text-center"><AlertTriangle className="mx-auto mb-2 h-5 w-5 text-destructive" /><p className="text-sm text-destructive">{error}</p><Button variant="outline" className="mt-3" onClick={() => void refresh()}><RefreshCw className="mr-2 h-4 w-4" />Retry</Button></TableCell></TableRow> : !filtered.length ? <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No calibration orders match the selected filters.</TableCell></TableRow> : filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(row => <TableRow key={row.OrderNumber}>
+              <TableCell className="whitespace-nowrap font-mono text-xs">{row.OrderNumber}</TableCell><TableCell className="min-w-48 text-xs">{row.Description || '—'}</TableCell><TableCell>{row.PlanningPlant || '—'}</TableCell><TableCell className="font-mono text-xs">{row.Equipment || '—'}</TableCell><TableCell><Badge variant="outline" className={row.Status === 'CNF' ? 'border-success/30 bg-success/10 text-success' : 'text-muted-foreground'}>{STATUS_LABELS[row.Status]}</Badge></TableCell><TableCell className="whitespace-nowrap text-xs">{row.StartDate || '—'}</TableCell><TableCell className="whitespace-nowrap text-xs">{row.EndDate || '—'}</TableCell>{canOpenCertificate && <TableCell><Button size="icon" variant="ghost" title={`Open certificate for ${row.OrderNumber}`} aria-label={`Open certificate for ${row.OrderNumber}`} onClick={() => openCertificate(row)}><FileText className="h-4 w-4" /></Button></TableCell>}
+            </TableRow>)}</TableBody>
+          </Table>
         </div>
-        <div className="flex items-end gap-2">
-          <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
-          <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
-          <Button variant="outline" onClick={() => { setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
-        </div>
-      </CardContent></Card>
-      <Certificate key={type} type={type} head={head} v={values} set={set} />
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Page {currentPage} of {totalPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</Button></div></div>
+      </div>
     </div>
   );
 };
