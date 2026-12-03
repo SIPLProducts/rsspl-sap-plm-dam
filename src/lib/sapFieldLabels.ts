@@ -36,7 +36,7 @@ export const WORK_ORDER_FIELD_LABELS: Record<string, string> = {
   SPECIAL_STOCK: 'Special Stock', EKGRP: 'Purchasing Group', RSNUM: 'Reservation Number', RSPOS: 'Reservation Item',
   BANFN: 'Purchase Requisition', BNFPO: 'Requisition Item', WORK_ACTUAL: 'Actual Work', DAUNORE: 'Duration Unit', CALC_KEY: 'Calculation Key',
   MATKL: 'Material Group', MEINS: 'Unit', PREIS: 'Price', WAERS: 'Currency', PEINH: 'Price Unit', KONNR: 'Contract', KTPNR: 'Contract Item', PLANT: 'Plant',
-  ITEM_CAT: 'Item Category', MATXT: 'Material Description', EINHEIT: 'Unit of Measure', BDTER: 'Requirement Date',
+  REVNR: 'Revision', ITEM_CAT: 'Item Category', MATXT: 'Material Description', EINHEIT: 'Unit of Measure', BDTER: 'Requirement Date',
 };
 
 export const workOrderFieldLabel = (key: string): string | undefined => {
