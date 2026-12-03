@@ -56,12 +56,13 @@ const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string =
 
 const clonePayload = <T,>(payload: T): T => JSON.parse(JSON.stringify(payload ?? {}));
 const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE']);
+const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE', 'DATAN']);
 const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
 const formatLeaf = (key: string, value: unknown) => {
   const normalized = key.toUpperCase();
   if (DATE_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').slice(0, 8);
   if (TIME_KEYS.has(normalized)) return String(value ?? '').trim().replace(/[^0-9]/g, '').padEnd(6, '0').slice(0, 6);
+  if (normalized === 'INSPK') return String(value ?? '').trim().slice(0, 12);
   return typeof value === 'string' ? value.trim() : value;
 };
 const normalizeSapKey = (key: string) => key.replace(/[_\s]/g, '').toLowerCase();
@@ -215,7 +216,7 @@ export const callChangeNotification = async (
 export const CHANGE_NOTIFICATION_STRUCTURE = {
   header: ['QMNUM', 'EQUNR', 'QMTXT', 'PRIOK', 'MSAUS', 'STRMN', 'DESSTTIME', 'LTRMN', 'DESENDTM', 'AUSVN',
     'ENDMLFNDATE', 'AUZTV', 'ENDMLFNTIME', 'LONG_TEXT', 'REVISION', 'MALFUNCTION_TPLNR', 'MALFUNCTION_EQUIPMENT',
-    'EFFECT', 'USER_RESPONSIBLE', 'BUKRS'],
+    'EFFECT', 'USER_RESPONSIBLE', 'BUKRS', 'inspk', 'datan'],
   ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
   TASK: ['ITEM_SORT_NO', 'TASK_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE'],
   CAUSE: ['ITEM_SORT_NO', 'CAUSE_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
@@ -243,7 +244,7 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
   const src = asRecord(root[rootKey]);
   const S = CHANGE_NOTIFICATION_STRUCTURE;
   const out: Record<string, unknown> = {};
-  S.header.forEach(key => { out[key] = formatLeaf(key, pickValue(src, key)); });
+  S.header.forEach(key => { out[(key === 'inspk' || key === 'datan') ? (matchingKey(configuredChange, key) || key) : key] = formatLeaf(key, pickValue(src, key)); });
   out.QMNUM = String(out.QMNUM ?? '').replace(/\D/g, '') ? String(out.QMNUM).padStart(12, '0') : out.QMNUM;
   Object.entries(configuredChange).forEach(([key, value]) => {
     if (value && typeof value === 'object') return;

@@ -28,6 +28,8 @@ type Props = {
   showDatesTab?: boolean;
   /** Read-only completion values from the live SAP record. */
   completionDates?: { completionDate?: string; completionTime?: string; referenceDate?: string; referenceTime?: string; inspectionBy?: string; inspectionOn?: string };
+  inspectionEditable?: boolean;
+  onInspectionChange?: (patch: { by?: string; on?: string }) => void;
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items'];
@@ -41,7 +43,7 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes, showDatesTab, completionDates }: Props) {
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes, showDatesTab, completionDates, inspectionEditable, onInspectionChange }: Props) {
   const [innerTab, setInnerTabState] = useState('object');
   const setInnerTab = (tab: string) => { setInnerTabState(tab); if ((tab === 'object' || tab === 'damage') && onItemsSubTabChange) onItemsSubTabChange(tab); };
   useEffect(() => { if (activeTab === 'Tasks') setInnerTabState('tasks'); else if (activeTab === 'Activities') setInnerTabState('activities'); }, [activeTab]);
@@ -112,7 +114,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         <div className="notification-panel-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Section title="Reported by" icon={Users}>{fields.reportedBy}<div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.notificationDate}{fields.notificationTime}</div></Section>
           <Section title="Start/End Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.malfunctionStartDate}{fields.malfunctionStartTime}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{endDateFields.length ? endDateFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Date')}{endTimeFields.length ? endTimeFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Time')}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredStart}{requiredTime('Required Start Time (DESSTTIME)', ['DESSTTIME'], localStartTime, setLocalStartTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredEnd}{requiredTime('Required End Time (DESENDTM)', ['DESENDTM', 'DESSENDTM'], localEndTime, setLocalEndTime)}</div></Section>
-          <Section title="Completion Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Completion Date', completionDates?.completionDate)}{ro('Completion Time', completionDates?.completionTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Reference Date', completionDates?.referenceDate)}{ro('Reference Time', completionDates?.referenceTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Person Responsible for Tech. Inspection', completionDates?.inspectionBy)}{ro('Date of Technical Inspection', completionDates?.inspectionOn)}</div></Section>
+          <Section title="Completion Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Completion Date', completionDates?.completionDate)}{ro('Completion Time', completionDates?.completionTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Reference Date', completionDates?.referenceDate)}{ro('Reference Time', completionDates?.referenceTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{inspectionEditable && onInspectionChange ? <><div className="space-y-1.5"><Label className="text-xs">Person Responsible for Tech. Inspection</Label><Input aria-label="Person Responsible for Tech. Inspection" maxLength={12} value={completionDates?.inspectionBy || ''} onChange={e => onInspectionChange({ by: e.target.value.slice(0, 12) })} /></div><div className="space-y-1.5"><Label className="text-xs">Date of Technical Inspection</Label><Input type="date" aria-label="Date of Technical Inspection" value={completionDates?.inspectionOn || ''} onChange={e => onInspectionChange({ on: e.target.value })} /></div></> : <>{ro('Person Responsible for Tech. Inspection', completionDates?.inspectionBy)}{ro('Date of Technical Inspection', completionDates?.inspectionOn)}</>}</div></Section>
         </div>
       </TabsContent>}
     </div>
