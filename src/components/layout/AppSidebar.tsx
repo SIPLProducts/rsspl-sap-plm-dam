@@ -41,7 +41,6 @@ const workOrderChildren: NavChild[] = [
 ];
 
 const calibrationChildren: NavChild[] = [
-  { title: 'Calibration Dashboard', url: '/calibration', icon: LayoutDashboard, match: p => p === '/calibration' || p === '/calibration/' },
   { title: 'Calibration Certificate', url: '/calibration/certificate', icon: FileText, match: p => p === '/calibration/certificate' },
 ];
 
