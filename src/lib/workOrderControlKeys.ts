@@ -10,3 +10,6 @@ export const controlKeyOptions = (current: unknown): string[] => {
 
 /** Control Key preselected on new Work Order operation rows. */
 export const DEFAULT_WORK_ORDER_CONTROL_KEY = 'PM01';
+
+/** Work Unit (ARBEH) and Duration Unit (DAUNE) preselected on new Work Order operation rows. */
+export const DEFAULT_WORK_ORDER_OPERATION_UNIT = 'H';

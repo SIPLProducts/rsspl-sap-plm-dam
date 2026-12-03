@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
 import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
-import { controlKeyOptions, DEFAULT_WORK_ORDER_CONTROL_KEY } from '@/lib/workOrderControlKeys';
+import { controlKeyOptions, DEFAULT_WORK_ORDER_CONTROL_KEY, DEFAULT_WORK_ORDER_OPERATION_UNIT } from '@/lib/workOrderControlKeys';
 import { calculationKeyOptions } from '@/lib/workOrderCalculationKeys';
 import { itemCategoryOptions } from '@/lib/workOrderItemCategories';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
@@ -84,7 +84,7 @@ export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<
       ? Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([key, v]) => [key, keys.has(key.toUpperCase()) ? (defaults[key.toUpperCase()] ?? '') : v]))
       : row);
   };
-  blank('OPERATIONS', VISIBLE_OPERATION_KEYS, { STEUS: DEFAULT_WORK_ORDER_CONTROL_KEY });
+  blank('OPERATIONS', VISIBLE_OPERATION_KEYS, { STEUS: DEFAULT_WORK_ORDER_CONTROL_KEY, ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT, DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT });
   blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
   return next;
 };
@@ -626,13 +626,13 @@ const CreateWorkOrder = () => {
   const addOperation = () => {
     touchedOperations.current = true;
     const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
-    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: '' as unknown as number, NumberOfPersons: '' as unknown as number, Unit: '' }];
+    const next = [...operationsRef.current, { OperationNumber: num, OperationText: '', ActivityType: '', WorkHours: '' as unknown as number, NumberOfPersons: '' as unknown as number, Unit: DEFAULT_WORK_ORDER_OPERATION_UNIT }];
     operationsRef.current = next;
     setOperations(next);
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: '' }];
+      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT }];
       return payload;
     });
   };
