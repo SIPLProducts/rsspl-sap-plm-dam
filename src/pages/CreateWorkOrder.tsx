@@ -92,6 +92,17 @@ export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<
   blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
   return next;
 };
+/** Create screen: Operations start empty; the template's first row is kept aside so Add can reuse its hidden SAP-only fields. */
+export const splitCreateOperations = (payload: Record<string, unknown>): { payload: Record<string, unknown>; templateRow: Record<string, unknown> } => {
+  const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
+  return { payload: Array.isArray(payload.OPERATIONS) ? { ...payload, OPERATIONS: [] } : payload, templateRow: rows[0] && typeof rows[0] === 'object' ? rows[0] : {} };
+};
+/** Builds a new Create operation row from the template row with screen defaults (PM01, H/H). */
+export const buildNewCreateOperationRow = (templateRow: Record<string, unknown>, num: string): Record<string, unknown> => ({
+  ...((blankVisibleRowValues({ OPERATIONS: [templateRow] }).OPERATIONS as Record<string, unknown>[])[0]),
+  ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT,
+  ...(Object.keys(templateRow).some(k => ['DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase())) ? {} : { DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT }),
+});
 const blankOrNumber = (v: unknown) => (v === '' || v === null || v === undefined ? '' : Number(v)) as number;
 const hasValues = (row: Record<string, unknown>) => Object.values(row).some(v => v !== '' && v !== null && v !== undefined);
 
@@ -334,7 +345,9 @@ const CreateWorkOrder = () => {
     }
   };
   const savedWorkOrder = passedWorkOrder;
-  const createTemplate = useMemo(() => blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>), []);
+  const createTemplateSplit = useMemo(() => splitCreateOperations(blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>)), []);
+  const createTemplate = createTemplateSplit.payload;
+  const operationTemplateRow = useRef<Record<string, unknown>>(createTemplateSplit.templateRow);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -423,9 +436,11 @@ const CreateWorkOrder = () => {
       const root = template && typeof template === 'object' && !Array.isArray(template)
         ? template as Record<string, unknown>
         : {};
-      const payload = blankVisibleRowValues(rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
+      const split = splitCreateOperations(blankVisibleRowValues(rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
         ? root[rootKey] as Record<string, unknown>
-        : root);
+        : root));
+      const payload = split.payload;
+      operationTemplateRow.current = split.templateRow;
       const nextForm = withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill));
       const nextOperations = createOperationsFromPayload(payload);
       const nextComponents = createComponentsFromPayload(payload);
@@ -636,7 +651,7 @@ const CreateWorkOrder = () => {
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT, ...(Object.keys(rows[0] || {}).some(k => ['DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase())) ? {} : { DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT }) }];
+      payload.OPERATIONS = [...rows, buildNewCreateOperationRow(isEditMode ? (rows[0] || {}) : (rows[0] || operationTemplateRow.current), num)];
       return payload;
     });
   };
@@ -1204,6 +1219,7 @@ const CreateWorkOrder = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {operations.length === 0 && <TableRow><TableCell colSpan={visibleOperationColumns.length + extraOperationKeys.length + 1} className="text-center text-sm text-muted-foreground py-8">No operations added. Click "Add" to add operations.</TableCell></TableRow>}
                   {operations.map((op, idx) => (
                     <TableRow key={idx}>
                       {visibleOperationColumns.map((col, ci) => {
