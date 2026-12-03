@@ -144,6 +144,9 @@ export function sapGatewayMiddleware(gateway) {
       if (u.pathname === '/api/sap/proxy' && req.method === 'POST') {
         return send(await gateway.proxy({ authorization: req.headers.authorization, bodyText: await readBody(req) }));
       }
+      if (u.pathname === '/api/sap/health' && req.method === 'GET' && u.searchParams.get('probe') === '1') {
+        return send({ status: 200, json: { ok: true, gateway: true } });
+      }
       if (u.pathname === '/api/sap/health' && req.method === 'GET') {
         return send(await gateway.health({ authorization: req.headers.authorization, url: u.searchParams.get('url') || '' }));
       }

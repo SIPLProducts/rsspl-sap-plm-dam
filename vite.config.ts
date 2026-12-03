@@ -19,7 +19,10 @@ export default defineConfig(({ mode }) => ({
     {
       name: "dam-sap-gateway",
       configureServer(server: ViteDevServer) {
-        server.middlewares.use(sapGatewayMiddleware(createSapGateway(process.env)));
+        // Without server-held settings access the preview uses direct tunnel mode instead.
+        if (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.MIDDLEWARE_URL) {
+          server.middlewares.use(sapGatewayMiddleware(createSapGateway(process.env)));
+        }
       },
     },
     react(),

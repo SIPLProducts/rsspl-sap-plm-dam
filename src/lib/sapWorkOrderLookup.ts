@@ -6,6 +6,7 @@ import {
   fetchSapSystems,
   findActiveConfig,
   resolveProxyEndpoint,
+  detectSapGateway,
   sapGatewayHeaders,
   type SapApiConfig,
   type SapFieldMapping,
@@ -48,11 +49,12 @@ const callProxyWithGetRawBody = async (
   const sapHeaders = buildSapHeaders(requestConfig);
   delete (sapHeaders as Record<string, string>)['X-CSRF-Token'];
   delete (sapHeaders as Record<string, string>)['Content-Length'];
+  await detectSapGateway();
   const proxyUrl = resolveProxyEndpoint(config.connectionModeUrl);
 
   const res = await fetch(proxyUrl, {
     method: 'POST',
-    headers: await sapGatewayHeaders(),
+    headers: await sapGatewayHeaders(config.connectionModePassword),
     body: JSON.stringify({
       url: buildSapUrl(config),
       method: 'GET',

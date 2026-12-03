@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callWorkOrderLookup, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
-import type { SapApiConfig } from '@/lib/sapConfig';
+import { setSapGatewayMode, type SapApiConfig } from '@/lib/sapConfig';
 
 const config: SapApiConfig = {
   id: 'detail', name: 'Work Order Detail', baseUrl: 'http://sap.example',
@@ -10,7 +10,8 @@ const config: SapApiConfig = {
   sapClient: '300', timeout: '30000', status: 'Active', fields: [],
 };
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => setSapGatewayMode(true));
+afterEach(() => { vi.restoreAllMocks(); setSapGatewayMode(null); });
 
 describe('Work Order detail lookup request', () => {
   it('uses the entered order directly without a hardcoded fallback or padding', () => {
@@ -55,5 +56,14 @@ describe('Work Order detail lookup request', () => {
 
     await expect(callWorkOrderLookup(config, { order: '210000000018' }))
       .rejects.toThrow('Invalid or missing x-proxy-secret');
+  });
+
+  it('without a DAM server, calls the saved middleware URL directly with the proxy secret', async () => {
+    setSapGatewayMode(false);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ status: 200, data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    await callWorkOrderLookup(config, { order: '7001' }).catch(() => undefined);
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://middleware.example/proxy');
+    expect((request?.headers as Record<string, string>)['x-proxy-secret']).toBe('secret');
   });
 });

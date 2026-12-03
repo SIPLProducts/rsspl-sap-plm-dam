@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  SapMiddlewareSettings, fetchMiddlewareSettings, saveMiddlewareSettings, loadMiddlewareSettings, resolveMiddlewareBase, isLoopbackMiddlewareUrl,
+  SapMiddlewareSettings, fetchMiddlewareSettings, saveMiddlewareSettings, loadMiddlewareSettings, resolveMiddlewareBase, isLoopbackMiddlewareUrl, detectSapGateway,
 } from '@/lib/sapConfig';
 
 export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
@@ -55,6 +55,8 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
     }
   };
 
+  const [gatewayMode, setGatewayMode] = useState<boolean | null>(null);
+  useEffect(() => { detectSapGateway().then(setGatewayMode); }, []);
   const proxyEndpoint = `${resolveMiddlewareBase(settings.middlewareUrl) || 'http://127.0.0.1:<port>'}/proxy`;
 
   return (
@@ -125,7 +127,7 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
             <Label>Node.js Middleware URL</Label>
             <Input value={settings.middlewareUrl} onChange={e => update({ middlewareUrl: e.target.value })} placeholder="http://127.0.0.1:3009" />
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <span className="font-mono truncate">Server-side: POST {proxyEndpoint}</span>
+              <span className="font-mono truncate">{gatewayMode === false ? 'Direct' : 'Server-side'}: POST {proxyEndpoint}</span>
               {(
                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => { navigator.clipboard.writeText(proxyEndpoint); toast.success('Copied'); }}>
                   <Copy className="h-3 w-3" />
@@ -133,7 +135,9 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
               )}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              {settings.middlewareUrl && !isLoopbackMiddlewareUrl(settings.middlewareUrl)
+              {gatewayMode === false
+                ? 'Direct tunnel mode (no DAM server detected): the browser calls this URL with the proxy secret, as before. On your own servers use http://127.0.0.1:<port>.'
+                : settings.middlewareUrl && !isLoopbackMiddlewareUrl(settings.middlewareUrl)
                 ? <span className="text-destructive">Use the internal address http://127.0.0.1:&lt;port&gt;. Public, tunnel or /api/proxy addresses are not accepted by the server.</span>
                 : 'Server-side middleware URL. The DAM server calls it on this machine; the browser never connects to it. DEV http://127.0.0.1:3009 · QAS http://127.0.0.1:3011 · PRD http://127.0.0.1:3013.'}
             </p>

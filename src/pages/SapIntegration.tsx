@@ -685,7 +685,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* Component                                                           */
 /* ================================================================== */
 import {
-  saveSapConfigs, loadSapConfigs, resolveProxyEndpoint, sapGatewayHeaders,
+  saveSapConfigs, loadSapConfigs, resolveProxyEndpoint, sapGatewayHeaders, detectSapGateway,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings, callSapViaProxy,
@@ -989,6 +989,7 @@ export default function SapIntegration() {
     if (resolved.authType === 'Basic Auth' && !(resolved.username && resolved.password)) {
       toast.warning('No SAP username/password on this card or the active SAP System — SAP may reply 401.');
     }
+    await detectSapGateway();
     const testProxyUrl = resolveProxyEndpoint(resolved.connectionModeUrl);
     setIsTesting(true);
     setNotificationReadDiagnostic(undefined);
@@ -1104,7 +1105,7 @@ export default function SapIntegration() {
             try {
               const res = await fetch(proxyUrl, {
                 method: 'POST',
-                headers: await sapGatewayHeaders(),
+                headers: await sapGatewayHeaders(resolved.connectionModePassword),
                 body: JSON.stringify(proxyPayload),
                 signal: controller.signal,
               });

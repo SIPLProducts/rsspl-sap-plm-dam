@@ -1,5 +1,5 @@
 /** Isolated helpers for the Middleware settings screen: dedicated DAM ports and /health checks. */
-import { SAP_GATEWAY_HEALTH, isLoopbackMiddlewareUrl, sapGatewayHeaders } from '@/lib/sapConfig';
+import { SAP_GATEWAY_HEALTH, isLoopbackMiddlewareUrl, sapGatewayHeaders, detectSapGateway, sapGatewayMode, resolveMiddlewareBase } from '@/lib/sapConfig';
 
 export interface MiddlewarePreset { env: 'DEV' | 'QAS' | 'PRD'; label: string; port: string }
 
@@ -38,7 +38,9 @@ export interface MiddlewareHealthResult {
 }
 
 /** Health is always checked by the server-side gateway; a typed loopback URL is checked before it is saved. */
-export const healthUrl = (middlewareUrl: string) => isLoopbackMiddlewareUrl(middlewareUrl)
+export const healthUrl = (middlewareUrl: string) => sapGatewayMode() === false && resolveMiddlewareBase(middlewareUrl)
+  ? `${resolveMiddlewareBase(middlewareUrl)}/health`
+  : isLoopbackMiddlewareUrl(middlewareUrl)
   ? `${SAP_GATEWAY_HEALTH}?url=${encodeURIComponent(middlewareUrl.trim().replace(/\/+$/, ''))}`
   : SAP_GATEWAY_HEALTH;
 
@@ -51,6 +53,7 @@ export async function checkMiddlewareHealth(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = performance.now();
   try {
+    await detectSapGateway(fetchImpl);
     const res = await fetchImpl(healthUrl(middlewareUrl), { method: 'GET', headers: await sapGatewayHeaders(), signal: controller.signal });
     const latencyMs = Math.round(performance.now() - started);
     let json: any = {};
@@ -66,7 +69,7 @@ export async function checkMiddlewareHealth(
     };
   } catch (e) {
     const aborted = (e as Error)?.name === 'AbortError';
-    return { online: false, latencyMs: Math.round(performance.now() - started), error: aborted ? 'Timed out' : 'Cannot reach the DAM server-side gateway (/api/sap/health)' };
+    return { online: false, latencyMs: Math.round(performance.now() - started), error: aborted ? 'Timed out' : sapGatewayMode() === false ? 'Cannot reach the middleware URL' : 'Cannot reach the DAM server-side gateway (/api/sap/health)' };
   } finally {
     clearTimeout(timer);
   }

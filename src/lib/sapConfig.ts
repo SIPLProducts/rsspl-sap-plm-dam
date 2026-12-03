@@ -29,12 +29,41 @@ export const isLoopbackMiddlewareUrl = (url?: string) => {
 /** The saved internal middleware URL (display only), trailing slash removed. */
 export const resolveMiddlewareBase = (url?: string) => String(url || '').trim().replace(/\/+$/, '');
 
-/** Every browser SAP call goes to the same-origin server-side gateway, whatever URL is saved. */
-export const resolveProxyEndpoint = (_url?: string) => SAP_GATEWAY_PROXY;
+let gatewayPresent: boolean | null = null;
+let gatewayProbe: Promise<boolean> | null = null;
+/** Whether the DAM server gateway runs behind this site (own servers). Lovable hosting returns the app page instead. */
+export const detectSapGateway = (fetchImpl: typeof fetch = fetch): Promise<boolean> => {
+  if (gatewayPresent !== null) return Promise.resolve(gatewayPresent);
+  if (!gatewayProbe) gatewayProbe = (async () => {
+    try {
+      const res = await fetchImpl(`${SAP_GATEWAY_HEALTH}?probe=1`, { method: 'GET', headers: { Accept: 'application/json' } });
+      const type = res.headers.get('content-type') || '';
+      const json = type.includes('json') ? await res.json().catch(() => null) : null;
+      gatewayPresent = !!(json && json.gateway === true);
+    } catch { gatewayPresent = false; }
+    return gatewayPresent;
+  })();
+  return gatewayProbe;
+};
+export const sapGatewayMode = () => gatewayPresent;
+/** Test helper. */
+export const setSapGatewayMode = (value: boolean | null) => { gatewayPresent = value; gatewayProbe = null; };
 
-/** Headers for gateway calls: the signed-in session token, never the proxy secret. */
-export const sapGatewayHeaders = async (): Promise<Record<string, string>> => {
+/** Gateway present -> same-origin /api/sap/proxy; otherwise the saved middleware (e.g. ngrok tunnel) directly, as before. Call detectSapGateway() first. */
+export const resolveProxyEndpoint = (url?: string) => {
+  const base = resolveMiddlewareBase(url);
+  if (gatewayPresent === false && base) return `${base}/proxy`;
+  return SAP_GATEWAY_PROXY;
+};
+
+/** Gateway: session token only (server adds the secret). Direct tunnel: x-proxy-secret like the original transport. */
+export const sapGatewayHeaders = async (proxySecret?: string): Promise<Record<string, string>> => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (gatewayPresent === false) {
+    if (proxySecret) headers['x-proxy-secret'] = proxySecret;
+    headers['ngrok-skip-browser-warning'] = 'true';
+    return headers;
+  }
   try {
     const { data } = await supabase.auth.getSession();
     if (data.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
@@ -824,6 +853,7 @@ const sendSapViaProxy = async (
     delete sapHeaders['X-CSRF-Token'];
   }
 
+  await detectSapGateway();
   const proxyUrl = resolveProxyEndpoint(config.connectionModeUrl);
 
   console.log('🔌 Proxy Request:', {
@@ -858,7 +888,7 @@ const sendSapViaProxy = async (
   try {
     const res = await fetch(proxyUrl, {
       method: 'POST',
-      headers: await sapGatewayHeaders(),
+      headers: await sapGatewayHeaders(config.connectionModePassword),
       body: JSON.stringify(proxyPayload),
       signal: controller.signal,
     });
