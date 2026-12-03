@@ -1,7 +1,10 @@
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { useEffect, useState } from 'react';
-import { Network, Save, Eye, EyeOff, Copy } from 'lucide-react';
+import { Network, Save, Eye, EyeOff, Copy, Activity } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { MIDDLEWARE_PRESETS, applyPortToUrl, isReservedPort, presetForPort, checkMiddlewareHealth, type MiddlewareHealthResult } from '@/lib/middlewareHealth';
+import { MiddlewareHealthBanner } from '@/components/sap/middleware/MiddlewareHealthBanner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +20,15 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [health, setHealth] = useState<MiddlewareHealthResult | null>(null);
+
+  const runHealthCheck = async () => {
+    setChecking(true);
+    try { setHealth(await checkMiddlewareHealth(settings.middlewareUrl)); } finally { setChecking(false); }
+  };
+
+  const setPort = (port: string) => setSettings(prev => ({ ...prev, middlewarePort: port, middlewareUrl: applyPortToUrl(prev.middlewareUrl, port) }));
 
   useEffect(() => {
     let cancelled = false;
@@ -50,15 +62,21 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
   return (
     <Card className="max-w-3xl">
       <CardHeader className="pb-3">
-        <div className="flex items-center gap-2">
-          <Network className="h-4 w-4 text-primary" />
-          <CardTitle className="text-base">Middleware Configuration</CardTitle>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Network className="h-4 w-4 text-primary" />
+            <CardTitle className="text-base">Node.js Middleware</CardTitle>
+          </div>
+          <Button variant="outline" size="sm" className="gap-2" onClick={runHealthCheck} disabled={checking}>
+            {checking ? <RingSpinner className="h-4 w-4 " /> : <Activity className="h-4 w-4" />} Check middleware health
+          </Button>
         </div>
         <CardDescription>
           How the app reaches SAP. Every endpoint inherits these values unless it overrides them.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {health && <MiddlewareHealthBanner result={health} />}
         {loading && (
           <div className="flex items-center gap-2 text-sm"><RingSpinner className="h-4 w-4 " /> Loading…</div>
         )}
@@ -87,7 +105,19 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
           </div>
           <div className="space-y-1.5">
             <Label>Middleware Port</Label>
-            <Input value={settings.middlewarePort} onChange={e => update({ middlewarePort: e.target.value })} placeholder="3009" />
+            <Input value={settings.middlewarePort} onChange={e => setPort(e.target.value)} placeholder="3009" />
+            <div className="flex flex-wrap gap-1.5">
+              {MIDDLEWARE_PRESETS.map(p => (
+                <Button key={p.env} type="button" size="sm" variant={settings.middlewarePort === p.port ? 'default' : 'outline'} className="h-6 px-2 text-[11px]" onClick={() => setPort(p.port)}>
+                  {p.env} · {p.port}
+                </Button>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {isReservedPort(settings.middlewarePort)
+                ? <span className="text-destructive">Port {settings.middlewarePort} belongs to PR Hub — do not use it for DAM.</span>
+                : presetForPort(settings.middlewarePort) ? `${presetForPort(settings.middlewarePort)!.label} middleware port` : 'Custom port'}
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label>Request Timeout (ms)</Label>
@@ -106,7 +136,10 @@ export function MiddlewareTab({ onChanged }: { onChanged?: () => void }) {
             </div>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label>Proxy Secret</Label>
+            <div className="flex items-center gap-2">
+              <Label>Proxy Secret</Label>
+              {settings.proxySecret && <Badge variant="outline" className="h-5 border-primary/40 bg-primary/10 px-1.5 text-[10px] text-primary">SET</Badge>}
+            </div>
             <div className="relative">
               <Input
                 type={showSecret ? 'text' : 'password'}

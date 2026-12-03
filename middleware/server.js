@@ -254,6 +254,8 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'sap-local-middleware',
+    port: PORT,
+    version: require('./package.json').version || '1.0.0',
     time: new Date().toISOString(),
     secretConfigured: Boolean(PROXY_SECRET),
     insecureTls: SAP_INSECURE_TLS,
