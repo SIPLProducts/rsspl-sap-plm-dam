@@ -8,20 +8,39 @@ import { withDemoAdmin } from '@/lib/demoAdminSession';
 import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { trackSapRequest } from '@/lib/sapActivity';
 
-/** Same-origin gateway: Nginx (or the Vite dev server) forwards /api/proxy/* to this environment's middleware port. */
-export const DEFAULT_MIDDLEWARE_GATEWAY = '/api/proxy';
+/** Default internal middleware address (DEV). The browser never calls it; the DAM server-side gateway does. */
+export const DEFAULT_MIDDLEWARE_URL = 'http://127.0.0.1:3009';
+
+/** Same-origin DAM server-side gateway endpoints (server/sapGateway.mjs). */
+export const SAP_GATEWAY_PROXY = '/api/sap/proxy';
+export const SAP_GATEWAY_HEALTH = '/api/sap/health';
 
 /** Legacy tunnel / hosted proxy addresses that must no longer receive DAM traffic. */
 export const isLegacyMiddlewareUrl = (url: string) => /ngrok|onrender\.com/i.test(String(url || ''));
 
-/** Base middleware address: the saved URL, or the same-origin gateway when blank or a legacy tunnel. */
-export const resolveMiddlewareBase = (url?: string) => {
-  const trimmed = String(url || '').trim().replace(/\/+$/, '');
-  return !trimmed || isLegacyMiddlewareUrl(trimmed) ? DEFAULT_MIDDLEWARE_GATEWAY : trimmed;
+/** True for http(s)://127.0.0.1|localhost|[::1] addresses (what the server-side gateway accepts). */
+export const isLoopbackMiddlewareUrl = (url?: string) => {
+  try {
+    const u = new URL(String(url || '').trim());
+    return /^https?:$/.test(u.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
+  } catch { return false; }
 };
 
-/** The middleware /proxy endpoint, e.g. /api/proxy -> /api/proxy/proxy. */
-export const resolveProxyEndpoint = (url?: string) => `${resolveMiddlewareBase(url)}/proxy`;
+/** The saved internal middleware URL (display only), trailing slash removed. */
+export const resolveMiddlewareBase = (url?: string) => String(url || '').trim().replace(/\/+$/, '');
+
+/** Every browser SAP call goes to the same-origin server-side gateway, whatever URL is saved. */
+export const resolveProxyEndpoint = (_url?: string) => SAP_GATEWAY_PROXY;
+
+/** Headers for gateway calls: the signed-in session token, never the proxy secret. */
+export const sapGatewayHeaders = async (): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
+  } catch { /* gateway answers 401 */ }
+  return headers;
+};
 
 export interface SapApiConfig {
   id: string;
@@ -839,10 +858,7 @@ const sendSapViaProxy = async (
   try {
     const res = await fetch(proxyUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-proxy-secret': config.connectionModePassword || '',
-      },
+      headers: await sapGatewayHeaders(),
       body: JSON.stringify(proxyPayload),
       signal: controller.signal,
     });

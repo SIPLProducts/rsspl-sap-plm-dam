@@ -685,7 +685,7 @@ const INITIAL_CONFIGS: ApiConfig[] = [
 /* Component                                                           */
 /* ================================================================== */
 import {
-  saveSapConfigs, loadSapConfigs, resolveProxyEndpoint,
+  saveSapConfigs, loadSapConfigs, resolveProxyEndpoint, sapGatewayHeaders,
   fetchSapConfigs, upsertSapConfig, deleteSapConfig, bulkInsertSapConfigs, type SapApiConfig,
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings, callSapViaProxy,
@@ -1010,7 +1010,6 @@ export default function SapIntegration() {
 
       // Route through proxy: connectionModeUrl = proxy URL, connectionModePassword = proxy secret
       const proxyUrl = resolveProxyEndpoint(resolved.connectionModeUrl);
-      const proxySecret = resolved.connectionModePassword || '';
 
 
       const proxyPayload: Record<string, unknown> = {
@@ -1105,10 +1104,7 @@ export default function SapIntegration() {
             try {
               const res = await fetch(proxyUrl, {
                 method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'x-proxy-secret': proxySecret,
-                },
+                headers: await sapGatewayHeaders(),
                 body: JSON.stringify(proxyPayload),
                 signal: controller.signal,
               });

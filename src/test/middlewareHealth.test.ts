@@ -10,9 +10,9 @@ describe('middleware ports', () => {
     expect(isReservedPort('3012')).toBe(true);
     expect(isReservedPort('3013')).toBe(false);
   });
-  it('builds middleware URL from host + port', () => {
-    expect(applyPortToUrl('http://10.150.1.126:3009', '3013')).toBe('http://10.150.1.126:3013');
-    expect(applyPortToUrl('/', '3013')).toBe('/');
+  it('builds the internal loopback middleware URL from the port', () => {
+    expect(applyPortToUrl('http://127.0.0.1:3009', '3013')).toBe('http://127.0.0.1:3013');
+    expect(applyPortToUrl('/', '3013')).toBe('http://127.0.0.1:3013');
   });
 });
 

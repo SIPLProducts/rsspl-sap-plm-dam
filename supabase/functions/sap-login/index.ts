@@ -29,7 +29,8 @@ Deno.serve(async (req) => {
     const mw: any = (mws ?? [])[0] ?? {}
     const baseUrl = pick(/^https?:\/\/sap-server:8000\/?$/i.test(cfg.base_url || '') ? '' : cfg.base_url, sys?.base_url)
     const username = pick(cfg.username, sys?.username), password = pick(cfg.password, sys?.password)
-    const proxyBase = pick(cfg.connection_mode_url, mw.middleware_url)
+    // This function runs in its own container, where 127.0.0.1 is not the host: SAP_MIDDLEWARE_URL overrides it.
+    const proxyBase = Deno.env.get('SAP_MIDDLEWARE_URL') || pick(cfg.connection_mode_url, mw.middleware_url)
     const secret = pick(cfg.connection_mode_password, mw.proxy_secret)
     const timeout = parseInt(pick(cfg.timeout, mw.timeout)) || 30000
     const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }

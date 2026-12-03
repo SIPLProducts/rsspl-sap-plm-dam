@@ -6,6 +6,7 @@ import {
   fetchSapSystems,
   findActiveConfig,
   resolveProxyEndpoint,
+  sapGatewayHeaders,
   type SapApiConfig,
   type SapFieldMapping,
 } from '@/lib/sapConfig';
@@ -51,10 +52,7 @@ const callProxyWithGetRawBody = async (
 
   const res = await fetch(proxyUrl, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-proxy-secret': config.connectionModePassword || '',
-    },
+    headers: await sapGatewayHeaders(),
     body: JSON.stringify({
       url: buildSapUrl(config),
       method: 'GET',

@@ -1,5 +1,5 @@
 /** Isolated helpers for the Middleware settings screen: dedicated DAM ports and /health checks. */
-import { resolveMiddlewareBase } from '@/lib/sapConfig';
+import { SAP_GATEWAY_HEALTH, isLoopbackMiddlewareUrl, sapGatewayHeaders } from '@/lib/sapConfig';
 
 export interface MiddlewarePreset { env: 'DEV' | 'QAS' | 'PRD'; label: string; port: string }
 
@@ -14,17 +14,14 @@ export const RESERVED_PR_HUB_PORTS = ['3010', '3012'];
 
 export const isReservedPort = (port: string) => RESERVED_PR_HUB_PORTS.includes(String(port).trim());
 
-/** Replace (or add) the port in an absolute middleware URL; relative gateway paths (e.g. /api/proxy) are returned unchanged. */
+/** Internal middleware address for a port: keeps the saved loopback host, otherwise http://127.0.0.1:<port>. */
 export const applyPortToUrl = (url: string, port: string): string => {
+  const p = String(port).trim();
   const trimmed = (url || '').trim();
-  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return trimmed;
-  try {
-    const u = new URL(trimmed);
-    u.port = String(port).trim();
-    return u.toString().replace(/\/$/, '');
-  } catch {
-    return trimmed;
+  if (isLoopbackMiddlewareUrl(trimmed)) {
+    try { const u = new URL(trimmed); u.port = p; return u.toString().replace(/\/$/, ''); } catch { /* fall through */ }
   }
+  return p ? `http://127.0.0.1:${p}` : trimmed;
 };
 
 export const presetForPort = (port: string) => MIDDLEWARE_PRESETS.find(p => p.port === String(port).trim());
@@ -36,11 +33,14 @@ export interface MiddlewareHealthResult {
   port?: number;
   version?: string;
   secretConfigured?: boolean;
+  middlewareUrl?: string;
   error?: string;
 }
 
-/** /api/proxy -> /api/proxy/health; blank or legacy tunnel URLs use the same-origin gateway. */
-export const healthUrl = (middlewareUrl: string) => `${resolveMiddlewareBase(middlewareUrl)}/health`;
+/** Health is always checked by the server-side gateway; a typed loopback URL is checked before it is saved. */
+export const healthUrl = (middlewareUrl: string) => isLoopbackMiddlewareUrl(middlewareUrl)
+  ? `${SAP_GATEWAY_HEALTH}?url=${encodeURIComponent(middlewareUrl.trim().replace(/\/+$/, ''))}`
+  : SAP_GATEWAY_HEALTH;
 
 export async function checkMiddlewareHealth(
   middlewareUrl: string,
@@ -51,7 +51,7 @@ export async function checkMiddlewareHealth(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = performance.now();
   try {
-    const res = await fetchImpl(healthUrl(middlewareUrl), { method: 'GET', signal: controller.signal });
+    const res = await fetchImpl(healthUrl(middlewareUrl), { method: 'GET', headers: await sapGatewayHeaders(), signal: controller.signal });
     const latencyMs = Math.round(performance.now() - started);
     let json: any = {};
     try { json = await res.json(); } catch { /* non-JSON */ }
@@ -61,11 +61,12 @@ export async function checkMiddlewareHealth(
       port: typeof json?.port === 'number' ? json.port : undefined,
       version: typeof json?.version === 'string' ? json.version : undefined,
       secretConfigured: typeof json?.secretConfigured === 'boolean' ? json.secretConfigured : undefined,
-      error: online ? undefined : (res.ok ? 'Response is not a DAM middleware health reply' : `HTTP ${res.status}`),
+      middlewareUrl: typeof json?.middlewareUrl === 'string' ? json.middlewareUrl : undefined,
+      error: online ? undefined : (typeof json?.error === 'string' ? json.error : res.ok ? 'Response is not a DAM middleware health reply' : `HTTP ${res.status}`),
     };
   } catch (e) {
     const aborted = (e as Error)?.name === 'AbortError';
-    return { online: false, latencyMs: Math.round(performance.now() - started), error: aborted ? 'Timed out' : 'Cannot reach middleware (network/CORS)' };
+    return { online: false, latencyMs: Math.round(performance.now() - started), error: aborted ? 'Timed out' : 'Cannot reach the DAM server-side gateway (/api/sap/health)' };
   } finally {
     clearTimeout(timer);
   }

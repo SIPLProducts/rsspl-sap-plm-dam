@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+// Dev only: the same server-side SAP gateway the DAM app server runs in production.
+import { createSapGateway, sapGatewayMiddleware } from "./server/sapGateway.mjs";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -12,16 +14,14 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
-    // Same-origin gateway for local development: /api/proxy/* -> DEV middleware (3009).
-    proxy: {
-      "/api/proxy": {
-        target: process.env.DAM_MIDDLEWARE_TARGET || "http://127.0.0.1:3009",
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/api\/proxy/, "") || "/",
-      },
-    },
   },
   plugins: [
+    {
+      name: "dam-sap-gateway",
+      configureServer(server: { middlewares: { use: (fn: unknown) => void } }) {
+        server.middlewares.use(sapGatewayMiddleware(createSapGateway(process.env)));
+      },
+    },
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
