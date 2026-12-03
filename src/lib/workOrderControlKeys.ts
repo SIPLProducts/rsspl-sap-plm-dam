@@ -7,3 +7,6 @@ export const controlKeyOptions = (current: unknown): string[] => {
   const list: string[] = [...WORK_ORDER_CONTROL_KEYS];
   return value && !list.includes(value) ? [...list, value] : list;
 };
+
+/** Control Key preselected on new Work Order operation rows. */
+export const DEFAULT_WORK_ORDER_CONTROL_KEY = 'PM01';

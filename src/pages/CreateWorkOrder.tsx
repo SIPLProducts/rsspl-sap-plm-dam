@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
 import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
-import { controlKeyOptions } from '@/lib/workOrderControlKeys';
+import { controlKeyOptions, DEFAULT_WORK_ORDER_CONTROL_KEY } from '@/lib/workOrderControlKeys';
 import { calculationKeyOptions } from '@/lib/workOrderCalculationKeys';
 import { itemCategoryOptions } from '@/lib/workOrderItemCategories';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
@@ -77,14 +77,14 @@ const VISIBLE_COMPONENT_KEYS = visibleRowKeys(COMPONENT_COLUMNS);
 /** Create screen: visible Operation/Component boxes start blank; hidden SAP-only keys keep their configured values. */
 export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<string, unknown> => {
   const next = { ...payload };
-  const blank = (collection: string, keys: Set<string>) => {
+  const blank = (collection: string, keys: Set<string>, defaults: Record<string, unknown> = {}) => {
     const k = Object.keys(next).find(x => x.toUpperCase() === collection);
     if (!k || !Array.isArray(next[k])) return;
     next[k] = (next[k] as unknown[]).map(row => row && typeof row === 'object' && !Array.isArray(row)
-      ? Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([key, v]) => [key, keys.has(key.toUpperCase()) ? '' : v]))
+      ? Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([key, v]) => [key, keys.has(key.toUpperCase()) ? (defaults[key.toUpperCase()] ?? '') : v]))
       : row);
   };
-  blank('OPERATIONS', VISIBLE_OPERATION_KEYS);
+  blank('OPERATIONS', VISIBLE_OPERATION_KEYS, { STEUS: DEFAULT_WORK_ORDER_CONTROL_KEY });
   blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
   return next;
 };
