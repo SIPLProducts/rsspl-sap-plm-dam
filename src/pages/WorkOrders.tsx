@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeader, StatusBadge, PriorityBadge } from '@/components/shared/StatusBadges';
-import { AlertTriangle, CheckCircle, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye, Pencil, Play, Plus, Search, RotateCcw, RefreshCw, X, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as UITooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -47,7 +47,7 @@ const displayValueForWorkOrder = (workOrder: SapWorkOrder, path: string): unknow
 
 const WorkOrders = () => {
   const navigate = useNavigate();
-  const { isReadOnly } = useRole();
+  const { isReadOnly, hasAccess } = useRole();
   const [sapWorkOrders, setSapWorkOrders] = useState<SapWorkOrder[]>([]);
   const [displayFieldMappings, setDisplayFieldMappings] = useState<SapFieldMapping[]>([]);
   const [loading, setLoading] = useState(false);
@@ -569,18 +569,19 @@ const WorkOrders = () => {
                     {field.uiFieldName || field.sapParameter}
                   </TableHead>
                 ))}
+                <TableHead className="w-24"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-10">
+                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-10">
                     <span className="inline-flex items-center gap-2"><RingSpinner className="h-4 w-4 " /> Loading work orders from SAP…</span>
                   </TableCell>
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="py-10">
+                  <TableCell colSpan={displayFields.length + 2} className="py-10">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertTriangle className="h-6 w-6 text-destructive" />
                       <p className="text-sm text-destructive max-w-xl break-words">{error}</p>
@@ -590,7 +591,7 @@ const WorkOrders = () => {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={displayFields.length + 1} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={displayFields.length + 2} className="text-center text-sm text-muted-foreground py-8">
                     {workOrders.length ? 'No work orders match the selected filters.' : 'SAP returned no work orders.'}
                   </TableCell>
                 </TableRow>
@@ -623,6 +624,12 @@ const WorkOrders = () => {
                        const complex = value !== null && typeof value === 'object';
                        return <TableCell key={path} className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-normal break-words' : 'text-xs whitespace-nowrap'} title={displayed}>{displayed}</TableCell>;
                      })}
+                    <TableCell className="whitespace-nowrap" onClick={event => event.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Display" aria-label={`Display work order ${wo.OrderNumber}`} onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}/display`)}><Eye className="h-3.5 w-3.5" /></Button>
+                        {hasAccess('/work-orders/edit') && <Button variant="ghost" size="icon" className="h-7 w-7" title="Change" aria-label={`Change work order ${wo.OrderNumber}`} onClick={() => navigate(`/work-orders/${encodeURIComponent(wo.OrderNumber)}`)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                      </div>
+                    </TableCell>
                   </TableRow>
                   );
                 })
