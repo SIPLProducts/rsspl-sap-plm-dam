@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     {
       name: "dam-sap-gateway",
-      configureServer(server: { middlewares: { use: (fn: unknown) => void } }) {
+      configureServer(server: ViteDevServer) {
         server.middlewares.use(sapGatewayMiddleware(createSapGateway(process.env)));
       },
     },
