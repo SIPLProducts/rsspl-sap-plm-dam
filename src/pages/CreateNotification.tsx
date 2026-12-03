@@ -1824,6 +1824,12 @@ const CreateNotification = () => {
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
         revisionEditable={!isLocked} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
         requiredTimes={priorityTimes}
+        showDatesTab={isEditMode}
+        completionDates={isEditMode ? {
+          completionDate: sapCleanDate(liveSapValue(headerRow, 'QMDAB')), completionTime: sapCleanTime(liveSapValue(headerRow, 'QMZAB')),
+          referenceDate: sapCleanDate(liveSapValue(headerRow, 'BEZDT', 'REFDATE')), referenceTime: sapCleanTime(liveSapValue(headerRow, 'BEZUR', 'REFTIME')),
+          inspectionBy: liveSapValue(headerRow, 'TECH_INSPECTION_BY', 'ERNAM_TI'), inspectionOn: sapCleanDate(liveSapValue(headerRow, 'TECH_INSPECTION_ON', 'DATE_TI')),
+        } : undefined}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">

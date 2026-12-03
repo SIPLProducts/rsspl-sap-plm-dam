@@ -24,6 +24,10 @@ type Props = {
   onRevisionChange?: (value: string) => void;
   onItemsSubTabChange?: (tab: 'object' | 'damage') => void;
   requiredTimes?: { start?: string; end?: string; seq: number };
+  /** Change/Display only: shows the SAP-style Dates tab after Items. */
+  showDatesTab?: boolean;
+  /** Read-only completion values from the live SAP record. */
+  completionDates?: { completionDate?: string; completionTime?: string; referenceDate?: string; referenceTime?: string; inspectionBy?: string; inspectionOn?: string };
 };
 
 const tabs = ['Notification', 'Malfunction data', 'Items'];
@@ -37,7 +41,7 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes }: Props) {
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes, showDatesTab, completionDates }: Props) {
   const [innerTab, setInnerTabState] = useState('object');
   const setInnerTab = (tab: string) => { setInnerTabState(tab); if ((tab === 'object' || tab === 'damage') && onItemsSubTabChange) onItemsSubTabChange(tab); };
   useEffect(() => { if (activeTab === 'Tasks') setInnerTabState('tasks'); else if (activeTab === 'Activities') setInnerTabState('activities'); }, [activeTab]);
@@ -74,11 +78,12 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     if (!exists && words === 'revision' && revisionEditable && onRevisionChange) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={revisionValue || ''} onChange={event => onRevisionChange(event.target.value)} /></div>;
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={words === 'breakdowndurationunit' ? durationUnit || '' : ''} readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
+  const ro = (label: string, value?: string) => <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={value || ''} readOnly className="bg-muted/30" /></div>;
   const topTab = activeTab === 'Tasks' || activeTab === 'Activities' ? 'Items' : activeTab;
   return <Tabs value={topTab} onValueChange={onTabChange} className="notification-tabs min-w-0">
     <div className="notification-tabbar overflow-x-auto border-b border-border">
       <TabsList aria-label="Notification sections" className="h-auto w-max justify-start gap-1 rounded-none bg-transparent p-0">
-        {tabs.map((tab, index) => { const Icon = tabIcons[index]; return <TabsTrigger key={tab} value={tab} className="-mb-px h-11 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 text-sm font-semibold text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{Icon && <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />}{tabLabels[tab] || tab}</TabsTrigger>; })}
+        {(showDatesTab ? [...tabs, 'Dates'] : tabs).map((tab, index) => { const Icon = tabIcons[index] ?? CalendarDays; return <TabsTrigger key={tab} value={tab} className="-mb-px h-11 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 text-sm font-semibold text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{Icon && <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />}{tabLabels[tab] || tab}</TabsTrigger>; })}
       </TabsList>
     </div>
     <div className="min-h-96 pt-5">
@@ -103,6 +108,13 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
       <TabsContent value="Items" className="mt-0">
         <Tabs value={innerTab} onValueChange={setInnerTab} className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="object" className="min-w-24 rounded-sm text-xs">Object Parts</TabsTrigger><TabsTrigger value="damage" className="min-w-24 rounded-sm text-xs">Damage Parts</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger><TabsTrigger value="tasks" className="min-w-24 rounded-sm text-xs">Tasks</TabsTrigger><TabsTrigger value="activities" className="min-w-24 rounded-sm text-xs">Activities</TabsTrigger></TabsList></div><TabsContent value="object">{innerTab === 'object' ? items : null}</TabsContent><TabsContent value="damage">{innerTab === 'damage' ? items : null}</TabsContent><TabsContent value="causes">{causes}</TabsContent><TabsContent value="tasks">{tasks}</TabsContent><TabsContent value="activities">{activities}</TabsContent></Tabs>
       </TabsContent>
+      {showDatesTab && <TabsContent value="Dates" className="mt-0">
+        <div className="notification-panel-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <Section title="Reported by" icon={Users}>{fields.reportedBy}<div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.notificationDate}{fields.notificationTime}</div></Section>
+          <Section title="Start/End Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.malfunctionStartDate}{fields.malfunctionStartTime}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{endDateFields.length ? endDateFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Date')}{endTimeFields.length ? endTimeFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Time')}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredStart}{requiredTime('Required Start Time (DESSTTIME)', ['DESSTTIME'], localStartTime, setLocalStartTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{fields.requiredEnd}{requiredTime('Required End Time (DESENDTM)', ['DESENDTM', 'DESSENDTM'], localEndTime, setLocalEndTime)}</div></Section>
+          <Section title="Completion Dates" icon={CalendarDays}><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Completion Date', completionDates?.completionDate)}{ro('Completion Time', completionDates?.completionTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Reference Date', completionDates?.referenceDate)}{ro('Reference Time', completionDates?.referenceTime)}</div><div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{ro('Tech. Inspection by', completionDates?.inspectionBy)}{ro('Tech. Inspection on', completionDates?.inspectionOn)}</div></Section>
+        </div>
+      </TabsContent>}
     </div>
   </Tabs>;
 }
