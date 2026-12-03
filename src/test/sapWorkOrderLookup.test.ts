@@ -30,8 +30,9 @@ describe('Work Order detail lookup request', () => {
     const [, request] = fetchMock.mock.calls[0];
     const proxyPayload = JSON.parse(String(request?.body));
 
-    expect(fetchMock).toHaveBeenCalledWith('https://middleware.example/proxy', expect.objectContaining({ method: 'POST' }));
-    expect((request?.headers as Record<string, string>)['x-proxy-secret']).toBe('secret');
+    // Browser goes to the same-origin server gateway; the proxy secret is added server-side.
+    expect(fetchMock).toHaveBeenCalledWith('/api/sap/proxy', expect.objectContaining({ method: 'POST' }));
+    expect((request?.headers as Record<string, string>)['x-proxy-secret']).toBeUndefined();
     expect(proxyPayload).toMatchObject({
       url: 'http://sap.example/dam/workorder/order?sap-client=300',
       method: 'GET',

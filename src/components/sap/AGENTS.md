@@ -1,3 +1,3 @@
 # Middleware settings UI
 - Health checks, dedicated DAM port presets and PR Hub reserved-port warnings live in `src/lib/middlewareHealth.ts` and `components/sap/middleware/`; they are display/helpers only and never change `resolveConfig` or the proxy transport.
-- SAP calls go to the same-origin gateway `/api/proxy` (resolveProxyEndpoint → `/api/proxy/proxy`, health `/api/proxy/health`); blank or legacy ngrok/onrender URLs fall back to it, so the browser never targets an external tunnel. The web server maps /api/proxy to each environment's middleware port.
+- Browser SAP calls and health checks go only to the same-origin server gateway (`server/sapGateway.mjs`: `/api/sap/proxy`, `/api/sap/health`), which reads the saved loopback Middleware URL (http://127.0.0.1:<port>), adds the proxy secret and server-held SAP credentials, and forwards the envelope unchanged; the browser never calls 127.0.0.1 (PR Hub pattern).
