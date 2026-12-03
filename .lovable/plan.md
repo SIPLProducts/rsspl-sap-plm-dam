@@ -7,6 +7,7 @@
 - On your own Ubuntu servers (Production/Quality), the internal address remains the right setup.
 
 - Your second screenshot shows the same root cause. The app asked `/api/sap/proxy` for notifications, but this site has no DAM server, so it got back the web page itself (`<!doctype ...`) instead of SAP data. That's the "Unexpected token '<' ... is not valid JSON" error, and it affects every SAP screen on that site.
+- The third screenshot shows the same error on `rsspldam.siplproducts.com`. That address is served by Lovable hosting, which has no DAM server, so it needs the direct-tunnel fallback below.
 
 ## Fix: use the server gateway where it exists, otherwise the direct tunnel as before
 - **Own servers (Prod/Quality with the DAM app server running):** nothing changes. Calls go Browser -> DAM server -> `http://127.0.0.1:<port>` -> SAP.
