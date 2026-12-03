@@ -50,6 +50,7 @@ import { liveSapValue } from '@/lib/notificationLiveValue';
 import { pickNotificationFetchConfig, fetchNotificationDetail } from '@/lib/sapNotificationFetch';
 import { getNotificationConfig, callNotificationDisplay, cleanDate as sapCleanDate, cleanTime as sapCleanTime } from '@/lib/sapNotifications';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
+import { NOTIFICATION_TYPE_OPTIONS } from '@/lib/notificationTypes';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
 import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } from '@/lib/sapNotificationPriority';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
@@ -618,20 +619,14 @@ const CreateNotification = () => {
   useEffect(() => {
     if (notifType.trim().toUpperCase() !== 'R2') setBreakdownError(false);
   }, [notifType]);
-  const [notifTypeOptions, setNotifTypeOptions] = useState<SapF4Option[]>([]);
+  const [notifTypeOptions, setNotifTypeOptions] = useState<SapF4Option[]>(NOTIFICATION_TYPE_OPTIONS);
   const [notifTypeOptionsLoading, setNotifTypeOptionsLoading] = useState(false);
   const [notifTypeOptionsError, setNotifTypeOptionsError] = useState('');
   const [notifTypePickerOpen, setNotifTypePickerOpen] = useState(false);
+  // Notification Types are a fixed list; they are not fetched from SAP.
   const loadNotifTypeOptions = useCallback(async () => {
-    setNotifTypeOptionsLoading(true);
     setNotifTypeOptionsError('');
-    try {
-      setNotifTypeOptions(await fetchFunctionalLocationF4Options('qmart'));
-    } catch (error) {
-      setNotifTypeOptionsError(error instanceof Error ? error.message : 'Unable to load Notification Type values');
-    } finally {
-      setNotifTypeOptionsLoading(false);
-    }
+    setNotifTypeOptions(NOTIFICATION_TYPE_OPTIONS);
   }, []);
 
   useEffect(() => {
