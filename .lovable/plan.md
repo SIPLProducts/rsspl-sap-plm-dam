@@ -6,6 +6,8 @@
 - The Lovable preview and published Lovable site have no DAM server behind them, and the preview cannot read the proxy secret server-side. So the tunnel URL gets rejected, the red warning appears, and SAP calls fail there.
 - On your own Ubuntu servers (Production/Quality), the internal address remains the right setup.
 
+- Your second screenshot shows the same root cause. The app asked `/api/sap/proxy` for notifications, but this site has no DAM server, so it got back the web page itself (`<!doctype ...`) instead of SAP data. That's the "Unexpected token '<' ... is not valid JSON" error, and it affects every SAP screen on that site.
+
 ## Fix: use the server gateway where it exists, otherwise the direct tunnel as before
 - **Own servers (Prod/Quality with the DAM app server running):** nothing changes. Calls go Browser -> DAM server -> `http://127.0.0.1:<port>` -> SAP.
 - **Lovable preview and Lovable-hosted app (no DAM server):** the app calls the saved Middleware URL (the ngrok tunnel) directly with the proxy secret, exactly as it did before the gateway change.
