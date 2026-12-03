@@ -64,10 +64,11 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-organization', tab: 'additional', title: 'Organization', layout: 'sap-rows', slots: [
     { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT'], size: 'xs' },
     { label: 'Controlling Area', aliases: ['KOKRS'], textAliases: ['KOKRS_TXT', 'KOKRS_TEXT'], size: 'xs' },
-    { label: 'Responsible CCtr', aliases: ['KOSTV'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT'], size: 'sm' },
+    { label: 'Responsible CCtr', aliases: ['KOSTV', 'RESPCCTR'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT'], size: 'sm' },
     { label: 'Profit Center', aliases: ['PRCTR'], textAliases: ['PRCTR_TXT', 'PRCTR_TEXT'], size: 'sm' },
-    { label: 'Object Class', aliases: ['SCOPE', 'CLAS'], size: 'sm' },
-    { label: 'Processing group', aliases: ['PLGKZ'], size: 'xs' },
+    { label: 'Object Class', aliases: ['SCOPE', 'CLAS', 'OBJECTCLASS'], size: 'sm' },
+    { label: 'Processing group', aliases: ['PLGKZ', 'PROCESS_GROUP'], size: 'xs' },
+    { label: 'Maintenance Plant', aliases: ['MAIN_PLANT'], size: 'xs' },
     { label: 'WBS Element', aliases: ['PSPEL'], size: 'md' },
     { label: 'Project Definition', aliases: ['PSPID', 'PROJN'], size: 'md' },
     { label: 'Subnetwrk of/Oprtn.', aliases: ['AUFNT'], pairAliases: ['APLZT'], size: 'sm' },
@@ -94,30 +95,32 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Cost Center', aliases: ['KOSTL'], textAliases: ['KOSTL_TXT', 'KOSTL_TEXT'], size: 'sm', inline: { label: 'CO Area', aliases: ['KOKRS'] } },
     { label: 'WBS Element', aliases: ['PSPEL'], size: 'md' },
   ] },
-  { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Last order', 'LAST_ORDER'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
-  { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY'), s('Group', 'PLNNR'), s('Group Counter', 'PLNAL')] },
+  { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Order Reference', 'LAST_ORDER', 'LAST_ORD'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
+  { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY', 'TASK_LIST_TYPE'), s('Task List Group', 'PLNNR', 'TASK_LISTGRP'), s('Group Counter', 'PLNAL', 'GROUP_COUNTER')] },
   { key: 'sap-admin', tab: 'control', title: 'Administrative data', layout: 'sap-rows', slots: [
-    { label: 'Entered By', aliases: ['ERNAM'], size: 'sm' },
-    { label: 'Created On', aliases: ['ERDAT'], size: 'sm' },
-    { label: 'Changed By', aliases: ['AENAM'], size: 'sm' },
-    { label: 'Changed On', aliases: ['AEDAT'], size: 'sm' },
+    { label: 'Entered By', aliases: ['ERNAM', 'ENTERED_BY'], size: 'sm' },
+    { label: 'Created On', aliases: ['ERDAT', 'ENTER_DATE'], size: 'sm' },
+    { label: 'Changed By', aliases: ['AENAM', 'CHANGED_BY'], size: 'sm' },
+    { label: 'Changed On', aliases: ['AEDAT', 'CHANGE_DATE'], size: 'sm' },
+    { label: 'Order Planning ID', aliases: ['ORDPLANID'], size: 'sm' },
   ] },
   { key: 'sap-planning-indicator', tab: 'control', title: 'Planning indicator', layout: 'sap-rows', slots: [
     { label: 'Planning indicator', aliases: ['PLKNZ', 'IPHAS'], kind: 'radio', options: [{ value: '1', label: 'Planned order' }, { value: '2', label: 'Immediate order' }, { value: '3', label: 'Unplanned order' }] },
   ] },
   { key: 'sap-parameters', tab: 'control', title: 'Parameters', layout: 'sap-rows', rowCols: 2, slots: [
-    { label: 'Costing Sheet', aliases: ['KALSM'], size: 'xs' },
+    { label: 'Costing Sheet', aliases: ['KALSM', 'CSTG_SHEET'], size: 'xs' },
     { label: 'Status Profile', aliases: ['STSMA'], size: 'sm' },
-    { label: 'Overhead key', aliases: ['ZSCHL'], size: 'xs' },
-    { label: 'PriorityType', aliases: ['ARTPR'], size: 'xs' },
-    { label: 'Plnd Costing Va', aliases: ['KLVARP'], size: 'xs' },
+    { label: 'Overhead key', aliases: ['ZSCHL', 'OVERHEAD_KEY'], size: 'xs' },
+    { label: 'PriorityType', aliases: ['ARTPR', 'PRIOTYPE'], size: 'xs' },
+    { label: 'Plnd Costing Va', aliases: ['KLVARP', 'CSTGVAPPLN'], size: 'xs' },
     { label: 'Category', aliases: ['AUTYP'], size: 'xs' },
-    { label: 'Act. Costing Va', aliases: ['KLVARI'], size: 'xs' },
+    { label: 'Act. Costing Va', aliases: ['KLVARI', 'CSTGVARACT'], size: 'xs' },
     { label: 'MaintProfile', aliases: ['MAINT_PROFILE'], size: 'sm' },
     { label: 'RA Key', aliases: ['ABGSL'], size: 'xs' },
     { label: 'ExternProfile', aliases: ['EXT_PROFILE'], size: 'sm' },
     { label: 'Op./act. incrmt', aliases: ['OP_INCR', 'AUFKT'], size: 'xs' },
     { label: 'Mat.Profile', aliases: ['MAT_PROFILE'], size: 'sm' },
+    { label: 'Network Profile', aliases: ['NETWORK_PROFILE'], size: 'sm' },
   ] },
   { key: 'sap-reservations', tab: 'control', title: 'Reservations/purchase requisitions', layout: 'sap-rows', slots: [
     { label: 'Res./Purc. req.', aliases: ['RSORD'], kind: 'select', options: [{ value: '1', label: 'Never' }, { value: '2', label: 'From release' }, { value: '3', label: 'Immediately' }] },
@@ -132,12 +135,25 @@ export const workOrderSapTables: WorkOrderSapTable[] = [
   { tab: 'objects', title: 'Object List', aliases: ['OBJECTS', 'OBJECT_LIST', 'OBJK'], empty: 'No objects returned by SAP', columns: [s('Sort', 'SORTF', 'SORT', 'COUNTER'), s('Serial No.', 'SERNR', 'SERMAT'), s('Material', 'MATNR'), s('Material description', 'MAKTX', 'MATL_DESC'), s('Equipment', 'EQUNR', 'EQUIPMENT'), s('Object Description', 'EQKTX', 'EQUIDESCR'), s('Functional loc.', 'TPLNR', 'FUNCLOC_DISP', 'FUNCT_LOC'), s('FuncLocDescrip.', 'PLTXT', 'FUNCLDESCR'), s('Notification', 'IHNUM', 'QMNUM', 'NOTIF_NO'), s('Description', 'QMTXT', 'KTEXT', 'SHORT_TEXT'), s('Assembly', 'BAUTL')] },
 ];
 
+export const WORK_ORDER_NESTED_SECTIONS = ['ORG_DATA', 'PLANNING', 'CONTROL_DATA'];
 export function pickByAliases(source: Record<string, unknown> | undefined, aliases: string[]): unknown {
   if (!source) return undefined;
   const keys = Object.keys(source);
   for (const alias of aliases) {
     const key = keys.find(k => k.toUpperCase() === alias.toUpperCase());
     if (key !== undefined && source[key] !== undefined && source[key] !== null) return source[key];
+  }
+  // Display-only fallback: Work Order Fetch nests extra header data in these objects; top-level keys keep priority.
+  for (const section of WORK_ORDER_NESTED_SECTIONS) {
+    const nestedKey = keys.find(k => k.toUpperCase() === section);
+    const nested = nestedKey ? source[nestedKey] : undefined;
+    if (!nested || typeof nested !== 'object' || Array.isArray(nested)) continue;
+    const nestedKeys = Object.keys(nested);
+    for (const alias of aliases) {
+      const key = nestedKeys.find(k => k.toUpperCase() === alias.toUpperCase());
+      const value = key === undefined ? undefined : (nested as Record<string, unknown>)[key];
+      if (value !== undefined && value !== null) return value === '0000-00-00' ? '' : value;
+    }
   }
   return undefined;
 }

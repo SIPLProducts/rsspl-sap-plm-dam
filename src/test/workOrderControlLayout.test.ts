@@ -7,7 +7,7 @@ describe('Work Order Control tab layout', () => {
     expect(control.map(section => section.title)).toEqual(['Administrative data', 'Planning indicator', 'Parameters', 'Reservations/purchase requisitions']);
   });
   it('lists SAP parameter fields', () => {
-    expect(control[2].slots.map(slot => slot.label)).toEqual(['Costing Sheet', 'Status Profile', 'Overhead key', 'PriorityType', 'Plnd Costing Va', 'Category', 'Act. Costing Va', 'MaintProfile', 'RA Key', 'ExternProfile', 'Op./act. incrmt', 'Mat.Profile']);
+    expect(control[2].slots.map(slot => slot.label)).toEqual(['Costing Sheet', 'Status Profile', 'Overhead key', 'PriorityType', 'Plnd Costing Va', 'Category', 'Act. Costing Va', 'MaintProfile', 'RA Key', 'ExternProfile', 'Op./act. incrmt', 'Mat.Profile', 'Network Profile']);
   });
   it('offers three planning indicator choices', () => {
     expect(control[1].slots[0].options?.map(option => option.label)).toEqual(['Planned order', 'Immediate order', 'Unplanned order']);
