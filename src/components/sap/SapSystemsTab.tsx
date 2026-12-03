@@ -128,7 +128,7 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
         name: 'SAP system test',
         system: draft.environment,
         baseUrl: draft.baseUrl,
-        endpointPath: '/',
+        endpointPath: '/sap/bc/ping',
         method: 'GET',
         authType: 'Basic Auth',
         username: draft.username,
@@ -140,13 +140,17 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
         timeout: mw.timeout || '30000',
         status: 'Active',
       });
-      if (res.status >= 200 && res.status < 500) {
-        toast.success(`Reached SAP — HTTP ${res.status}`);
+      if (res.status === 200) {
+        toast.success('Connected — login OK');
+      } else if (res.status === 401) {
+        toast.error('SAP reached, but username/password rejected (HTTP 401). If the middleware rejected the request, check the proxy secret.');
+      } else if (res.status === 403 || res.status === 404) {
+        toast.warning(`Ping check returned HTTP ${res.status} — login not verified. The ping service may be disabled or access denied; ask SAP Basis to check /sap/bc/ping in SICF. If this response is from the middleware, check its access settings.`);
       } else {
-        toast.error(`Connection failed (HTTP ${res.status})`);
+        toast.error(`Cannot verify SAP connection (HTTP ${res.status})`);
       }
     } catch (e) {
-      toast.error('Connection failed: ' + saveErrorMessage(e));
+      toast.error('Cannot reach SAP: ' + saveErrorMessage(e));
     } finally {
       setTesting(false);
     }
