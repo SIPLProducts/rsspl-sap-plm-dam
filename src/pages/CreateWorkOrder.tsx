@@ -1133,7 +1133,7 @@ const CreateWorkOrder = () => {
       <Tabs defaultValue="header" className="work-order-tab-workspace">
         <div className="work-order-tabs-scroll">
           <TabsList className="work-order-tabs">
-            {workOrderTabs.map(tab => {
+            {workOrderTabs.filter(tab => tab.key !== 'partner').map(tab => {
               const count = tab.key === 'operations' ? operations.length : tab.key === 'components' ? components.length : null;
               return <TabsTrigger key={tab.key} value={tab.key} className="work-order-tab" aria-label={tab.label}>{(() => { const Icon = workOrderTabIcons[tab.key]; return Icon ? <Icon className="work-order-tab-icon h-3.5 w-3.5" aria-hidden="true" /> : null; })()}{tab.label}{count ? ` (${count})` : ''}</TabsTrigger>;
             })}
