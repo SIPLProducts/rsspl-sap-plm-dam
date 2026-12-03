@@ -65,7 +65,9 @@ const CalibrationCertificate = () => {
           <Button variant="outline" onClick={() => { setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
       </CardContent></Card>
-      <CalibrationPrintForm key={type} type={type} head={head} v={values} set={set} />
+      <div className="overflow-x-auto print:overflow-visible">
+        <CalibrationPrintForm key={type} type={type} head={head} v={values} set={set} />
+      </div>
     </div>
   );
 };

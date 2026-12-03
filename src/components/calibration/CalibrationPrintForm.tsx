@@ -17,7 +17,7 @@ export const CalibrationPrintForm = ({ type, head, v, set }: { type: Calibration
   const obs = f.transmitter ? f.columns[3] : f.columns[2];
   const err = f.transmitter ? f.columns[4] : f.columns[3];
   return (
-    <div className="cal-print mx-auto max-w-4xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
+    <div className="cal-print mx-auto min-w-[700px] max-w-4xl rounded-md border bg-background p-6 text-foreground text-[11px] print:min-w-0 print:max-w-none print:border-0 print:p-0">
       <div className="flex items-center gap-3 border-b border-foreground/60 pb-2">
         <img src="/renvion-logo.png" alt="Renvion" className="h-12 w-auto" />
         <div className="flex-1 text-center"><div className="text-base font-bold">{CAL_COMPANY}</div><div>{CAL_ADDRESS}</div></div>

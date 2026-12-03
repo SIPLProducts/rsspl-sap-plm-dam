@@ -1,0 +1,2 @@
+# Calibration isolation
+- Keep the dashboard subset/aggregation and printable form in this module, with separate lazy dashboard and certificate pages; reuse existing SAP transports unchanged to avoid affecting Work Orders or certificate contracts.
