@@ -61,7 +61,6 @@ export const sapGatewayHeaders = async (proxySecret?: string): Promise<Record<st
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (gatewayPresent === false) {
     if (proxySecret) headers['x-proxy-secret'] = proxySecret;
-    headers['ngrok-skip-browser-warning'] = 'true';
     return headers;
   }
   try {

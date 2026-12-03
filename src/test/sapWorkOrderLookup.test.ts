@@ -64,6 +64,6 @@ describe('Work Order detail lookup request', () => {
     await callWorkOrderLookup(config, { order: '7001' }).catch(() => undefined);
     const [url, request] = fetchMock.mock.calls[0];
     expect(url).toBe('https://middleware.example/proxy');
-    expect((request?.headers as Record<string, string>)['x-proxy-secret']).toBe('secret');
+    expect(request?.headers).toEqual({ 'Content-Type': 'application/json', 'x-proxy-secret': 'secret' });
   });
 });
