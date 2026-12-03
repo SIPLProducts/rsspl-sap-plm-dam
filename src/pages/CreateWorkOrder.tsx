@@ -912,8 +912,11 @@ const CreateWorkOrder = () => {
     gltrp: { value: form.EndDate, update: value => updateForm('EndDate', value) },
   };
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
+  // Create screen only: Activity Type is not shown; its value still travels in the payload unchanged.
+  const isActivityTypeKey = (key: string) => ['LARNT', 'ACTTYPE', 'ACTIVITY_TYPE'].includes(key.toUpperCase());
+  const visibleOperationColumns = isEditMode ? operationColumns : operationColumns.filter(c => !(c.aliases ?? []).some(isActivityTypeKey) && !(c.field && isActivityTypeKey(c.field.key)));
   const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
-  const extraOperationKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'OPERATIONS'), OPERATION_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'OPERATIONS', OPERATION_COLUMNS.flatMap(c => c.aliases), HIDDEN_OPERATION_KEYS);
+  const extraOperationKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'OPERATIONS'), OPERATION_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'OPERATIONS', OPERATION_COLUMNS.flatMap(c => c.aliases), HIDDEN_OPERATION_KEYS).filter(key => !isActivityTypeKey(key));
   const extraComponentKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'COMPONENTS'), COMPONENT_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'COMPONENTS', COMPONENT_COLUMNS.flatMap(c => c.aliases), HIDDEN_COMPONENT_KEYS);
   const [externalOpIndex, setExternalOpIndex] = useState<number | null>(null);
   const operationBindings: Record<string, keyof Operation> = {
@@ -1191,7 +1194,7 @@ const CreateWorkOrder = () => {
               <Table className="min-w-max text-xs">
                 <TableHeader>
                   <TableRow>
-                    {operationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
+                    {visibleOperationColumns.map((col, ci) => <TableHead key={col.id} title={col.title} style={{ minWidth: col.width }} className={`h-8 px-2 text-xs ${ci === 0 ? 'sticky left-0 z-10 bg-muted' : ''}`}>{col.label}</TableHead>)}
                     {extraOperationKeys.map(key => <TableHead key={`extra-${key}`} className="h-8 px-2 text-xs" style={{ minWidth: 130 }}>{workOrderFieldLabel(key) ?? humanizeSapField(key)}</TableHead>)}
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
@@ -1199,7 +1202,7 @@ const CreateWorkOrder = () => {
                 <TableBody>
                   {operations.map((op, idx) => (
                     <TableRow key={idx}>
-                      {operationColumns.map((col, ci) => {
+                      {visibleOperationColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
                         if (!isDisplayMode && (col.aliases ?? []).includes('INDET')) { const draftKey = `operations.${idx}.${col.id}`; const live = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''; const current = String(uiFields[draftKey] ?? (live || (field ? pickByAliases(configuredRows('operations')[idx] || {}, col.aliases ?? []) : '')) ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => setUiFields(previous => ({ ...previous, [draftKey]: e.target.value }))} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{calculationKeyOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
