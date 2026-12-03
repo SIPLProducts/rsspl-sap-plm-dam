@@ -84,7 +84,11 @@ export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<
       ? Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([key, v]) => [key, keys.has(key.toUpperCase()) ? (defaults[key.toUpperCase()] ?? '') : v]))
       : row);
   };
-  blank('OPERATIONS', VISIBLE_OPERATION_KEYS, { STEUS: DEFAULT_WORK_ORDER_CONTROL_KEY, ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT, DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT });
+  blank('OPERATIONS', VISIBLE_OPERATION_KEYS, { STEUS: DEFAULT_WORK_ORDER_CONTROL_KEY, ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT, DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT, DAUNORE: DEFAULT_WORK_ORDER_OPERATION_UNIT, DURATION_NORMAL_UNIT: DEFAULT_WORK_ORDER_OPERATION_UNIT });
+  const opsKey = Object.keys(next).find(x => x.toUpperCase() === 'OPERATIONS');
+  if (opsKey && Array.isArray(next[opsKey])) next[opsKey] = (next[opsKey] as unknown[]).map(row => row && typeof row === 'object' && !Array.isArray(row)
+    && !Object.keys(row).some(k => ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase()))
+    ? { ...(row as Record<string, unknown>), DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT } : row);
   blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
   return next;
 };
@@ -632,7 +636,7 @@ const CreateWorkOrder = () => {
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT }];
+      payload.OPERATIONS = [...rows, { ...((blankVisibleRowValues({ OPERATIONS: [rows[0] || {}] }).OPERATIONS as Record<string, unknown>[])[0]), ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT, ...(Object.keys(rows[0] || {}).some(k => ['DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase())) ? {} : { DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT }) }];
       return payload;
     });
   };
