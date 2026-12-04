@@ -1068,8 +1068,8 @@ const CreateNotification = () => {
         QMNUM: sapQmnum,
         ...(() => { const ie = inspectionEditsRef.current; const own = sameNotificationId(ie.id, editNotifNumber); return {
           qmnam: String(reportedBy || (liveSapValue(liveRow, 'QMNAM') ?? '')).trim(),
-          inspk: (own && ie.by !== undefined ? ie.by : String(liveSapValue(liveRow, 'INSPK') ?? '')).slice(0, 12),
-          datan: own && ie.on !== undefined ? ie.on : sapCleanDate(liveSapValue(liveRow, 'DATAN')),
+          inspk: (own && ie.by !== undefined ? ie.by : String(liveSapValue(liveRow, 'INSPK', 'TECH_INSPECTION_BY', 'ERNAM_TI') ?? '')).trim().slice(0, 12),
+          datan: own && ie.on !== undefined ? ie.on : sapCleanDate(liveSapValue(liveRow, 'DATAN', 'TECH_INSPECTION_ON', 'DATE_TI')),
         }; })(),
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),

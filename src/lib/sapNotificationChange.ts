@@ -256,7 +256,11 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
     return value;
   };
   S.header.forEach(key => {
-    if (SCREEN_KEYS.has(key)) out[matchingKey(configuredChange, key) || key] = formatLeaf(key, pickLatest(key));
+    if (SCREEN_KEYS.has(key)) {
+      // inspk/datan: the screen value (lowercase key) is authoritative, blank included.
+      const exact = key !== 'qmnam' && Object.prototype.hasOwnProperty.call(src, key) && (src[key] === null || typeof src[key] !== 'object');
+      out[matchingKey(configuredChange, key) || key] = formatLeaf(key, exact ? (src[key] ?? '') : pickLatest(key));
+    }
     else out[key] = formatLeaf(key, pickValue(src, key));
   });
   out.QMNUM = String(out.QMNUM ?? '').replace(/\D/g, '') ? String(out.QMNUM).padStart(12, '0') : out.QMNUM;
