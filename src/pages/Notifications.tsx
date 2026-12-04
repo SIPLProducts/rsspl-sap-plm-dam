@@ -210,7 +210,7 @@ const Notifications = () => {
   );
   const tableColumnCount = displayFields.length + 2;
   const [drawerRow, setDrawerRow] = useState<SapNotification | null>(null);
-  const convertToWorkOrder = (n: SapNotification) => navigate('/work-orders/create', { state: { fromNotification: workOrderPrefillFromNotification(n) } });
+  const convertToWorkOrder = (n: SapNotification) => navigate('/work-orders/create', { state: { fromNotification: workOrderPrefillFromNotification(n), returnTo: '/notifications' } });
   const shortNum = (v: string) => (v || '').replace(/^0+/, '') || v;
   const selectedNotification = !loading && !error ? paginatedData.find(row => row.NotificationNumber === selectedId && row.SapResponse) : undefined;
   const visibleSelectionId = selectedNotification?.NotificationNumber;
