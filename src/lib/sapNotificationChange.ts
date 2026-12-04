@@ -216,7 +216,7 @@ export const callChangeNotification = async (
 export const CHANGE_NOTIFICATION_STRUCTURE = {
   header: ['QMNUM', 'EQUNR', 'QMTXT', 'PRIOK', 'MSAUS', 'STRMN', 'DESSTTIME', 'LTRMN', 'DESENDTM', 'AUSVN',
     'ENDMLFNDATE', 'AUZTV', 'ENDMLFNTIME', 'LONG_TEXT', 'REVISION', 'MALFUNCTION_TPLNR', 'MALFUNCTION_EQUIPMENT',
-    'EFFECT', 'USER_RESPONSIBLE', 'BUKRS', 'inspk', 'datan'],
+    'EFFECT', 'USER_RESPONSIBLE', 'BUKRS', 'qmnam', 'inspk', 'datan'],
   ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
   TASK: ['ITEM_SORT_NO', 'TASK_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE'],
   CAUSE: ['ITEM_SORT_NO', 'CAUSE_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
@@ -244,7 +244,21 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
   const src = asRecord(root[rootKey]);
   const S = CHANGE_NOTIFICATION_STRUCTURE;
   const out: Record<string, unknown> = {};
-  S.header.forEach(key => { out[(key === 'inspk' || key === 'datan') ? (matchingKey(configuredChange, key) || key) : key] = formatLeaf(key, pickValue(src, key)); });
+  const SCREEN_KEYS = new Set(['qmnam', 'inspk', 'datan']);
+  // Several keys may differ only by case (blanked template copy + screen value): the last non-blank wins.
+  const pickLatest = (key: string) => {
+    let value: unknown = '';
+    Object.keys(src).forEach(k => {
+      if (k.toLowerCase() !== key.toLowerCase()) return;
+      const v = src[k];
+      if (v !== null && v !== undefined && typeof v !== 'object' && String(v).trim() !== '') value = v;
+    });
+    return value;
+  };
+  S.header.forEach(key => {
+    if (SCREEN_KEYS.has(key)) out[matchingKey(configuredChange, key) || key] = formatLeaf(key, pickLatest(key));
+    else out[key] = formatLeaf(key, pickValue(src, key));
+  });
   out.QMNUM = String(out.QMNUM ?? '').replace(/\D/g, '') ? String(out.QMNUM).padStart(12, '0') : out.QMNUM;
   Object.entries(configuredChange).forEach(([key, value]) => {
     if (value && typeof value === 'object') return;

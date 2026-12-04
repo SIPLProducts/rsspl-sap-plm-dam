@@ -1067,6 +1067,7 @@ const CreateNotification = () => {
         BUKRS: String(fetchedCompanyCode ?? headerValues.companyCode ?? ''),
         QMNUM: sapQmnum,
         ...(() => { const ie = inspectionEditsRef.current; const own = sameNotificationId(ie.id, editNotifNumber); return {
+          qmnam: String(reportedBy || (liveSapValue(liveRow, 'QMNAM') ?? '')).trim(),
           inspk: (own && ie.by !== undefined ? ie.by : String(liveSapValue(liveRow, 'INSPK') ?? '')).slice(0, 12),
           datan: own && ie.on !== undefined ? ie.on : sapCleanDate(liveSapValue(liveRow, 'DATAN')),
         }; })(),
