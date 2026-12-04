@@ -21,7 +21,7 @@ const KNOWN: Array<[string, string, LineColumn['kind']?]> = [
   ['WORK_FINISH_DATE', 'Actual Work Finish Date', 'date'], ['WORK_FINISH_TIME', 'Actual Work Finish Time'],
   ['FORECAST_END_DATE', 'Forecast End Date', 'date'], ['FORECAST_END_TIME', 'Forecast End Time'],
   ['REASON', 'Reason for Confirmation'], ['CONFIRMATION_TEXT', 'Confirmation Remarks/Text'],
-  ['OPERATION_SHORT_TEXT', 'Short Text of the Operation'],
+  ['OPERATION_SHORT_TEXT', 'Short Text of the Operation'], ['SYSTEM_STATUS', 'SYSTEM_STATUS'],
   ['EXECUTION_START_DATE', 'Scheduled Execution Start Date', 'date'], ['EXECUTION_END_DATE', 'Scheduled Execution End Date', 'date'],
   ['FORECAST_WORK', 'Forecast Work'],
   ['EARLIEST_START_DATE', 'Earliest Scheduled Start Date', 'date'], ['LATEST_START_DATE', 'Latest Scheduled Start Date', 'date'],
@@ -34,6 +34,15 @@ const KNOWN: Array<[string, string, LineColumn['kind']?]> = [
   ['TOTAL_ACTUAL_END_DATE', 'Actual End Date of Operation', 'date'], ['TOTAL_ACTUAL_END_TIME', 'Actual End Time of Operation'],
 ];
 const HIDDEN = new Set(['ORDER', 'ACTIVITY_ALIAS']);
+/** Only these columns are shown (presentation only; hidden values stay on the line and are still sent to SAP). */
+export const SHOWN_LINE_KEYS = new Set([
+  'OPERATION', 'OPERATION_SHORT_TEXT', 'SYSTEM_STATUS', 'PLANT', 'WORK_CENTER', 'ACTUAL_WORK', 'UNIT',
+  'REMAINING_WORK', 'REMAINING_WORK_UNIT', 'ACTUAL_DURATION', 'ACTUAL_DURATION_UNIT', 'FINAL_CONFIRMATION',
+  'NO_REMAINING_WORK', 'CLEAR_OPEN_RESERVATIONS', 'POSTING_DATE', 'WORK_START_DATE', 'WORK_START_TIME',
+  'WORK_FINISH_DATE', 'WORK_FINISH_TIME', 'REASON', 'CONFIRMATION_TEXT',
+  'VORNR', 'ACTIVITY', 'LTXA1', 'WERKS', 'ARBPL', 'ISMNW', 'WORKHOURS', 'ARBEH', 'OFMNW', 'OFMNU',
+  'AUERU', 'LEKNW', 'AUSOR', 'BUDAT', 'ISDD', 'ISDZ', 'IEDD', 'IEDZ', 'GRUND', 'CONF_TEXT',
+]);
 
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
 const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '' && String(v) !== '0000-00-00';
@@ -46,16 +55,12 @@ export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineCol
   let activityShown = false;
   for (const [key, label, kind = 'text'] of KNOWN) {
     used.add(key);
-    if (!present(key)) continue;
+    if (!present(key) || !SHOWN_LINE_KEYS.has(key)) continue;
     if (label === 'Activity') { if (activityShown || lines.some(l => hasValue(l?.OPERATION))) continue; activityShown = true; }
     if (key === 'WORKHOURS' && cols.some(c => c.key === 'ISMNW')) continue;
     cols.push({ key, label, kind });
   }
-  const extra: string[] = [];
-  for (const l of lines) for (const [k, v] of Object.entries(l || {})) {
-    if (!used.has(k) && !HIDDEN.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
-  }
-  return [...cols, ...extra.map(key => ({ key, label: key, kind: 'text' as const }))];
+  return cols;
 };
 
 export const formatLineCell = (value: unknown, kind: LineColumn['kind']) => {

@@ -4,10 +4,10 @@ import { buildLineColumns, formatLineCell } from './orderConfirmationLines';
 describe('buildLineColumns', () => {
   it('orders known SAP keys like IW42', () => {
     const cols = buildLineColumns([{ LTXA1: 'x', ARBPL: '3750EL', RUECK: '136145', ACTIVITY: '0010' }]);
-    expect(cols.map(c => c.key)).toEqual(['RUECK', 'ACTIVITY', 'ARBPL', 'LTXA1']);
+    expect(cols.map(c => c.key)).toEqual(['ACTIVITY', 'ARBPL', 'LTXA1']);
   });
-  it('appends unknown returned keys', () => {
-    expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY', 'NEWFIELD']);
+  it('hides columns outside the required list', () => {
+    expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY']);
   });
   it('keeps columns SAP returned empty', () => {
     expect(buildLineColumns([{ ACTIVITY: '0010', GRUND: '' }]).map(c => c.key)).toEqual(['ACTIVITY', 'GRUND']);
@@ -37,5 +37,13 @@ describe('empty SAP fields', () => {
   it('keeps flag columns when every line has blank flags', () => {
     const cols = _b([{ OPERATION: '0010', FINAL_CONFIRMATION: '', NO_REMAINING_WORK: '', CLEAR_OPEN_RESERVATIONS: '' }]);
     expect(cols.filter(c => c.kind === 'flag').map(c => c.key)).toEqual(['FINAL_CONFIRMATION', 'NO_REMAINING_WORK', 'CLEAR_OPEN_RESERVATIONS']);
+  });
+});
+
+describe('required Order Confirmation columns', () => {
+  it('hides scheduled and cumulative columns but keeps their values on the line', () => {
+    const line = { OPERATION: '0010', REASON: 'R', EARLIEST_END_DATE: '20260927', TOTAL_CUMULATIVE_ACTUAL_WORK: '8.000' };
+    expect(buildLineColumns([line]).map(c => c.key)).toEqual(['OPERATION', 'REASON']);
+    expect(line.EARLIEST_END_DATE).toBe('20260927');
   });
 });
