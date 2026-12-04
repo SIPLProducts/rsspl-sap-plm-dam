@@ -1482,7 +1482,7 @@ const CreateNotification = () => {
   );
   const workspaceFields = {
     ...(isEditMode ? { orderType: (<div className="space-y-1.5">
-      <Label htmlFor="notification-order-type" className="text-xs">Order Type</Label>
+      <Label htmlFor="notification-order-type" className="text-xs">Order Number</Label>
       <div className="flex gap-2">
         <Input id="notification-order-type" value={orderTypeValue} readOnly disabled />
         <Button type="button" variant="outline" size="icon" aria-label="Display work order" title="Display work order" className="shrink-0 text-muted-foreground hover:text-primary" disabled={!orderTypeValue} onClick={() => navigate(`/work-orders/${encodeURIComponent(orderTypeValue)}/display`)}>
