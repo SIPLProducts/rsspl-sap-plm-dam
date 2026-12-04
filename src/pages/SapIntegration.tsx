@@ -38,7 +38,7 @@ import { CHANGE_WORK_CENTER_SAMPLE_PAYLOAD, CHANGE_WORK_CENTER_SAMPLE_RESPONSE }
 import { DISPLAY_CLASS_MASTER_SAMPLE_PAYLOAD, DISPLAY_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMaster';
 import { CREATE_CLASS_MASTER_SAMPLE_PAYLOAD, CREATE_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMasterCreate';
 import { CHANGE_CLASS_MASTER_SAMPLE_PAYLOAD, CHANGE_CLASS_MASTER_SAMPLE_RESPONSE } from '@/lib/sapClassMasterChange';
-import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, isWorkOrderLookupApi, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
+import { WORK_ORDER_LOOKUP_SAMPLE_PAYLOAD, callWorkOrderLookup, isWorkOrderLookupApi, isWorkOrderLookupBody, normalizeWorkOrderLookupPayload } from '@/lib/sapWorkOrderLookup';
 import { loadLatestStockLookupPayload, saveLatestStockLookupPayload } from '@/lib/sapStockLookup';
 import { CREATE_NOTIFICATION_SAMPLE_PAYLOAD, callCreateNotification, getSapCreateNotificationBusinessResult, normalizeCreateNotificationPayload, saveCreateNotificationTemplate } from '@/lib/sapNotificationCreate';
 import { callCreateTaskList, getSapCreateTaskListBusinessResult, loadCreateTaskListTemplate, normalizeCreateTaskListPayload, saveCreateTaskListTemplate } from '@/lib/sapTaskListCreate';
@@ -1040,7 +1040,7 @@ export default function SapIntegration() {
           proxyPayload.body = normalizeChangeWorkOrderPayload(proxyPayload.body);
         } else if (isOrderConfirmationDisplayConfig(editingConfig)) {
           proxyPayload.body = normalizeOrderConfirmationFetchPayload(proxyPayload.body);
-        } else if (isWorkOrderLookupConfig(editingConfig)) {
+        } else if (isWorkOrderLookupConfig(editingConfig) && isWorkOrderLookupBody(proxyPayload.body)) {
           proxyPayload.body = normalizeWorkOrderLookupPayload(proxyPayload.body);
         } else if (isChangeFunctionalLocationConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeFunctionalLocationPayload(proxyPayload.body);
@@ -1086,7 +1086,7 @@ export default function SapIntegration() {
         ? await callChangeWorkOrder(sapConfig, proxyPayload.body)
         : isOrderConfirmationDisplayConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callOrderConfirmationDetails(sapConfig, proxyPayload.body)
-        : isWorkOrderLookupConfig(editingConfig)
+        : isWorkOrderLookupConfig(editingConfig) && isWorkOrderLookupBody(proxyPayload.body)
         ? await callWorkOrderLookup(sapConfig, proxyPayload.body)
         : isChangeFunctionalLocationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeFunctionalLocation(sapConfig, proxyPayload.body)

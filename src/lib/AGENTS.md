@@ -17,3 +17,4 @@
 - The Measuring Equipment Points API (Equipment → measuring points F4) is a GET to */mes_document/doc whose body template wraps equnr in a `point` object (fallback: name mentions Equipment); Document Display excludes it.
 
 - The IW43-style Display (`/order-confirmation/display`) is read-only and reuses the Mass Fetch API unchanged, grouping reply rows by operation in `orderConfirmationDisplay.ts`.
+- API Settings Send Request on */workorder/order applies the detail-lookup body rewrite only when the body asks for order/AUFNR (isWorkOrderLookupBody); other bodies (e.g. Order Type Fetch WORD_TYPE) are sent as typed, matching Postman.

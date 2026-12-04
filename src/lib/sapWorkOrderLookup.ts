@@ -34,6 +34,14 @@ export const isWorkOrderLookupApi = (cfg: { name?: string; endpointPath?: string
     || /(get|fetch|lookup|display|detail)\s+work\s*orders?|work\s*order\s*(lookup|detail|display|get|fetch)/i.test(name);
 };
 
+/** True when a body asks the detail lookup for an order (or is empty/not an object). */
+export const isWorkOrderLookupBody = (payload: unknown) => {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return true;
+  const keys = Object.keys(payload as Record<string, unknown>);
+  if (keys.length === 0) return true;
+  return keys.some(k => ['order', 'aufnr'].includes(k.toLowerCase()));
+};
+
 export const normalizeWorkOrderLookupPayload = (payload: unknown) => {
   const source = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
   const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? '').trim();
