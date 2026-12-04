@@ -612,16 +612,16 @@ const CreateWorkOrder = () => {
     else if (col.field.path.startsWith('ui.')) { const key = `components.${idx}.${col.field.key}`; setUiFields(prev => ({ ...prev, [key]: value })); }
     else updateConfiguredValue('components', col.field.key, normalizedFieldValue(col.field, value), idx);
   };
-  const lookupComponent = async (idx: number) => {
+  const lookupComponent = async (idx: number, picked?: string) => {
     if (isDisplayMode) return;
-    const matnr = componentCellValue(idx, ['MATNR']).trim();
+    const matnr = (picked ?? componentCellValue(idx, ['MATNR'])).trim();
     if (!matnr || componentFetchedMaterial.current[idx] === matnr) return;
     componentFetchedMaterial.current[idx] = matnr;
     const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
     componentFetchSeq.current[idx] = seq;
     try {
       const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
-      if (componentFetchSeq.current[idx] !== seq || componentCellValue(idx, ['MATNR']).trim() !== matnr) return;
+      if (componentFetchSeq.current[idx] !== seq || (picked === undefined && componentCellValue(idx, ['MATNR']).trim() !== matnr)) return;
       if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
       for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
     } catch (error) {
@@ -1342,7 +1342,9 @@ const CreateWorkOrder = () => {
                         if (col.multiline) return <TableCell key={col.id} className={cellClass}><Textarea aria-label={`${col.title} ${idx + 1}`} rows={1} value={String(displayFieldValue(field, value) ?? '')} onChange={e => { e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px`; if (boundKey) updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number); else updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx); }} ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }} className="min-h-7 py-1 text-xs resize-none whitespace-pre-wrap break-words overflow-hidden" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         if (!isDisplayMode && isItemCat) { const current = String(displayFieldValue(field, value) ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => boundKey ? updateComponent(idx, boundKey, e.target.value) : updateConfiguredValue('components', field.key, e.target.value, idx)} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{itemCategoryOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
                         const isMaterialCell = col.aliases?.includes('MATNR');
-                        return <TableCell key={col.id} className={cellClass}><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onKeyDown={isMaterialCell ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupComponent(idx); } } : undefined} onBlur={isMaterialCell ? () => { void lookupComponent(idx); } : undefined} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                        const materialInput = <Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onKeyDown={isMaterialCell ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupComponent(idx); } } : undefined} onBlur={isMaterialCell ? () => { void lookupComponent(idx); } : undefined} onChange={e => boundKey ? updateComponent(idx, boundKey, normalizedFieldValue(field, e.target.value) as string | number) : updateConfiguredValue('components', field.key, normalizedFieldValue(field, e.target.value), idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} />;
+                        if (isMaterialCell && !isDisplayMode) return <TableCell key={col.id} className={cellClass}><div className="flex items-center gap-1">{materialInput}<SapF4PickerButton field="matnr" label={workOrderF4Label('matnr')} onSelect={picked => { const v = normalizedFieldValue(field, picked); if (boundKey) updateComponent(idx, boundKey, v as string | number); else updateConfiguredValue('components', field.key, v, idx); void lookupComponent(idx, String(v ?? picked)); }} /></div></TableCell>;
+                        return <TableCell key={col.id} className={cellClass}>{materialInput}</TableCell>;
                       })}
                       {extraComponentKeys.map(key => <TableCell key={`extra-${key}`} className="px-1 py-1"><Input readOnly aria-label={`${workOrderFieldLabel(key) ?? humanizeSapField(key)} ${idx + 1}`} value={liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], [key])} className="h-7 text-xs" style={{ minWidth: 122 }} /></TableCell>)}
                       <TableCell>
