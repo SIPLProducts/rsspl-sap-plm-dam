@@ -1,5 +1,6 @@
+import { cn } from '@/lib/utils';
 import { useCallback, useState } from 'react';
-import { ChevronsUpDown } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -9,7 +10,7 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 const cache = new Map<string, SapF4Option[]>();
 
 /** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
-export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean }) {
+export function SapF4PickerButton({ field, label, onSelect, disabled, className }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
   const [loading, setLoading] = useState(false);
@@ -24,8 +25,8 @@ export function SapF4PickerButton({ field, label, onSelect, disabled }: { field:
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="icon" aria-label={`Select ${label.toLowerCase()}`} title={`Select ${label.toLowerCase()}`} className="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary" disabled={disabled}>
-          <ChevronsUpDown className="h-4 w-4" />
+        <Button type="button" variant="outline" size="icon" aria-label={`Select ${label.toLowerCase()}`} title={`Select ${label.toLowerCase()}`} className={cn("h-7 w-7 shrink-0 text-muted-foreground hover:text-primary", className)} disabled={disabled}>
+          {field === 'revnr' ? <ChevronDown className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
