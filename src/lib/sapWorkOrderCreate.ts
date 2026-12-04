@@ -317,7 +317,10 @@ export const buildCreateWorkOrderPayload = (
     ANZZL: row.NumberOfPersons,
     ARBEH: row.Unit,
   }));
-  configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, row => ({
+  const hasComponentData = (Array.isArray(screen.Components) ? screen.Components.map(asRecord) : []).some(row =>
+    text(row.ComponentNumber) !== '' || text(row.Description) !== '' || Number(row.Quantity) > 0);
+  if (!hasComponentData) delete configured.COMPONENTS;
+  else configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, row => ({
     COM_ACT: 'CREATE',
     ITEMNO: pad4(row.ItemNumber),
     MATNR: row.ComponentNumber,
@@ -370,8 +373,9 @@ export const normalizeCreateWorkOrderPayload = (payload: unknown) => {
   const operations = Array.isArray(source.OPERATIONS) ? source.OPERATIONS : CREATE_WORK_ORDER_SAMPLE_PAYLOAD.OPERATIONS;
   normalized.OPERATIONS = operations.map(item => cleanValue(asRecord(item)));
 
-  const components = Array.isArray(source.COMPONENTS) ? source.COMPONENTS : CREATE_WORK_ORDER_SAMPLE_PAYLOAD.COMPONENTS;
-  normalized.COMPONENTS = components.map(item => cleanValue(asRecord(item)));
+  if (Array.isArray(source.COMPONENTS)) normalized.COMPONENTS = source.COMPONENTS.map(item => cleanValue(asRecord(item)));
+  else if (!hasTypedPayload) normalized.COMPONENTS = CREATE_WORK_ORDER_SAMPLE_PAYLOAD.COMPONENTS.map(item => cleanValue(asRecord(item)));
+  else delete normalized.COMPONENTS;
   if (Array.isArray(source.SERVICES)) normalized.SERVICES = source.SERVICES.map(item => cleanValue(asRecord(item)));
 
   return normalized;
