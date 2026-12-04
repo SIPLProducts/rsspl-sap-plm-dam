@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { NotificationCompleteReferenceFields } from '@/components/shared/NotificationCompleteReferenceFields';
+import { currentCompleteReference, isValidCompleteReference, type NotificationCompleteReference } from '@/lib/sapNotificationComplete';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const notificationActions = [
@@ -38,7 +39,7 @@ type Props = {
   getTaskReleaseApis?: () => { id: string; name: string; system?: string }[];
   getActionApis?: (actionKey: string) => { id: string; name: string; system?: string }[];
   onPutInProcess?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
-  onComplete?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
+  onComplete?: (notificationNumber: string, apiId?: string, reference?: NotificationCompleteReference) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
   onTaskComplete?: (notificationNumber: string, taskSortNumber: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
   onTaskRelease?: (notificationNumber: string, taskSortNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>;
   onPostpone?: (notificationNumber: string, apiId?: string) => Promise<{ success: boolean; message: string; data: unknown }>;
@@ -59,21 +60,23 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   const [apiId, setApiId] = useState('');
   useEffect(() => { setApiId(''); }, [notificationNumber, taskSortNumber, taskMode]);
   const submitting = useRef(false);
+  const [completeRef, setCompleteRef] = useState<NotificationCompleteReference>(() => currentCompleteReference());
   const actions = (taskMode ? taskActions : notificationActions).filter(item => !actionKeys || actionKeys.includes(item.key));
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
   const taskHandler = action?.key === 'TASK_COMPLETE' ? onTaskComplete : action?.key === 'TASK_RELEASE' ? onTaskRelease : undefined;
   const withApi = (fn?: (number: string, apiId?: string) => Promise<NotificationActionResult>) => fn ? (number: string) => fn(number, apiId || undefined) : undefined;
-  const handler = taskMode ? taskHandler ? (number: string) => action?.key === 'TASK_RELEASE' && apiId ? onTaskRelease?.(number, actionTaskNumber, apiId) : taskHandler(number, actionTaskNumber) : undefined : action?.key === 'PUT_IN_PROCESS' ? (apiId ? (number: string) => onPutInProcess?.(number, apiId) : onPutInProcess) : withApi(action?.key === 'COMPLETE' ? onComplete : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : action?.key === 'RESET_DELETE_FLAG' ? onResetDeletionFlag : undefined);
+  const handler = taskMode ? taskHandler ? (number: string) => action?.key === 'TASK_RELEASE' && apiId ? onTaskRelease?.(number, actionTaskNumber, apiId) : taskHandler(number, actionTaskNumber) : undefined : action?.key === 'PUT_IN_PROCESS' ? (apiId ? (number: string) => onPutInProcess?.(number, apiId) : onPutInProcess) : (action?.key === 'COMPLETE' ? (onComplete ? (number: string) => onComplete(number, apiId || undefined, completeRef) : undefined) : withApi(action?.key === 'POSTPONE' ? onPostpone : action?.key === 'POSTPONE' ? onPostpone : action?.key === 'SET_DELETE_FLAG' ? onSetDeletionFlag : action?.key === 'RESET_DELETE_FLAG' ? onResetDeletionFlag : undefined));
   const connected = Boolean(handler);
   const providerFor = (key?: string) => key === 'TASK_RELEASE' ? getTaskReleaseApis : key === 'PUT_IN_PROCESS' ? getNotificationReleaseApis : key && !taskMode && getActionApis ? () => getActionApis(key) : undefined;
   const releaseProvider = providerFor(action?.key);
   const isRelease = action?.key === 'TASK_RELEASE' || action?.key === 'PUT_IN_PROCESS';
   const needsApiChoice = isRelease ? Boolean(releaseProvider) : releaseApis.length > 1;
   const apiUnavailable = needsApiChoice && !releaseApis.some(api => api.id === apiId);
+  const refInvalid = !taskMode && action?.key === 'COMPLETE' && !isValidCompleteReference(completeRef);
   const selectionChanged = actionNumber !== notificationNumber || (taskMode && actionTaskNumber !== taskSortNumber);
   const execute = async () => {
-    if (!handler || unavailable || apiUnavailable || busy || submitting.current || selectionChanged) return;
+    if (!handler || unavailable || apiUnavailable || refInvalid || busy || submitting.current || selectionChanged) return;
     submitting.current = true;
     onBusyChange?.(true);
     setBusy(true);
@@ -108,7 +111,7 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
     const apis = provider?.() || [];
     setReleaseApis(apis);
     setApiId(apis.length === 1 ? apis[0].id : '');
-    setActionNumber(notificationNumber || ''); setActionTaskNumber(taskSortNumber || ''); setActionKey(key);
+    setCompleteRef(currentCompleteReference()); setActionNumber(notificationNumber || ''); setActionTaskNumber(taskSortNumber || ''); setActionKey(key);
   };
 
   return <>
@@ -157,13 +160,13 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
             </Select>
           </div>}
           {needsApiChoice && releaseApis.length === 0 && <p role="status" className="text-sm leading-6 text-destructive">No eligible Release API is active for the selected system.</p>}
-          {!taskMode && action?.key === 'COMPLETE' && <NotificationCompleteReferenceFields disabled={busy} />}
+          {!taskMode && action?.key === 'COMPLETE' && <NotificationCompleteReferenceFields value={completeRef} onChange={setCompleteRef} disabled={busy} />}
           {<p className="text-sm leading-6 text-foreground break-words">{taskMode ? `${action?.key === 'TASK_RELEASE' ? 'Release' : 'Complete'} task ${actionTaskNumber} of notification ${actionNumber}?` : action?.key === 'PUT_IN_PROCESS' ? `Put notification ${actionNumber} in process?` : `${action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : action?.key === 'RESET_DELETE_FLAG' ? 'Reset deletion flag for' : action?.key === 'COMPLETE' ? 'Complete' : 'Postpone'} notification ${actionNumber}?`}</p>}
           {busy && <p role="status" className="flex items-center gap-2 text-sm"><RingSpinner className="h-4 w-4 shrink-0 " />Processing…</p>}
 
         </> : <div role="status" className="flex items-start gap-2"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-1" /><p className="text-sm leading-6 text-muted-foreground">This action is not connected yet. No changes will be sent.</p></div>}
         {!taskMode && action?.key === 'COMPLETE' ? <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0">
-          <Button size="icon" aria-label="Confirm Complete" title="Confirm" className="h-9 w-9" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy ? <RingSpinner className="h-4 w-4" /> : <CheckCheck className="h-4 w-4" />}</Button>
+          <Button size="icon" aria-label="Complete" title="Confirm" className="h-9 w-9" disabled={refInvalid || !connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy ? <RingSpinner className="h-4 w-4" /> : <CheckCheck className="h-4 w-4" />}</Button>
           <Button variant="outline" disabled title="Coming soon">Usage list</Button>
           <Button size="icon" variant="outline" aria-label="Cancel" title="Cancel" className="h-9 w-9 text-destructive border-destructive/30 hover:text-destructive" disabled={busy} onClick={() => setActionKey(null)}><X className="h-4 w-4" /></Button>
         </DialogFooter> : <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0"><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button className="h-auto min-h-10 whitespace-normal" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy && <RingSpinner className="h-4 w-4 mr-2 shrink-0 " />}{action?.label}</Button></DialogFooter>}

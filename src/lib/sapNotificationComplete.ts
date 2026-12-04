@@ -25,15 +25,29 @@ export function selectNotificationCompleteConfig(configs = getActiveConfigs('PUT
   return generic[0];
 }
 
-export function buildNotificationCompletePayload(notificationNumber: string) {
-  const number = notificationNumber.trim();
-  if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
-  return { ACTION: 'COMPLETE', QMNUM: number.padStart(12, '0') };
+export type NotificationCompleteReference = { refDate: string; refTime: string };
+const pad2 = (n: number) => String(n).padStart(2, '0');
+export function currentCompleteReference(now = new Date()): NotificationCompleteReference {
+  return { refDate: `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`, refTime: `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}` };
+}
+export function isValidCompleteReference(ref?: Partial<NotificationCompleteReference>): ref is NotificationCompleteReference {
+  const d = String(ref?.refDate ?? ''), t = String(ref?.refTime ?? '');
+  if (!/^\d{8}$/.test(d) || !/^\d{6}$/.test(t)) return false;
+  const date = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8));
+  return date.getMonth() === +d.slice(4, 6) - 1 && date.getDate() === +d.slice(6, 8)
+    && +t.slice(0, 2) < 24 && +t.slice(2, 4) < 60 && +t.slice(4, 6) < 60;
 }
 
-export async function callCompleteNotification(config: SapApiConfig, notificationNumber: string) {
+export function buildNotificationCompletePayload(notificationNumber: string, reference: NotificationCompleteReference = currentCompleteReference()) {
+  const number = notificationNumber.trim();
+  if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
+  if (!isValidCompleteReference(reference)) throw new Error('Enter a valid Reference date and time. No Complete request was sent.');
+  return { ACTION: 'COMPLETE', QMNUM: number.padStart(12, '0'), REFDATE: reference.refDate, REFTIME: reference.refTime };
+}
+
+export async function callCompleteNotification(config: SapApiConfig, notificationNumber: string, reference?: NotificationCompleteReference) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Complete requires a configured PUT API.');
-  const body = buildNotificationCompletePayload(notificationNumber);
+  const body = buildNotificationCompletePayload(notificationNumber, reference);
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {

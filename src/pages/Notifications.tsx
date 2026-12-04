@@ -446,11 +446,11 @@ const Notifications = () => {
           status={selectedNotification?.Status}
           disabled={isReadOnly || loading || Boolean(error)}
           onClear={() => setSelectedId(null)}
-          onComplete={async number => {
+          onComplete={async (number, _apiId, reference) => {
             if (isReadOnly || loading || error || number !== selectedNotification?.NotificationNumber) throw new Error('Select an available SAP notification first.');
             const config = selectNotificationCompleteConfig();
             if (!config) throw new Error('Configure an active Notification PUT API for Complete in API Settings.');
-            const result = await callCompleteNotification(config, number);
+            const result = await callCompleteNotification(config, number, reference);
             if (!result.success) {
               return result;
             }

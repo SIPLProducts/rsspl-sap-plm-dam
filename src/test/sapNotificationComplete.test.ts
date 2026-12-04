@@ -15,7 +15,9 @@ afterEach(() => vi.resetAllMocks());
 
 describe('Notification Complete', () => {
   it('uses the selected ID with only the top-level action contract', () => {
-    expect(buildNotificationCompletePayload('987654321')).toEqual({ ACTION: 'COMPLETE', QMNUM: '000987654321' });
+    expect(buildNotificationCompletePayload('110000000723', { refDate: '20261203', refTime: '124902' })).toEqual({ ACTION: 'COMPLETE', QMNUM: '110000000723', REFDATE: '20261203', REFTIME: '124902' });
+    expect(buildNotificationCompletePayload('987654321')).toMatchObject({ ACTION: 'COMPLETE', QMNUM: '000987654321', REFDATE: '20261203', REFTIME: '124902' });
+    for (const ref of [{ refDate: '20261332', refTime: '124902' }, { refDate: '20261203', refTime: '250000' }, { refDate: '', refTime: '' }]) expect(() => buildNotificationCompletePayload('123', ref)).toThrow('Reference date');
     for (const id of ['', '000', 'abc', '1234567890123']) expect(() => buildNotificationCompletePayload(id)).toThrow();
   });
   it('prefers its dedicated API without borrowing another action or changing templates', () => {
@@ -34,9 +36,9 @@ describe('Notification Complete', () => {
   });
   it('fetches a CSRF session then writes once and retains complete returned statuses', async () => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
-    expect(await callCompleteNotification(config, data.notificationNumber)).toMatchObject({ success: true, message: data.message, data });
+    expect(await callCompleteNotification(config, data.notificationNumber, { refDate: '20261203', refTime: '124902' })).toMatchObject({ success: true, message: data.message, data });
     expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET', bodyTemplate: '' });
-    expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'COMPLETE', QMNUM: '000987654321' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'COMPLETE', QMNUM: '000987654321', REFDATE: '20261203', REFTIME: '124902' });
     expect(callSapViaProxy).toHaveBeenCalledTimes(2);
   });
   it.each([{ ...csrf, headers: {} }, { ...csrf, status: 403 }, { ...csrf, headers: { 'x-csrf-token': 'Required' } }])('does not write after an invalid handshake', async handshake => {
