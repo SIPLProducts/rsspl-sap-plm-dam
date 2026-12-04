@@ -1,3 +1,4 @@
+import { hasWorkOrder } from '@/lib/notificationHasWorkOrder';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
@@ -628,7 +629,7 @@ const Notifications = () => {
                       <div className="inline-flex gap-1">
                         <Button variant="ghost" size="icon" className="h-7 w-7" title="Display" aria-label={`Display notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}/display`)}><Eye className="h-3.5 w-3.5" /></Button>
                         {hasAccess('/notifications/edit') && <Button variant="ghost" size="icon" className="h-7 w-7" title="Change" aria-label={`Change notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}`)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                        {hasAccess('/work-orders/create') && <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" title="Convert to Work Order" onClick={() => convertToWorkOrder(n)}><Wrench className="h-3 w-3 mr-1" /> Work Order</Button>}
+                        {hasAccess('/work-orders/create') && <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" disabled={hasWorkOrder(n)} title={hasWorkOrder(n) ? `Work order already created: ${n.OrderNumber}` : "Convert to Work Order"} onClick={() => convertToWorkOrder(n)}><Wrench className="h-3 w-3 mr-1" /> Work Order</Button>}
                         <Button variant="ghost" size="icon" className="h-7 w-7" title="More actions" aria-label={`Open quick actions for ${displayNum}`} onClick={() => setDrawerRow(n)}><PanelRightOpen className="h-3.5 w-3.5" /></Button>
                       </div>
                     </TableCell>
@@ -745,7 +746,7 @@ const Notifications = () => {
             </dl>
             <div className="mt-6 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
-              {hasAccess('/work-orders/create') && <Button className="w-full justify-start" onClick={() => convertToWorkOrder(drawerRow)}><Wrench className="h-4 w-4 mr-2" /> Convert to Work Order</Button>}
+              {hasAccess('/work-orders/create') && <Button className="w-full justify-start" disabled={hasWorkOrder(drawerRow)} title={hasWorkOrder(drawerRow) ? `Work order already created: ${drawerRow.OrderNumber}` : undefined} onClick={() => convertToWorkOrder(drawerRow)}><Wrench className="h-4 w-4 mr-2" /> Convert to Work Order</Button>}
               <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/notifications/${drawerRow.NotificationNumber}/display`)}><Eye className="h-4 w-4 mr-2" /> Display Notification</Button>
               {hasAccess('/notifications/edit') && <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/notifications/${drawerRow.NotificationNumber}`)}><Pencil className="h-4 w-4 mr-2" /> Change Notification</Button>}
               {!drawerRow.SapResponse ? null : <Button variant="ghost" className="w-full justify-start" disabled={isReadOnly} onClick={() => { setSelectedId(drawerRow.NotificationNumber); setDrawerRow(null); }}>Select for status actions</Button>}
