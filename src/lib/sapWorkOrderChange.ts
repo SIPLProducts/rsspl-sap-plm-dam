@@ -154,8 +154,32 @@ const buildItemRow = (
     if (sapKey) setConfiguredKey(row, [sapKey], screen[screenKey]);
   });
   Object.keys(row).forEach(key => { if (DATE_KEYS.test(key)) row[key] = sapDate(row[key]); });
-  const act = Object.keys(row).find(key => key.toUpperCase() === actKey);
-  if (act) row[act] = existing ? 'CHANGE' : 'CREATE';
+  void actKey; void existing;
+  return row;
+};
+
+const ACT_KEY = /^(OP_ACT|COM_ACT|COMP_ACT)$/i;
+const normCompare = (value: unknown) => {
+  let text = String(value ?? '').trim().toUpperCase();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) text = text.replace(/-/g, '');
+  if (/^-?\d+(\.\d+)?$/.test(text)) text = String(Number(text));
+  if (text === '00000000' || text === '0') text = '';
+  return text;
+};
+/** CREATE for rows not in live SAP; CHANGE only when a built value differs from live SAP; blank otherwise. */
+export const markItemAction = (row: Record<string, unknown>, live: Record<string, unknown> | undefined) => {
+  const act = Object.keys(row).find(key => ACT_KEY.test(key));
+  if (!act) return row;
+  if (!live) { row[act] = 'CREATE'; return row; }
+  const changed = Object.keys(row).some(key => {
+    if (ACT_KEY.test(key)) return false;
+    const value = row[key];
+    if (value !== null && typeof value === 'object') return false;
+    const liveValue = readCaseInsensitive(live, key);
+    if (liveValue === undefined) return normCompare(value) !== '';
+    return normCompare(value) !== normCompare(DATE_KEYS.test(key) ? sapDate(liveValue) : liveValue);
+  });
+  row[act] = changed ? 'CHANGE' : '';
   return row;
 };
 
@@ -187,14 +211,14 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       const live = lives.find(row => sameId(readCaseInsensitive(row, 'ACTIVITY', 'VORNR'), op.OperationNumber));
       const built = buildItemRow(tRow, live || {}, op as unknown as Record<string, unknown>, OPERATION_FIELDS, 'OP_ACT', Boolean(live));
       if (index === 0) Object.entries(screen.Edits?.operations || {}).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && typeof value !== 'object' && !/^(OP_ACT)$/i.test(key)) setConfiguredKey(built, [key], value);
+        if (value !== undefined && value !== null && typeof value !== 'object' && !ACT_KEY.test(key)) setConfiguredKey(built, [key], value);
       });
       const ext = screen.OperationExternals?.[index] || {};
       EXTERNAL_OPERATION_KEYS.forEach(key => {
         const value = ext[key];
         if (value !== undefined && String(value).trim() !== '') setConfiguredKey(built, [key], value);
       });
-      return built;
+      return markItemAction(built, live);
     });
   }
   const compKey = Object.keys(template).find(key => key.toUpperCase() === 'COMPONENTS');
@@ -207,9 +231,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       const built = buildItemRow(tRow, live || {}, comp as unknown as Record<string, unknown>, COMPONENT_FIELDS, 'COM_ACT', Boolean(live));
       if (!live && firstOp && readCaseInsensitive(built, 'OPER_NO') === undefined) setConfiguredKey(built, ['OPER_NO'], firstOp);
       if (index === 0) Object.entries(screen.Edits?.components || {}).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && typeof value !== 'object' && !/^(COM_ACT)$/i.test(key)) setConfiguredKey(built, [key], value);
+        if (value !== undefined && value !== null && typeof value !== 'object' && !ACT_KEY.test(key)) setConfiguredKey(built, [key], value);
       });
-      return built;
+      return markItemAction(built, live);
     });
   }
   const serKey = Object.keys(template).find(key => key.toUpperCase() === 'SERVICES');
