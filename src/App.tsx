@@ -39,6 +39,7 @@ const NotificationNumberEntry = lazy(() => import("./pages/NotificationNumberEnt
 const WorkOrderNumberEntry = lazy(() => import("./pages/WorkOrderNumberEntry"));
 const CreateNotification = lazy(() => import("./pages/CreateNotification"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
+const OrderConfirmationDisplay = lazy(() => import("./pages/OrderConfirmationDisplay"));
 const EquipmentPage = lazy(() => import("./pages/EquipmentPage"));
 const CreateEquipment = lazy(() => import("./pages/CreateEquipment"));
 const EquipmentNumberEntry = lazy(() => import("./pages/EquipmentNumberEntry"));
@@ -166,6 +167,7 @@ const App = () => {
 
             {/* Order Confirmation */}
             <Route path="/order-confirmation" element={<OrderConfirmation />} />
+            <Route path="/order-confirmation/display" element={<OrderConfirmationDisplay />} />
 
             {/* Equipment */}
             <Route path="/equipment" element={<EquipmentPage />} />

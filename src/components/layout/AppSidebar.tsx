@@ -44,6 +44,10 @@ const calibrationChildren: NavChild[] = [
   { title: 'Calibration Certificate', url: '/calibration/certificate', icon: FileText, match: p => p === '/calibration/certificate' },
 ];
 
+const orderConfirmationChildren: NavChild[] = [
+  { title: 'Display', url: '/order-confirmation/display', icon: FileText, match: p => p === '/order-confirmation/display' },
+];
+
 const flocChildren: NavChild[] = [
   { title: 'Functional Locations Create', url: '/functional-locations/create', icon: FilePlus2, match: p => p === '/functional-locations/create' },
   { title: 'Functional Locations Change', url: '/functional-locations/edit', icon: Pencil, match: p => p === '/functional-locations/edit' || (/^\/functional-locations\/[^/]+$/.test(p) && !['/functional-locations/create', '/functional-locations/display'].includes(p)) },
@@ -92,7 +96,7 @@ export const navSections: NavSection[] = [
     { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
     { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
     { title: 'Calibration', url: '/calibration', icon: Gauge, children: calibrationChildren },
-    { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList },
+    { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList, children: orderConfirmationChildren },
     { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
   ] },
   { label: 'Inventory', icon: Archive, items: [
