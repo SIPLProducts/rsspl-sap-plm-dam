@@ -115,7 +115,7 @@ const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
 const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(order\s*confirmation|create\s+order\s*confirmation|confirm\s+order|confirmation)/i.test(cfg.name.toLowerCase().trim());
 const isOrderConfirmationDisplayConfig = (cfg: Pick<ApiConfig, 'name'>) =>
-  /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
+  !/order\s*type/i.test(cfg.name) && /(fetch|display|get|detail).*order.*confirmation|order.*(fetch|display|get|detail)|order\s*details/i.test(cfg.name.toLowerCase().trim());
 const isCreateFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(create|add)\s+(functional\s*location|funct?ional|floc)|functional\s*location\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 const isChangeFunctionalLocationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
