@@ -28,7 +28,7 @@ export function workOrderFieldGroup(field: WorkOrderConfiguredField): string {
   if (['WAERS', 'USER4', 'ESTIMATED_COSTS', 'ESTCOST', 'COSTS'].includes(key) || /cost|estimat/i.test(key)) return 'costs';
   if (['PARVW', 'PARNR', 'PARTNER', 'PARTNERS'].includes(key) || /^partner/i.test(key)) return 'partner';
   if (['OBJECTS', 'OBJK', 'SERNR', 'MATNR', 'OBJECT_LIST'].includes(key)) return 'objects';
-  if (['MSAUS', 'AUSVN', 'AUSBS', 'AUZTV', 'AUZTB', 'AUSZT', 'MAUEH'].includes(key)) return 'malfunction';
+  if (['MSAUS', 'AUSVN', 'AUSBS', 'AUZTV', 'AUZTB', 'AUSZT', 'MAUEH', 'BREAKDOWN', 'STRMLFNDATE', 'STRMLFNTIME', 'ENDMLFNDATE', 'ENDMLFNTIME', 'DOWNTIME'].includes(key)) return 'malfunction';
   return 'other';
 }
 
@@ -53,12 +53,12 @@ export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliase
 export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows'; rowCols?: 2 }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
 export const workOrderSapSections: WorkOrderSapSection[] = [
-  { key: 'sap-reference', tab: 'header', title: 'Technical Object', cols: 2, slots: [s('Functional Location', 'TPLNR', 'FUNCT_LOC'), s('Functional Location Description', 'PLTXT'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Equipment Description', 'EQKTX')] },
+  { key: 'sap-reference', tab: 'header', title: 'Technical Object', cols: 2, slots: [s('Functional Location', 'TPLNR', 'FUNCT_LOC'), s('Functional Location Description', 'PLTXT', 'TPLNR_DESCRIPTION'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Equipment Description', 'EQKTX', 'EQUNR_DESCRIPTION')] },
   { key: 'sap-person', tab: 'header', title: 'Person responsible', cols: 2, slots: [s('Planner Group', 'INGPR', 'INGRP', 'PLNGRP'), s('Planning Plant', 'IWERK'), s('Main Work Center', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Maintenance Plant', 'SWERK'), s('Person Responsible', 'VERAN', 'PERNR'), s('Notification Number', 'QMNUM'), s('Maintenance Activity Type', 'ILART')] },
   { key: 'sap-dates', tab: 'header', title: 'Dates', cols: 2, slots: [s('Basic Start Date', 'GSTRP'), s('Basic Finish Date', 'GLTRP'), s('Priority', 'PRIOK'), s('Revision', 'REVNR')] },
-  { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', subTab: 'malfunction', cols: 3, slots: [s('Malf.Start', 'AUSVN'), s('Time', 'AUZTV'), s('Breakdown', 'MSAUS'), s('MalfEnd', 'AUSBS'), s('Time', 'AUZTB'), s('Breakdown dur.', 'AUSZT'), s('Unit', 'MAUEH')] },
-  { key: 'sap-damage', tab: 'header', title: 'Damage', subTab: 'damage', cols: 2, slots: [s('Damage group', 'FEGRP'), s('Damage code', 'FECOD'), s('Text', 'FETXT')] },
-  { key: 'sap-notif-dates', tab: 'header', title: 'Notif. dates', subTab: 'notif-dates', cols: 2, slots: [s('Notif. date', 'QMDAT'), s('Time', 'MZEIT'), s('Required start', 'STRMN'), s('Required end', 'LTRMN')] },
+  { key: 'sap-malfunction', tab: 'header', title: 'Malfnctn data', subTab: 'malfunction', cols: 3, slots: [s('Malf.Start', 'AUSVN', 'STRMLFNDATE'), s('Time', 'AUZTV', 'STRMLFNTIME'), s('Breakdown', 'MSAUS', 'BREAKDOWN'), s('MalfEnd', 'AUSBS', 'ENDMLFNDATE'), s('Time', 'AUZTB', 'ENDMLFNTIME'), s('Breakdown dur.', 'AUSZT', 'DOWNTIME'), s('Unit', 'MAUEH', 'UNIT')] },
+  { key: 'sap-damage', tab: 'header', title: 'Damage', subTab: 'damage', cols: 2, slots: [s('Damage group', 'FEGRP', 'D_CODEGRP'), s('Damage code', 'FECOD', 'D_CODE'), s('Text', 'FETXT', 'DCODE_DESCRIPTION'), s('Cause group', 'URGRP', 'CAUSE_CODEGRP'), s('Cause code', 'URCOD', 'CAUSE_CODE'), s('Cause text', 'URTXT', 'CAUSE_DESCRIPTION')] },
+  { key: 'sap-notif-dates', tab: 'header', title: 'Notif. dates', subTab: 'notif-dates', cols: 2, slots: [s('Notif. date', 'QMDAT', 'NOTIF_DATE'), s('Time', 'MZEIT', 'NOTIFTIME'), s('Required start', 'STRMN', 'DESSTDATE'), s('Required end', 'LTRMN', 'DESENDDATE'), s('Reported by', 'QMNAM', 'REPORTEDBY')] },
   { key: 'sap-first-operation', tab: 'header', title: 'First operation', cols: 3, slots: [s('Operation', 'LTXA1'), s('Calc. key', 'INDET'), s('Acty Type', 'LARNT'), s('WkCtr/Plnt', 'ARBPL'), s('Ctrl key', 'STEUS'), s('Number', 'ANZZL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Oprtn dur.', 'DAUNO'), s('Person. no', 'OP_PERNR')] },
   { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
   { key: 'sap-organization', tab: 'additional', title: 'Organization', layout: 'sap-rows', slots: [

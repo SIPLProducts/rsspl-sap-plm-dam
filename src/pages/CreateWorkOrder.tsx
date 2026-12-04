@@ -999,13 +999,18 @@ const CreateWorkOrder = () => {
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;
     const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
-    const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
+    const liveAlt = isEditMode && (raw === undefined || raw === null || raw === '') && !(field && field.key in hydrationOverlays.current)
+      ? aliases.map(alias => pickByAliases(liveDetails, [alias])).find(v => v !== undefined && v !== null && v !== '' && typeof v !== 'object')
+      : undefined;
+    const rawText = liveAlt !== undefined ? String(liveAlt) : raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
+    // SAP blank dates/times (0000-00-00, 00:00:00) show as empty, never as fake values.
+    const value = /^0000-?00-?00$/.test(rawText) || (isEditMode && rawText === '00:00:00') ? '' : rawText;
     const onChange = (next: string) => mapped ? (binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next))) : changeUiField(draftKey, next);
     if (checkbox) return <Checkbox id={id} aria-label={label} checked={['X', 'TRUE', '1'].includes(value.toUpperCase())} onCheckedChange={checked => onChange(checked ? 'X' : '')} />;
     if (choice?.kind === 'radio') return <div role="radiogroup" aria-label={label} className="grid gap-1">{choice.options.map(option => <label key={option.value} className="flex items-center gap-2 text-xs"><input type="radio" name={id} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />{option.label}</label>)}</div>;
     if (choice?.kind === 'select') return <select id={id} aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-48 rounded-md border border-input bg-background px-2"><option value="" />{choice.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
     const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
-    const input = <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
+    const input = <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, liveAlt ?? raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
     const f4 = readOnlyText || isDisplayMode ? null : workOrderF4Field(draftKey);
     return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} /></span> : input;
   };
