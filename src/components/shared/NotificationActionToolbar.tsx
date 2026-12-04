@@ -6,6 +6,7 @@ import { MoreHorizontal, Play, CircleCheck, Clock, Trash2, RotateCcw, X, CheckCh
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { NotificationCompleteReferenceFields } from '@/components/shared/NotificationCompleteReferenceFields';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const notificationActions = [
@@ -156,11 +157,16 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
             </Select>
           </div>}
           {needsApiChoice && releaseApis.length === 0 && <p role="status" className="text-sm leading-6 text-destructive">No eligible Release API is active for the selected system.</p>}
+          {!taskMode && action?.key === 'COMPLETE' && <NotificationCompleteReferenceFields disabled={busy} />}
           {<p className="text-sm leading-6 text-foreground break-words">{taskMode ? `${action?.key === 'TASK_RELEASE' ? 'Release' : 'Complete'} task ${actionTaskNumber} of notification ${actionNumber}?` : action?.key === 'PUT_IN_PROCESS' ? `Put notification ${actionNumber} in process?` : `${action?.key === 'SET_DELETE_FLAG' ? 'Set deletion flag for' : action?.key === 'RESET_DELETE_FLAG' ? 'Reset deletion flag for' : action?.key === 'COMPLETE' ? 'Complete' : 'Postpone'} notification ${actionNumber}?`}</p>}
           {busy && <p role="status" className="flex items-center gap-2 text-sm"><RingSpinner className="h-4 w-4 shrink-0 " />Processing…</p>}
 
         </> : <div role="status" className="flex items-start gap-2"><Unplug className="h-4 w-4 shrink-0 text-muted-foreground mt-1" /><p className="text-sm leading-6 text-muted-foreground">This action is not connected yet. No changes will be sent.</p></div>}
-        <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0"><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button className="h-auto min-h-10 whitespace-normal" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy && <RingSpinner className="h-4 w-4 mr-2 shrink-0 " />}{action?.label}</Button></DialogFooter>
+        {!taskMode && action?.key === 'COMPLETE' ? <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0">
+          <Button size="icon" aria-label="Confirm Complete" title="Confirm" className="h-9 w-9" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy ? <RingSpinner className="h-4 w-4" /> : <CheckCheck className="h-4 w-4" />}</Button>
+          <Button variant="outline" disabled title="Coming soon">Usage list</Button>
+          <Button size="icon" variant="outline" aria-label="Cancel" title="Cancel" className="h-9 w-9 text-destructive border-destructive/30 hover:text-destructive" disabled={busy} onClick={() => setActionKey(null)}><X className="h-4 w-4" /></Button>
+        </DialogFooter> : <DialogFooter className="gap-2 border-t border-border pt-4 sm:space-x-0"><Button variant="outline" disabled={busy} onClick={() => setActionKey(null)}>Close</Button><Button className="h-auto min-h-10 whitespace-normal" disabled={!connected || Boolean(unavailable) || apiUnavailable || busy || selectionChanged} onClick={execute}>{busy && <RingSpinner className="h-4 w-4 mr-2 shrink-0 " />}{action?.label}</Button></DialogFooter>}
       </DialogContent>
     </Dialog>
   </>;
