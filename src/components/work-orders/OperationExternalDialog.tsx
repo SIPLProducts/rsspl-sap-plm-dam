@@ -4,6 +4,7 @@ import { Check, Plus, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { SapF4PickerButton, workOrderF4Label } from '@/components/shared/SapF4PickerButton';
 import { pickByAliases } from '@/components/work-orders/workOrderPresentation';
 
 /** SAP aliases for every popup box; values are screen-only drafts and never extend the write template. */
@@ -117,7 +118,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', box('MATKL', 'w-24'))}
-              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{sep}{box('EKORG', 'w-16')}</>)}
+              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => setValues(p => ({ ...p, EKORG: v }))} />}</>)}
             </div>
             <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
               {row('Vendor', box('LIFNR'))}

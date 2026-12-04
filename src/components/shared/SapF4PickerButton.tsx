@@ -9,14 +9,14 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 const cache = new Map<string, SapF4Option[]>();
 
 /** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
-export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr'; label: string; onSelect: (value: string) => void; disabled?: boolean }) {
+export function SapF4PickerButton({ field, label, onSelect, disabled }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg'; label: string; onSelect: (value: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    try { const next = (field === 'ilart' || field === 'revnr') ? await fetchWorkOrderF4Options(field) : await fetchFunctionalLocationF4Options(field); cache.set(field, next); setOptions(next); }
+    try { const next = (field === 'ilart' || field === 'revnr' || field === 'ekorg') ? await fetchWorkOrderF4Options(field) : await fetchFunctionalLocationF4Options(field); cache.set(field, next); setOptions(next); }
     catch (e) { setError(e instanceof Error ? e.message : `Unable to load ${label} values`); }
     finally { setLoading(false); }
   }, [field, label]);
@@ -49,10 +49,10 @@ export function SapF4PickerButton({ field, label, onSelect, disabled }: { field:
   );
 }
 
-export const workOrderF4Label = (field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr') =>
-  field === 'tplnr' ? 'Functional location' : field === 'equnr' ? 'Equipment' : field === 'arbpl' ? 'Main work center' : field === 'iwerk' ? 'Planning plant' : field === 'swerk' ? 'Maintenance plant' : field === 'ilart' ? 'Maintenance activity type' : field === 'revnr' ? 'Revision' : 'Planner group';
+export const workOrderF4Label = (field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg') =>
+  field === 'tplnr' ? 'Functional location' : field === 'equnr' ? 'Equipment' : field === 'arbpl' ? 'Main work center' : field === 'iwerk' ? 'Planning plant' : field === 'swerk' ? 'Maintenance plant' : field === 'ilart' ? 'Maintenance activity type' : field === 'revnr' ? 'Revision' : field === 'ekorg' ? 'Purchasing organization' : 'Planner group';
 
-export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | null => {
+export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | null => {
   const k = key.toUpperCase();
   if (['INGPR', 'INGRP', 'PLNGRP'].includes(k)) return 'ingrp';
   if (['VAPLZ', 'GEWRK', 'MWRK_CENT'].includes(k)) return 'arbpl';
@@ -60,6 +60,7 @@ export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | 'ar
   if (['SWERK', 'MAINTPLANT'].includes(k)) return 'swerk';
   if (k === 'ILART') return 'ilart';
   if (k === 'REVNR') return 'revnr';
+  if (k === 'EKORG') return 'ekorg';
   if (['TPLNR', 'FUNCT_LOC'].includes(k)) return 'tplnr';
   if (['EQUNR', 'EQUIPMET', 'EQUIPMENT'].includes(k)) return 'equnr';
   return null;
