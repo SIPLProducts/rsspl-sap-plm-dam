@@ -38,6 +38,22 @@ export const canActOnStage = (h: ApprovalHistory, stage: GatePassStage) => {
   return STAGES.slice(0, idx).every(s => h[s.key].decision === 'approved') && h[stage].decision === 'pending';
 };
 
+/** Revoke only after this stage approved and before the next stage acted (and nothing rejected). */
+export const canRevokeStage = (h: ApprovalHistory, stage: GatePassStage) => {
+  const idx = STAGES.findIndex(s => s.key === stage);
+  if (STAGES.some(s => h[s.key].decision === 'rejected') || h[stage].decision !== 'approved') return false;
+  const next = STAGES[idx + 1];
+  return !next || h[next.key].decision === 'pending';
+};
+/** Plain-language workflow position for the approval banner. */
+export const pendingStageText = (h: ApprovalHistory) => {
+  const rej = STAGES.find(s => h[s.key].decision === 'rejected');
+  if (rej) return `Rejected by ${rej.label}`;
+  const i = STAGES.findIndex(s => h[s.key].decision === 'pending');
+  if (i < 0) return 'Fully approved';
+  return i === 0 ? `Waiting for ${STAGES[0].label} approval` : `Level ${i} approved — waiting for ${STAGES[i].label}`;
+};
+
 export interface GatePassRow { code: string; desc: string; uom: string; qty: string; remarks: string }
 export interface GatePassForm {
   gpNo: string; rlNo: string; plant: string; plantName: string; date: string; department: string;

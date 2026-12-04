@@ -12,6 +12,21 @@ describe('gate pass SAP', () => {
     expect(buildGatePassBody('APPROVE_GP', 'U', '4000000002')).toEqual({ ACTION: 'APPROVE_GP', USERID: 'U', GP_NO: '4000000002' });
     expect(buildGatePassBody('UPDATE_GP_REMARKS', 'U', '4', [{ itemNo: '1', remarks: 'x' }])).toEqual({ ACTION: 'UPDATE_GP_REMARKS', USERID: 'U', GP_NO: '4', ITEMS: [{ ITEM_NO: '1', REMARKS: 'x' }] });
   });
+  it('sends REMARKS only on reject/revoke', () => {
+    expect(buildGatePassBody('REJECT_GP', 'U', '4', undefined, 'bad')).toEqual({ ACTION: 'REJECT_GP', USERID: 'U', GP_NO: '4', REMARKS: 'bad' });
+    expect(buildGatePassBody('APPROVE_GP', 'U', '4', undefined, 'x')).toEqual({ ACTION: 'APPROVE_GP', USERID: 'U', GP_NO: '4' });
+  });
+  it('stage gating', async () => {
+    const { emptyHistory, canActOnStage, canRevokeStage } = await import('@/lib/gatePass');
+    const h = emptyHistory();
+    expect(canActOnStage(h, 'plant-head')).toBe(false);
+    expect(canActOnStage(h, 'store-incharge')).toBe(true);
+    h['store-incharge'].decision = 'approved';
+    expect(canActOnStage(h, 'store-incharge')).toBe(false);
+    expect(canRevokeStage(h, 'store-incharge')).toBe(true);
+    h['plant-scm-head'].decision = 'approved';
+    expect(canRevokeStage(h, 'store-incharge')).toBe(false);
+  });
   it('parses aliases and succeeds only on success=true', () => {
     const r = parseGatePassReply(reply({ gpType: 'RGP' }), 'RGP');
     expect(r.ok && r.header.rlNo).toBe('1000000002');

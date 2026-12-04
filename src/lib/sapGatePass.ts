@@ -4,6 +4,7 @@
 import { callSapViaProxy, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import type { GatePassKind } from '@/lib/gatePass';
+import { getSapSession } from '@/lib/sapLogin';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -17,11 +18,14 @@ const pick = (o: Rec, ...keys: string[]) => {
 
 export type GatePassSapAction = 'FETCH_RL' | 'GENERATE_GP' | 'FETCH_GP' | 'UPDATE_GP_REMARKS' | 'APPROVE_GP' | 'REJECT_GP' | 'REVOKE_GP';
 
-export const buildGatePassBody = (action: GatePassSapAction, userId: string, no: string, items?: { itemNo: string; remarks: string }[]) => {
+export const buildGatePassBody = (action: GatePassSapAction, userId: string, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string) => {
   if (action === 'FETCH_RL' || action === 'GENERATE_GP') return { ACTION: action, USERID: userId, RL_NO: no.trim() };
   if (action === 'UPDATE_GP_REMARKS') return { ACTION: action, USERID: userId, GP_NO: no.trim(), ITEMS: (items || []).map(i => ({ ITEM_NO: String(i.itemNo), REMARKS: i.remarks })) };
-  return { ACTION: action, USERID: userId, GP_NO: no.trim() };
+  const r = (remarks || '').trim();
+  return { ACTION: action, USERID: userId, GP_NO: no.trim(), ...(r && (action === 'REJECT_GP' || action === 'REVOKE_GP') ? { REMARKS: r } : {}) };
 };
+/** Approver ID: signed-in SAP user first, then the configured SAP username. */
+export const gatePassUserId = (cfg: SapApiConfig) => getSapSession()?.user || resolveConfig(cfg).username || '';
 
 export interface GatePassHeader {
   rlNo: string; gpNo: string; gpType: string; gpStatus: string; gpLevel: string; plant: string; plantName: string; department: string;
@@ -29,7 +33,7 @@ export interface GatePassHeader {
   reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
 }
 export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string }
-export interface GatePassApproval { level: string; code: string; desc: string; approver: string }
+export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string }
 export type GatePassResult =
   | { ok: true; message: string; header: GatePassHeader; items: GatePassItem[]; approvals: GatePassApproval[] }
   | { ok: false; message: string };
@@ -56,13 +60,13 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   }));
   const approvals = (Array.isArray(p.approvals) ? p.approvals.filter(isObj) : []).map(a => ({
     level: pick(a, 'relLevel'), code: pick(a, 'relCode'), desc: pick(a, 'relDesc'), approver: pick(a, 'approver'),
+    approverName: pick(a, 'approverName', 'approver_name'), date: pick(a, 'relDate', 'approvalDate', 'date'),
   }));
   return { ok: true, message, header, items, approvals };
 };
 
-export const callGatePass = async (cfg: SapApiConfig, kind: GatePassKind, action: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[]): Promise<GatePassResult> => {
-  const userId = resolveConfig(cfg).username || '';
-  const res = await callSapViaProxy({ ...cfg, method: 'POST' }, buildGatePassBody(action, userId, no, items));
+export const callGatePass = async (cfg: SapApiConfig, kind: GatePassKind, action: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string): Promise<GatePassResult> => {
+  const res = await callSapViaProxy({ ...cfg, method: 'POST' }, buildGatePassBody(action, gatePassUserId(cfg), no, items, remarks));
   if (res.status < 200 || res.status >= 300) {
     const p = parseSapBody(res.body);
     return { ok: false, message: (isObj(p) && s(p.message)) || `SAP returned HTTP ${res.status}.` };

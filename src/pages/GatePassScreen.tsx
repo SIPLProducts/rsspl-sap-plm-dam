@@ -13,7 +13,7 @@ import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
 import { GatePassDashboard } from '@/components/gatepass/GatePassDashboard';
 import {
-  DEPARTMENTS, GP_STATUSES, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, findGatePassConfig, gatePassTCode, gatePassTitle,
+  DEPARTMENTS, GP_STATUSES, canActOnStage, canRevokeStage, pendingStageText, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, findGatePassConfig, gatePassTCode, gatePassTitle,
   kindFromSlug, MATERIAL_ROWS, emptyRows, type ApprovalHistory, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
 } from '@/lib/gatePass';
 import { OptionF4Input, type F4Option } from '@/components/shared/OptionF4Input';
@@ -55,7 +55,7 @@ const historyFrom = (r: Ok): ApprovalHistory => {
   STAGES.forEach((s, i) => {
     const n = i + 1; const ap = r.approvals.find(a => Number(a.level) === n);
     const decision = st === 'APPROVED' ? 'approved' : n < lvl ? 'approved' : n === lvl && st === 'REJECTED' ? 'rejected' : 'pending';
-    h[s.key] = { decision, name: ap?.approver || '', date: '' };
+    h[s.key] = { decision, name: ap?.approverName || ap?.approver || '', date: ap?.date || '' };
   });
   return h;
 };
@@ -119,10 +119,10 @@ const GatePassScreen = () => {
     setRows([...rr, ...Array.from({ length: Math.max(0, MATERIAL_ROWS - rr.length) }, emptyRow)]);
     setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(historyFrom(r));
   };
-  const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[]): Promise<GatePassResult> => {
+  const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string): Promise<GatePassResult> => {
     const cfg = findGatePassConfig(kind, a);
     if (!cfg) return { ok: false, message: NOT_CONFIGURED };
-    try { return await callGatePass(cfg, kind, sap, no, items); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
+    try { return await callGatePass(cfg, kind, sap, no, items, remarks); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
   };
   const doLookup = async (a: GatePassAction, sap: GatePassSapAction) => {
     if (!lookup.trim() || loading) return;
@@ -146,11 +146,13 @@ const GatePassScreen = () => {
 
   const write = async (a: GatePassAction, sap: GatePassSapAction, no: string, confirmText: string, items?: { itemNo: string; remarks: string }[]) => {
     if (busy.current || !no) return;
-    const c = await Swal.fire({ icon: 'question', text: confirmText, showCancelButton: true, confirmButtonText: 'Yes' });
+    const needRemarks = sap === 'REJECT_GP' || sap === 'REVOKE_GP';
+    const c = await Swal.fire({ icon: 'question', text: confirmText, showCancelButton: true, confirmButtonText: 'Yes',
+      ...(needRemarks ? { input: 'text' as const, inputLabel: 'Remarks', inputAttributes: { maxlength: '40' }, inputValidator: (v: string) => (v.trim() ? null : 'Remarks are required.') } : {}) });
     if (!c.isConfirmed) return;
     busy.current = true; setLoading(true);
     try {
-      const r = await call(a, sap, no, items);
+      const r = await call(a, sap, no, items, needRemarks ? String(c.value || '') : undefined);
       if (r.ok) { apply(r); loadedFor.current = ''; }
       await Swal.fire({ icon: r.ok ? 'success' : 'error', text: r.message || (r.ok ? 'Done.' : 'SAP did not confirm the request.') });
     } finally { busy.current = false; setLoading(false); }
@@ -210,9 +212,10 @@ const GatePassScreen = () => {
             <Button variant="outline" onClick={reset}>Back</Button>
             {tab === 'change' && <Button disabled={loading} onClick={() => write('Change', 'UPDATE_GP_REMARKS', form.gpNo, `Save item remarks for gate pass ${form.gpNo}?`, remarkItems())}>Save</Button>}
             {stage && <>
-              <Button variant="outline" disabled={loading} onClick={() => write('Revoke', 'REVOKE_GP', form.gpNo, `Revoke gate pass ${form.gpNo}?`)}>Revoke</Button>
-              <Button variant="destructive" disabled={loading} onClick={() => write('Reject', 'REJECT_GP', form.gpNo, `Reject gate pass ${form.gpNo}?`)}>Reject</Button>
-              <Button disabled={loading} onClick={() => write('Approve', 'APPROVE_GP', form.gpNo, `Approve gate pass ${form.gpNo}?`)}>Approve</Button>
+              <p className="mr-auto self-center text-sm text-muted-foreground">{pendingStageText(history)}</p>
+              <Button variant="outline" disabled={loading || !canRevokeStage(history, stage)} onClick={() => write('Revoke', 'REVOKE_GP', form.gpNo, `Revoke gate pass ${form.gpNo}?`)}>Revoke</Button>
+              <Button variant="destructive" disabled={loading || !canActOnStage(history, stage)} onClick={() => write('Reject', 'REJECT_GP', form.gpNo, `Reject gate pass ${form.gpNo}?`)}>Reject</Button>
+              <Button disabled={loading || !canActOnStage(history, stage)} onClick={() => write('Approve', 'APPROVE_GP', form.gpNo, `Approve gate pass ${form.gpNo}?`)}>Approve</Button>
             </>}
           </div>
         </>}
