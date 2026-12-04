@@ -118,7 +118,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', box('MATKL', 'w-24'))}
-              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => setValues(p => ({ ...p, EKORG: v }))} />}</>)}
+              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{!readOnly && <SapF4PickerButton field="ekgrp" label={workOrderF4Label('ekgrp')} onSelect={v => setValues(p => ({ ...p, EKGRP: v }))} />}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => setValues(p => ({ ...p, EKORG: v }))} />}</>)}
             </div>
             <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
               {row('Vendor', box('LIFNR'))}
