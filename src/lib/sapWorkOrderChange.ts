@@ -13,6 +13,8 @@ type ChangeScreenValues = Partial<WorkOrder> & {
   Components?: Component[];
   /** Only the fields the user touched, keyed by screen (Create layout) field name. */
   Edits?: ChangeWorkOrderEdits;
+  /** External Processing popup values per operation row (SERVICES is a JSON string of service lines). */
+  OperationExternals?: Record<string, string>[];
 };
 
 /** Screen (Create layout / SAP) field name → Change Work Order request key(s), per section. */
@@ -129,6 +131,7 @@ const HEADER_SCREEN_FIELDS: Record<string, keyof ChangeScreenValues> = {
   PRIOK: 'Priority', EQUNR: 'Equipment', TPLNR: 'FunctionalLocation', ILART: 'MaintenanceActivityType', GSTRP: 'StartDate', GLTRP: 'EndDate',
 };
 const DATE_KEYS = /^(GSTRP|GLTRP|BDTER)$/i;
+const EXTERNAL_OPERATION_KEYS = ['MATKL', 'EKGRP', 'MENGE', 'MEINS', 'PREIS', 'WAERS', 'PEINH', 'KONNR', 'KTPNR'];
 const sameId = (a: unknown, b: unknown) => {
   const x = String(a ?? '').trim(); const y = String(b ?? '').trim();
   return x !== '' && (x === y || (/^\d+$/.test(x) && /^\d+$/.test(y) && Number(x) === Number(y)));
@@ -186,6 +189,11 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       if (index === 0) Object.entries(screen.Edits?.operations || {}).forEach(([key, value]) => {
         if (value !== undefined && value !== null && typeof value !== 'object' && !/^(OP_ACT)$/i.test(key)) setConfiguredKey(built, [key], value);
       });
+      const ext = screen.OperationExternals?.[index] || {};
+      EXTERNAL_OPERATION_KEYS.forEach(key => {
+        const value = ext[key];
+        if (value !== undefined && String(value).trim() !== '') setConfiguredKey(built, [key], value);
+      });
       return built;
     });
   }
@@ -203,6 +211,36 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       });
       return built;
     });
+  }
+  const serKey = Object.keys(template).find(key => key.toUpperCase() === 'SERVICES');
+  if (serKey) {
+    const tRow = asRecord((template[serKey] as unknown[])?.[0]);
+    const lives = liveRows('SERVICES');
+    const str = (v: unknown) => String(v ?? '').trim();
+    const services: Record<string, unknown>[] = [];
+    (screen.Operations || []).forEach((op, index) => {
+      let lines: unknown = [];
+      try { lines = JSON.parse(screen.OperationExternals?.[index]?.SERVICES || '[]'); } catch { lines = []; }
+      const activity = str(op.OperationNumber);
+      (Array.isArray(lines) ? lines.map(asRecord) : []).forEach(line => {
+        if (!str(line.SRVPOS) && !str(line.MENGE) && !str(line.BRTWR)) return;
+        const live = lives.find(row => sameId(readCaseInsensitive(row, 'ACTIVITY'), activity)
+          && sameId(readCaseInsensitive(row, 'SERVICE_NO', 'SRVPOS'), line.SRVPOS));
+        const row: Record<string, unknown> = {};
+        Object.keys(tRow).forEach(key => { row[key] = blankOf(tRow[key]); });
+        Object.keys(row).forEach(key => setConfiguredKey(row, [key], readCaseInsensitive(live || {}, key)));
+        const set = (key: string, value: unknown) => { if (str(value) !== '') row[key] = value; };
+        set('ACTIVITY', activity);
+        set('SERVICE_NO', str(line.SRVPOS));
+        set('QUANTITY', str(line.MENGE));
+        set('GROSS_PRICE', str(line.BRTWR));
+        set('CURRENCY', str(line.WAERS));
+        set('NET_VALUE', str(line.NETWR));
+        row.SER_ACT = live ? 'CHANGE' : 'CREATE';
+        services.push({ SER_ACT: row.SER_ACT, ...row });
+      });
+    });
+    payload[serKey] = services;
   }
   return payload;
 };

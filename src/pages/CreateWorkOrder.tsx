@@ -739,6 +739,7 @@ const CreateWorkOrder = () => {
       Edits: edits,
       Operations: latestOperations,
       Components: latestComponents,
+      OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
     });
     applyComponentOperNos(payload as Record<string, unknown>);
 
