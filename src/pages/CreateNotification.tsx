@@ -1323,6 +1323,12 @@ const CreateNotification = () => {
         if (!columns.some(column => normalizedSapKey(column.key) === normalizedSapKey(serialKey))) {
           columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey], writable: false });
         }
+        if (section === 'TASK') {
+          // Display order only: Item Sort Number first, then Task Sort Number.
+          const itemIdx = columns.findIndex(c => normalizedSapKey(c.key) === normalizedSapKey('ITEM_SORT_NO'));
+          const taskIdx = columns.findIndex(c => normalizedSapKey(c.key) === normalizedSapKey('TASK_SORT_NO'));
+          if (itemIdx > taskIdx && taskIdx >= 0) { const [item] = columns.splice(itemIdx, 1); columns.splice(taskIdx, 0, item); }
+        }
         const selectableTasks = section === 'TASK' && isEditMode;
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
