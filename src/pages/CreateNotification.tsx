@@ -1,3 +1,4 @@
+import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
 import { resolveCreateRevision } from '@/lib/notificationRevision';
@@ -1801,6 +1802,7 @@ const CreateNotification = () => {
           <SelectContent>{opts.map(o => <SelectItem key={o.value} value={o.value}>{o.text ? `${o.value} - ${o.text}` : o.value}</SelectItem>)}</SelectContent>
         </Select>;
       })() : normalizedSapKey(field.key) === 'longtext' ? <Textarea id={`notification-${field.key}`} rows={3} required={field.required} value={String(apiFieldValues[field.key] ?? '')} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} /> : (field.type === 'date' || field.type === 'time') ? (() => { const Picker = field.type === 'date' ? SapDateInput : SapTimeInput; return <Picker id={`notification-${field.key}`} required={field.required} disabled={isDisplayMode} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))} />; })() : <Input id={`notification-${field.key}`} type={field.type} step={field.type === 'time' ? '1' : undefined} required={field.required} value={formatConfiguredInputValue(field.key, apiFieldValues[field.key])} onChange={event => setApiFieldValues(previous => ({ ...previous, [field.key]: event.target.value }))} placeholder={field.label} />}
+      {['revision', 'revnr'].includes(normalizedSapKey(field.key)) && !isLocked && <div className="flex justify-end"><SapF4PickerButton field="revnr" label="Revision" onSelect={value => setApiFieldValues(previous => ({ ...previous, [field.key]: value }))} /></div>}
       {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitStatus}
       {normalizedSapKey(field.key) === 'effect' && !isDisplayMode && (effectOptionsLoading ? <p className="text-xs text-muted-foreground">Loading effect values…</p> : effectOptionsError ? <p className="text-xs text-destructive">{effectOptionsError}</p> : null)}
       {normalizedSapKey(field.key) === 'downtime' && !isDisplayMode && (downtimeInfo.loading ? <p className="text-xs text-muted-foreground">Calculating from SAP…</p> : downtimeInfo.error ? <p className="text-xs text-destructive">{downtimeInfo.error}</p> : downtimeInfo.unit ? <p className="text-xs text-muted-foreground">Unit: {downtimeInfo.unit}</p> : null)}

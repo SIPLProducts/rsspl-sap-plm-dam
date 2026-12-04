@@ -1,3 +1,4 @@
+import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -77,7 +78,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
     const accepted = [words, ...(aliases[words] || [])];
     const exists = dynamicFields.some(field => [field.key, field.label].some(value => accepted.includes(value.toLowerCase().replace(/[^a-z0-9]/g, ''))));
     if (!exists && words === 'breakdowndurationunit' && durationUnitControl) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label>{durationUnitControl}</div>;
-    if (!exists && words === 'revision' && revisionEditable && onRevisionChange) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={revisionValue || ''} onChange={event => onRevisionChange(event.target.value)} /></div>;
+    if (!exists && words === 'revision' && revisionEditable && onRevisionChange) return <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><div className="flex items-center gap-1"><Input aria-label={label} value={revisionValue || ''} onChange={event => onRevisionChange(event.target.value)} /><SapF4PickerButton field="revnr" label="Revision" onSelect={value => onRevisionChange(value)} /></div></div>;
     return exists ? null : <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={words === 'breakdowndurationunit' ? durationUnit || '' : ''} readOnly className="bg-muted/30" title="No mapped API field is available" /></div>;
   };
   const ro = (label: string, value?: string) => <div key={label} className="space-y-1.5"><Label className="text-xs">{label}</Label><Input aria-label={label} value={value || ''} readOnly className="bg-muted/30" /></div>;
