@@ -320,7 +320,7 @@ const CreateNotification = () => {
       const taskRow = current.tasks.find(row => notificationTaskSortNumber(row) === taskNumber) ?? {};
       const itemSortNumber = String(Object.entries(taskRow).find(([key]) => key.toUpperCase() === 'ITEM_SORT_NO')?.[1] ?? '');
       const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskNumber, itemSortNumber)
-        : await callCompleteNotificationTask(config, number, taskNumber);
+        : await callCompleteNotificationTask(config, number, taskNumber, itemSortNumber);
       if (!result.success) return result;
       try {
         const getConfig = await getNotificationConfig();

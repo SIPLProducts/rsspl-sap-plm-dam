@@ -30,17 +30,19 @@ export function selectNotificationTaskCompleteConfig(configs = getActiveConfigs(
   return generic[0];
 }
 
-export function buildNotificationTaskCompletePayload(notificationNumber: string, taskSortNumber: string) {
+export function buildNotificationTaskCompletePayload(notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
   const task = taskSortNumber.trim();
   if (!/^\d{1,4}$/.test(task) || !sameId(task)) throw new Error('Select a valid SAP task number.');
-  return { ACTION: 'TASK_COMPLETE', QMNUM: number.padStart(12, '0'), TASK_SORT_NO: task };
+  const item = String(itemSortNumber ?? '').trim();
+  if (!/^\d{1,4}$/.test(item) || !sameId(item)) throw new Error('Select a task with a valid SAP item number.');
+  return { ACTION: 'TASK_COMPLETE', QMNUM: number.padStart(12, '0'), TASKS: [{ ITEM_SORT_NO: item, TASK_SORT_NO: task }] };
 }
 
-export async function callCompleteNotificationTask(config: SapApiConfig, notificationNumber: string, taskSortNumber: string) {
+export async function callCompleteNotificationTask(config: SapApiConfig, notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Task Complete requires a configured PUT API.');
-  const body = buildNotificationTaskCompletePayload(notificationNumber, taskSortNumber);
+  const body = buildNotificationTaskCompletePayload(notificationNumber, taskSortNumber, itemSortNumber);
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
@@ -53,13 +55,13 @@ export async function callCompleteNotificationTask(config: SapApiConfig, notific
   const response = await callSapViaProxy(writeConfig, body);
   let parsed: unknown = response.body;
   try { parsed = JSON.parse(response.body); } catch { /* Keep SAP non-JSON errors visible. */ }
-  const data = record(parsed);
+  const data = record(Array.isArray(parsed) ? parsed[0] : parsed);
   const status = field(data, 'status');
   const success = response.status >= 200 && response.status < 300
     && (status === true || String(status).trim().toUpperCase() === 'TRUE')
     && String(field(data, 'action')).trim().toUpperCase() === body.ACTION
     && sameId(field(data, 'notificationNumber')) === sameId(body.QMNUM)
-    && sameId(field(data, 'taskSortNo')) === sameId(body.TASK_SORT_NO);
+    && sameId(field(data, 'taskSortNo')) === sameId(body.TASKS[0].TASK_SORT_NO);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Task Complete.'
     : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Task Complete outcome is unconfirmed. Refresh and check SAP before submitting again.`
