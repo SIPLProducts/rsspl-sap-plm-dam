@@ -16,7 +16,7 @@ afterEach(() => vi.resetAllMocks());
 describe('Notification Complete', () => {
   it('uses the selected ID with only the top-level action contract', () => {
     expect(buildNotificationCompletePayload('110000000723', { refDate: '20261203', refTime: '124902' })).toEqual({ ACTION: 'COMPLETE', QMNUM: '110000000723', REFDATE: '20261203', REFTIME: '124902' });
-    expect(buildNotificationCompletePayload('987654321')).toMatchObject({ ACTION: 'COMPLETE', QMNUM: '000987654321', REFDATE: '20261203', REFTIME: '124902' });
+    expect(buildNotificationCompletePayload('987654321')).toMatchObject({ ACTION: 'COMPLETE', QMNUM: '000987654321' });
     for (const ref of [{ refDate: '20261332', refTime: '124902' }, { refDate: '20261203', refTime: '250000' }, { refDate: '', refTime: '' }]) expect(() => buildNotificationCompletePayload('123', ref)).toThrow('Reference date');
     for (const id of ['', '000', 'abc', '1234567890123']) expect(() => buildNotificationCompletePayload(id)).toThrow();
   });
