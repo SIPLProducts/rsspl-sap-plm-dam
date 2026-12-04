@@ -44,7 +44,7 @@ describe('Separate Release API choices', () => {
     expect(getNotificationReleaseConfigs('TASK_RELEASE', [{ ...change, bodyTemplate: 'bad json' }])).toEqual([]);
   });
   it('rejects cross-action transport usage before fetching a token or writing', async () => {
-    await expect(callReleaseNotificationTask(api('record', 'PUT_IN_PROCESS'), '123', '2')).rejects.toThrow('does not support Task Release');
+    await expect(callReleaseNotificationTask(api('record', 'PUT_IN_PROCESS'), '123', '2', '1')).rejects.toThrow('does not support Task Release');
     await expect(callPutNotificationInProcess(api('task', 'TASK_RELEASE'), '123')).rejects.toThrow('does not support Notification Release');
     expect(callSapViaProxy).not.toHaveBeenCalled();
   });

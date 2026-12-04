@@ -317,7 +317,9 @@ const CreateNotification = () => {
     if (!config) throw new Error('Configure an active Notification PUT API for this task action in API Settings.');
     taskActionLock.current = true;
     try {
-      const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskNumber)
+      const taskRow = current.tasks.find(row => notificationTaskSortNumber(row) === taskNumber) ?? {};
+      const itemSortNumber = String(Object.entries(taskRow).find(([key]) => key.toUpperCase() === 'ITEM_SORT_NO')?.[1] ?? '');
+      const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskNumber, itemSortNumber)
         : await callCompleteNotificationTask(config, number, taskNumber);
       if (!result.success) return result;
       try {
