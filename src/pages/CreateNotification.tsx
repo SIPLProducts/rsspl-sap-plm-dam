@@ -30,6 +30,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { notificationOrderTypeValue } from '@/lib/notificationOrderType';
 import { Calendar } from '@/components/ui/calendar';
 import { format, isValid, parseISO } from 'date-fns';
 import { Label } from '@/components/ui/label';
@@ -186,6 +187,7 @@ const CreateNotification = () => {
   const location = useLocation();
   const editNotifNumber = notificationNumber || searchParams.get('edit');
   const isEditMode = !!editNotifNumber;
+  const [orderTypeValue, setOrderTypeValue] = useState('');
   const isDisplayMode = isEditMode && /\/display\/?$/.test(location.pathname);
   // Screen-only Revision: never part of formData or SAP requests.
   const [screenRevision, setScreenRevision] = useState('');
@@ -744,6 +746,7 @@ const CreateNotification = () => {
   };
 
   const applySapRowToForm = (sap: Record<string, unknown>, allRows: Record<string, unknown>[] = []) => {
+    setOrderTypeValue(notificationOrderTypeValue(sap));
     liveNotificationRef.current = sap;
     setHeaderRow(sap);
     setNotifType(String(sap.QMART || ''));
@@ -1478,6 +1481,10 @@ const CreateNotification = () => {
     </div>
   );
   const workspaceFields = {
+    ...(isEditMode ? { orderType: (<div className="space-y-1.5">
+      <Label htmlFor="notification-order-type" className="text-xs">Order Type</Label>
+      <Input id="notification-order-type" value={orderTypeValue} readOnly disabled />
+    </div>) } : {}),
     type: (<div className="space-y-1.5">
               <Label htmlFor="notification-type" className="text-xs">Notification Type (QMART) *</Label>
               <div className="flex gap-2">
