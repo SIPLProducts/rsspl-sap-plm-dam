@@ -2,7 +2,7 @@ import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapCon
 
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const keyFor = (value: Record<string, unknown>, key: string) => Object.keys(value).find(candidate => candidate.toUpperCase() === key.toUpperCase());
-export const equipmentResponseFields = ['TPLNR', 'ARBPL', 'INGRP', 'IWERK', 'VAWRK'] as const;
+export const equipmentResponseFields = ['TPLNR', 'ARBPL', 'INGRP', 'IWERK', 'VAWRK', 'TPLNR_DESCRIPTION', 'EQUNR_DESCRIPTION', 'WERKS'] as const;
 export type WorkOrderEquipmentValues = Partial<Record<typeof equipmentResponseFields[number], string>>;
 
 export function buildWorkOrderEquipmentFetchPayload(config: SapApiConfig, equipment: string) {

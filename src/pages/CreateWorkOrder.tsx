@@ -55,7 +55,7 @@ const COMPONENT_SAP_KEYS: Partial<Record<keyof Component, string>> = {
 };
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
-import { applyMainWorkCenterToOperations } from '@/lib/workOrderOperationWorkCenter';
+import { applyMainWorkCenterToOperations, applyEquipmentPlantToOperations } from '@/lib/workOrderOperationWorkCenter';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
 import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows } from '@/components/work-orders/workOrderPresentation';
 
@@ -664,6 +664,17 @@ const CreateWorkOrder = () => {
     });
   }, [form.WorkCenter, operationRowCount, isDisplayMode]);
 
+  // Equipment Fetch WERKS fills only blank Operation Plant cells (current and later rows).
+  const [equipmentPlant, setEquipmentPlant] = useState('');
+  useEffect(() => {
+    if (isDisplayMode || !equipmentPlant) return;
+    setConfiguredPayload(previous => {
+      const rows = Array.isArray(previous.OPERATIONS) ? previous.OPERATIONS as Record<string, unknown>[] : null;
+      const updated = rows ? applyEquipmentPlantToOperations(rows, equipmentPlant) : null;
+      return updated ? { ...previous, OPERATIONS: updated } : previous;
+    });
+  }, [equipmentPlant, operationRowCount, isDisplayMode]);
+
   const addOperation = () => {
     touchedOperations.current = true;
     const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
@@ -826,7 +837,10 @@ const CreateWorkOrder = () => {
         INGRP: { aliases: ['INGRP', 'INGPR', 'PLNGRP'], form: 'PlannerGroup' },
         IWERK: { aliases: ['IWERK', 'PLANT'], form: 'PlanningPlant' },
         VAWRK: { aliases: ['VAWRK'] },
+        TPLNR_DESCRIPTION: { aliases: ['PLTXT', 'TPLNR_DESCRIPTION'] },
+        EQUNR_DESCRIPTION: { aliases: ['EQKTX', 'EQUNR_DESCRIPTION'] },
       };
+      if (values.WERKS) setEquipmentPlant(values.WERKS);
       Object.entries(values).forEach(([source, value]) => {
         const target = targets[source];
         if (!target || value === undefined) return;
@@ -837,7 +851,7 @@ const CreateWorkOrder = () => {
           if (target.form) updateForm(target.form, value as never);
           fields.forEach(field => updateConfiguredValue('header', field.key, value));
         } else {
-          const draftKey = source === 'ARBPL' ? 'VAPLZ' : source === 'INGRP' ? 'INGPR' : source;
+          const draftKey = source === 'ARBPL' ? 'VAPLZ' : source === 'INGRP' ? 'INGPR' : source === 'TPLNR_DESCRIPTION' ? 'PLTXT' : source === 'EQUNR_DESCRIPTION' ? 'EQKTX' : source;
           setUiFields(previous => ({ ...previous, [draftKey]: value }));
         }
       });

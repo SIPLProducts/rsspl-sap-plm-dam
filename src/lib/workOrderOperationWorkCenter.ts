@@ -21,3 +21,17 @@ export function applyMainWorkCenterToOperations(
   });
   return changed ? next : null;
 }
+
+/** Fills each Operation row's Plant (WERKS) with the Equipment plant only where it is still blank. Returns null when nothing changes. */
+export function applyEquipmentPlantToOperations(rows: Record<string, unknown>[], plant: string): Record<string, unknown>[] | null {
+  const value = plant.trim();
+  if (!value) return null;
+  let changed = false;
+  const next = rows.map(row => {
+    const key = Object.keys(row).find(k => k.toUpperCase() === 'WERKS');
+    if (!key || String(row[key] ?? '').trim()) return row;
+    changed = true;
+    return { ...row, [key]: value };
+  });
+  return changed ? next : null;
+}
