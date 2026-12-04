@@ -1019,7 +1019,7 @@ export default function SapIntegration() {
         headers: sapHeaders,
         timeout: parseInt(resolved.timeout) || 30000,
       };
-      if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig)) {
+      if (['POST', 'PUT', 'PATCH'].includes(method) || isWorkOrderLookupConfig(editingConfig) || (method === 'GET' && testRequestBody.trim() !== '')) {
         const parsedRequest = parseRequestJson(testRequestBody);
         if (parsedRequest.ok === false) {
           const message = `Request Body is not valid JSON: ${parsedRequest.message}`;
