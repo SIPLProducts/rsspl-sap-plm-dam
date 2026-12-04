@@ -42,7 +42,7 @@ import { useNavigate, useSearchParams, useLocation, useParams } from 'react-rout
 import { sameNotificationId } from '@/lib/notificationId';
 import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil, Eye } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
@@ -1483,7 +1483,12 @@ const CreateNotification = () => {
   const workspaceFields = {
     ...(isEditMode ? { orderType: (<div className="space-y-1.5">
       <Label htmlFor="notification-order-type" className="text-xs">Order Type</Label>
-      <Input id="notification-order-type" value={orderTypeValue} readOnly disabled />
+      <div className="flex gap-2">
+        <Input id="notification-order-type" value={orderTypeValue} readOnly disabled />
+        <Button type="button" variant="outline" size="icon" aria-label="Display work order" title="Display work order" className="shrink-0 text-muted-foreground hover:text-primary" disabled={!orderTypeValue} onClick={() => navigate(`/work-orders/${encodeURIComponent(orderTypeValue)}/display`)}>
+          <Eye className="h-4 w-4" />
+        </Button>
+      </div>
     </div>) } : {}),
     type: (<div className="space-y-1.5">
               <Label htmlFor="notification-type" className="text-xs">Notification Type (QMART) *</Label>
