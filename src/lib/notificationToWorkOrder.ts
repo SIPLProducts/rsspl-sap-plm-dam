@@ -1,9 +1,9 @@
 import type { Notification } from '@/types/sap';
 
 /** Values carried from a Notification into Work Order Create; they only pre-fill visible boxes. */
-export type WorkOrderPrefill = { NotificationNumber: string; Description: string; Equipment: string; FunctionalLocation: string; PlanningPlant: string; WorkCenter: string; PlannerGroup: string };
+export type WorkOrderPrefill = { NotificationNumber: string; Description: string; Equipment: string; FunctionalLocation: string; PlanningPlant: string; WorkCenter: string; PlannerGroup: string; OrderType: string };
 
-export const workOrderPrefillFromNotification = (n: Partial<Notification>): WorkOrderPrefill => ({
+export const workOrderPrefillFromNotification = (n: Partial<Notification> & { OrderType?: unknown }): WorkOrderPrefill => ({
   NotificationNumber: String(n.NotificationNumber || '').trim(),
   Description: String(n.Description || '').trim(),
   Equipment: String(n.Equipment || '').trim(),
@@ -11,6 +11,7 @@ export const workOrderPrefillFromNotification = (n: Partial<Notification>): Work
   PlanningPlant: String(n.Plant || '').trim(),
   WorkCenter: String(n.WorkCenter || '').trim(),
   PlannerGroup: String(n.PlannerGroup || '').trim(),
+  OrderType: String(n.OrderType || '').trim(),
 });
 
 /** Overlay only non-blank prefill values so template values are kept where the notification has none. */

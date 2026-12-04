@@ -360,6 +360,7 @@ export const normalizeNotificationRows = (body: string): SapNotification[] => {
       Tasks: arrayByKey(s, 'task').map(asRecord),
       Activities: arrayByKey(s, 'activity').map(asRecord),
       OrderNumber: stripLeadingZeros(text(valueByKey(s, 'AUFNR', 'OrderNumber'))),
+      OrderType: text(valueByKey(s, 'AUART', 'OrderType', 'ORDER_TYPE')),
       LongText: text(valueByKey(s, 'longText', 'LONG_TEXT')),
       Effect: text(valueByKey(s, 'effect', 'EFFECT')),
       UserResponsible: text(valueByKey(s, 'userResponsible', 'USER_RESPONSIBLE')),
