@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getCurrentRole } from '@/lib/roles';
 import Swal from 'sweetalert2';
+import { MeasuringPointF4Dialog } from '@/components/measuring/MeasuringPointF4Dialog';
 import { useRef } from 'react';
 import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
 import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
@@ -105,7 +106,7 @@ const CreateMeasuringDocument = () => {
           <Row label="Measuring point *">
             <div className={`relative ${W_STD}`}>
               <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
-              <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <MeasuringPointF4Dialog onSelect={(point) => { setInit(prev => ({ ...prev, point })); setPointError(false); void loadPoint(point); }} />
             </div>
             {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
             {mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}
