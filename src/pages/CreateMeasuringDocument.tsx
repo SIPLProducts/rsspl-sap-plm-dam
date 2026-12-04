@@ -11,6 +11,7 @@ import { getCurrentRole } from '@/lib/roles';
 import Swal from 'sweetalert2';
 import { MeasuringPointF4Dialog } from '@/components/measuring/MeasuringPointF4Dialog';
 import { useRef } from 'react';
+import { fetchMeasuringEquipmentPoints } from '@/lib/sapMeasuringEquipmentPoints';
 import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
 import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
 
@@ -106,7 +107,7 @@ const CreateMeasuringDocument = () => {
           <Row label="Measuring point *">
             <div className={`relative ${W_STD}`}>
               <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
-              <MeasuringPointF4Dialog onSelect={(point) => { setInit(prev => ({ ...prev, point })); setPointError(false); void loadPoint(point); }} />
+              <MeasuringPointF4Dialog fetchPositions={fetchMeasuringEquipmentPoints} onSelect={(point) => { setInit(prev => ({ ...prev, point })); setPointError(false); void loadPoint(point); }} />
             </div>
             {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
             {mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}

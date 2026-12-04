@@ -14,3 +14,4 @@
 - TECO Cancellation API = active PUT to */dam/workorder/order with a TECHCANCEL root key; success only on STATUS=TRUE.
 - Calibration Certificate API = POST to */calibration_cer/calibration (fallback built in); reply only fills editable certificate boxes.
 - Work Order F4 API = active GET to */f4_help_funct/f4 (not by name); Maintenance Activity (ILART), Revision (REVNR) and External popup Purchasing Organization (EKORG) / Purchasing Group (EKGRP) / Material Group (MATKL) / Services Service No. (SRVPOS from asnum) / Components Material (MATNR from matnr) pickers read its ilart/revnr/ekorg/ekgrp/matkl/asnum/matnr value/label lists and only set the existing boxes, never adding values to payloads.
+- The Measuring Equipment Points API (Equipment → measuring points F4) is a GET to */mes_document/doc whose body template wraps equnr in a `point` object (fallback: name mentions Equipment); Document Display excludes it.
