@@ -45,7 +45,7 @@ describe('Work Order display API', () => {
     expect(fields.slice(0, 2).map(field => field.sapParameter)).toEqual(['AUFNR', 'AUFTEXT']);
     expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining([
       'AUFART', 'ERDAT', 'GEWRK', 'PRIOK', 'INGPR', 'EQUNR', 'IWERK', 'TPLNR',
-      'MATNR', 'CO_MENGE', 'STATUS', 'EQ_DESC', 'NEW_SAP_FIELD',
+      'STATUS', 'EQ_DESC', 'NEW_SAP_FIELD',
     ]));
   });
 
@@ -63,5 +63,20 @@ describe('Work Order display API', () => {
     expect(row.SapResponse?.COMPONENTS).toEqual(detailRow.COMPONENTS);
     const fields = buildWorkOrderDisplayFields([row]);
     expect(fields.map(field => field.sapParameter)).toEqual(expect.arrayContaining(['OPERATIONS[]', 'COMPONENTS[]']));
+  });
+});
+
+import { buildWorkOrderDisplayFields as buildCols } from '@/lib/sapWorkOrders';
+describe('work order list columns', () => {
+  const rows = [{ SapResponse: { AUFNR: '1', QMNUM: '110', MATNR: 'M1', GAMNG: '5', KTEXT: 'x' } }] as any;
+  const cols = buildCols(rows, [{ sapParameter: 'GAMNG', uiFieldName: 'Order Quantity' } as any]);
+  it('labels QMNUM as Notification No.', () => {
+    expect(cols.find(c => c.sapParameter === 'QMNUM')?.uiFieldName).toBe('Notification No.');
+  });
+  it('hides Material Number and Order Quantity', () => {
+    const keys = cols.map(c => c.sapParameter);
+    expect(keys).not.toContain('MATNR');
+    expect(keys).not.toContain('GAMNG');
+    expect(keys).toContain('KTEXT');
   });
 });

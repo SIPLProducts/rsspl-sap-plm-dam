@@ -153,6 +153,8 @@ const fieldLabel = (path: string): string => (path.replace(/\[\]$/g, '').split('
   .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   .replace(/\b\w/g, character => character.toUpperCase());
 
+const HIDDEN_LIST_LABELS = new Set(['material number', 'order quantity']);
+
 export const buildWorkOrderDisplayFields = (
   rows: SapWorkOrder[],
   configuredFields: SapFieldMapping[] = [],
@@ -163,8 +165,12 @@ export const buildWorkOrderDisplayFields = (
     const path = String(field.sapParameter || '').trim();
     const key = path.replace(/\[\]$/g, '').toLowerCase();
     if (!path || seen.has(key)) return;
+    const lastKey = (path.replace(/\[\]$/g, '').split('.').pop() || '').toUpperCase();
+    let label = field.uiFieldName || fieldLabel(path);
+    if (lastKey === 'MATNR' || lastKey === 'CO_MENGE' || HIDDEN_LIST_LABELS.has(label.trim().toLowerCase())) { seen.add(key); return; }
+    if (lastKey === 'QMNUM' && label.trim().toUpperCase() === 'QMNUM') label = 'Notification No.';
     seen.add(key);
-    fields.push({ ...field, sapParameter: path, uiFieldName: field.uiFieldName || fieldLabel(path) });
+    fields.push({ ...field, sapParameter: path, uiFieldName: label });
   };
   configuredFields.forEach(add);
   rows.forEach(row => responsePaths(row.SapResponse || {}).forEach(path => add({ sapParameter: path, uiFieldName: fieldLabel(path) })));
