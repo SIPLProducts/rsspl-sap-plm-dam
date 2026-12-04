@@ -46,7 +46,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { findActiveConfig, callSapViaProxy, fetchSapConfigs, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
-import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, shapeChangeNotificationPayload, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros } from '@/lib/sapNotificationChange';
+import { blankChangeTemplateShape, liveValuesForSampleFields, buildChangeNotificationPayload, callChangeNotification, shapeChangeNotificationPayload, extractSapRows, preserveConfiguredBlankNotificationFields, stripSapLeadingZeros, withScreenValues } from '@/lib/sapNotificationChange';
 import { buildCreateNotificationPayload, callCreateNotification, selectCreateNotificationConfig, validateCreateNotificationPayload, CREATE_NOTIFICATION_SAMPLE_PAYLOAD } from '@/lib/sapNotificationCreate';
 import { liveSapValue } from '@/lib/notificationLiveValue';
 import { pickNotificationFetchConfig, fetchNotificationDetail } from '@/lib/sapNotificationFetch';
@@ -1067,10 +1067,12 @@ const CreateNotification = () => {
     const arrays = (key: string, rows: unknown[]) => matchingKeyIn(templateChange, key) ? { [key]: rows } : rows.length ? { [key]: rows } : {};
     return shapeChangeNotificationPayload(buildChangeNotificationPayload(shapeConfig, {
       CHANGE: {
+        ...withScreenValues({
         ...shape,
         ...liveFill,
         ...screenEdits,
         ...apiFieldValues,
+        }, {
         BUKRS: String(fetchedCompanyCode ?? headerValues.companyCode ?? ''),
         QMNUM: sapQmnum,
         ...(() => { const ie = inspectionEditsRef.current; const own = !ie.id || sameNotificationId(ie.id, editNotifNumber); return {
@@ -1078,6 +1080,7 @@ const CreateNotification = () => {
           inspk: (own && ie.by !== undefined ? ie.by : String(liveSapValue(liveRow, 'INSPK', 'TECH_INSPECTION_BY', 'ERNAM_TI') ?? '')).trim().slice(0, 12),
           datan: own && ie.on !== undefined ? ie.on : sapCleanDate(liveSapValue(liveRow, 'DATAN', 'TECH_INSPECTION_ON', 'DATE_TI')),
         }; })(),
+        }),
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),
         ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),

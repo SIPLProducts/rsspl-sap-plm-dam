@@ -70,6 +70,17 @@ const matchingKey = (target: Record<string, unknown>, incomingKey: string) =>
   Object.keys(target).find(key => key.toLowerCase() === incomingKey.toLowerCase())
   || Object.keys(target).find(key => normalizeSapKey(key) === normalizeSapKey(incomingKey));
 
+/**
+ * Sets screen-owned values so they are the only spelling of their field: other
+ * case/underscore variants are removed first, otherwise a blank variant placed
+ * later in key order would overwrite the screen value during template matching.
+ */
+export const withScreenValues = (base: Record<string, unknown>, screen: Record<string, unknown>) => {
+  const out = { ...base };
+  Object.keys(screen).forEach(key => Object.keys(out).forEach(k => { if (normalizeSapKey(k) === normalizeSapKey(key)) delete out[k]; }));
+  return { ...out, ...screen };
+};
+
 const comparableSapValue = (value: unknown) => String(value ?? '').trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
 
 /**
