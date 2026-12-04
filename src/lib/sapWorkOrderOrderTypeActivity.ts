@@ -2,7 +2,7 @@ import { fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveSap
 import { trackSapRequest } from '@/lib/sapActivity';
 import { callProxyWithGetRawBody, isOrderTypeActivityTemplate } from '@/lib/sapWorkOrderLookup';
 
-/** Active GET to */workorder/order whose template has WORD_TYPE (fallback: name "Order Type Fetch"). */
+/** Active GET to the workorder/order address whose template has WORD_TYPE (fallback: name "Order Type Fetch"). */
 export const selectOrderTypeActivityConfig = (configs: SapApiConfig[], system = ''): SapApiConfig | undefined => {
   const active = configs.filter(c => c.status === 'Active' && String(c.method || '').toUpperCase() === 'GET');
   const byShape = active.filter(c => /\/workorder\/order(\?|$)/i.test(c.endpointPath || '') && isOrderTypeActivityTemplate(c.bodyTemplate));

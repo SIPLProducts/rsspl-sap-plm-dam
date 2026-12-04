@@ -10,7 +10,7 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 const cache = new Map<string, SapF4Option[]>();
 
 /** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
-export function SapF4PickerButton({ field, label, onSelect, disabled, className }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean; className?: string }) {
+export function SapF4PickerButton({ field, label, onSelect, disabled, className, allowedValues }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean; className?: string; allowedValues?: string[] | null }) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
   const [loading, setLoading] = useState(false);
@@ -37,7 +37,7 @@ export function SapF4PickerButton({ field, label, onSelect, disabled, className 
             <CommandList>
               <CommandEmpty>No {label.toLowerCase()} found.</CommandEmpty>
               <CommandGroup>
-                {options.map(option => (
+                {(allowedValues && allowedValues.length ? [...options.filter(o => allowedValues.includes(o.value)), ...allowedValues.filter(v => !options.some(o => o.value === v)).map(v => ({ value: v, text: '' }))] : options).map(option => (
                   <CommandItem key={option.value} value={`${option.value} ${option.text}`} onSelect={() => { onSelect(option.value, option.text); setOpen(false); }}>
                     {option.text ? `${option.value} - ${option.text}` : option.value}
                   </CommandItem>

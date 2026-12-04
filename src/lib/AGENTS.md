@@ -19,3 +19,4 @@
 - The IW43-style Display (`/order-confirmation/display`) is read-only and reuses the Mass Fetch API unchanged, grouping reply rows by operation in `orderConfirmationDisplay.ts`.
 - API Settings Send Request on */workorder/order applies the detail-lookup body rewrite only when the body asks for order/AUFNR (isWorkOrderLookupBody); other bodies (e.g. Order Type Fetch WORD_TYPE) are sent as typed, matching Postman.
 - API Settings never treats a name mentioning 'Order Type' as the Order Confirmation details API (which forces POST and an ORDER body).
+- Order Type → Maintenance Activity API = active GET to */workorder/order whose body template has WORD_TYPE (fallback name 'Order Type Fetch'); only a user Order Type pick calls it, limiting the ILART picker to returned MAINT_ACT values (auto-fill when one). The Work Order detail lookup excludes WORD_TYPE configs.
