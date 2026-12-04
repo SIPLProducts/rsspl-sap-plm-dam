@@ -54,6 +54,7 @@ const COMPONENT_SAP_KEYS: Partial<Record<keyof Component, string>> = {
 };
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
+import { applyMainWorkCenterToOperations } from '@/lib/workOrderOperationWorkCenter';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
 import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows } from '@/components/work-orders/workOrderPresentation';
 
@@ -642,6 +643,24 @@ const CreateWorkOrder = () => {
     return { header, operations, components };
   };
 
+  // Operation Work Center (ARBPL) defaults to the Main Work Center; user-edited rows keep their own value.
+  const opWorkCenterEdited = useRef(new Set<number>());
+  const previousMainWorkCenter = useRef('');
+  const operationRowCount = Array.isArray(configuredPayload.OPERATIONS) ? (configuredPayload.OPERATIONS as unknown[]).length : 0;
+  useEffect(() => {
+    if (isDisplayMode) return;
+    const nextMain = String(form.WorkCenter ?? '').trim();
+    const prevMain = previousMainWorkCenter.current;
+    previousMainWorkCenter.current = nextMain;
+    if (!nextMain) return;
+    setConfiguredPayload(previous => {
+      const rows = Array.isArray(previous.OPERATIONS) ? previous.OPERATIONS as Record<string, unknown>[] : null;
+      if (!rows) return previous;
+      const updated = applyMainWorkCenterToOperations(rows, prevMain, nextMain, opWorkCenterEdited.current);
+      return updated ? { ...previous, OPERATIONS: updated } : previous;
+    });
+  }, [form.WorkCenter, operationRowCount, isDisplayMode]);
+
   const addOperation = () => {
     touchedOperations.current = true;
     const num = String((operationsRef.current.length + 1) * 10).padStart(4, '0');
@@ -651,7 +670,11 @@ const CreateWorkOrder = () => {
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
-      payload.OPERATIONS = [...rows, buildNewCreateOperationRow(isEditMode ? (rows[0] || {}) : (rows[0] || operationTemplateRow.current), num)];
+      const newRow = buildNewCreateOperationRow(isEditMode ? (rows[0] || {}) : (rows[0] || operationTemplateRow.current), num);
+      const wcKey = Object.keys(newRow).find(k => k.toUpperCase() === 'ARBPL');
+      const mainWc = String(formRef.current?.WorkCenter ?? '').trim();
+      if (wcKey && mainWc) (newRow as Record<string, unknown>)[wcKey] = mainWc;
+      payload.OPERATIONS = [...rows, newRow];
       return payload;
     });
   };
@@ -1238,7 +1261,7 @@ const CreateWorkOrder = () => {
                          if (field.key.toUpperCase() === 'STEUS') {
                            return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={String(displayFieldValue(field, value) ?? '')} onChange={e => boundKey ? updateOperation(idx, boundKey, e.target.value) : updateConfiguredValue('operations', field.key, e.target.value, idx)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{controlKeyOptions(displayFieldValue(field, value)).map(option => <option key={option} value={option}>{option}</option>)}</select></TableCell>;
                          }
-                         return <TableCell key={col.id} className={cellClass}><div className="flex items-center gap-1"><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => { const v = normalizedFieldValue(field, e.target.value); if (boundKey) updateOperation(idx, boundKey, v as string | number); else updateConfiguredValue('operations', field.key, v, idx); recalcOperationWork(idx, col.aliases ?? [], v); }} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} />{!isDisplayMode && field.key.toUpperCase() === 'ARBPL' && <SapF4PickerButton field="arbpl" label={workOrderF4Label('arbpl')} onSelect={picked => { const v = normalizedFieldValue(field, picked); if (boundKey) updateOperation(idx, boundKey, v as string | number); else updateConfiguredValue('operations', field.key, v, idx); }} />}</div></TableCell>;
+                         return <TableCell key={col.id} className={cellClass}><div className="flex items-center gap-1"><Input aria-label={`${col.title} ${idx + 1}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={e => { const v = normalizedFieldValue(field, e.target.value); if (field.key.toUpperCase() === 'ARBPL') opWorkCenterEdited.current.add(idx); if (boundKey) updateOperation(idx, boundKey, v as string | number); else updateConfiguredValue('operations', field.key, v, idx); recalcOperationWork(idx, col.aliases ?? [], v); }} onKeyDown={field.key.toUpperCase() === 'STEUS' ? (e => { if (e.key === 'Enter') { e.preventDefault(); setExternalOpIndex(idx); } }) : undefined} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} />{!isDisplayMode && field.key.toUpperCase() === 'ARBPL' && <SapF4PickerButton field="arbpl" label={workOrderF4Label('arbpl')} onSelect={picked => { opWorkCenterEdited.current.add(idx); const v = normalizedFieldValue(field, picked); if (boundKey) updateOperation(idx, boundKey, v as string | number); else updateConfiguredValue('operations', field.key, v, idx); }} />}</div></TableCell>;
                       })}
                       {extraOperationKeys.map(key => <TableCell key={`extra-${key}`} className="px-1 py-1"><Input readOnly aria-label={`${workOrderFieldLabel(key) ?? humanizeSapField(key)} ${idx + 1}`} value={liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], [key])} className="h-7 text-xs" style={{ minWidth: 122 }} /></TableCell>)}
                       <TableCell>
