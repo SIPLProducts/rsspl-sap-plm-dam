@@ -38,6 +38,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { sameNotificationId } from '@/lib/notificationId';
+import { notificationTaskExists, uniqueNotificationTaskIds } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -269,9 +270,8 @@ const CreateNotification = () => {
       const key = Object.keys(row).find(key => key.toUpperCase() === 'TASK');
       return key && Array.isArray(row[key]) ? row[key] as DynamicRow[] : [];
     });
-  const sameTaskId = (value: string | undefined) => String(value || '').replace(/^0+/, '');
-  const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => Boolean(id && sameTaskId(id)
-    && rows.filter(row => sameTaskId(notificationTaskSortNumber(row)) === sameTaskId(id)).length === 1);
+  // Tasks may share a Task Sort Number; a task is selectable when its number exists at least once.
+  const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => notificationTaskExists(rows.map(row => notificationTaskSortNumber(row)), id);
   const taskRowsDirty = JSON.stringify(tasks) !== taskBaseline.current;
   const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending || notificationActionPending
     || verifiedEditNumber.current !== editNotifNumber || taskRowsDirty;
@@ -1374,7 +1374,6 @@ const CreateNotification = () => {
                 if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
                 const ids = rows.map(r => notificationTaskSortNumber(r));
                 if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
-                if (rows.length && ids.some(id => !taskExistsOnce(tasks, id))) { const dup = Array.from(new Set(ids.filter(id => !taskExistsOnce(tasks, id)).map(id => sameTaskId(id)))).join(', '); return <p role="status" className="mt-2 text-xs text-destructive">Task Sort Number {dup} is used by more than one task, so those tasks can't be selected. Give each task a unique number and Save; the other tasks can still be selected.</p>; }
                 if (rows.length && ids.some(id => !taskExistsOnce(verifiedTasks.current, id))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
                 return null;
               })()}
@@ -1382,7 +1381,7 @@ const CreateNotification = () => {
             <div className="notification-table-scroll">
               <Table>
                 <TableHeader><TableRow>{selectableTasks && (() => {
-                  const ids = rows.map(r => notificationTaskSortNumber(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id));
+                  const ids = uniqueNotificationTaskIds(rows.map(r => notificationTaskSortNumber(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id)));
                   const all = ids.length > 0 && ids.every(id => selectedTasks.includes(id));
                   const some = ids.some(id => selectedTasks.includes(id));
                   return <TableHead className="w-12"><div className="flex items-center gap-2"><Checkbox aria-label="Select all tasks" className="notification-task-checkbox rounded-sm"
