@@ -81,10 +81,10 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j !== i ? r : (key === 'MENGE' || key === 'BRTWR') ? withNetValue({ ...r, [key]: v }) : { ...r, [key]: v }));
   const lookupSeq = useRef<Record<number, number>>({});
   const lastLookup = useRef<Record<number, string>>({});
-  const lookupService = async (i: number) => {
+  const lookupService = async (i: number, srvOverride?: string) => {
     if (readOnly || !onServiceLookup) return;
     const line = services[i] || {};
-    const srv = String(line.SRVPOS ?? '').trim();
+    const srv = String(srvOverride ?? line.SRVPOS ?? '').trim();
     const qty = String(line.MENGE ?? '').trim();
     const sig = `${srv}|${qty}`;
     if (!srv || lastLookup.current[i] === sig) return;
@@ -138,7 +138,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
                 {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
                   {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
                     : readOnly ? <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly disabled title={String(r[c.key] ?? '')} size={Math.max(6, String(r[c.key] ?? '').length + 1)} className="h-6 w-auto min-w-16 cursor-default bg-muted/40 px-1 text-xs disabled:cursor-default disabled:opacity-100" />
-                    : <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={c.key === 'NETWR'} tabIndex={c.key === 'NETWR' ? -1 : undefined} onChange={e => c.key === 'NETWR' ? undefined : updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />}
+                    : <div className="flex items-center gap-0.5"><Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={c.key === 'NETWR'} tabIndex={c.key === 'NETWR' ? -1 : undefined} onChange={e => c.key === 'NETWR' ? undefined : updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className="h-6 min-w-16 px-1 text-xs" />{c.key === 'SRVPOS' && <SapF4PickerButton field="asnum" label={workOrderF4Label('asnum')} onSelect={v => { updateService(i, 'SRVPOS', v); void lookupService(i, v); }} />}</div>}
                 </td>)}
                 {!readOnly && <td className="border border-border text-center"><button type="button" aria-label={`Remove line ${(i + 1) * 10}`} onClick={() => setServices(services.length > 1 ? services.filter((_, j) => j !== i) : [{}])} className="text-destructive"><Trash2 className="h-3 w-3" /></button></td>}
               </tr>)}</tbody>
