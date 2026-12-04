@@ -7,6 +7,7 @@ import {
   findActiveConfig,
   getActiveSapSystem,
   loadSapConfigs,
+  resolveConfig,
   resolveProxyEndpoint,
   detectSapGateway,
   sapGatewayHeaders,
@@ -78,6 +79,9 @@ export const callProxyWithGetRawBody = async (
   });
 
   const responseText = await res.text();
+  if (/^\s*<(!doctype|html)/i.test(responseText)) {
+    throw new Error('Could not reach the SAP middleware (got a web page instead of SAP data). Check Middleware Configuration in API Settings.');
+  }
   let json: unknown;
   try {
     json = responseText ? JSON.parse(responseText) : undefined;
@@ -116,7 +120,7 @@ export const getWorkOrderLookupConfig = async (): Promise<SapApiConfig | undefin
   const detail = loadSapConfigs().filter(c => c.status === 'Active' && c.method === 'GET'
     && /\/workorder\/order(\?|$)/i.test(c.endpointPath || '') && !isOrderTypeActivityTemplate(c.bodyTemplate));
   const preferred = detail.find(c => system && (c.system || '') === system) || detail[0];
-  if (preferred) return preferred;
+  if (preferred) return resolveConfig(preferred);
   return findActiveConfig('Work Order Ftech', 'GET')
     || findActiveConfig('Work Order Detail', 'GET');
 };

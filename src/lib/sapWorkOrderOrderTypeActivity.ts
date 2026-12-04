@@ -1,4 +1,4 @@
-import { fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveSapSystem, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveSapSystem, loadSapConfigs, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { trackSapRequest } from '@/lib/sapActivity';
 import { callProxyWithGetRawBody, isOrderTypeActivityTemplate } from '@/lib/sapWorkOrderLookup';
 
@@ -33,7 +33,7 @@ export const fetchOrderTypeActivities = async (orderType: string): Promise<strin
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = selectOrderTypeActivityConfig(loadSapConfigs(), getActiveSapSystem());
   if (!config) return null;
-  const result = await trackSapRequest(() => callProxyWithGetRawBody(config, buildOrderTypeActivityPayload(orderType)));
+  const result = await trackSapRequest(() => callProxyWithGetRawBody(resolveConfig(config), buildOrderTypeActivityPayload(orderType)));
   if (result.status < 200 || result.status >= 300) throw new Error(`Maintenance Activity fetch failed — ${result.status}`);
   return parseOrderTypeActivities(result.body);
 };
