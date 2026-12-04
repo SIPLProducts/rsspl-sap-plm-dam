@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
+import { sameNotificationId } from '@/lib/notificationId';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -186,7 +187,14 @@ const CreateNotification = () => {
   const isDisplayMode = isEditMode && /\/display\/?$/.test(location.pathname);
   // Screen-only Revision: never part of formData or SAP requests.
   const [screenRevision, setScreenRevision] = useState('');
-  const [inspectionEdits, setInspectionEdits] = useState<{ id: string; by?: string; on?: string }>({ id: '' });
+  const [inspectionEdits, setInspectionEditsState] = useState<{ id: string; by?: string; on?: string }>({ id: '' });
+  // Latest typed inspection values, read at Save time so the request never uses a stale copy.
+  const inspectionEditsRef = useRef<{ id: string; by?: string; on?: string }>({ id: '' });
+  const setInspectionEdits = (update: (prev: { id: string; by?: string; on?: string }) => { id: string; by?: string; on?: string }) => {
+    const next = update(inspectionEditsRef.current);
+    inspectionEditsRef.current = next;
+    setInspectionEditsState(next);
+  };
   const displayRegion = useRef<HTMLDivElement>(null);
   const hydratingEdit = useRef(false);
   const editChanged = useRef(false);
@@ -1050,8 +1058,10 @@ const CreateNotification = () => {
         ...apiFieldValues,
         BUKRS: String(fetchedCompanyCode ?? headerValues.companyCode ?? ''),
         QMNUM: sapQmnum,
-        inspk: (inspectionEdits.id === editNotifNumber && inspectionEdits.by !== undefined ? inspectionEdits.by : String(liveSapValue(liveRow, 'INSPK') ?? '')).slice(0, 12),
-        datan: inspectionEdits.id === editNotifNumber && inspectionEdits.on !== undefined ? inspectionEdits.on : sapCleanDate(liveSapValue(liveRow, 'DATAN')),
+        ...(() => { const ie = inspectionEditsRef.current; const own = sameNotificationId(ie.id, editNotifNumber); return {
+          inspk: (own && ie.by !== undefined ? ie.by : String(liveSapValue(liveRow, 'INSPK') ?? '')).slice(0, 12),
+          datan: own && ie.on !== undefined ? ie.on : sapCleanDate(liveSapValue(liveRow, 'DATAN')),
+        }; })(),
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),
         ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),
@@ -1832,11 +1842,11 @@ const CreateNotification = () => {
         completionDates={isEditMode ? {
           completionDate: sapCleanDate(liveSapValue(headerRow, 'QMDAB')), completionTime: sapCleanTime(liveSapValue(headerRow, 'QMZAB')),
           referenceDate: sapCleanDate(liveSapValue(headerRow, 'BEZDT', 'REFDATE')), referenceTime: sapCleanTime(liveSapValue(headerRow, 'BEZUR', 'REFTIME')),
-          inspectionBy: inspectionEdits.id === editNotifNumber && inspectionEdits.by !== undefined ? inspectionEdits.by : liveSapValue(headerRow, 'INSPK', 'TECH_INSPECTION_BY', 'ERNAM_TI'),
-          inspectionOn: inspectionEdits.id === editNotifNumber && inspectionEdits.on !== undefined ? inspectionEdits.on : sapCleanDate(liveSapValue(headerRow, 'DATAN', 'TECH_INSPECTION_ON', 'DATE_TI')),
+          inspectionBy: sameNotificationId(inspectionEdits.id, editNotifNumber) && inspectionEdits.by !== undefined ? inspectionEdits.by : liveSapValue(headerRow, 'INSPK', 'TECH_INSPECTION_BY', 'ERNAM_TI'),
+          inspectionOn: sameNotificationId(inspectionEdits.id, editNotifNumber) && inspectionEdits.on !== undefined ? inspectionEdits.on : sapCleanDate(liveSapValue(headerRow, 'DATAN', 'TECH_INSPECTION_ON', 'DATE_TI')),
         } : undefined}
         inspectionEditable={isEditMode && !isLocked}
-        onInspectionChange={(patch) => setInspectionEdits(prev => ({ ...(prev.id === editNotifNumber ? prev : {}), id: editNotifNumber || '', ...patch }))}
+        onInspectionChange={(patch) => setInspectionEdits(prev => ({ ...(sameNotificationId(prev.id, editNotifNumber) ? prev : {}), id: editNotifNumber || '', ...patch }))}
         durationUnitControl={unitOptions.length > 0 ? <>{renderUnitSelect(screenUnit, setScreenUnit)}</> : undefined}
         items={(<section className="min-w-0">
         <div className="mb-4">
