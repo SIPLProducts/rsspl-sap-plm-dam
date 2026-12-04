@@ -16,15 +16,21 @@ describe('Work Order F4 shared read', () => {
     expect(call).toHaveBeenCalledTimes(1);
     expect([a[0].value, b[0].value, c[0].value]).toEqual(['001', 'PM2026', '3000']);
   });
-  it('waits at least 60 seconds', async () => {
+  it('waits at least 120 seconds', async () => {
     call.mockResolvedValue({ status: 200, body });
     await fetchWorkOrderF4Options('ekorg');
-    expect(call.mock.calls[0][0].timeout).toBe('60000');
+    expect(call.mock.calls[0][0].timeout).toBe('120000');
   });
   it('a timeout is not cached; retry asks SAP again', async () => {
     call.mockResolvedValueOnce({ status: 504, body: 'x' }).mockResolvedValueOnce({ status: 200, body });
     await expect(fetchWorkOrderF4Options('ekorg')).rejects.toThrow('took too long');
     expect((await fetchWorkOrderF4Options('ekorg'))[0].value).toBe('3000');
     expect(call).toHaveBeenCalledTimes(2);
+  });
+  it('a successful list is reused without asking SAP again', async () => {
+    call.mockResolvedValue({ status: 200, body });
+    await fetchWorkOrderF4Options('ekorg');
+    await fetchWorkOrderF4Options('revnr');
+    expect(call).toHaveBeenCalledTimes(1);
   });
 });

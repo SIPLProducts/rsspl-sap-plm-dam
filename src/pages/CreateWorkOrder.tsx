@@ -18,6 +18,7 @@ import { itemCategoryOptions } from '@/lib/workOrderItemCategories';
 import { fetchWorkOrderControlKey } from '@/lib/sapWorkOrderControlKeyFetch';
 import { fetchWorkOrderEquipment } from '@/lib/sapWorkOrderEquipmentFetch';
 import { SapF4PickerButton, workOrderF4Field, workOrderF4Label } from '@/components/shared/SapF4PickerButton';
+import { prefetchWorkOrderF4 } from '@/lib/sapWorkOrderF4';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
 import { OperationExternalDialog, servicesForOperation } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
@@ -397,6 +398,8 @@ const CreateWorkOrder = () => {
   const hydrationOverlays = useRef<Record<string, unknown>>({});
   const equipmentInput = useRef<string | undefined>();
   useEffect(() => () => { lookupSequence.current += 1; controlKeySequence.current += 1; }, []);
+  // SAP's search lists take ~40-75 s; start loading them as soon as an editable screen opens.
+  useEffect(() => { if (!isDisplayMode) prefetchWorkOrderF4(); }, [isDisplayMode]);
   const noteField = (key: string) => { fieldVersions.current[key.toUpperCase()] = (fieldVersions.current[key.toUpperCase()] || 0) + 1; };
   const touchedForm = useRef(new Set<keyof WorkOrderForm>());
   const touchedOperations = useRef(false);
