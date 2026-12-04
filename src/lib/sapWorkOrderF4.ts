@@ -37,11 +37,24 @@ export const normalizeWorkOrderF4Options = (body: string, field: string): SapF4O
   return out;
 };
 
-export const fetchWorkOrderF4Options = async (field: string): Promise<SapF4Option[]> => {
+/** Minimum wait for the shared F4 read; SAP returns every list in one (slow) reply. */
+export const WORK_ORDER_F4_MIN_TIMEOUT_MS = 60000;
+let sharedF4Body: Promise<string> | null = null;
+export const resetWorkOrderF4Cache = () => { sharedF4Body = null; };
+
+const loadWorkOrderF4Body = async (): Promise<string> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = findActiveConfig('/f4_help_funct/f4', 'GET') ?? findWorkOrderF4Config(loadSapConfigs());
   if (!config) throw new Error('No active Work Order F4 API (/f4_help_funct/f4) configured in API Settings');
-  const result = await callSapViaProxy({ ...config, method: 'GET' });
+  const timeout = String(Math.max(parseInt(String(config.timeout)) || 0, WORK_ORDER_F4_MIN_TIMEOUT_MS));
+  const result = await callSapViaProxy({ ...config, method: 'GET', timeout });
+  if (result.status === 504) throw new Error('SAP search list took too long — check middleware/SAP and retry.');
   if (result.status < 200 || result.status >= 300) throw new Error(result.body || `Work Order F4 failed — ${result.status}`);
-  return normalizeWorkOrderF4Options(result.body, field);
+  return result.body;
+};
+
+/** Maintenance Activity, Revision and Purchasing Org share one SAP F4 reply / in-flight request. */
+export const fetchWorkOrderF4Options = async (field: string): Promise<SapF4Option[]> => {
+  if (!sharedF4Body) sharedF4Body = loadWorkOrderF4Body().catch(e => { sharedF4Body = null; throw e; });
+  return normalizeWorkOrderF4Options(await sharedF4Body, field);
 };
