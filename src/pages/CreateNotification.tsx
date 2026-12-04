@@ -38,7 +38,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { sameNotificationId } from '@/lib/notificationId';
-import { notificationTaskExists, uniqueNotificationTaskIds } from '@/lib/notificationTaskSelection';
+import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -255,7 +255,15 @@ const CreateNotification = () => {
   const isLocked = isDisplayMode || isCompletedLocked;
   const [causes, setCauses] = useFormState<DynamicRow[]>([]);
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
-  const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
+  // Checkboxes are per row (tasks may share a Task Sort Number); actions use the ticked rows' unique task numbers.
+  const [selectedTaskRows, setSelectedTaskRows] = useState<number[]>([]);
+  const selectedTasks = useMemo(() => selectedTaskIdsForRows(tasks.map(row => notificationTaskSortNumber(row)), selectedTaskRows), [tasks, selectedTaskRows]);
+  const setSelectedTasks = (update: string[] | ((prev: string[]) => string[])) => setSelectedTaskRows(prevRows => {
+    const ids = tasks.map(row => notificationTaskSortNumber(row));
+    const prevIds = selectedTaskIdsForRows(ids, prevRows);
+    const next = typeof update === 'function' ? update(prevIds) : update;
+    return keepTaskRowsForIds(ids, prevRows, next);
+  });
   const selectedTask = selectedTasks.length ? selectedTasks.join(', ') : undefined;
   const [taskActionPending, setTaskActionPending] = useState(false);
   const taskActionLock = useRef(false);
@@ -1382,21 +1390,22 @@ const CreateNotification = () => {
               <Table>
                 <TableHeader><TableRow>{selectableTasks && (() => {
                   const ids = uniqueNotificationTaskIds(rows.map(r => notificationTaskSortNumber(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id)));
-                  const all = ids.length > 0 && ids.every(id => selectedTasks.includes(id));
-                  const some = ids.some(id => selectedTasks.includes(id));
+                  const selectableRows = tasks.map((r, i) => ({ id: notificationTaskSortNumber(r) || '', i })).filter(({ id }) => ids.includes(id) || ids.some(x => x.replace(/^0+/, '') === id.replace(/^0+/, ''))).map(({ i }) => i);
+                  const all = selectableRows.length > 0 && selectableRows.every(i => selectedTaskRows.includes(i));
+                  const some = selectableRows.some(i => selectedTaskRows.includes(i));
                   return <TableHead className="w-12"><div className="flex items-center gap-2"><Checkbox aria-label="Select all tasks" className="notification-task-checkbox rounded-sm"
                     checked={all ? true : some ? 'indeterminate' : false} disabled={taskActionsDisabled || ids.length === 0}
-                    onCheckedChange={checked => setSelectedTasks(checked === true ? ids : [])} />Select</div></TableHead>;
+                    onCheckedChange={checked => setSelectedTaskRows(checked === true ? selectableRows : [])} />Select</div></TableHead>;
                 })()}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
-                    <TableRow key={rowIndex} data-state={selectableTasks && selectedTasks.includes(notificationTaskSortNumber(row) || '') ? 'selected' : undefined}>
+                    <TableRow key={rowIndex} data-state={selectableTasks && selectedTaskRows.includes(rowIndex) ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
-                        className="notification-task-checkbox rounded-sm" checked={selectedTasks.includes(notificationTaskSortNumber(row) || '')}
+                        className="notification-task-checkbox rounded-sm" checked={selectedTaskRows.includes(rowIndex)}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskSortNumber(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskSortNumber(row))}
-                        onCheckedChange={checked => { const id = notificationTaskSortNumber(row); if (!id) return; setSelectedTasks(prev => checked === true ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter(x => x !== id)); }} /></TableCell>}
+                        onCheckedChange={checked => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows(prev => toggleTaskRow(prev, rowIndex, checked === true)); }} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>
                           {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (

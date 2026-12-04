@@ -75,7 +75,9 @@ const Notifications = () => {
   const [pendingNewNotification, setPendingNewNotification] = useState<Notification | undefined>(routeState?.newNotification);
   const [arrayViewer, setArrayViewer] = useState<{ title: string; value: unknown[]; notificationNumber: string; taskMode: boolean; path: string } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<string | undefined>();
+  const [selectedTaskState, setSelectedTaskState] = useState<{ id: string; row: number } | undefined>();
+  const selectedTask = selectedTaskState?.id;
+  const setSelectedTask = (_: undefined) => setSelectedTaskState(undefined);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -695,7 +697,7 @@ const Notifications = () => {
                   const taskSortNumber = notificationTaskSortNumber(entry);
                   return (
                     <div key={idx} className="rounded-md border border-border p-3 space-y-1.5">
-                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTask === taskSortNumber)} disabled={isReadOnly || loading || Boolean(error) || !taskSortNumber} onCheckedChange={checked => setSelectedTask(checked === true ? taskSortNumber : undefined)} />Task {taskSortNumber || '—'}</label>}
+                      {arrayViewer.taskMode && <label className="flex items-center gap-2 pb-2 text-xs font-medium"><Checkbox aria-label={`Select task ${taskSortNumber || idx + 1}`} checked={Boolean(taskSortNumber && selectedTaskState?.row === idx)} disabled={isReadOnly || loading || Boolean(error) || !taskSortNumber} onCheckedChange={checked => setSelectedTaskState(checked === true && taskSortNumber ? { id: taskSortNumber, row: idx } : undefined)} />Task {taskSortNumber || '—'}</label>}
                       {arrayViewer.value.length > 1 && (
                         <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">#{idx + 1}</p>
                       )}
