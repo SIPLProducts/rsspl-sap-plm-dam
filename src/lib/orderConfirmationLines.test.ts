@@ -6,8 +6,8 @@ describe('buildLineColumns', () => {
     const cols = buildLineColumns([{ LTXA1: 'x', ARBPL: '3750EL', RUECK: '136145', ACTIVITY: '0010' }]);
     expect(cols.map(c => c.key)).toEqual(['RUECK', 'ACTIVITY', 'ARBPL', 'LTXA1']);
   });
-  it('appends unknown returned keys', () => {
-    expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY', 'NEWFIELD']);
+  it('hides unknown returned keys', () => {
+    expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY']);
   });
   it('keeps columns SAP returned empty', () => {
     expect(buildLineColumns([{ ACTIVITY: '0010', GRUND: '' }]).map(c => c.key)).toEqual(['ACTIVITY', 'GRUND']);

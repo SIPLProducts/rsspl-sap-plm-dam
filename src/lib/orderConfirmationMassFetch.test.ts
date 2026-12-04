@@ -30,7 +30,7 @@ describe('order confirmation mass fetch', () => {
     const d = parseMassFetchResponse(sample)!;
     const cols = buildLineColumns(d.OPERATIONS as any);
     expect(cols.find(c => c.key === 'CONFIRMATION_NUMBER')?.label).toBe('Confirmation Number');
-    expect(cols.some(c => c.key === 'FORECAST_END_DATE')).toBe(true);
+    expect(cols.some(c => c.key === 'FORECAST_END_DATE')).toBe(false);
     expect(formatLineCell('2026-11-18', 'date')).toBe('18.11.2026');
   });
   it('maps a row onto existing form keys only', () => {

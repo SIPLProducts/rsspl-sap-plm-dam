@@ -35,6 +35,15 @@ const KNOWN: Array<[string, string, LineColumn['kind']?]> = [
 ];
 const HIDDEN = new Set(['ORDER', 'ACTIVITY_ALIAS']);
 
+/** Only these SAP keys are shown as Time confirmation columns (display only; line data and payloads keep every key). */
+export const TIME_CONFIRMATION_KEYS = new Set([
+  'CONFIRMATION_NUMBER', 'RUECK', 'CONFIRMATION_COUNTER', 'OPERATION', 'VORNR', 'ACTIVITY', 'OPERATION_SHORT_TEXT', 'LTXA1', 'SYSTEM_STATUS',
+  'PLANT', 'WERKS', 'WORK_CENTER', 'ARBPL', 'ACTUAL_WORK', 'ISMNW', 'WORKHOURS', 'UNIT', 'ARBEH', 'REMAINING_WORK', 'OFMNW', 'REMAINING_WORK_UNIT', 'OFMNU',
+  'ACTUAL_DURATION', 'ACTUAL_DURATION_UNIT', 'FINAL_CONFIRMATION', 'AUERU', 'NO_REMAINING_WORK', 'LEKNW', 'CLEAR_OPEN_RESERVATIONS', 'AUSOR',
+  'POSTING_DATE', 'BUDAT', 'WORK_START_DATE', 'WORK_START_TIME', 'ISDD', 'ISDZ', 'WORK_FINISH_DATE', 'WORK_FINISH_TIME', 'IEDD', 'IEDZ',
+  'REASON', 'GRUND', 'CONFIRMATION_TEXT', 'CONF_TEXT',
+]);
+
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
 const hasValue = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '' && String(v) !== '0000-00-00';
 
@@ -46,14 +55,14 @@ export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineCol
   let activityShown = false;
   for (const [key, label, kind = 'text'] of KNOWN) {
     used.add(key);
-    if (!present(key)) continue;
+    if (!present(key) || !TIME_CONFIRMATION_KEYS.has(key)) continue;
     if (label === 'Activity') { if (activityShown || lines.some(l => hasValue(l?.OPERATION))) continue; activityShown = true; }
     if (key === 'WORKHOURS' && cols.some(c => c.key === 'ISMNW')) continue;
     cols.push({ key, label, kind });
   }
   const extra: string[] = [];
   for (const l of lines) for (const [k, v] of Object.entries(l || {})) {
-    if (!used.has(k) && !HIDDEN.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
+    if (!used.has(k) && !HIDDEN.has(k) && TIME_CONFIRMATION_KEYS.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
   }
   return [...cols, ...extra.map(key => ({ key, label: key, kind: 'text' as const }))];
 };
