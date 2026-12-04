@@ -1075,10 +1075,9 @@ const CreateWorkOrder = () => {
     const tabSections = workOrderSapSections.filter(section => section.tab === tab);
     const subSections = tabSections.filter(section => section.subTab);
     const splitMode = tab === 'header' && subSections.length > 0;
-    const subTabs = subSections.length ? <Tabs key="sub-tabs" defaultValue={subSections[0].subTab} className="work-order-subtabs">
-      <TabsList className="work-order-tabs">{subSections.map(section => <TabsTrigger key={section.key} value={section.subTab!} className="work-order-tab">{section.title}</TabsTrigger>)}</TabsList>
-      {subSections.map(section => <TabsContent key={section.key} value={section.subTab!} className="mt-0">{renderSapSection(section)}</TabsContent>)}
-    </Tabs> : null;
+    const subTabs = subSections.length ? <div key="sub-cards" className="work-order-subcards">
+      {subSections.map(section => <div key={section.key} className="work-order-subcard">{renderSapSection(section)}</div>)}
+    </div> : null;
     const sections: ReactNode[] = [];
     const rightHalf: ReactNode[] = [];
     tabSections.forEach(section => {
