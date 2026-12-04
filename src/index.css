@@ -353,3 +353,9 @@ html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1
   table tbody tr[data-state='selected'] { background: hsl(var(--primary) / .1) !important; }
   table td.text-right, table th.text-right { text-align: right; }
 }
+
+@layer base {
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+}
