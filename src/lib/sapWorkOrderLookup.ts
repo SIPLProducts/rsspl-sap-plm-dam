@@ -5,6 +5,8 @@ import {
   fetchSapConfigs,
   fetchSapSystems,
   findActiveConfig,
+  getActiveSapSystem,
+  loadSapConfigs,
   resolveProxyEndpoint,
   detectSapGateway,
   sapGatewayHeaders,
@@ -42,13 +44,16 @@ export const isWorkOrderLookupBody = (payload: unknown) => {
   return keys.some(k => ['order', 'aufnr'].includes(k.toLowerCase()));
 };
 
+/** Order Type → Maintenance Activity API shares the address; its body template has WORD_TYPE. */
+export const isOrderTypeActivityTemplate = (template?: string) => /"WORD_TYPE"\s*:/i.test(String(template || ''));
+
 export const normalizeWorkOrderLookupPayload = (payload: unknown) => {
   const source = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
   const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? '').trim();
   return { order };
 };
 
-const callProxyWithGetRawBody = async (
+export const callProxyWithGetRawBody = async (
   config: SapApiConfig,
   payload: Record<string, unknown>,
 ): Promise<SapProxyResult> => {
@@ -107,8 +112,12 @@ export const callWorkOrderLookup = async (
 
 export const getWorkOrderLookupConfig = async (): Promise<SapApiConfig | undefined> => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  return findActiveConfig('/dam/workorder/order', 'GET')
-    || findActiveConfig('Work Order Ftech', 'GET')
+  const system = getActiveSapSystem();
+  const detail = loadSapConfigs().filter(c => c.status === 'Active' && c.method === 'GET'
+    && /\/workorder\/order(\?|$)/i.test(c.endpointPath || '') && !isOrderTypeActivityTemplate(c.bodyTemplate));
+  const preferred = detail.find(c => system && (c.system || '') === system) || detail[0];
+  if (preferred) return preferred;
+  return findActiveConfig('Work Order Ftech', 'GET')
     || findActiveConfig('Work Order Detail', 'GET');
 };
 
