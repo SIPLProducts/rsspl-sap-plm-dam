@@ -23,6 +23,7 @@ import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInpu
 import { OperationExternalDialog, servicesForOperation } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BREAKDOWN_REQUIRED_SLOTS, currentMalfunctionStart, isBreakdownOrderType, isBreakdownRequiredKey, missingBreakdownFields } from '@/lib/workOrderBreakdownRequirements';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { WORK_ORDER_ORDER_TYPES } from '@/lib/workOrderOrderTypes';
@@ -722,8 +723,17 @@ const CreateWorkOrder = () => {
     });
   };
 
+  const breakdownPrefillRef = useRef<() => void>(() => {});
+  const breakdownMissingRef = useRef<() => string[]>(() => []);
   const handleSave = async () => {
     if (saving) return;
+    if (!isDisplayMode) {
+      const missingBreakdown = breakdownMissingRef.current();
+      if (missingBreakdown.length) {
+        toast.error(`Breakdown order: ${missingBreakdown.join(', ')} ${missingBreakdown.length > 1 ? 'are' : 'is'} required`);
+        return;
+      }
+    }
     const latestForm = formRef.current;
     const latestOperations = operationsRef.current;
     const latestComponents = componentsRef.current;
@@ -960,7 +970,7 @@ const CreateWorkOrder = () => {
   };
   const headerBindings: Record<string, { value: unknown; update: (value: string) => void }> = {
     AUFNR: { value: form.OrderNumber, update: value => updateForm('OrderNumber', value) },
-    AUART: { value: form.OrderType, update: value => { updateForm('OrderType', value); if (!isDisplayMode) loadOrderTypeActivities(value); } },
+    AUART: { value: form.OrderType, update: value => { updateForm('OrderType', value); if (!isDisplayMode) { loadOrderTypeActivities(value); if (isBreakdownOrderType(value)) breakdownPrefillRef.current(); } } },
     KTEXT: { value: form.Description, update: value => updateForm('Description', value) },
     PRIOK: { value: form.Priority, update: value => updateForm('Priority', value as Priority) },
     QMNUM: { value: form.NotificationNumber, update: value => updateForm('NotificationNumber', value) },
@@ -1020,6 +1030,33 @@ const CreateWorkOrder = () => {
     : { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
   const headerValue = (key: string) => isEditMode && !(key in hydrationOverlays.current) ? pickByAliases(liveDetails, [key]) ?? configuredPayload[key] : configuredPayload[key];
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
+  // Read/write a Malfunction slot through the same path the box itself uses.
+  const slotIO = (aliases: readonly string[]) => {
+    const list = [...aliases];
+    const field = fieldForAliases(list);
+    if (!field) {
+      const key = list[0].toUpperCase();
+      const raw = uiFields[key] ?? pickByAliases(liveSource, list);
+      return { value: raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw), set: (next: string) => changeUiField(key, next) };
+    }
+    const binding = headerBindings[field.key];
+    const uiOnly = field.path.startsWith('ui.');
+    const draftKey = field.key.toUpperCase();
+    const raw = uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) : binding?.value ?? headerValue(field.key);
+    const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
+    return { value, set: (next: string) => uiOnly ? changeUiField(draftKey, next) : binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next)) };
+  };
+  breakdownPrefillRef.current = () => {
+    const now = currentMalfunctionStart();
+    const [start, time] = [slotIO(BREAKDOWN_REQUIRED_SLOTS[0].aliases), slotIO(BREAKDOWN_REQUIRED_SLOTS[1].aliases)];
+    if (!start.value.trim() || /^0+$/.test(start.value.replace(/-/g, ''))) start.set(now.date);
+    if (!time.value.trim() || (isEditMode && time.value === '00:00:00')) time.set(now.time);
+  };
+  breakdownMissingRef.current = () => missingBreakdownFields(formRef.current.OrderType, {
+    start: slotIO(BREAKDOWN_REQUIRED_SLOTS[0].aliases).value,
+    time: isEditMode && slotIO(BREAKDOWN_REQUIRED_SLOTS[1].aliases).value === '00:00:00' ? '' : slotIO(BREAKDOWN_REQUIRED_SLOTS[1].aliases).value,
+    breakdown: slotIO(BREAKDOWN_REQUIRED_SLOTS[2].aliases).value,
+  });
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
   const placedPaths = new Set<string>();
   const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false, choice?: { kind: 'radio' | 'select'; options: { value: string; label: string }[] }) => {
@@ -1067,7 +1104,7 @@ const CreateWorkOrder = () => {
       const draftKey = slot.aliases[0].toUpperCase();
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="work-order-field">
-        <Label htmlFor={id} className="text-xs">{slot.label}</Label>
+        <Label htmlFor={id} className="text-xs">{slot.label}{!isDisplayMode && isBreakdownRequiredKey(form.OrderType, draftKey) ? ' *' : ''}</Label>
         <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />
         {lookupFeedback(draftKey)}
       </div>;
@@ -1126,7 +1163,7 @@ const CreateWorkOrder = () => {
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
-                  <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+                  <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
                   {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
