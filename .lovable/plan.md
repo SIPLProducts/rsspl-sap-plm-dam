@@ -18,3 +18,6 @@ Reported By (`qmnam`), other header fields, Items/Causes/Tasks/Activities, CSRF,
 - `src/pages/CreateNotification.tsx`: compute final inspk/datan from the value the Dates section displays; strip case-variant keys from `liveFill`/`screenEdits`/`apiFieldValues`.
 - `src/lib/sapNotificationChange.ts` `shapeChangeNotificationPayload`: for `inspk`/`datan`, use the lowercase screen key exactly (blank allowed) instead of "last non-blank".
 - Tests: typed value wins over live value; cleared value sends blank; date `2026-12-04` → `20261204`; INSPK truncated to 12.
+
+## Checked against your template
+Your template uses lowercase `inspk` ("TECHNICAL INSPECTOR") and `datan` ("20261203") inside `CHANGE`. These sample values will never be sent; SAP gets exactly the screen values under these same lowercase names.
