@@ -17,8 +17,9 @@ const GatePassPrint = ({ kind, form, rows, history }: { kind: GatePassKind; form
       </div>
       <h1 className="my-2 text-center text-base font-bold">{gatePassTitle(kind)}</h1>
       <table className="w-full border-collapse"><tbody>
-        <tr><td className={cell}>Plant Name: {form.plantName}</td><td className={cell}>Gate Pass No: {form.gpNo}</td></tr>
-        <tr><td className={cell}>Plant Code: {form.plant}</td><td className={cell}>Date: {fmt(form.date)}</td></tr>
+        <tr><td className={cell}>Plant Name *: {form.plantName}</td><td className={cell}>Gate Pass No: {form.gpNo}</td></tr>
+        <tr><td className={cell}>Plant Code *: {form.plant}</td><td className={cell}>Date: {fmt(form.date)}</td></tr>
+        <tr><td colSpan={2} className={cell}>Department *: {form.department}</td></tr>
         <tr><td className={cell}>Sending To: {form.address}</td><td className={cell}>Vehicle No: {form.vehicle}</td></tr>
         <tr><td className={cell}>Purpose: {form.purpose}</td><td className={cell}>Reference Doc.No: {form.rlNo}</td></tr>
       </tbody></table>

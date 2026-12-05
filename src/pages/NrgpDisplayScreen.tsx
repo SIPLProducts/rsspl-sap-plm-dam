@@ -180,8 +180,8 @@ const NrgpDisplayScreen = () => {
             <p><span className="font-semibold">Subject:</span> Request for issue Gate Pass.</p>
             <p>Request you to issue the Gate Pass (NRGP) as per the following details.</p>
             <div className="grid gap-1 sm:grid-cols-2">
-              <p>Plant: {v([rec.plant, rec.plantName].filter(Boolean).join(' - '))}</p>
-              <p>Department: {v(rec.department)}</p>
+              <p>Plant *: {v([rec.plant, rec.plantName].filter(Boolean).join(' - '))}</p>
+              <p>Department *: {v(rec.department)}</p>
               <p>Maintenance Order: {v(rec.order)}</p>
               <p>Purchase Order: {v(rec.po)}</p>
               <p>Purpose: {v(rec.purpose)}</p>
