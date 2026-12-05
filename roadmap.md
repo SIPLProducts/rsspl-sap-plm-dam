@@ -134,3 +134,5 @@
 - [x] Match Roles and Role Screen Permissions to reference: create/edit dialog with immutable unique code, role table and live user counts, six-action grid and local audit events. 23 focused tests pass; normal Admin demo navigation verified create/edit, permission tab retention, audit and mobile overflow. UI-only, no SAP/auth writes.
 
 - [x] Split Calibration into an isolated live ZM04 dashboard and Calibration Certificate child page; preserve six forms, SAP lookup and printing. Eight tests pass; signed-in test-user browser verified 22 live orders, filtering, selected-order navigation, live certificate Fetch, edit/reset, print view and mobile layouts.
+
+- [ ] Fix loaded-record Back navigation for both Gate Pass types, Requisition Letter Change/Display/HOD and Calibration; preserve number entry, unsaved warnings and SAP contracts.

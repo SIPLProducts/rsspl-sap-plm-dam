@@ -65,6 +65,10 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
     if (fresh) setRec(cur => (cur && cur.rlNo === r.rlNo ? fresh : cur));
   };
   const backToList = () => { setRec(null); setMsg(''); setRemarks(''); };
+  const goBack = () => {
+    if (busyRef.current || searching) return;
+    if (rec) backToList(); else navigate(`/gate-pass/${type}`);
+  };
 
   const search = async () => {
     const no = rlNo.trim();
@@ -106,7 +110,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="sm" onClick={() => navigate(`/gate-pass/${type}`)}><ArrowLeft className="mr-1 h-4 w-4" />Back</Button>
+        <Button variant="outline" size="sm" onClick={goBack}><ArrowLeft className="mr-1 h-4 w-4" />Back</Button>
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title} — HOD ACTIONS</h1>
       </div>
 

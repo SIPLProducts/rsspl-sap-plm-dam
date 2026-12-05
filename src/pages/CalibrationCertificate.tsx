@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalibrationPrintForm, type CalibrationValues } from '@/components/calibration/CalibrationPrintForm';
 import { Printer, Gauge, RotateCcw, Download, Loader2, ArrowLeft } from 'lucide-react';
@@ -23,12 +23,20 @@ const CalibrationCertificate = () => {
   const [values, setValues] = useState<CalibrationValues>({});
   const set = (k: string, x: string) => setValues(p => ({ ...p, [k]: x }));
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const orderInput = useRef<HTMLInputElement>(null);
+  const goBack = () => {
+    if (loading) return;
+    if (loaded) { setLoaded(false); orderInput.current?.focus(); }
+    else navigate('/calibration');
+  };
   const fetchFromSap = async () => {
     setLoading(true);
     try {
       const r = await fetchCalibrationCertificate({ orderType: CALIBRATION_ORDER_TYPE, ...head });
       if (r.type) setType(r.type);
       setValues(r.values);
+      setLoaded(true);
       toast.success('Calibration certificate loaded from SAP');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
@@ -46,12 +54,12 @@ const CalibrationCertificate = () => {
       }`}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-4"><div>
         <h1 className="flex items-center gap-2 text-2xl font-bold"><Gauge className="h-6 w-6 text-primary" />Calibration Certificate</h1>
-        </div><Button variant="outline" onClick={() => navigate('/calibration')}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button>
+        </div><Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button>
       </div>
       <Card className="glass-card no-print"><CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-1"><Label htmlFor="cal-ot">Order Type</Label><Input id="cal-ot" value={CALIBRATION_ORDER_TYPE} disabled readOnly className="bg-muted" /></div>
         <div className="space-y-1"><Label htmlFor="cal-plant">Plant</Label><Input id="cal-plant" value={head.plant} onChange={e => setHead(h => ({ ...h, plant: e.target.value }))} /></div>
-        <div className="space-y-1"><Label htmlFor="cal-order">Maintenance Order No</Label><Input id="cal-order" value={head.order} onChange={e => setHead(h => ({ ...h, order: e.target.value }))} /></div>
+        <div className="space-y-1"><Label htmlFor="cal-order">Maintenance Order No</Label><Input ref={orderInput} id="cal-order" value={head.order} onChange={e => setHead(h => ({ ...h, order: e.target.value }))} /></div>
         <div className="space-y-1"><Label htmlFor="cal-lot">Inspection Lot No</Label><Input id="cal-lot" value={head.lot} onChange={e => setHead(h => ({ ...h, lot: e.target.value }))} /></div>
         <div className="space-y-1"><Label>Certificate Type</Label>
           <Select value={type} onValueChange={v => setType(v as CalibrationType)}>
@@ -62,7 +70,7 @@ const CalibrationCertificate = () => {
         <div className="flex items-end gap-2">
           <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
           <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
-          <Button variant="outline" onClick={() => { setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
+          <Button variant="outline" onClick={() => { setLoaded(false); setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
       </CardContent></Card>
       <div className="overflow-x-auto print:overflow-visible">

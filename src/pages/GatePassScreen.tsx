@@ -106,7 +106,10 @@ const GatePassScreen = () => {
 
   if (!kind) return <p className="text-sm">Unknown gate pass type.</p>;
   const base = `/gate-pass/${type}`;
-  const back = () => navigate(base);
+  const back = () => {
+    if (step === 2) { setStep(1); setErrors([]); setError(''); }
+    else navigate(base);
+  };
 
   if (!tab) return <GatePassDashboard kind={kind} />;
 

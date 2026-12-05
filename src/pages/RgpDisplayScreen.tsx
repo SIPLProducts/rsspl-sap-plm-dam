@@ -71,6 +71,7 @@ const RgpDisplayScreen = () => {
   useEffect(() => { void loadList(); }, []);
   const select = (r: RgpRecord) => { setRec(r); setRlNo(r.rlNo); setMsg(''); window.scrollTo({ top: 0 }); };
   const backToList = () => { setRec(null); setMsg(''); };
+  const goBack = () => { if (rec) backToList(); else navigate('/gate-pass/rgp'); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 
@@ -87,7 +88,7 @@ const RgpDisplayScreen = () => {
       <style>{PRINT_CSS}</style>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/gate-pass/rgp')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={goBack} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
           <div>
             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">REQUISITION LETTER RETURNABLE GATE PASS — DISPLAY</h1>
             <p className="text-sm text-muted-foreground">Find and view a requisition letter</p>
@@ -206,7 +207,7 @@ const RgpDisplayScreen = () => {
         </Card>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => navigate('/gate-pass/rgp')}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
+          <Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
           <Button variant="teal" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
         </div>
       </>)}

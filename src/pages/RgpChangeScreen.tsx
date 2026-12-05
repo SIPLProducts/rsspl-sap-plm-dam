@@ -55,7 +55,12 @@ const RgpChangeScreen = () => {
   }, [dirty]);
 
   const confirmLeave = async () => !dirty || await confirmUnsavedLeave();
-  const goBack = async () => { if (await confirmLeave()) navigate('/gate-pass/rgp'); };
+  const goBack = async () => {
+    if (busy.current || searching || !(await confirmLeave())) return;
+    if (rec) {
+      setRec(null); setF(null); setRows([]); setBaseline(''); setErrors({}); setNotFound('');
+    } else navigate('/gate-pass/rgp');
+  };
 
   const load = (r: RgpRecord) => {
     const form: Form = { order: r.order, po: r.po, purpose: r.purpose, address: r.address, vehicle: r.vehicle, returnDate: r.returnDate, remarks: r.remarks };
