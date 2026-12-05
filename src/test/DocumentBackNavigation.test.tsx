@@ -39,11 +39,11 @@ describe('Gate Pass two-step Back', () => {
         fireEvent.change(input, { target: { value: '1000000020' } });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
         await screen.findByText('Loaded gate pass');
-        fireEvent.click(screen.getAllByRole('button', { name: 'Back', exact: true })[0]);
+        fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
         expect(screen.getByRole('textbox')).toHaveValue('1000000020');
         expect(screen.getByTestId('path')).toHaveTextContent(path);
         expect(screen.queryByText('Loaded gate pass')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+        fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
         expect(screen.getByTestId('path')).toHaveTextContent(`/gate-pass/${type}`);
       });
     }
@@ -60,14 +60,14 @@ describe('Requisition Letter Back', () => {
       await screen.findByText('Basic Details');
       fireEvent.change(screen.getByDisplayValue('Repair'), { target: { value: 'Changed purpose' } });
       mocks.leave.mockResolvedValueOnce(false);
-      fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
       await waitFor(() => expect(mocks.leave).toHaveBeenCalledTimes(1));
       expect(screen.getByDisplayValue('Changed purpose')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
       await waitFor(() => expect(screen.queryByText('Basic Details')).not.toBeInTheDocument());
       expect(screen.getByLabelText('Requisition Letter No.')).toHaveValue('1000000020');
       expect(screen.getByTestId('path')).toHaveTextContent(path);
-      fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
       await waitFor(() => expect(screen.getByTestId('path').textContent).toBe(`/gate-pass/${type}`));
     });
     it(`${type} Display returns to search/list first`, async () => {
@@ -76,7 +76,7 @@ describe('Requisition Letter Back', () => {
       fireEvent.change(screen.getByLabelText('Requisition Letter No.'), { target: { value: '1000000020' } });
       fireEvent.click(screen.getByRole('button', { name: 'Search' }));
       await screen.findByRole('button', { name: 'Print' });
-      fireEvent.click(screen.getAllByRole('button', { name: 'Back', exact: true })[0]);
+      fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
       expect(screen.getByText('Letter list')).toBeInTheDocument();
       expect(screen.getByLabelText('Requisition Letter No.')).toHaveValue('1000000020');
       expect(screen.getByTestId('path')).toHaveTextContent(path);
@@ -85,9 +85,9 @@ describe('Requisition Letter Back', () => {
       const path = `/gate-pass/${type}/hod-actions`;
       open(<RlHodActionsScreen type={type} />, path);
       fireEvent.change(screen.getByLabelText('Requisition Letter No.'), { target: { value: '1000000020' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Search', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Search$/ }));
       await screen.findByRole('button', { name: 'Back to List' });
-      fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
       expect(screen.getByText('Letter list')).toBeInTheDocument();
       expect(screen.getByLabelText('Requisition Letter No.')).toHaveValue('1000000020');
       expect(screen.getByTestId('path')).toHaveTextContent(path);
