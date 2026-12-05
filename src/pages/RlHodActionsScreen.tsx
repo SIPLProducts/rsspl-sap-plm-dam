@@ -1,3 +1,4 @@
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState } from 'react';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
@@ -104,7 +105,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   };
 
   const state = rec ? rgpApprovalState(rec.status) : 'unknown';
-  const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, 5 - rec.rows.length) }, () => null)] : [];
+  const rows = rec?.rows.filter(hasMaterialData) ?? [];
   const icon = (a: HodAction, I: typeof CheckCircle2) => busy === a ? <RingSpinner className="mr-1 h-4 w-4 " /> : <I className="mr-1 h-4 w-4" />;
 
   return (

@@ -1,9 +1,11 @@
+import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { OptionF4Input } from '@/components/shared/OptionF4Input';
 import type { GatePassApproval } from '@/lib/sapGatePass';
-import { DEPARTMENTS, UOMS, FIELD_LIMITS, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
+import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 interface Props {
   kind: GatePassKind; form: Form; rows: GatePassRow[]; history: ApprovalHistory;
@@ -50,8 +52,8 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, remar
           <thead><tr className="border-b text-left text-xs text-muted-foreground">
             <th className="p-1 w-10">S.No.</th><th className="p-1">Material Code</th><th className="p-1">Material Description</th><th className="p-1 w-20">UOM</th><th className="p-1 w-20">Qty.</th><th className="p-1">Remarks</th>
           </tr></thead>
-          <tbody>{rows.map((r, i) => (
-            <tr key={i} className="border-b">
+          <tbody>{rows.map((r, i) => ro && !hasMaterialData(r) ? null : (
+            <tr key={i} className={`border-b ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
               <td className="p-1 text-center">{i + 1}</td>
               {(['code', 'desc', 'uom', 'qty', 'remarks'] as const).map(k => (
                 <td key={k} className="p-1">{k === 'uom' && !ro ? <OptionF4Input className="h-8" allowCustom value={r.uom} onChange={v => setRow(i, 'uom', v)} options={UOMS.map(u => ({ value: u }))} /> : <Input value={r[k]} onChange={e => setRow(i, k, e.target.value)} disabled={k === 'remarks' ? readOnly : ro}
@@ -60,6 +62,7 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, remar
             </tr>
           ))}</tbody>
         </table>
+        {!ro && onRows && <AddMaterialRowButton onClick={() => onRows([...rows, emptyRow()])} />}
       </div>
       <div className="max-w-xs">{field('Prepared By', 'preparedBy', { max: FIELD_LIMITS.preparedBy })}</div>
       {status && <p className="text-sm">Gate Pass Status: <Badge variant="secondary">{status}</Badge></p>}

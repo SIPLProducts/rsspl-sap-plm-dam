@@ -13,8 +13,8 @@ import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
 import { GatePassDashboard } from '@/components/gatepass/GatePassDashboard';
 import {
-  DEPARTMENTS, GP_STATUSES, canActOnStage, canRevokeStage, pendingStageText, NOT_CONFIGURED, STAGES, emptyHistory, emptyRow, findGatePassConfig, gatePassTCode, gatePassTitle,
-  kindFromSlug, MATERIAL_ROWS, emptyRows, type ApprovalHistory, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
+  DEPARTMENTS, GP_STATUSES, canActOnStage, canRevokeStage, pendingStageText, NOT_CONFIGURED, STAGES, emptyHistory, findGatePassConfig, gatePassTCode, gatePassTitle,
+  kindFromSlug, type ApprovalHistory, type GatePassAction, type GatePassForm, type GatePassKind, type GatePassStage,
 } from '@/lib/gatePass';
 import { OptionF4Input, type F4Option } from '@/components/shared/OptionF4Input';
 import { callGatePass, type GatePassApproval, type GatePassResult, type GatePassSapAction } from '@/lib/sapGatePass';
@@ -88,7 +88,7 @@ const GatePassScreen = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState<GatePassForm>(blankForm);
-  const [rows, setRows] = useState(emptyRows);
+  const [rows, setRows] = useState<import('@/lib/gatePass').GatePassRow[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const busy = useRef(false);
   const [history, setHistory] = useState<ApprovalHistory>(emptyHistory);
@@ -116,10 +116,10 @@ const GatePassScreen = () => {
   const apply = (r: Ok) => {
     const h = r.header;
     setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.reqName });
-    const items = r.items.slice(0, Math.max(MATERIAL_ROWS, r.items.length));
+    const items = r.items;
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks }));
-    setRows([...rr, ...Array.from({ length: Math.max(0, MATERIAL_ROWS - rr.length) }, emptyRow)]);
+    setRows(rr);
     setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(historyFrom(r));
   };
   const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string): Promise<GatePassResult> => {

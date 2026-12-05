@@ -1,3 +1,5 @@
+import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { getPurchaseOrders } from '@/lib/sapPurchaseOrderMaster';
@@ -22,7 +24,7 @@ export const NRGP_DEPARTMENTS = [
   'HSE Department', 'IT Department', 'Environmental Department', 'Civil Department',
 ];
 
-const ROWS = 5;
+const ROWS = 1;
 const toDDMMYYYY = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
@@ -129,7 +131,7 @@ const NrgpCreateScreen = () => {
               <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
             </tr></thead>
             <tbody>{rows.map((r, i) => (
-              <tr key={i} className="border-b last:border-0">
+              <tr key={i} className={`border-b last:border-0 ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
                 <td className="p-2 text-muted-foreground">{i + 1}</td>
                 <td className="p-2"><Input maxLength={40} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, f.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                 <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
@@ -142,7 +144,7 @@ const NrgpCreateScreen = () => {
                 </td>
               </tr>))}</tbody><datalist id="sap-material-list">{getMaterials(f.plant).map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
           </table>
-          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }])}>+ Add Row</Button>
+          <AddMaterialRowButton onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }])} />
         </CardContent>
       </Card>
 

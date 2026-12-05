@@ -1,3 +1,5 @@
+import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { confirmUnsavedLeave } from '@/components/shared/ConfirmDialog';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
@@ -15,11 +17,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-const ROWS = 5;
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 interface Row { code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string }
 type Form = { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string };
-const padRows = (rows: Row[]) => [...rows, ...Array.from({ length: Math.max(0, ROWS - rows.length) }, () => ({ code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }))];
 
 const Field = ({ label, error, children, required }: { label: string; error?: string; children: React.ReactNode; required?: boolean }) => (
   <div className="space-y-1.5">
@@ -64,7 +64,7 @@ const RgpChangeScreen = () => {
 
   const load = (r: RgpRecord) => {
     const form: Form = { order: r.order, po: r.po, purpose: r.purpose, address: r.address, vehicle: r.vehicle, returnDate: r.returnDate, remarks: r.remarks };
-    const rs = padRows(r.rows.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, equipmentNo: x.equipmentNo, materialType: x.materialType })));
+    const rs = r.rows.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, equipmentNo: x.equipmentNo, materialType: x.materialType }));
     setRec(r); setF(form); setRows(rs); setErrors({});
     setBaseline(JSON.stringify({ f: form, rows: rs }));
   };
@@ -177,7 +177,7 @@ const RgpChangeScreen = () => {
                 <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
               </tr></thead>
               <tbody>{rows.map((r, i) => (
-                <tr key={i} className="border-b last:border-0">
+                <tr key={i} className={`border-b last:border-0 ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
                   <td className="p-2"><Input maxLength={40} disabled={dis} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, rec.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                   <td className="p-2"><Input maxLength={40} disabled={dis} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
@@ -190,6 +190,7 @@ const RgpChangeScreen = () => {
                   </td>
                 </tr>))}</tbody><datalist id="sap-material-list">{getMaterials(rec.plant).map(m => <option key={m.code} value={m.code}>{m.desc} ({m.uom})</option>)}</datalist>
             </table>
+            <AddMaterialRowButton disabled={dis} onClick={() => setRows(rs => [...rs, { code: '', desc: '', uom: '', qty: '', equipmentNo: '', materialType: '' }])} />
           </CardContent>
         </Card>
 

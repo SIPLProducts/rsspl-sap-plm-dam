@@ -1,3 +1,4 @@
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
@@ -14,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-const ROWS = 5;
 const NA = '—';
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const v = (s: string) => s || NA;
@@ -75,7 +75,7 @@ const NrgpDisplayScreen = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 
-  const rows = rec ? [...rec.rows, ...Array.from({ length: Math.max(0, ROWS - rec.rows.length) }, () => null)] : [];
+  const rows = rec?.rows.filter(hasMaterialData) ?? [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
   const approval = rgpApprovalState(rec?.status ?? '');
   const reqDate = rec ? v(toDDMMYYYY(rec.reqDate || rec.passDate)) : NA;

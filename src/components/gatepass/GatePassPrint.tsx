@@ -1,12 +1,13 @@
+import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { getRlLetterAddress } from '@/components/shared/RlLetterHeader';
-import { PRINT_ROWS, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
+import { STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 const fmt = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso);
 
 /** Printable gate pass following the supplied RGP / NRGP print sheets (NRGP omits the return date). */
 const GatePassPrint = ({ kind, form, rows, history }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory }) => {
   const a = getRlLetterAddress(form.plant);
-  const lines = Array.from({ length: Math.max(PRINT_ROWS, rows.length) }, (_, i) => rows[i]);
+  const lines = rows.filter(hasMaterialData);
   const cell = 'border border-foreground/60 px-2 py-1';
   return (
     <div className="gate-pass-print mx-auto max-w-3xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
