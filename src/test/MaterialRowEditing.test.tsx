@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RgpCreateScreen from '@/pages/RgpCreateScreen';
 import NrgpCreateScreen from '@/pages/NrgpCreateScreen';
@@ -25,7 +25,7 @@ for (const [type, Create, Change] of [['RGP', RgpCreateScreen, RgpChangeScreen],
       if (!table) throw new Error('Material table missing');
       fireEvent.change(table.querySelectorAll('tbody input')[1], { target: { value: 'Motor' } });
       fireEvent.click(screen.getByRole('button', { name: 'Add Row' }));
-      fireEvent.change(table.querySelectorAll('tbody input')[8], { target: { value: 'Pump' } });
+      fireEvent.change(table.querySelectorAll('tbody input')[7], { target: { value: 'Pump' } });
       expect(screen.getByDisplayValue('Motor')).toBeInTheDocument();
       expect(screen.getByDisplayValue('Pump')).toBeInTheDocument();
     });
@@ -38,8 +38,8 @@ for (const [type, Create, Change] of [['RGP', RgpCreateScreen, RgpChangeScreen],
       const table = materialTable();
       if (!table) throw new Error('Material table missing');
       const fields = table.querySelectorAll('tbody input');
-      fireEvent.change(fields[8], { target: { value: 'Pump' } });
-      fireEvent.change(fields[13], { target: { value: '3' } });
+      fireEvent.change(fields[7], { target: { value: 'Pump' } });
+      fireEvent.change(fields[11], { target: { value: '3' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
       expect(mocks.save.mock.calls[0][3]).toEqual([

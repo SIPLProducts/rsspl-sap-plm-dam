@@ -137,4 +137,4 @@
 
 - [x] Fix loaded-record Back navigation for both Gate Pass types, Requisition Letter Change/Display/HOD and Calibration; retain numbers and unsaved warnings. 28 focused tests passed; signed-in controlled-response browser checks verified nine loaded-record flows with no page errors. SAP contracts and services unchanged; no live SAP writes.
 
-- [ ] Remove automatic blank Material Details rows across Gate Pass and Requisition Letter RGP/NRGP Create/Change/Display/approval/print; provide non-printing Add Row in editable forms, preserving read-only and remarks-only contracts.
+- [x] Remove automatic blank Material Details rows across Gate Pass and Requisition Letter RGP/NRGP Create/Change/Display/approval/print; non-printing Add Row in editable forms preserves read-only and remarks-only contracts. 32 focused tests passed; signed-in controlled-response checks verified 20 screens, additional-row entry, retained values and print hiding; no live SAP writes.
