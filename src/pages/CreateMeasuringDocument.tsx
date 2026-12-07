@@ -166,12 +166,6 @@ const CreateMeasuringDocument = () => {
           <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
           <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} value={doc.reading} onChange={(e) => setDoc({ ...doc, reading: e.target.value })} placeholder="Reading" /></Row>
           <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
-          <Row label="Valuation code">
-            <div className={`flex items-center gap-2 ${W_STD}`}>
-              <Input className={`${FIELD} w-[120px]`} />
-              <Input className={`${FIELD} w-16`} />
-            </div>
-          </Row>
           <Row label="Text">
             <div className="flex w-full items-center gap-2">
               <Input className={`${FIELD} min-w-0 flex-1`} value={doc.shortText} onChange={(e) => setDoc({ ...doc, shortText: e.target.value })} placeholder="Short text" />
@@ -183,7 +177,6 @@ const CreateMeasuringDocument = () => {
 
         <Section title="Additional information">
           <Row label="Read by"><Input className={`${FIELD} ${W_STD}`} defaultValue={init.readBy} placeholder="User" /></Row>
-          <Row label="ProcessStatus"><Input className={`${FIELD} ${W_SHORT}`} /></Row>
         </Section>
       </div>
     </div>
