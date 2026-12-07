@@ -64,7 +64,13 @@ export const buildLineColumns = (lines: Array<Record<string, unknown>>): LineCol
   for (const l of lines) for (const [k, v] of Object.entries(l || {})) {
     if (!used.has(k) && !HIDDEN.has(k) && TIME_CONFIRMATION_KEYS.has(k) && !extra.includes(k) && isScalar(v) && present(k)) extra.push(k);
   }
-  return [...cols, ...extra.map(key => ({ key, label: key, kind: 'text' as const }))];
+  const all = [...cols, ...extra.map(key => ({ key, label: key, kind: 'text' as const }))];
+  const ti = all.findIndex(c => c.key === 'OPERATION_SHORT_TEXT' || c.key === 'LTXA1');
+  const oi = all.findIndex(c => c.key === 'OPERATION' || c.key === 'VORNR' || c.key === 'ACTIVITY');
+  if (ti < 0 || oi < 0) return all;
+  const [text] = all.splice(ti, 1);
+  all.splice(all.indexOf(all.find(c => c.key === 'OPERATION' || c.key === 'VORNR' || c.key === 'ACTIVITY')!) + 1, 0, text);
+  return all;
 };
 
 export const formatLineCell = (value: unknown, kind: LineColumn['kind']) => {

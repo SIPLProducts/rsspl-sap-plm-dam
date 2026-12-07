@@ -4,7 +4,7 @@ import { buildLineColumns, formatLineCell } from './orderConfirmationLines';
 describe('buildLineColumns', () => {
   it('orders known SAP keys like IW42', () => {
     const cols = buildLineColumns([{ LTXA1: 'x', ARBPL: '3750EL', RUECK: '136145', ACTIVITY: '0010' }]);
-    expect(cols.map(c => c.key)).toEqual(['RUECK', 'ACTIVITY', 'ARBPL', 'LTXA1']);
+    expect(cols.map(c => c.key)).toEqual(['RUECK', 'ACTIVITY', 'LTXA1', 'ARBPL']);
   });
   it('hides unknown returned keys', () => {
     expect(buildLineColumns([{ ACTIVITY: '0010', NEWFIELD: 'A' }]).map(c => c.key)).toEqual(['ACTIVITY']);
@@ -37,5 +37,12 @@ describe('empty SAP fields', () => {
   it('keeps flag columns when every line has blank flags', () => {
     const cols = _b([{ OPERATION: '0010', FINAL_CONFIRMATION: '', NO_REMAINING_WORK: '', CLEAR_OPEN_RESERVATIONS: '' }]);
     expect(cols.filter(c => c.kind === 'flag').map(c => c.key)).toEqual(['FINAL_CONFIRMATION', 'NO_REMAINING_WORK', 'CLEAR_OPEN_RESERVATIONS']);
+  });
+});
+
+describe('short text placement', () => {
+  it('places operation short text right after operation number', () => {
+    const keys = buildLineColumns([{ CONFIRMATION_NUMBER: '1', OPERATION: '0010', WORK_CENTER: 'W', PLANT: '3750', OPERATION_SHORT_TEXT: 'Belt Check' }]).map(c => c.key);
+    expect(keys[keys.indexOf('OPERATION') + 1]).toBe('OPERATION_SHORT_TEXT');
   });
 });
