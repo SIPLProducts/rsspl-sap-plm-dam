@@ -10,6 +10,9 @@ import "@fontsource/sora/600.css";
 import "@fontsource/sora/700.css";
 import App from "./App.tsx";
 import "./index.css";
+import { installNumberWheelGuard } from "./lib/numberWheelGuard";
+
+installNumberWheelGuard();
 
 // One-time cleanup: older builds registered a service worker that can keep
 // serving a stale bundle (e.g. the outdated API Settings table layout).
