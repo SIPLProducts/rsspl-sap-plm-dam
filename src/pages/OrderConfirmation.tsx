@@ -173,9 +173,11 @@ const OrderConfirmation = () => {
     if (savingRef.current) return;
     const cfg = pickMassCreateConfig(loadSapConfigs());
     if (!cfg) { toast.error('No active Mass Confirmations API (POST with ACTION "MASS_CREATE") configured in API Settings.'); return; }
-    const lines = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
+    const allLines = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
     const order = String(orderDetails?.AUFNR || form.AUFNRD || '');
-    if (!order || !lines.length) { toast.error('Fetch an order with line items first'); return; }
+    if (!order || !allLines.length) { toast.error('Fetch an order with line items first'); return; }
+    const lines = allLines.filter((_, i) => selectedLines.has(i));
+    if (!lines.length) { toast.error('Select at least one line to save'); return; }
     savingRef.current = true; setSaving(true);
     try {
       const result = await callSapViaProxy({ ...cfg, method: 'POST' } as SapApiConfig, buildMassCreatePayload(cfg.bodyTemplate, order, lines));
@@ -346,7 +348,7 @@ const OrderConfirmation = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
-        {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
+        {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving || selectedLines.size === 0}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
         {stage === 'lines' && <Button variant="destructive" onClick={() => handleCancelConfirmations()} disabled={saving || selectedLines.size === 0}><Ban className="h-4 w-4 mr-1" /> Cancel Confirmation</Button>}
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>

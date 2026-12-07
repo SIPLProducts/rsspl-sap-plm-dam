@@ -24,3 +24,12 @@ describe('Mass Create', () => {
     expect(pickMassCreateConfig([{ status: 'Active', method: 'POST', bodyTemplate: '{"ACTION":"FETCH"}' } as any])).toBeUndefined();
   });
 });
+
+describe('selected lines only', () => {
+  it('builds CONFIRMATIONS only from the selected subset', () => {
+    const ops = [{ VORNR: '0010' }, { VORNR: '0020' }, { VORNR: '0030' }];
+    const selected = new Set([1]);
+    const p = buildMassCreatePayload(tpl, '1', ops.filter((_, i) => selected.has(i)) as any);
+    expect(p.CONFIRMATIONS).toHaveLength(1);
+  });
+});
