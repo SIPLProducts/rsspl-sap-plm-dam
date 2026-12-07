@@ -26,7 +26,7 @@ describe('SAP Notification header', () => {
     expect(screen.getByLabelText('Notific. Status')).toHaveValue('ATCO NOPR');
     expect(screen.getByLabelText('Notification type')).toHaveValue('R1');
     expect(screen.getByLabelText('Notification short description')).toHaveValue('Live description');
-    expect(screen.getByLabelText('Order')).toHaveValue('40001');
+    expect(screen.queryByLabelText('Order')).toBeNull();
     for (const input of screen.getAllByRole('textbox')) expect(input).toHaveAttribute('readonly');
   });
 });
