@@ -21,3 +21,4 @@
 - API Settings never treats a name mentioning 'Order Type' as the Order Confirmation details API (which forces POST and an ORDER body).
 - Order Type → Maintenance Activity API = active GET to */workorder/order whose body template has WORD_TYPE (fallback name 'Order Type Fetch'); only a user Order Type pick calls it, limiting the ILART picker to returned MAINT_ACT values (auto-fill when one). The Work Order detail lookup excludes WORD_TYPE configs.
 - SAP action result messages show SAP's own MESSAGE text alone; app wording is only a fallback when SAP sends none.
+- Number boxes never step on mouse wheel: `numberWheelGuard` (installed once in main.tsx) blurs a focused number input on scroll, so no screen needs its own handling.
