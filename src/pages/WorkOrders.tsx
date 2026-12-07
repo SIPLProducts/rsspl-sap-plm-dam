@@ -22,7 +22,7 @@ import {
 } from '@/lib/sapWorkOrders';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
-import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
+import { matchesCreatedDateRange } from '@/lib/workOrderDateFilter';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
@@ -59,7 +59,8 @@ const WorkOrders = () => {
   const [plantFilter, setPlantFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [funcLocFilter, setFuncLocFilter] = useState<string>('all');
-  const [sapOrderNumber, setSapOrderNumber] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
   const [releasing, setReleasing] = useState(false);
@@ -255,29 +256,6 @@ const WorkOrders = () => {
     }
   }, [selectedOrder, techCancelling, fetchWorkOrders]);
 
-  const fetchSingleWorkOrder = useCallback(async () => {
-    const order = sapOrderNumber.trim();
-    if (!order) {
-      toast.error('Enter a Work Order number');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const detail = await fetchWorkOrderLookupData(order);
-      setSapWorkOrders([detail.row]);
-      setDisplayFieldMappings(detail.fields);
-      setSearch('');
-      toast.success(`Loaded Work Order ${detail.row.OrderNumber || order} from SAP`);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to fetch Work Order from SAP';
-      setError(message);
-      setSapWorkOrders([]);
-      toast.error(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [sapOrderNumber]);
 
   useEffect(() => {
     fetchWorkOrders();
@@ -297,7 +275,8 @@ const WorkOrders = () => {
     const matchPlant = plantFilter === 'all' || wo.PlanningPlant === plantFilter;
     const matchEquipment = equipmentFilter === 'all' || wo.Equipment === equipmentFilter;
     const matchFuncLoc = funcLocFilter === 'all' || wo.FunctionalLocation === funcLocFilter;
-    return matchSearch && matchStatus && matchPriority && matchOrderType && matchPlant && matchEquipment && matchFuncLoc;
+    const matchDate = matchesCreatedDateRange(wo.CreatedDate, dateFrom, dateTo);
+    return matchDate && matchSearch && matchStatus && matchPriority && matchOrderType && matchPlant && matchEquipment && matchFuncLoc;
   });
 
   const resetFilters = () => {
@@ -308,9 +287,11 @@ const WorkOrders = () => {
     setPlantFilter('all');
     setEquipmentFilter('all');
     setFuncLocFilter('all');
+    setDateFrom('');
+    setDateTo('');
   };
 
-  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all';
+  const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all' || dateFrom || dateTo;
 
   const orderTypes = useMemo(() => [...new Set(workOrders.map(wo => wo.OrderType).filter(Boolean))], [workOrders]);
   const plants = useMemo(() => [...new Set(workOrders.map(wo => wo.PlanningPlant).filter(Boolean))], [workOrders]);
@@ -363,25 +344,7 @@ const WorkOrders = () => {
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Load from SAP</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">#</span>
-                  <Input
-                    placeholder="Enter SAP work order number"
-                    value={sapOrderNumber}
-                    onChange={(e) => setSapOrderNumber(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !loading) fetchSingleWorkOrder(); }}
-                    className="pl-8"
-                  />
-                </div>
-                <Button variant="info" onClick={fetchSingleWorkOrder} disabled={loading} className="shrink-0">
-                  {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <RefreshCw className="h-4 w-4 mr-1" />} Get from SAP
-                </Button>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Filter list</label>
               <div className="flex gap-2">
@@ -395,6 +358,14 @@ const WorkOrders = () => {
                   </Button>
                 )}
               </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="wo-date-from" className="text-xs font-medium text-muted-foreground">From date</label>
+              <Input id="wo-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="text-xs" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="wo-date-to" className="text-xs font-medium text-muted-foreground">To date</label>
+              <Input id="wo-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="text-xs" />
             </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
