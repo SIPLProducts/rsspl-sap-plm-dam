@@ -31,7 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { CheckCircle, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, Eye, type LucideIcon } from 'lucide-react';
 const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, operations: ListChecks, components: Package, costs: Coins, partner: Users, objects: Boxes, additional: FileText, location: MapPin, planning: CalendarClock, control: SlidersHorizontal };
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -968,6 +968,7 @@ const CreateWorkOrder = () => {
     if (!isFreeTextKey(field.key) && /int|decimal|number|float/i.test(field.dataType)) return value === '' ? '' : Number(value);
     return value;
   };
+  const notificationEyeButton = (qmnum: string) => <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="View notification" title={`View notification ${qmnum}`} onClick={() => navigate(`/notifications/${encodeURIComponent(qmnum)}/display`)}><Eye className="h-4 w-4" /></Button>;
   const headerBindings: Record<string, { value: unknown; update: (value: string) => void }> = {
     AUFNR: { value: form.OrderNumber, update: value => updateForm('OrderNumber', value) },
     AUART: { value: form.OrderType, update: value => { updateForm('OrderType', value); if (!isDisplayMode) { loadOrderTypeActivities(value); if (isBreakdownOrderType(value)) breakdownPrefillRef.current(); } } },
@@ -1078,6 +1079,8 @@ const CreateWorkOrder = () => {
     const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
     const input = <Input id={id} aria-label={label} value={mapped ? displayFieldValue(field, liveAlt ?? raw) : value} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={`h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`} />;
     const f4 = readOnlyText || isDisplayMode ? null : workOrderF4Field(draftKey);
+    const shownValue = String(mapped ? displayFieldValue(field, liveAlt ?? raw) : value).trim();
+    if (draftKey.toUpperCase() === 'QMNUM' && shownValue) return <span className="inline-flex items-center gap-1">{input}{notificationEyeButton(shownValue)}</span>;
     return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></span> : input;
   };
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
@@ -1171,7 +1174,7 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'PRIOK' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
                   ) : (
-                    (() => { const input = <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />; const f4 = isDisplayMode ? null : workOrderF4Field(field.key); return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
+                    (() => { const input = <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />; const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
                   )}
                   {lookupFeedback(field.key)}
                 </div>
