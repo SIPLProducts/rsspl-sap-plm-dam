@@ -249,6 +249,7 @@ export const parseMassFetchResponse = (body: unknown) => {
     if (isObj(r.CONFIRMATION_INPUT)) for (const [k, v] of Object.entries(r.CONFIRMATION_INPUT)) if (!isObj(v)) out[k] = v;
     if (isObj(r.TOTAL_CONFIRMATION_DATA)) for (const [k, v] of Object.entries(r.TOTAL_CONFIRMATION_DATA)) if (!isObj(v)) out[`TOTAL_${k}`] = v;
     out.ACTIVITY = out.OPERATION;
+    if (isObj(r.HEADER_DATA) && String(r.HEADER_DATA.SYSTEM_STATUS ?? '').trim()) out.LINE_SYSTEM_STATUS = String(r.HEADER_DATA.SYSTEM_STATUS);
     return out;
   }).filter(r => Object.values(r).some(v => String(v ?? '').trim() !== '' && String(v) !== '0000-00-00'));
   const header = rows.map(r => r.HEADER_DATA).find(isObj) || {};
