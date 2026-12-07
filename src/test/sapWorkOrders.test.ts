@@ -80,3 +80,21 @@ describe('work order list columns', () => {
     expect(keys).toContain('KTEXT');
   });
 });
+
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+d2('Work Order Actions column order', () => {
+  i2('puts the seven requested columns first and keeps the rest in order', () => {
+    const cols = buildCols([], [
+      { sapParameter: 'AUFNR', uiFieldName: 'Order Number' },
+      { sapParameter: 'ARBPL', uiFieldName: 'Work Center' },
+      { sapParameter: 'AUART', uiFieldName: 'Order Type' },
+      { sapParameter: 'TPLNR', uiFieldName: 'Location Number' },
+      { sapParameter: 'PRIOK', uiFieldName: 'Priority' },
+      { sapParameter: 'EQUNR', uiFieldName: 'Equipment Number' },
+      { sapParameter: 'ERDAT', uiFieldName: 'Order Creation Date' },
+      { sapParameter: 'STTXT', uiFieldName: 'System Status' },
+      { sapParameter: 'KTEXT', uiFieldName: 'Order Description / Short Text' },
+    ] as never);
+    e2(cols.map(c => c.sapParameter)).toEqual(['AUART','AUFNR','KTEXT','STTXT','ERDAT','EQUNR','TPLNR','ARBPL','PRIOK']);
+  });
+});

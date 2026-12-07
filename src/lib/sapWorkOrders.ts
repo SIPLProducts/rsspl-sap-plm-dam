@@ -155,6 +155,32 @@ const fieldLabel = (path: string): string => (path.replace(/\[\]$/g, '').split('
 
 const HIDDEN_LIST_LABELS = new Set(['material number', 'order quantity']);
 
+// Display-only: these columns lead the Work Order Actions table in this order.
+const LEADING_COLUMNS: Array<{ keys: string[]; labels: RegExp }> = [
+  { keys: ['AUART'], labels: /^order type$/ },
+  { keys: ['AUFNR'], labels: /^order (number|no\.?)$/ },
+  { keys: ['KTEXT'], labels: /^order description|short text/ },
+  { keys: ['STTXT', 'SYS_STATUS', 'SYSTEM_STATUS', 'SYSST'], labels: /^system status$/ },
+  { keys: ['ERDAT'], labels: /creat(ed|ion) date/ },
+  { keys: ['EQUNR'], labels: /^equipment( number| no\.?)?$/ },
+  { keys: ['TPLNR'], labels: /^(functional )?location( number| no\.?)?$/ },
+];
+const leadingRank = (field: SapFieldMapping): number => {
+  const lastKey = (String(field.sapParameter).replace(/\[\]$/g, '').split('.').pop() || '').toUpperCase();
+  const label = String(field.uiFieldName || '').trim().toLowerCase();
+  const index = LEADING_COLUMNS.findIndex(c => c.keys.includes(lastKey) || c.labels.test(label));
+  return index < 0 ? LEADING_COLUMNS.length : index;
+};
+const sortLeadingWorkOrderColumns = (fields: SapFieldMapping[]): SapFieldMapping[] => {
+  const used = new Set<number>();
+  const ranked = fields.map((field, i) => {
+    let rank = leadingRank(field);
+    if (rank < LEADING_COLUMNS.length) { if (used.has(rank)) rank = LEADING_COLUMNS.length; else used.add(rank); }
+    return { field, rank, i };
+  });
+  return ranked.sort((a, b) => a.rank - b.rank || a.i - b.i).map(r => r.field);
+};
+
 export const buildWorkOrderDisplayFields = (
   rows: SapWorkOrder[],
   configuredFields: SapFieldMapping[] = [],
@@ -174,7 +200,7 @@ export const buildWorkOrderDisplayFields = (
   };
   configuredFields.forEach(add);
   rows.forEach(row => responsePaths(row.SapResponse || {}).forEach(path => add({ sapParameter: path, uiFieldName: fieldLabel(path) })));
-  return fields;
+  return sortLeadingWorkOrderColumns(fields);
 };
 
 export const formatWorkOrderDisplayValue = (value: unknown): string => {
