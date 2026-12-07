@@ -40,7 +40,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { sameNotificationId } from '@/lib/notificationId';
-import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow } from '@/lib/notificationTaskSelection';
+import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow, notificationTaskKey, parseNotificationTaskKey } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil, Eye } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -267,9 +267,9 @@ const CreateNotification = () => {
   const [tasks, setTasks] = useFormState<DynamicRow[]>([]);
   // Checkboxes are per row (tasks may share a Task Sort Number); actions use the ticked rows' unique task numbers.
   const [selectedTaskRows, setSelectedTaskRows] = useState<number[]>([]);
-  const selectedTasks = useMemo(() => selectedTaskIdsForRows(tasks.map(row => notificationTaskSortNumber(row)), selectedTaskRows), [tasks, selectedTaskRows]);
+  const selectedTasks = useMemo(() => selectedTaskIdsForRows(tasks.map(row => notificationTaskKey(row)), selectedTaskRows), [tasks, selectedTaskRows]);
   const setSelectedTasks = (update: string[] | ((prev: string[]) => string[])) => setSelectedTaskRows(prevRows => {
-    const ids = tasks.map(row => notificationTaskSortNumber(row));
+    const ids = tasks.map(row => notificationTaskKey(row));
     const prevIds = selectedTaskIdsForRows(ids, prevRows);
     const next = typeof update === 'function' ? update(prevIds) : update;
     return keepTaskRowsForIds(ids, prevRows, next);
@@ -289,7 +289,7 @@ const CreateNotification = () => {
       return key && Array.isArray(row[key]) ? row[key] as DynamicRow[] : [];
     });
   // Tasks may share a Task Sort Number; a task is selectable when its number exists at least once.
-  const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => notificationTaskExists(rows.map(row => notificationTaskSortNumber(row)), id);
+  const taskExistsOnce = (rows: DynamicRow[], id: string | undefined) => notificationTaskExists(rows.map(row => notificationTaskKey(row)), id);
   const taskRowsDirty = JSON.stringify(tasks) !== taskBaseline.current;
   const taskActionsDisabled = isReadOnly || saving || loadingLiveNotification || taskActionPending || notificationActionPending
     || verifiedEditNumber.current !== editNotifNumber || taskRowsDirty;
@@ -303,7 +303,7 @@ const CreateNotification = () => {
     for (const id of ids) {
       const result = await runTaskAction(action, number, id, apiId);
       last = result;
-      messages.push(ids.length > 1 ? `Task ${id}: ${result.message}` : result.message);
+      messages.push(ids.length > 1 ? `Item ${parseNotificationTaskKey(id).item} Task ${parseNotificationTaskKey(id).task}: ${result.message}` : result.message);
       const r = (result as { refreshMessage?: string }).refreshMessage; if (r) refresh.push(r);
       if (!result.success) break;
     }
@@ -320,10 +320,10 @@ const CreateNotification = () => {
     if (!config) throw new Error('Configure an active Notification PUT API for this task action in API Settings.');
     taskActionLock.current = true;
     try {
-      const taskRow = current.tasks.find(row => notificationTaskSortNumber(row) === taskNumber) ?? {};
-      const itemSortNumber = String(Object.entries(taskRow).find(([key]) => key.toUpperCase() === 'ITEM_SORT_NO')?.[1] ?? '');
-      const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskNumber, itemSortNumber)
-        : await callCompleteNotificationTask(config, number, taskNumber, itemSortNumber);
+      // The ticked row's own item and task numbers, so a shared task number never targets another item.
+      const { item: itemSortNumber, task: taskSortNumber } = parseNotificationTaskKey(taskNumber);
+      const result = action === 'release' ? await callReleaseNotificationTask(config, number, taskSortNumber, itemSortNumber)
+        : await callCompleteNotificationTask(config, number, taskSortNumber, itemSortNumber);
       if (!result.success) return result;
       try {
         const getConfig = await getNotificationConfig();
@@ -1399,15 +1399,15 @@ const CreateNotification = () => {
                 if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
                 const ids = rows.map(r => notificationTaskSortNumber(r));
                 if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
-                if (rows.length && ids.some(id => !taskExistsOnce(verifiedTasks.current, id))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
+                if (rows.length && rows.some(r => !taskExistsOnce(verifiedTasks.current, notificationTaskKey(r)))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
                 return null;
               })()}
             </div>}
             <div className="notification-table-scroll">
               <Table>
                 <TableHeader><TableRow>{selectableTasks && (() => {
-                  const ids = uniqueNotificationTaskIds(rows.map(r => notificationTaskSortNumber(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id)));
-                  const selectableRows = tasks.map((r, i) => ({ id: notificationTaskSortNumber(r) || '', i })).filter(({ id }) => ids.includes(id) || ids.some(x => x.replace(/^0+/, '') === id.replace(/^0+/, ''))).map(({ i }) => i);
+                  const ids = uniqueNotificationTaskIds(rows.map(r => notificationTaskKey(r) || '').filter(id => id && taskExistsOnce(tasks, id) && taskExistsOnce(verifiedTasks.current, id)));
+                  const selectableRows = tasks.map((r, i) => ({ id: notificationTaskKey(r) || '', i })).filter(({ id }) => ids.includes(id) || ids.some(x => x.replace(/^0+/, '') === id.replace(/^0+/, ''))).map(({ i }) => i);
                   const all = selectableRows.length > 0 && selectableRows.every(i => selectedTaskRows.includes(i));
                   const some = selectableRows.some(i => selectedTaskRows.includes(i));
                   return <TableHead className="w-12"><div className="flex items-center gap-2"><Checkbox aria-label="Select all tasks" className="notification-task-checkbox rounded-sm"
@@ -1421,7 +1421,7 @@ const CreateNotification = () => {
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTaskRows.includes(rowIndex) ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
                         className="notification-task-checkbox rounded-sm" checked={selectedTaskRows.includes(rowIndex)}
-                        disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskSortNumber(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskSortNumber(row))}
+                        disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskKey(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskKey(row))}
                         onCheckedChange={checked => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows(prev => toggleTaskRow(prev, rowIndex, checked === true)); }} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>

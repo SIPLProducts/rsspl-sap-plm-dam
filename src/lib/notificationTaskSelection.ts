@@ -13,3 +13,16 @@ export const keepTaskRowsForIds = (ids: unknown[], rows: number[], keepIds: stri
 };
 /** Tick or untick one row only. */
 export const toggleTaskRow = (rows: number[], row: number, checked: boolean) => checked ? (rows.includes(row) ? rows : [...rows, row]) : rows.filter(r => r !== row);
+const field = (row: unknown, names: string[]) => {
+  const r = row && typeof row === 'object' && !Array.isArray(row) ? row as Record<string, unknown> : {};
+  for (const name of names) { const hit = Object.entries(r).find(([k]) => k.replace(/_/g, '').toLowerCase() === name)?.[1]; if (hit !== undefined && hit !== null && String(hit).trim()) return String(hit).trim(); }
+  return '';
+};
+/** Saved-task identity: item and task sort numbers together, because different items can share a task number. */
+export const notificationTaskKey = (row: unknown): string | undefined => {
+  const task = norm(field(row, ['tasksortno']));
+  if (!task) return undefined;
+  return `${norm(field(row, ['itemsortno', 'qlfdpos']))}/${task}`;
+};
+/** The item and task sort numbers of a task key ("2/1" → item 2, task 1). */
+export const parseNotificationTaskKey = (key: string) => { const [item = '', task = ''] = key.split('/'); return { item, task }; };
