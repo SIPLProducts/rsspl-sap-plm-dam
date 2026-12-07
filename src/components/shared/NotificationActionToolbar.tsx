@@ -62,7 +62,8 @@ export function NotificationActionToolbar({ notificationNumber, description, sta
   useEffect(() => { setApiId(''); }, [notificationNumber, taskSortNumber, taskMode]);
   const submitting = useRef(false);
   const [completeRef, setCompleteRef] = useState<NotificationCompleteReference>(() => currentCompleteReference());
-  const actions = (taskMode ? taskActions : notificationActions).filter(item => !actionKeys || actionKeys.includes(item.key));
+  const isCompleted = (status || '').toUpperCase().split(/[\s,]+/).includes('NOCO');
+  const actions = (taskMode ? taskActions : notificationActions).filter(item => (!actionKeys || actionKeys.includes(item.key)) && (item.key !== 'PUT_IN_PROCESS_AGAIN' || isCompleted));
   const action = actions.find(item => item.key === actionKey);
   const unavailable = disabled || !notificationNumber || (taskMode && !taskSortNumber);
   const taskHandler = action?.key === 'TASK_COMPLETE' ? onTaskComplete : action?.key === 'TASK_RELEASE' ? onTaskRelease : undefined;
