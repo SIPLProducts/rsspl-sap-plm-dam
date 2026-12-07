@@ -41,7 +41,7 @@ async function ready() {
 }
 async function submit(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: name === 'Release' ? 'Release Notification' : name }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: name === 'Release' ? 'Put in Process' : name }));
   await waitFor(() => expect(showNotificationActionAlert).toHaveBeenCalled());
 }
 beforeEach(() => {

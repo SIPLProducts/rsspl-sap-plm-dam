@@ -11,7 +11,7 @@ import { currentCompleteReference, isValidCompleteReference, type NotificationCo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const notificationActions = [
-  { key: 'PUT_IN_PROCESS', label: 'Release Notification', detail: 'Put in Process', icon: Play },
+  { key: 'PUT_IN_PROCESS', label: 'Put in Process', detail: 'Put in Process', icon: Play },
   { key: 'COMPLETE', label: 'Complete', detail: 'Complete Notification', icon: CircleCheck },
   { key: 'POSTPONE', label: 'Postpone', detail: 'Postpone Notification', icon: Clock },
   { key: 'SET_DELETE_FLAG', label: 'Set Deletion Flag', detail: 'Set Deletion Flag', icon: Trash2 },

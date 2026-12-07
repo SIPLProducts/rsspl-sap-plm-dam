@@ -138,9 +138,9 @@ describe('Notification action presentation', () => {
     const release = vi.fn(() => new Promise<{ success: boolean; message: string; data: unknown; refreshMessage?: string }>(resolve => { finish = resolve; }));
     const reset = vi.fn();
     const { rerender } = render(<NotificationActionToolbar notificationNumber="987654321" onPutInProcess={release} onResetDeletionFlag={reset} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Release Notification' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Put in Process' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Put notification 987654321 in process?');
-    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Notification' });
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Put in Process' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     expect(release).toHaveBeenCalledExactlyOnceWith('987654321');
@@ -155,16 +155,16 @@ describe('Notification action presentation', () => {
   it('blocks Release without selection, on cancellation, changed selection and read-only mode', () => {
     const release = vi.fn();
     const { rerender } = render(<NotificationActionToolbar onPutInProcess={release} />);
-    expect(screen.getByRole('button', { name: 'Release Notification' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Put in Process' })).toBeDisabled();
     rerender(<NotificationActionToolbar notificationNumber="123" onPutInProcess={release} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Release Notification' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Put in Process' }));
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
     expect(release).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Release Notification' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Put in Process' }));
     rerender(<NotificationActionToolbar notificationNumber="456" onPutInProcess={release} />);
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Notification' })).toBeDisabled();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Put in Process' })).toBeDisabled();
     rerender(<NotificationActionToolbar notificationNumber="456" onPutInProcess={release} disabled />);
-    expect(screen.getByRole('button', { name: 'Release Notification' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Put in Process' })).toBeDisabled();
     expect(release).not.toHaveBeenCalled();
   });
   it('does not connect Complete or task actions to Put in Process', () => {
@@ -179,7 +179,7 @@ describe('Notification action presentation', () => {
   });
   it('disables all actions without selection', () => {
     render(<NotificationActionToolbar />);
-    expect(screen.getByRole('button', { name: 'Release Notification' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Put in Process' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Set Deletion Flag$/ })).toBeDisabled();
   });
   it('opens selected-record dialog without enabling execution', () => {
