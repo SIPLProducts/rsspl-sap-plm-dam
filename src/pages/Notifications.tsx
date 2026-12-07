@@ -266,7 +266,7 @@ const Notifications = () => {
             ? 'Loading notifications from SAP…'
             : error
               ? 'Unable to load notifications from SAP'
-              : `Live data from SAP — ${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
+              : `${notifications.length} notification${notifications.length === 1 ? '' : 's'} loaded`
         }
 
       >
