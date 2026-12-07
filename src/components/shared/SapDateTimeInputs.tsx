@@ -52,8 +52,8 @@ export function SapDateInput({ id, value, onChange, disabled, required, ...rest 
       onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" disabled={disabled} aria-label="Open calendar" className="shrink-0"><CalendarIcon className="h-4 w-4" /></Button></PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="end">
-        <Calendar mode="single" selected={selected} defaultMonth={selected} onSelect={d => { if (d) { onChange(toIso(d)); setOpen(false); } }} initialFocus className={cn('p-3 pointer-events-auto')} />
+      <PopoverContent className="w-auto max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0" align="end" collisionPadding={8}>
+        <Calendar mode="single" selected={selected} defaultMonth={selected} onSelect={d => { if (d) { onChange(toIso(d)); setOpen(false); } }} initialFocus classNames={{ cell: 'h-9 w-9 text-center text-sm p-0 relative focus-within:relative focus-within:z-20' }} className={cn('p-3 pointer-events-auto')} />
         <div className="flex justify-end border-t border-border p-2"><Button type="button" size="sm" variant="secondary" onClick={() => { onChange(toIso(new Date())); setOpen(false); }}>Today</Button></div>
       </PopoverContent>
     </Popover>
@@ -80,7 +80,7 @@ export function SapTimeInput({ id, value, onChange, disabled, required, ...rest 
       onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" disabled={disabled} aria-label="Open time picker" className="shrink-0"><Clock className="h-4 w-4" /></Button></PopoverTrigger>
-      <PopoverContent className="pointer-events-auto w-auto p-2" align="end">
+      <PopoverContent className="pointer-events-auto w-auto max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-2" align="end" collisionPadding={8}>
         <div className="flex gap-1">{column('HH', range(24), h, 0)}{column('MM', range(60), m, 1)}{column('SS', range(60), s, 2)}</div>
         <div className="mt-2 flex justify-end gap-2 border-t border-border pt-2">
           <Button type="button" size="sm" variant="secondary" onClick={() => { const d = new Date(); onChange(`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`); }}>Now</Button>
