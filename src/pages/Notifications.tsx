@@ -505,9 +505,9 @@ const Notifications = () => {
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag reset, but the table could not be refreshed: ${refresh.message}` };
           }}
         />
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-card [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
               <TableRow>
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
