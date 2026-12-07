@@ -530,9 +530,9 @@ const WorkOrders = () => {
 
       {/* Grid */}
       <Card className="glass-card">
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
           <Table>
-            <TableHeader className="sticky top-0 z-10 bg-card">
+            <TableHeader className="sticky top-0 z-10 bg-card [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
                 <TableRow>
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
