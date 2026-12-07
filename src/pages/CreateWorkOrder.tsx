@@ -954,7 +954,7 @@ const CreateWorkOrder = () => {
   const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE', 'UN_WORK', 'DURATION_NORMAL_UNIT'].includes(key.toUpperCase());
   const fieldInputType = (field: WorkOrderConfiguredField) => {
     if (isFreeTextKey(field.key)) return 'text';
-    if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER'].includes(field.key)) return 'date';
+    if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER', 'AUSVN', 'STRMLFNDATE', 'AUSBS', 'ENDMLFNDATE', 'STRMN', 'DESSTDATE', 'LTRMN', 'DESENDDATE', 'QMDAT', 'NOTIF_DATE'].includes(field.key.toUpperCase())) return 'date';
     if (/int|decimal|number|float/i.test(field.dataType)) return 'number';
     return 'text';
   };
