@@ -381,12 +381,6 @@ const OrderConfirmation = () => {
         <div><span className="text-muted-foreground">Order </span><span className="font-mono font-semibold">{String(orderDetails?.AUFNR || form.AUFNRD)}</span>{orderDetails?.KTEXT ? <span className="ml-2">{String(orderDetails.KTEXT)}</span> : null}{orderDetails?.SYSTEM_STATUS ? <span className="ml-3 text-xs text-muted-foreground">{String(orderDetails.SYSTEM_STATUS)}</span> : null}</div>
         <Button variant="link" size="sm" onClick={() => { setOrderDetails(null); setSelectedIndex(null); setActualDataOpen(false); setStage('start'); }}>Change order</Button>
       </div>
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-        {sectionHead('Order')}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.order)}{(() => { const st = orderConfirmationStatus(orderDetails?.SYSTEM_STATUS); return (
-          <div className="grid grid-cols-[minmax(0,40%)_1fr] items-center gap-2"><span className="text-xs font-medium text-muted-foreground">Status</span>
-            <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-muted/30 px-3 text-sm">{st ? <><span className={`h-2.5 w-2.5 rounded-full ${st.tone === 'success' ? 'bg-[hsl(var(--success))]' : 'bg-[hsl(var(--warning))]'}`} /><span className={`font-semibold ${st.tone === 'success' ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--warning))]'}`}>{st.label}</span></> : null}</div></div>); })()}</div>
-      </div>
 
       {orderDetails && Array.isArray(orderDetails.OPERATIONS) && orderDetails.OPERATIONS.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
