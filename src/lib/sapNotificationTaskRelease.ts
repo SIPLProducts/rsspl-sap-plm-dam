@@ -51,7 +51,7 @@ export async function callReleaseNotificationTask(config: SapApiConfig, notifica
     && sameId(field(data, 'taskSortNo')) === sameId(body.TASKS[0].TASK_SORT_NO);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Task Release.'
-    : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Task Release outcome is unconfirmed. Refresh and check SAP before submitting again.`
-    : `${sapMessage ? `${sapMessage} ` : ''}SAP did not confirm Task Release for the selected notification.`;
+    : response.status >= 500 ? (sapMessage || `Task Release outcome is unconfirmed. Refresh and check SAP before submitting again.`)
+    : (sapMessage || `SAP did not confirm Task Release for the selected notification.`);
   return { success, message, data: parsed, httpStatus: response.status };
 }

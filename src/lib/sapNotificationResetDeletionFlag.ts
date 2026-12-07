@@ -56,7 +56,7 @@ export async function callResetNotificationDeletionFlag(config: SapApiConfig, no
     && sameId(field(data, 'notificationNumber')) === sameId(body.QMNUM);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Reset Deletion Flag.'
-    : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Reset Deletion Flag outcome is unconfirmed. Refresh and check SAP before submitting again.`
-    : `${sapMessage ? `${sapMessage} ` : ''}SAP did not confirm Reset Deletion Flag for the selected notification.`;
+    : response.status >= 500 ? (sapMessage || `Reset Deletion Flag outcome is unconfirmed. Refresh and check SAP before submitting again.`)
+    : (sapMessage || `SAP did not confirm Reset Deletion Flag for the selected notification.`);
   return { success, message, data: parsed, httpStatus: response.status };
 }

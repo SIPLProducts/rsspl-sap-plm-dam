@@ -68,7 +68,7 @@ export async function callCompleteNotification(config: SapApiConfig, notificatio
     && sameId(field(data, 'notificationNumber')) === sameId(body.QMNUM);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Complete.'
-    : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Complete outcome is unconfirmed. Refresh and check SAP before submitting again.`
-    : `${sapMessage ? `${sapMessage} ` : ''}SAP did not confirm Complete for the selected notification.`;
+    : response.status >= 500 ? (sapMessage || `Complete outcome is unconfirmed. Refresh and check SAP before submitting again.`)
+    : (sapMessage || `SAP did not confirm Complete for the selected notification.`);
   return { success, message, data: parsed, httpStatus: response.status };
 }

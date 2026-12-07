@@ -64,8 +64,8 @@ export async function callCompleteNotificationTask(config: SapApiConfig, notific
     && sameId(field(data, 'taskSortNo')) === sameId(body.TASKS[0].TASK_SORT_NO);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Task Complete.'
-    : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Task Complete outcome is unconfirmed. Refresh and check SAP before submitting again.`
-    : `${sapMessage ? `${sapMessage} ` : ''}SAP did not confirm Task Complete for the selected notification.`;
+    : response.status >= 500 ? (sapMessage || `Task Complete outcome is unconfirmed. Refresh and check SAP before submitting again.`)
+    : (sapMessage || `SAP did not confirm Task Complete for the selected notification.`);
   return { success, message, data: parsed, httpStatus: response.status };
 }
 export function notificationTaskSortNumber(value: unknown): string | undefined {

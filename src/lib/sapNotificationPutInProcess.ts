@@ -46,7 +46,7 @@ export async function callPutNotificationInProcess(config: SapApiConfig, notific
     && sameId(field(data, 'notificationNumber')) === sameId(body.QMNUM);
   const sapMessage = String(field(data, 'message') ?? '').trim();
   const message = success ? sapMessage || 'SAP confirmed Put in Process.'
-    : response.status >= 500 ? `${sapMessage ? `${sapMessage} ` : ''}Put in Process outcome is unconfirmed. Refresh and check SAP before submitting again.`
-    : `${sapMessage ? `${sapMessage} ` : ''}SAP did not confirm Put in Process for the selected notification.`;
+    : response.status >= 500 ? (sapMessage || `Put in Process outcome is unconfirmed. Refresh and check SAP before submitting again.`)
+    : (sapMessage || `SAP did not confirm Put in Process for the selected notification.`);
   return { success, message, data: parsed, httpStatus: response.status };
 }
