@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Save, X, Ban, FileText } from 'lucide-react';
 import OrderConfirmationActualDataDialog from '@/components/order-confirmation/OrderConfirmationActualDataDialog';
 import { toast } from 'sonner';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, mapMassFetchRowToForm, pickMassFetchConfig, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
 
@@ -262,7 +262,9 @@ const OrderConfirmation = () => {
       .map(([, unit]) => unit),
   );
   const groups = groupOrderConfirmationFields(configuredFields);
-  const lineColumns = buildLineColumns(Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any : []);
+  const lineColumns = buildLineColumns(Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any : []).filter(c => c.key !== 'SYSTEM_STATUS');
+  const statusAfterKey = (lineColumns.find(c => c.key === 'OPERATION_SHORT_TEXT' || c.key === 'LTXA1') || lineColumns.find(c => c.key === 'OPERATION' || c.key === 'VORNR' || c.key === 'ACTIVITY'))?.key;
+  const lineStatusCell = (op: any) => { const st = orderConfirmationStatus(op?.SYSTEM_STATUS || orderDetails?.SYSTEM_STATUS); return st ? <span className="inline-flex items-center gap-2 px-1"><span className={`h-2.5 w-2.5 rounded-full ${st.tone === 'success' ? 'bg-[hsl(var(--success))]' : 'bg-[hsl(var(--warning))]'}`} /><span className={`font-semibold ${st.tone === 'success' ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--warning))]'}`}>{st.label}</span></span> : null; };
   const renderGroup = (list: SapFieldMapping[]) =>
     list.filter(f => !partnerUnitKeys.has(String(f.sapParameter || '').trim().toUpperCase())).map(renderConfiguredField);
   const sectionHead = (title: string) => (
@@ -387,18 +389,18 @@ const OrderConfirmation = () => {
           <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-1.5"><span className="text-sm font-semibold">Time confirmation</span><Button size="sm" variant="outline" onClick={openActualData} disabled={selectedLines.size === 0}><FileText className="h-4 w-4 mr-1" /> Actual Data</Button></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 w-8" />{lineColumns.map(c => <th key={c.key} className="p-2 text-left">{c.label}</th>)}</tr></thead>
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="p-2 w-8" />{lineColumns.map(c => <Fragment key={c.key}><th className="p-2 text-left">{c.label}</th>{c.key === statusAfterKey && <th className="p-2 text-left">Status</th>}</Fragment>)}</tr></thead>
               <tbody>{orderDetails.OPERATIONS.map((op: any, index: number) => {
                 const active = selectedLines.has(index);
                 return (
                   <tr key={`${op.ACTIVITY}-${index}`} onClick={() => { setSelectedIndex(index); pickOperation(op); }} onDoubleClick={() => { setSelectedLines(prev => new Set(prev).add(index)); setSelectedIndex(index); pickOperation(op); setActualDataOpen(true); }} className={`cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
                                         <td className="p-1.5" onClick={e => e.stopPropagation()}><Checkbox aria-label="Select line" checked={selectedLines.has(index)} onCheckedChange={v => setSelectedLines(prev => { const n = new Set(prev); if (v === true) n.add(index); else n.delete(index); return n; })} /></td>
-                    {lineColumns.map(c => <td key={c.key} className="p-1.5" onClick={e => { if (!READ_ONLY_LINE_KEYS.has(c.key)) e.stopPropagation(); }}>{
+                    {lineColumns.map(c => <Fragment key={c.key}><td className="p-1.5" onClick={e => { if (!READ_ONLY_LINE_KEYS.has(c.key)) e.stopPropagation(); }}>{
                       READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
                       : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />
                       : c.kind === 'date' ? <Input type="date" className="h-8 w-40 text-sm" aria-label={c.label} value={lineDateToInput(op[c.key])} onChange={e => updateLine(index, c.key, inputToLineDate(e.target.value, op[c.key]))} />
                       : <Input className="h-8 min-w-24 text-sm" aria-label={c.label} value={String(op[c.key] ?? '')} onChange={e => updateLine(index, c.key, e.target.value)} />
-                    }</td>)}
+                    }</td>{c.key === statusAfterKey && <td className="p-1.5">{lineStatusCell(op)}</td>}</Fragment>)}
                   </tr>
                 );
               })}</tbody>
