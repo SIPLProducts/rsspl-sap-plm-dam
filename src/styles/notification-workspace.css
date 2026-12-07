@@ -230,3 +230,5 @@
 }
 
 .notification-screen .notification-task-checkbox { width: 1rem; height: 1rem; border-radius: 3px !important; appearance: none; }
+.notification-screen .notification-task-radio { appearance: auto; -webkit-appearance: radio; width: 1rem; height: 1rem; margin: 0 auto; display: block; border-radius: 9999px; accent-color: hsl(var(--primary)); cursor: pointer; }
+.notification-screen .notification-task-radio:disabled { cursor: not-allowed; opacity: 0.5; }

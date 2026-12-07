@@ -1419,7 +1419,7 @@ const CreateNotification = () => {
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTaskRows.includes(rowIndex) ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><input type="radio" name="notification-task-select" aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
-                        className="notification-task-checkbox h-4 w-4 accent-primary" checked={selectedTaskRows.includes(rowIndex)}
+                        className="notification-task-radio h-4 w-4 accent-primary" checked={selectedTaskRows.includes(rowIndex)}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskKey(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskKey(row))}
                         onChange={() => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows([rowIndex]); }} /></TableCell>}
                       {columns.map(column => (
