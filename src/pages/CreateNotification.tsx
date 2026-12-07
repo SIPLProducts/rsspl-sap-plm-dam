@@ -1410,19 +1410,18 @@ const CreateNotification = () => {
                   const selectableRows = tasks.map((r, i) => ({ id: notificationTaskKey(r) || '', i })).filter(({ id }) => ids.includes(id) || ids.some(x => x.replace(/^0+/, '') === id.replace(/^0+/, ''))).map(({ i }) => i);
                   const all = selectableRows.length > 0 && selectableRows.every(i => selectedTaskRows.includes(i));
                   const some = selectableRows.some(i => selectedTaskRows.includes(i));
-                  return <TableHead className="w-12"><div className="flex items-center gap-2"><Checkbox aria-label="Select all tasks" className="notification-task-checkbox rounded-sm"
-                    checked={all ? true : some ? 'indeterminate' : false} disabled={taskActionsDisabled || ids.length === 0}
-                    onCheckedChange={checked => setSelectedTaskRows(checked === true ? selectableRows : [])} />Select</div></TableHead>;
+                  void all; void some;
+                  return <TableHead className="w-12">Select</TableHead>;
                 })()}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTaskRows.includes(rowIndex) ? 'selected' : undefined}>
-                      {selectableTasks && <TableCell><Checkbox aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
-                        className="notification-task-checkbox rounded-sm" checked={selectedTaskRows.includes(rowIndex)}
+                      {selectableTasks && <TableCell><input type="radio" name="notification-task-select" aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
+                        className="notification-task-checkbox h-4 w-4 accent-primary" checked={selectedTaskRows.includes(rowIndex)}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskKey(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskKey(row))}
-                        onCheckedChange={checked => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows(prev => toggleTaskRow(prev, rowIndex, checked === true)); }} /></TableCell>}
+                        onChange={() => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows([rowIndex]); }} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>
                           {normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
