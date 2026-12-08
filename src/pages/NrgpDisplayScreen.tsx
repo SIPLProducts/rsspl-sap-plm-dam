@@ -75,6 +75,7 @@ const NrgpDisplayScreen = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 
+  const canPrint = !!rec && !searching && rec.rlNo === rlNo.trim();
   const rows = rec?.rows.filter(hasMaterialData) ?? [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
   const approval = rgpApprovalState(rec?.status ?? '');
@@ -204,11 +205,11 @@ const NrgpDisplayScreen = () => {
           </CardContent>
         </Card>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
-          <Button variant="teal" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
-        </div>
       </>)}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end print:hidden">
+        {rec && <Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>}
+        <Button variant="teal" className="disabled:bg-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>
+      </div>
     </div>
   );
 };

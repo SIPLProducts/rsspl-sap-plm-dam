@@ -190,6 +190,8 @@ const GatePassScreen = () => {
   const stage = STAGES.find(s => s.key === tab)?.key as GatePassStage | undefined;
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
   const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={approvals} status={gpStatus} showGpNo={!!form.gpNo} readOnly={!extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
+  const canPrint = step === 2 && !loading && !!(tab === 'create' ? form.rlNo : form.gpNo);
+  const printButton = <Button variant="outline" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-1 h-4 w-4" />Print</Button>;
   const reset = () => { setStep(1); setErrors([]); setError(''); };
   const remarkItems = () => itemNos.map((n, i) => ({ itemNo: n, remarks: rows[i]?.remarks ?? '' }));
 
@@ -204,7 +206,7 @@ const GatePassScreen = () => {
               {view()}
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={reset}>Cancel</Button>
-                <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>
+                {printButton}
                 <Button disabled={loading || !!form.gpNo} onClick={() => write('Create', 'GENERATE_GP', form.rlNo, `Generate the gate pass for requisition letter ${form.rlNo} and send it for approval?`)}>{form.gpNo ? `Gate Pass ${form.gpNo} generated` : 'Generate Gate Pass'}</Button>
               </div>
             </>)}
@@ -250,7 +252,7 @@ const GatePassScreen = () => {
             ))}
           </CardContent></Card>
         )}
-        {tab === 'display' && step === 2 && <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>}
+        {(tab === 'display' || (tab === 'create' && step === 1)) && printButton}
       </div>
       {(tab === 'display' || tab === 'create') && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} />}
     </div>

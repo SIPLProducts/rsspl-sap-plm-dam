@@ -78,7 +78,7 @@ const CalibrationCertificate = () => {
         </div>
         <div className="flex items-end gap-2">
           <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
-          <Button disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>
+          <Button className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>
           <Button variant="outline" onClick={() => { setLoaded(false); setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
       </CardContent></Card>

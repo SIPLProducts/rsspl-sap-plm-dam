@@ -9,16 +9,16 @@ import NrgpDisplayScreen from '@/pages/NrgpDisplayScreen';
 import RlHodActionsScreen from '@/pages/RlHodActionsScreen';
 import CalibrationCertificate from '@/pages/CalibrationCertificate';
 
-const mocks = vi.hoisted(() => ({ leave: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ leave: vi.fn(), fetch: vi.fn(), gateFetch: vi.fn(), letterFetch: vi.fn() }));
 vi.mock('@/components/shared/ConfirmDialog', () => ({ confirmUnsavedLeave: mocks.leave }));
 vi.mock('@/lib/sapConfig', async importOriginal => ({ ...await importOriginal<object>(), fetchSapConfigs: async () => [], fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}) }));
 vi.mock('@/lib/gatePass', async importOriginal => ({ ...await importOriginal<object>(), findGatePassConfig: () => ({ id: 'test' }) }));
-vi.mock('@/lib/sapGatePass', () => ({ callGatePass: async () => ({ ok: true, header: { rlNo: '1000000020', gpNo: '4000000004', gpStatus: 'P', gpLevel: '1' }, items: [], approvals: [] }) }));
+vi.mock('@/lib/sapGatePass', () => ({ callGatePass: mocks.gateFetch }));
 vi.mock('@/components/gatepass/GatePassForm', () => ({ default: () => <div>Loaded gate pass</div> }));
 vi.mock('@/components/gatepass/GatePassDashboard', () => ({ GatePassDashboard: () => <div>Gate pass dashboard</div> }));
 vi.mock('@/components/gatepass/GatePassPrint', () => ({ default: () => null }));
 const record = { rlNo: '1000000020', plant: '3750', plantName: 'Test Plant', department: 'Electrical', status: 'P', order: '', po: '', purpose: 'Repair', address: 'Vendor', vehicle: '', returnDate: '2026-12-15', remarks: '', rows: [], passDate: '', reqDate: '', reqName: '', hodUser: '', hodName: '', hodDate: '', hodRemarks: '' };
-vi.mock('@/lib/sapRgpChange', () => ({ findRlDisplayConfig: () => ({ id: 'test' }), fetchRgpRecord: async () => ({ ...record }), fetchRgpRecords: async () => [], rgpApprovalState: () => 'pending', findRlChangeConfig: vi.fn(), submitRgpChange: vi.fn() }));
+vi.mock('@/lib/sapRgpChange', () => ({ findRlDisplayConfig: () => ({ id: 'test' }), fetchRgpRecord: mocks.letterFetch, fetchRgpRecords: async () => [], rgpApprovalState: () => 'pending', findRlChangeConfig: vi.fn(), submitRgpChange: vi.fn() }));
 vi.mock('@/components/shared/RlRecordList', () => ({ RlRecordList: () => <div>Letter list</div> }));
 vi.mock('@/lib/sapCalibration', () => ({ fetchCalibrationCertificate: mocks.fetch }));
 vi.mock('@/components/calibration/CalibrationPrintForm', () => ({ CalibrationPrintForm: () => null }));
@@ -27,7 +27,7 @@ function open(element: React.ReactNode, path: string, route = path) {
   render(<MemoryRouter initialEntries={[path]}><Location /><Routes><Route path={route} element={element} /><Route path="*" element={<div>Dashboard destination</div>} /></Routes></MemoryRouter>);
 }
 afterEach(cleanup);
-beforeEach(() => { mocks.leave.mockReset().mockResolvedValue(true); mocks.fetch.mockReset().mockResolvedValue({ values: { certNo: '123' } }); });
+beforeEach(() => { mocks.gateFetch.mockReset().mockResolvedValue({ ok: true, header: { rlNo: '1000000020', gpNo: '4000000004', gpStatus: 'P', gpLevel: '1' }, items: [], approvals: [] }); mocks.letterFetch.mockReset().mockResolvedValue({ ...record }); mocks.leave.mockReset().mockResolvedValue(true); mocks.fetch.mockReset().mockResolvedValue({ values: { certNo: '123' } }); });
 
 describe('Gate Pass two-step Back', () => {
   for (const type of ['returnable', 'non-returnable']) {
@@ -106,4 +106,44 @@ it('Calibration Back after Fetch focuses retained order entry before exiting', a
   expect(screen.getByTestId('path')).toHaveTextContent('/calibration/certificate');
   fireEvent.click(screen.getByRole('button', { name: 'Back to Calibration' }));
   expect(screen.getByTestId('path').textContent).toBe('/calibration');
+});
+
+
+describe('Print requires loaded document data', () => {
+  for (const type of ['returnable', 'non-returnable']) {
+    for (const tab of ['create', 'display']) {
+      it(`Gate Pass ${type} ${tab} disables Print before loading, during lookup, after Back and on failure`, async () => {
+        open(<GatePassScreen />, `/gate-pass/${type}/${tab}`, '/gate-pass/:type/:tab');
+        const print = () => screen.getByRole('button', { name: 'Print' });
+        expect(print()).toBeDisabled();
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: '1000000020' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+        expect(print()).toBeDisabled();
+        await waitFor(() => expect(print()).toBeEnabled());
+        fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
+        expect(print()).toBeDisabled();
+        mocks.gateFetch.mockResolvedValueOnce({ ok: false, message: 'No data found' });
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+        await screen.findByText('No data found');
+        expect(print()).toBeDisabled();
+      });
+    }
+  }
+  for (const [type, Display] of [['rgp', RgpDisplayScreen], ['nrgp', NrgpDisplayScreen]] as const) {
+    it(`Requisition Letter ${type} enables Print only for a loaded record and disables it after no data`, async () => {
+      open(<Display />, `/gate-pass/${type}/display`);
+      const print = () => screen.getByRole('button', { name: 'Print' });
+      expect(print()).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Requisition Letter No.'), { target: { value: '1000000020' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+      expect(print()).toBeDisabled();
+      await waitFor(() => expect(print()).toBeEnabled());
+      fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
+      expect(print()).toBeDisabled();
+      mocks.letterFetch.mockResolvedValueOnce(null);
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+      await screen.findByText(/requisition not found/i);
+      expect(print()).toBeDisabled();
+    });
+  }
 });
