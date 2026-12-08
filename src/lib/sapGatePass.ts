@@ -33,7 +33,7 @@ export interface GatePassHeader {
   reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
 }
 export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string }
-export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string }
+export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string; status?: string }
 export type GatePassResult =
   | { ok: true; message: string; header: GatePassHeader; items: GatePassItem[]; approvals: GatePassApproval[] }
   | { ok: false; message: string };
@@ -60,7 +60,7 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   }));
   const approvals = (Array.isArray(p.approvals) ? p.approvals.filter(isObj) : []).map(a => ({
     level: pick(a, 'relLevel'), code: pick(a, 'relCode'), desc: pick(a, 'relDesc'), approver: pick(a, 'approver'),
-    approverName: pick(a, 'approverName', 'approver_name'), date: pick(a, 'relDate', 'approvalDate', 'date'),
+    approverName: pick(a, 'approverName', 'approver_name'), date: pick(a, 'relDate', 'approvalDate', 'date'), status: pick(a, 'status'),
   }));
   return { ok: true, message, header, items, approvals };
 };

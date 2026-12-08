@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
+import { fetchGatePassList, findGatePassListConfig, gatePassHistory, type GatePassListRecord } from '@/lib/sapGatePassList';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FilePlus2, FilePen, Eye, FileBarChart, PackageCheck, Building2, Factory, Printer, Search, type LucideIcon } from 'lucide-react';
@@ -49,16 +51,6 @@ const REPORT_F4: Partial<Record<keyof GatePassReportFilters, F4Option[]>> = {
   statusFrom: GP_STATUSES.map(v => ({ value: v })), statusTo: GP_STATUSES.map(v => ({ value: v })),
 };
 type Ok = Extract<GatePassResult, { ok: true }>;
-/** Stage decisions from SAP's status and current level (level N pending means levels below N approved). */
-const historyFrom = (r: Ok): ApprovalHistory => {
-  const h = emptyHistory(); const st = r.header.gpStatus.toUpperCase(); const lvl = Number(r.header.gpLevel) || 0;
-  STAGES.forEach((s, i) => {
-    const n = i + 1; const ap = r.approvals.find(a => Number(a.level) === n);
-    const decision = st === 'APPROVED' ? 'approved' : n < lvl ? 'approved' : n === lvl && st === 'REJECTED' ? 'rejected' : 'pending';
-    h[s.key] = { decision, name: ap?.approverName || ap?.approver || '', date: ap?.date || '' };
-  });
-  return h;
-};
 
 const ApiNotice = ({ kind, actions }: { kind: GatePassKind; actions: GatePassAction[] }) => {
   const missing = actions.filter(a => !findGatePassConfig(kind, a));
@@ -103,6 +95,27 @@ const GatePassScreen = () => {
   const [reportError, setReportError] = useState('');
   const [reportLoading, setReportLoading] = useState(false);
   const reportSeq = useRef(0);
+  const userListScreen = tab === 'display' || STAGES.some(s => s.key === tab);
+  const [passes, setPasses] = useState<GatePassListRecord[] | null>(null);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState('');
+  const listSeq = useRef(0);
+  const readPasses = async (passKind: GatePassKind) => {
+    await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+    const cfg = findGatePassListConfig(passKind);
+    if (!cfg) throw new Error(NOT_CONFIGURED);
+    return fetchGatePassList(cfg, passKind);
+  };
+  useEffect(() => {
+    const seq = ++listSeq.current;
+    setStep(1); setPasses(null); setError(''); setListError('');
+    if (!kind || !userListScreen) return;
+    setListLoading(true);
+    void readPasses(kind).then(data => { if (seq === listSeq.current) setPasses(data); })
+      .catch(e => { if (seq === listSeq.current) setListError(e instanceof Error ? e.message : String(e)); })
+      .finally(() => { if (seq === listSeq.current) setListLoading(false); });
+    return () => { listSeq.current += 1; };
+  }, [kind, tab, userListScreen]);
 
   if (!kind) return <p className="text-sm">Unknown gate pass type.</p>;
   const base = `/gate-pass/${type}`;
@@ -120,7 +133,7 @@ const GatePassScreen = () => {
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks }));
     setRows(rr);
-    setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(historyFrom(r));
+    setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(gatePassHistory(r));
   };
   const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string): Promise<GatePassResult> => {
     const cfg = findGatePassConfig(kind, a);
@@ -136,7 +149,20 @@ const GatePassScreen = () => {
     apply(r); setStep(2);
   };
   const loadLetter = () => doLookup('Fetch RL', 'FETCH_RL');
-  const loadGp = () => doLookup('Display', 'FETCH_GP');
+  const loadGp = async () => {
+    if (!userListScreen) return doLookup('Display', 'FETCH_GP');
+    if (!lookup.trim() || loading || listLoading) return;
+    setLoading(true); setError('');
+    const seq = listSeq.current;
+    try {
+      const data = passes ?? await readPasses(kind);
+      if (seq !== listSeq.current) return;
+      setPasses(data);
+      const hit = data.find(r => r.header.gpNo === lookup.trim());
+      if (hit) { apply(hit); setStep(2); } else setError(`Gate Pass not found: ${lookup.trim()}`);
+    } catch (e) { if (seq === listSeq.current) setError(e instanceof Error ? e.message : String(e)); }
+    finally { if (seq === listSeq.current) setLoading(false); }
+  };
   const loadGpOptions = async () => {
     if (loadedFor.current === kind || gpOptLoading) return;
     const cfg = findGatePassConfig(kind, 'Report'); if (!cfg) return;
@@ -176,7 +202,7 @@ const GatePassScreen = () => {
 
   const lookupStep = (label: string, onGo: () => void, actions: GatePassAction[]) => (
     <Card className="max-w-lg"><CardContent className="space-y-3 p-6">
-      <ApiNotice kind={kind} actions={actions} />
+      <ApiNotice kind={kind} actions={userListScreen ? actions.filter(a => a !== 'Display') : actions} />
       <Label htmlFor="gate-pass-lookup">{label}</Label>
       <div className="flex gap-2">
         <Input id="gate-pass-lookup" maxLength={10} inputMode="numeric" value={lookup} onChange={e => setLookup(documentNumberInput(e.target.value))} onKeyDown={e => e.key === 'Enter' && onGo()} />
@@ -211,6 +237,19 @@ const GatePassScreen = () => {
               </div>
             </>)}
         {(tab === 'change' || tab === 'display' || stage) && step === 1 && lookupStep(gpLabel, loadGp, tab === 'change' ? ['Display', 'Change'] : tab === 'display' ? ['Display'] : ['Display', 'Approve', 'Reject', 'Revoke'])}
+        {userListScreen && step === 1 && <section className="space-y-3" aria-label="Gate Pass list">
+          <div className="flex items-center justify-between"><h2 className="font-semibold">Gate Passes</h2><Button variant="outline" disabled={listLoading || loading} onClick={async () => {
+            const seq = ++listSeq.current; setListLoading(true); setListError(''); setPasses(null);
+            try { const data = await readPasses(kind); if (seq === listSeq.current) setPasses(data); }
+            catch (e) { if (seq === listSeq.current) setListError(e instanceof Error ? e.message : String(e)); }
+            finally { if (seq === listSeq.current) setListLoading(false); }
+          }}>Refresh</Button></div>
+          {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
+          <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo} className="border-t"><td className="p-3">{r.header.gpNo}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
+              {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
+            </tbody></table></div>
+        </section>}
         {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
           {view({ remarksOnly: tab === 'change' })}
           <div className="flex flex-wrap justify-end gap-2">

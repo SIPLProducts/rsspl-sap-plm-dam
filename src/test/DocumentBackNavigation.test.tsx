@@ -14,6 +14,11 @@ vi.mock('@/components/shared/ConfirmDialog', () => ({ confirmUnsavedLeave: mocks
 vi.mock('@/lib/sapConfig', async importOriginal => ({ ...await importOriginal<object>(), fetchSapConfigs: async () => [], fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}) }));
 vi.mock('@/lib/gatePass', async importOriginal => ({ ...await importOriginal<object>(), findGatePassConfig: () => ({ id: 'test' }) }));
 vi.mock('@/lib/sapGatePass', () => ({ callGatePass: mocks.gateFetch }));
+vi.mock('@/lib/sapGatePassList', async importOriginal => ({ ...await importOriginal<object>(), findGatePassListConfig: () => ({ id: 'test' }), fetchGatePassList: async () => {
+  const result = await mocks.gateFetch();
+  if (!result.ok) throw new Error(result.message);
+  return [{ ...result, header: { ...result.header, gpNo: '1000000020' } }];
+} }));
 vi.mock('@/components/gatepass/GatePassForm', () => ({ default: () => <div>Loaded gate pass</div> }));
 vi.mock('@/components/gatepass/GatePassDashboard', () => ({ GatePassDashboard: () => <div>Gate pass dashboard</div> }));
 vi.mock('@/components/gatepass/GatePassPrint', () => ({ default: () => null }));
@@ -37,6 +42,7 @@ describe('Gate Pass two-step Back', () => {
         open(<GatePassScreen />, path, '/gate-pass/:type/:tab');
         const input = screen.getByRole('textbox');
         fireEvent.change(input, { target: { value: '1000000020' } });
+        if (tab === 'display' || tab.includes('head') || tab === 'store-incharge') await screen.findByRole('button', { name: 'View' });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
         await screen.findByText('Loaded gate pass');
         fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
@@ -117,14 +123,16 @@ describe('Print requires loaded document data', () => {
         const print = () => screen.getByRole('button', { name: 'Print' });
         expect(print()).toBeDisabled();
         fireEvent.change(screen.getByRole('textbox'), { target: { value: '1000000020' } });
+        if (tab === 'display') await screen.findByRole('button', { name: 'View' });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
         expect(print()).toBeDisabled();
         await waitFor(() => expect(print()).toBeEnabled());
         fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
         expect(print()).toBeDisabled();
-        mocks.gateFetch.mockResolvedValueOnce({ ok: false, message: 'No data found' });
+        if (tab === 'display') fireEvent.change(screen.getByRole('textbox'), { target: { value: '9999999999' } });
+        else mocks.gateFetch.mockResolvedValueOnce({ ok: false, message: 'No data found' });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-        await screen.findByText('No data found');
+        await screen.findByText(tab === 'display' ? 'Gate Pass not found: 9999999999' : 'No data found');
         expect(print()).toBeDisabled();
       });
     }

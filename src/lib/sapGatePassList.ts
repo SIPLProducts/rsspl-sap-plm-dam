@@ -1,0 +1,70 @@
+import { callSapViaProxy, getActiveSapSystem, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { findGatePassConfig, STAGES, emptyHistory, type GatePassKind, type ApprovalHistory } from '@/lib/gatePass';
+import { gatePassUserId, parseGatePassReply, type GatePassResult } from '@/lib/sapGatePass';
+import { parseSapBody } from '@/lib/sapNotificationChange';
+
+type Rec = Record<string, unknown>;
+const object = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
+export type GatePassListRecord = Extract<GatePassResult, { ok: true }>;
+
+/** Read configuration is separate from all action POSTs and the Report PUT. */
+export function findGatePassListConfig(kind: GatePassKind, configs = loadSapConfigs()): SapApiConfig | null {
+  const system = getActiveSapSystem();
+  const scoped = system ? configs.filter(c => !c.system || c.system === system) : configs;
+  const reads = scoped.filter(c => c.status === 'Active' && c.method === 'GET' &&
+    /\/dam_form_apis\/rgp\/gatepass(?:\?|\/?$)/i.test(c.endpointPath));
+  const read = reads.find(c => c.name === `Gate Pass ${kind} List`) || reads.find(c => !/^Gate Pass (RGP|NRGP) List$/i.test(c.name));
+  if (read) return read;
+  const connection = findGatePassConfig(kind, 'Display', scoped);
+  return connection ? { ...connection, method: 'GET', bodyTemplate: JSON.stringify({ USERID: '' }) } : null;
+}
+
+export const buildGatePassListBody = (userId: string) => ({ USERID: userId.trim() });
+
+export function parseGatePassList(body: unknown, kind: GatePassKind): GatePassListRecord[] {
+  const data = parseSapBody(body);
+  if (!Array.isArray(data)) {
+    throw new Error(object(data) && typeof data.message === 'string' ? data.message : 'SAP did not return a Gate Pass list.');
+  }
+  return data.filter(object).filter(row => String(row.gpType ?? '').trim().toUpperCase() === kind && String(row.gpNo ?? '').trim())
+    .flatMap(row => {
+      const stageKeys = ['storeIncharge', 'plantScmHead', 'plantHead'];
+      const approvals = object(row.approvals) ? row.approvals : {};
+      // Only the GET array is adapted; write replies still require SAP success=true.
+      const result = parseGatePassReply({ success: true, header: { ...row, returnDate: row.returnDate === '0000-00-00' ? '' : row.returnDate }, items: row.items,
+        approvals: stageKeys.map((key, i) => {
+          const stage = object(approvals[key]) ? approvals[key] : {};
+          return { relLevel: i + 1, relDesc: STAGES[i]?.label, approverName: stage.name, status: stage.status };
+        }) }, kind);
+      return result.ok ? [result] : [];
+    });
+}
+
+export function gatePassHistory(record: GatePassListRecord): ApprovalHistory {
+  const history = emptyHistory();
+  const status = record.header.gpStatus.toUpperCase();
+  const level = Number(record.header.gpLevel) || 0;
+  STAGES.forEach((stage, i) => {
+    const approval = record.approvals.find(a => Number(a.level) === i + 1);
+    const explicit = approval?.status?.toUpperCase();
+    const inferred = status === 'APPROVED' || i + 1 < level ? 'approved' : i + 1 === level && status === 'REJECTED' ? 'rejected' : 'pending';
+    const decision = explicit ? explicit === 'APPROVED' ? 'approved' : explicit === 'REJECTED' ? 'rejected' : 'pending' : inferred;
+    history[stage.key] = { decision, name: approval?.approverName || approval?.approver || '', date: approval?.date || '' };
+  });
+  return history;
+}
+
+const inFlight = new Map<string, Promise<GatePassListRecord[]>>();
+export function fetchGatePassList(config: SapApiConfig, kind: GatePassKind): Promise<GatePassListRecord[]> {
+  const body = buildGatePassListBody(gatePassUserId(config));
+  const key = JSON.stringify([config.id, config.system, kind, body.USERID]);
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const request = (async () => {
+    const res = await callSapViaProxy({ ...config, method: 'GET' }, body, { fetchCsrfOnRead: false });
+    if (res.status < 200 || res.status >= 300) throw new Error(`SAP returned HTTP ${res.status}.`);
+    return parseGatePassList(res.body, kind);
+  })().finally(() => { inFlight.delete(key); });
+  inFlight.set(key, request);
+  return request;
+}

@@ -102,7 +102,11 @@ const make = (k: GatePassKind, a: GatePassAction) => ({
   authType: 'Basic Auth', sapClient: '300', timeout: '30000', connectionMode: '', status: 'Active' as const,
   username: '', password: '', connectionModeUrl: '', connectionModePassword: '', fields: [], bodyTemplate: a === 'Report' ? REPORT_TEMPLATE(k) : template(a), bodyRootKey: '',
 });
-export const GATE_PASS_CONFIGS = (['RGP', 'NRGP'] as GatePassKind[]).flatMap(k => ACTIONS.map(a => make(k, a)));
+export const GATE_PASS_CONFIGS = (['RGP', 'NRGP'] as GatePassKind[]).flatMap(k => [
+  ...ACTIONS.map(a => make(k, a)),
+  { ...make(k, 'Display'), id: `gp-${k.toLowerCase()}-list`, name: `Gate Pass ${k} List`,
+    description: `${gatePassTitle(k)} user-scoped list`, method: 'GET', bodyTemplate: JSON.stringify({ USERID: '' }, null, 2) },
+]);
 export const missingGatePassConfigs = (existing: Array<{ name: string }>) =>
   GATE_PASS_CONFIGS.filter(c => !existing.some(e => e.name.trim().toLowerCase() === c.name.toLowerCase()));
 
