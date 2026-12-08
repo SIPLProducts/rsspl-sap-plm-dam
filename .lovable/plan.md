@@ -1,6 +1,5 @@
 # Make Operation Qty read-only and filled only from SAP
 
-Note: the Operation Qty field in the screenshot is on the Work Order **External Processing** popup (opened from an operation), not on the Measuring Document screen, so I'll change it there.
 
 ## What changes
 - **Operation Qty** and its unit box become locked in Create, Change and Display: users can't type in them, click into them or tab into them, and they get a grey "disabled" background in every mode.
