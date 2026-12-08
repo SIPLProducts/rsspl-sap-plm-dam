@@ -76,24 +76,6 @@ const MeasuringDocuments = () => {
         <Button variant="outline" onClick={() => navigate('/measuring-documents/display')}><Search className="h-4 w-4 mr-1" /> Display Document</Button>
       </PageHeader>
 
-      {/* SAP search */}
-      <Card className="glass-card">
-        <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {sapFilterFields.map(f => (
-              <div key={f.key} className="space-y-1">
-                <Label htmlFor={`md-${f.key}`} className="text-xs">{f.label}</Label>
-                <Input id={`md-${f.key}`} type={f.type || 'text'} value={sapFilters[f.key]} onChange={e => setSapFilters(p => ({ ...p, [f.key]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') void runSearch(); }} className="h-9 text-xs" />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSapFilters(emptyMdListFilters())} disabled={loading}><RotateCcw className="h-3 w-3 mr-1" /> Clear</Button>
-            <Button size="sm" onClick={() => void runSearch()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />} Search</Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
@@ -151,6 +133,24 @@ const MeasuringDocuments = () => {
           </Card>
         ))}
       </div>
+
+      {/* SAP search */}
+      <Card className="glass-card">
+        <CardContent className="p-4 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {sapFilterFields.map(f => (
+              <div key={f.key} className="space-y-1">
+                <Label htmlFor={`md-${f.key}`} className="text-xs">{f.label}</Label>
+                <Input id={`md-${f.key}`} type={f.type || 'text'} value={sapFilters[f.key]} onChange={e => setSapFilters(p => ({ ...p, [f.key]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') void runSearch(); }} className="h-9 text-xs" />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setSapFilters(emptyMdListFilters())} disabled={loading}><RotateCcw className="h-3 w-3 mr-1" /> Clear</Button>
+            <Button size="sm" onClick={() => void runSearch()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />} Search</Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Table */}
       <Card className="glass-card">
