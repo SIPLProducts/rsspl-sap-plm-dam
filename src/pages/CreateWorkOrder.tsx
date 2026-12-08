@@ -613,7 +613,7 @@ const CreateWorkOrder = () => {
   const componentCellValue = (idx: number, aliases: string[]) => {
     const col = componentColumns.find(c => c.aliases?.some(a => aliases.includes(a)));
     if (!col) return '';
-    if (!col.field) return String(uiFields[`components.${idx}.${col.id}`] ?? '');
+    if (!col.field) return String(uiFields[`components.${idx}.${col.id}`] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : '') ?? '');
     const bound = componentBindings[col.field.key];
     if (bound) return String(components[idx]?.[bound] ?? '');
     if (col.field.path.startsWith('ui.')) return String(uiFields[`components.${idx}.${col.field.key}`] ?? pickByAliases(configuredRows('components')[idx], [col.field.key]) ?? '');
