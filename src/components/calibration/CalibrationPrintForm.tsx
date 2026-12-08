@@ -10,8 +10,8 @@ const Field = ({ id, v, set, className = '' }: { id: string; v: CalibrationValue
 export const CalibrationPrintForm = ({ type, head, v, set }: { type: CalibrationType; head: CalibrationValues; v: CalibrationValues; set: (k: string, x: string) => void }) => {
   const f = calibrationForm(type);
   const F = (id: string, c?: string) => <Field id={id} v={v} set={set} className={c} />;
-  const pair = (l1: string, k1: React.ReactNode, l2: string, k2: React.ReactNode) => (
-    <tr><td className={`${cell} font-semibold w-1/4`}>{l1}</td><td className={cell}>{k1}</td><td className={`${cell} font-semibold w-1/4`}>{l2}</td><td className={cell}>{k2}</td></tr>
+  const pair = (l1: string, k1: React.ReactNode, l2: string, k2: React.ReactNode, lw = 'w-1/4') => (
+    <tr><td className={`${cell} font-semibold ${lw}`}>{l1}</td><td className={cell}>{k1}</td><td className={`${cell} font-semibold ${lw}`}>{l2}</td><td className={cell}>{k2}</td></tr>
   );
   const readCols = f.transmitter ? ['S.No', f.columns[0], f.columns[1], f.columns[2]] : ['S.No', f.columns[0], f.columns[1]];
   const obs = f.transmitter ? f.columns[3] : f.columns[2];
@@ -31,14 +31,14 @@ export const CalibrationPrintForm = ({ type, head, v, set }: { type: Calibration
       </tbody></table>
       <h2 className="mt-3 mb-1 font-bold">Details of Instrument under Calibration</h2>
       <table className="w-full border-collapse"><tbody>
-        {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'))}
-        {pair('Make', F('make'), 'Range', F('range'))}
-        {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY)}
-        {pair('Serial No', F('serialNo'), 'Type', F('instType'))}
+        {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'), 'w-[15%]')}
+        {pair('Make', F('make'), 'Range', F('range'), 'w-[15%]')}
+        {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY, 'w-[15%]')}
+        {pair('Serial No', F('serialNo'), 'Type', F('instType'), 'w-[15%]')}
       </tbody></table>
       <h2 className="mt-3 mb-1 font-bold">Master Instrument Digital Details &amp; Calibration Data</h2>
       <table className="w-full border-collapse">
-        <thead><tr>{['Nomenclature', 'Make/Model', 'Serial No', 'Certificate No', 'Validity'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
+        <thead><tr>{[['Nomenclature','w-[25%]'],['Make/Model','w-[20%]'],['Serial No','w-[15%]'],['Certificate No','w-[25%]'],['Validity','w-[15%]']].map(([h,w]) => <th key={h} className={`${cell} ${w}`}>{h}</th>)}</tr></thead>
         <tbody>{Array.from({ length: f.masterRows }, (_, i) => (
           <tr key={i}>{['nom', 'make', 'serial', 'cert', 'validity'].map(k => <td key={k} className={cell}>{F(`m${i}_${k}`)}</td>)}</tr>
         ))}</tbody>
