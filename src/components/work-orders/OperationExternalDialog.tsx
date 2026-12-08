@@ -68,7 +68,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     let live = pickByAliases(sapRow, aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
-  })) });
+  })), MENGE: drafts.MENGE ?? quantity ?? '', MEINS: drafts.MEINS ?? unit ?? '' });
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initial);
   useEffect(() => { if (open) { setText(shortText); setValues(initial()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,7 +114,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
           <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
             <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
-              {row('Operation Qty', <><Input aria-label="Operation qty" value={quantity} readOnly aria-readonly="true" tabIndex={-1} className="h-6 w-36 bg-muted text-muted-foreground cursor-not-allowed pointer-events-none px-1.5 text-xs" /><Input aria-label="Operation unit" value={unit} readOnly aria-readonly="true" tabIndex={-1} className="h-6 w-14 bg-muted text-muted-foreground cursor-not-allowed pointer-events-none px-1.5 text-xs" /></>)}
+              {row('Operation Qty', <>{box('MENGE')}{box('MEINS', 'w-14')}</>)}
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', <>{box('MATKL', 'w-24')}{!readOnly && <SapF4PickerButton field="matkl" label={workOrderF4Label('matkl')} onSelect={v => setValues(p => ({ ...p, MATKL: v }))} />}</>)}

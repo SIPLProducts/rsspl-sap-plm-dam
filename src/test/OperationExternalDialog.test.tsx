@@ -29,18 +29,19 @@ describe('Operation External Processing popup', () => {
     render(<OperationExternalDialog open readOnly onOpenChange={() => {}} title="t" shortText="x" quantity="" unit="" drafts={{}} onConfirm={() => {}} />);
     expect(screen.queryByLabelText('OK')).not.toBeInTheDocument();
   });
-  it('keeps Operation Qty locked to the SAP value in Change', () => {
-    render(<OperationExternalDialog open onOpenChange={() => {}} title="t" shortText="x" quantity="5" unit="H" drafts={{}} onConfirm={() => {}} />);
-    const qty = screen.getByLabelText('Operation qty');
+  it('lets the user edit Operation Qty, starting from the SAP value', () => {
+    const onConfirm = vi.fn();
+    render(<OperationExternalDialog open onOpenChange={() => {}} title="t" shortText="x" quantity="5" unit="H" drafts={{}} onConfirm={onConfirm} />);
+    const qty = screen.getByLabelText('MENGE');
     expect(qty).toHaveValue('5');
-    expect(qty).toHaveAttribute('readonly');
-    expect(qty).toHaveAttribute('tabindex', '-1');
+    expect(qty).not.toHaveAttribute('readonly');
     fireEvent.change(qty, { target: { value: '9' } });
-    expect(qty).toHaveValue('5');
+    fireEvent.click(screen.getByLabelText('OK'));
+    expect(onConfirm).toHaveBeenCalledWith('x', expect.objectContaining({ MENGE: '9', MEINS: 'H' }));
   });
   it('opens blank when there is no live SAP row (Create)', () => {
     render(<OperationExternalDialog open onOpenChange={() => {}} title="t" shortText="" quantity="" unit="" sapRow={{}} drafts={{}} onConfirm={() => {}} />);
-    expect(screen.getByLabelText('Operation qty')).toHaveValue('');
+    expect(screen.getByLabelText('MENGE')).toHaveValue('');
     expect(screen.getByLabelText('PREIS')).toHaveValue('');
     expect(screen.getByLabelText('PEINH')).toHaveValue('');
   });

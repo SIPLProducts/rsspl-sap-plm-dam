@@ -305,7 +305,7 @@ export const buildCreateWorkOrderPayload = (
 
   const pad4 = (value: unknown) => { const v = text(value); return /^\d+$/.test(v) ? v.padStart(4, '0') : v; };
   const externals = screen.OperationExternals || [];
-  const EXTERNAL_TO_SAP = ['MATKL', 'EKGRP', 'PREIS', 'WAERS', 'PEINH', 'KONNR', 'KTPNR'];
+  const EXTERNAL_TO_SAP = ['MATKL', 'EKGRP', 'MENGE', 'MEINS', 'PREIS', 'WAERS', 'PEINH', 'KONNR', 'KTPNR'];
   const opNumbers = (Array.isArray(screen.Operations) ? screen.Operations.map(asRecord) : []).map(r => pad4(r.OperationNumber));
   configured.OPERATIONS = mergeRows(configured.OPERATIONS, screen.Operations, (row, index) => ({
     OP_ACT: 'CREATE',
