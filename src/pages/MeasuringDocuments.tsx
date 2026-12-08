@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockMeasuringDocuments } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+import { Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const characteristics = [...new Set(mockMeasuringDocuments.map(md => md.Characteristic))];
 const equipments = [...new Set(mockMeasuringDocuments.map(md => md.Equipment))];
@@ -43,12 +43,6 @@ const MeasuringDocuments = () => {
   const charData = useMemo(() => {
     const counts: Record<string, number> = {};
     filtered.forEach(md => { counts[md.Characteristic] = (counts[md.Characteristic] || 0) + 1; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
-
-  const equipmentData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(md => { counts[md.Equipment] = (counts[md.Equipment] || 0) + 1; });
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
@@ -125,38 +119,6 @@ const MeasuringDocuments = () => {
 
       {/* Charts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Characteristic ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={charData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
-                  {charData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Equipment ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={equipmentData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 11, fontWeight: 600 }}>
-                  {equipmentData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
         <Card className="glass-card">
           <CardHeader className="pb-2"><CardTitle className="text-sm">By Point ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
