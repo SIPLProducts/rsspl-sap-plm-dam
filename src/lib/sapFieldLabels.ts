@@ -43,3 +43,17 @@ export const workOrderFieldLabel = (key: string): string | undefined => {
   const last = String(key || '').replace(/\[\]$/g, '').split('.').pop() || '';
   return WORK_ORDER_FIELD_LABELS[last.toUpperCase()];
 };
+
+const KEEP_SUFFIX = new Set(['MTTR', 'MTBF', 'RGP', 'NRGP']);
+
+/** Display-only: strips a trailing " (SAPKEY)" from a label and turns a bare SAP key into a friendly name. Never use for request keys. */
+export const displayFieldLabel = (label: unknown): string => {
+  const text = String(label ?? '');
+  const stripped = text.replace(/\s+\(([A-Z][A-Z0-9_/]{2,})\)(?=\s*\*?\s*$)/, (m, key) => KEEP_SUFFIX.has(key) ? m : '');
+  const core = stripped.replace(/\s*\*\s*$/, '');
+  const star = core.length !== stripped.length ? stripped.slice(core.length) : '';
+  if (/^[A-Z][A-Z0-9_]*(\.[A-Z0-9_]+)*(\[\])?$/.test(core) && /[A-Z]{3,}|_/.test(core)) {
+    return (workOrderFieldLabel(core) ?? humanizeSapField(core)) + star;
+  }
+  return stripped;
+};

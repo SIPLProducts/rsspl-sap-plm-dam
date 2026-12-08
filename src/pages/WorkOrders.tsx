@@ -1,3 +1,4 @@
+import { displayFieldLabel } from '@/lib/sapFieldLabels';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -232,7 +233,7 @@ const WorkOrders = () => {
     if (!order || techCancelling) return;
     const confirmation = await Swal.fire({
       title: 'Cancel TECO',
-      text: `Cancel the technical completion (TECO) of Work Order ${order} in SAP?`,
+      text: `Cancel the technical completion of Work Order ${order} in SAP?`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Cancel TECO',
@@ -522,7 +523,7 @@ const WorkOrders = () => {
               </span>
             </TooltipTrigger>
             <TooltipContent>
-              {!techCancelAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Cancel the technical completion (TECO) of the selected work order in SAP'}
+              {!techCancelAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Cancel the technical completion of the selected work order in SAP'}
             </TooltipContent>
           </UITooltip>
         </CardContent>
@@ -537,7 +538,7 @@ const WorkOrders = () => {
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
-                    {field.uiFieldName || field.sapParameter}
+                    {displayFieldLabel(field.uiFieldName || field.sapParameter)}
                   </TableHead>
                 ))}
                 <TableHead className="w-24"></TableHead>

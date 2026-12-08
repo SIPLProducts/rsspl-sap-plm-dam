@@ -7,7 +7,7 @@ export const COMPONENT_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Description', title: 'Description', aliases: ['MATXT', 'MAKTX', 'DESCRIPTION', 'MATL_DESC'], width: 320, multiline: true },
   { label: 'Reqmt Qty', title: 'Requirement quantity', aliases: ['MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY'], width: 100 },
   { label: 'UM', title: 'Unit of Measure (EA, KG, M, etc.)', aliases: ['EINHEIT', 'MEINS', 'UOM', 'REQUIREMENT_QUANTITY_UNIT'], width: 60 },
-  { label: 'IC', title: 'Item Category (L/N)', aliases: ['ITEM_CAT', 'POSTP', 'ITEM_CATEGORY'], width: 160 },
+  { label: 'IC', title: 'Item Category', aliases: ['ITEM_CAT', 'POSTP', 'ITEM_CATEGORY'], width: 160 },
   { label: 'SLoc', title: 'Storage Location', aliases: ['LGORT', 'STGE_LOC', 'STORAGE_LOCATION'], width: 80 },
   { label: 'Plnt', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 70 },
   { label: 'Operation No. *', title: 'Operation number (required)', aliases: ['OPER_NO', 'VORNR', 'ACTIVITY', 'OPERATION'], width: 110 },

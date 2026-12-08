@@ -12,7 +12,7 @@ const comp = (label: string) => liveRowCellValue(liveRows(reply, 'COMPONENTS')[0
 
 describe('Work Order Display row mapping', () => {
   it('fills operation columns from the SAP reply', () => {
-    expect([op('Work Unit'), op('No. of Capacities'), op('Duration (DAUNO)'), op('Duration Unit')]).toEqual(['H', '2', '8', 'H']);
+    expect([op('Work Unit'), op('No. of Capacities'), op('Duration'), op('Duration Unit')]).toEqual(['H', '2', '8', 'H']);
     expect(op('Calculation Key')).toBe('');
   });
   it('fills component columns from the SAP reply', () => {

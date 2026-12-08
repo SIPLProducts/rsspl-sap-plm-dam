@@ -1,7 +1,7 @@
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { liveRowCellValue, liveRows, extraLiveColumnKeys, createExtraColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
-import { workOrderFieldLabel, humanizeSapField } from '@/lib/sapFieldLabels';
+import { workOrderFieldLabel, humanizeSapField, displayFieldLabel } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orders/workOrderOperationColumns';
 import { COMPONENT_COLUMNS, HIDDEN_COMPONENT_KEYS } from '@/components/work-orders/workOrderComponentColumns';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
@@ -822,7 +822,7 @@ const CreateWorkOrder = () => {
         if (!readback) {
           toast.warning(`${sapMessage} — but the order could not be re-read to confirm the change. Open it again to check before saving again.`);
         } else if (!readback.applied) {
-          toast.warning(`SAP replied "${sapMessage}" but the order still shows the old value (${readback.mismatched.join(', ')}). SAP did not apply the change${isTechnicallyCompletedStatus(headerValue('TXT04')) ? ' — the order is technically completed (TECO)' : ''}.`, { duration: 10000 });
+          toast.warning(`SAP replied "${sapMessage}" but the order still shows the old value (${readback.mismatched.join(', ')}). SAP did not apply the change${isTechnicallyCompletedStatus(headerValue('TXT04')) ? ' — the order is technically completed' : ''}.`, { duration: 10000 });
         } else {
           toast.success(sapMessage);
           navigate('/work-orders');
@@ -1166,7 +1166,7 @@ const CreateWorkOrder = () => {
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
-                  <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{field.label}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
+                  <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{displayFieldLabel(field.label)}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
                   {isEditMode && (uiOnly || ['AUART', 'PRIOK', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
@@ -1213,7 +1213,7 @@ const CreateWorkOrder = () => {
       </div>
       {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (
         <p role="note" className="rounded-md border border-btn-warning/40 bg-btn-warning/10 px-3 py-1.5 text-xs text-foreground">
-          This order is technically completed (TECO) — SAP may not accept changes until technical completion is cancelled.
+          This order is technically completed — SAP may not accept changes until technical completion is cancelled.
         </p>
       )}
 

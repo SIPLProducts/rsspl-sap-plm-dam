@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared/StatusBadges';
 import { Plus, Search, RotateCcw, RefreshCw, Pencil, AlertTriangle, Eye, Wrench, PanelRightOpen } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { humanizeSapField } from '@/lib/sapFieldLabels';
+import { humanizeSapField, displayFieldLabel } from '@/lib/sapFieldLabels';
 import { workOrderPrefillFromNotification } from '@/lib/notificationToWorkOrder';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
@@ -360,11 +360,11 @@ const Notifications = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From (QMDAT)</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From</label>
               <Input type="date" value={dateFromFilter} onChange={(e) => setDateFromFilter(e.target.value)} className="text-xs h-9" max={dateToFilter || undefined} />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To (QMDAT)</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To</label>
               <Input type="date" value={dateToFilter} onChange={(e) => setDateToFilter(e.target.value)} className="text-xs h-9" min={dateFromFilter || undefined} />
             </div>
           </div>
@@ -463,7 +463,7 @@ const Notifications = () => {
                 <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
                 {displayFields.map(field => (
                   <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
-                    {field.uiFieldName || humanizeSapField(String(field.sapParameter || ''))}
+                    {displayFieldLabel(field.uiFieldName || String(field.sapParameter || ''))}
                   </TableHead>
                 ))}
                 <TableHead className="text-[10px] uppercase text-right whitespace-nowrap">Quick Actions</TableHead>

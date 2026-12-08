@@ -1,3 +1,4 @@
+import { displayFieldLabel } from '@/lib/sapFieldLabels';
 import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
@@ -1398,7 +1399,7 @@ const CreateNotification = () => {
                 if (loadingLiveNotification) return <p role="status" className="mt-2 text-xs text-muted-foreground">Checking tasks with SAP… selection unlocks when it finishes.</p>;
                 if (verifiedEditNumber.current !== editNotifNumber) return <p role="status" className="mt-2 text-xs text-destructive">Tasks could not be verified with SAP, so selection is locked. Reopen the notification to retry.</p>;
                 const ids = rows.map(r => notificationTaskSortNumber(r));
-                if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number (TASK_SORT_NO) in SAP's reply, so they can't be selected.</p>;
+                if (rows.length && ids.some(id => !id || !String(id).replace(/^0+/, ''))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks have no Task Sort Number in SAP's reply, so they can't be selected.</p>;
                 if (rows.length && rows.some(r => !taskExistsOnce(verifiedTasks.current, notificationTaskKey(r)))) return <p role="status" className="mt-2 text-xs text-destructive">Some tasks were not found in SAP's latest reply. Reopen the notification to refresh them.</p>;
                 return null;
               })()}
@@ -1412,7 +1413,7 @@ const CreateNotification = () => {
                   const some = selectableRows.some(i => selectedTaskRows.includes(i));
                   void all; void some;
                   return <TableHead className="w-12">Select</TableHead>;
-                })()}{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
+                })()}{columns.map(column => <TableHead key={column.key}>{displayFieldLabel(column.label)}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
@@ -1474,7 +1475,7 @@ const CreateNotification = () => {
     <div className="sm:pt-6">
       <div className="flex min-h-10 items-center gap-3">
         <Checkbox id={id} checked={breakdown} aria-invalid={breakdownError && !breakdown} className={breakdownError && !breakdown ? 'border-destructive ring-1 ring-destructive' : undefined} onCheckedChange={(v) => { setBreakdown(v === true); if (v === true) setBreakdownError(false); }} />
-        <Label htmlFor={id} className="text-xs">Breakdown Indicator (MSAUS){!isEditMode && !isDisplayMode && notifType.trim().toUpperCase() === 'R2' && <span className="text-destructive"> *</span>}</Label>
+        <Label htmlFor={id} className="text-xs">Breakdown Indicator{!isEditMode && !isDisplayMode && notifType.trim().toUpperCase() === 'R2' && <span className="text-destructive"> *</span>}</Label>
       </div>
       {breakdownError && !breakdown && <p role="alert" className="text-xs text-destructive">Breakdown Indicator is required.</p>}
     </div>
@@ -1490,7 +1491,7 @@ const CreateNotification = () => {
       </div>
     </div>) } : {}),
     type: (<div className="space-y-1.5">
-              <Label htmlFor="notification-type" className="text-xs">Notification Type (QMART) *</Label>
+              <Label htmlFor="notification-type" className="text-xs">Notification Type *</Label>
               <div className="flex gap-2">
                 <Input id="notification-type" placeholder="Enter notification type" value={notifType} onChange={e => setNotifType(e.target.value)} disabled={isEditMode} readOnly={isEditMode} />
                 <Popover open={notifTypePickerOpen} onOpenChange={setNotifTypePickerOpen}>
@@ -1527,7 +1528,7 @@ const CreateNotification = () => {
             </div>),
     equipment: (<div className="space-y-1.5">
               <Label htmlFor="notification-equipment" className="text-xs flex items-center gap-1">
-                Equipment (EQUNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+                Equipment {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
               <div className="flex gap-2">
                 <Input id="notification-equipment" placeholder={fetchingTechnicalObject ? 'Fetching equipment data...' : 'Enter equipment number'} value={equipment} onChange={e => setEquipment(e.target.value)} onKeyDown={handleEquipmentKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
@@ -1565,7 +1566,7 @@ const CreateNotification = () => {
             </div>),
     functionalLocation: (<div className="space-y-1.5">
               <Label htmlFor="notification-functional-location" className="text-xs flex items-center gap-1">
-                Functional Location (TPLNR) {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
+                Functional Location {scannedFrom && <QrCode className="h-3 w-3 text-success" />}
               </Label>
               <div className="flex gap-2">
                 <Input id="notification-functional-location" placeholder={fetchingTechnicalObject ? 'Fetching functional location data...' : 'Enter functional location'} value={funcLocation} onChange={e => setFuncLocation(e.target.value)} onKeyDown={handleFunctionalLocationKeyDown} disabled={fetchingTechnicalObject} className={scannedFrom ? 'border-success/50 bg-success/5' : ''} />
@@ -1602,7 +1603,7 @@ const CreateNotification = () => {
               )}
             </div>),
     planningPlant: (<div className="space-y-1.5">
-              <Label className="text-xs">Planning Plant (IWERK)</Label>
+              <Label className="text-xs">Planning Plant</Label>
               <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
                 <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
                   <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
@@ -1625,7 +1626,7 @@ const CreateNotification = () => {
               )}
             </div>),
     maintenancePlant: (<div className="space-y-1.5">
-              <Label className="text-xs">Maintenance Plant (SWERK)</Label>
+              <Label className="text-xs">Maintenance Plant</Label>
               <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
                 <SelectTrigger className={scannedFrom ? 'border-success/50 bg-success/5' : ''}>
                   <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
@@ -1700,7 +1701,7 @@ const CreateNotification = () => {
               )}
             </div>),
     priority: (<div className="space-y-1.5">
-              <Label htmlFor="notification-PRIOK" className="text-xs">Priority (PRIOK)</Label>
+              <Label htmlFor="notification-PRIOK" className="text-xs">Priority</Label>
               <Select value={priority || undefined} onValueChange={value => { setPriority(value); runPriorityTiming(value); }}>
                 <SelectTrigger id="notification-PRIOK"><SelectValue placeholder="Select priority" /></SelectTrigger>
                 <SelectContent>
@@ -1719,7 +1720,7 @@ const CreateNotification = () => {
       const selected = reporterOptions.find(o => o.value === current);
       const selectedText = selected ? [selected.text, selected.department].filter(Boolean).join(' - ') : '';
       return (<div className="space-y-1.5">
-              <Label htmlFor="notification-reported-by" className="text-xs">Reported By (QMNAM)</Label>
+              <Label htmlFor="notification-reported-by" className="text-xs">Reported By</Label>
               <div className="flex gap-2">
                 <Input id="notification-reported-by" placeholder="Enter reporter" value={reportedBy} onChange={e => setReportedBy(e.target.value)} readOnly={isDisplayMode} />
                 {!isDisplayMode && (
@@ -1758,33 +1759,33 @@ const CreateNotification = () => {
             </div>);
     })(),
     notificationDate: (<div className="space-y-1.5">
-              <Label htmlFor="notification-start-date" className="text-xs">Notification Date (QMDAT)</Label>
-              <SapDateInput id="notification-start-date" aria-label="Notification Date (QMDAT)" value={notifDate} onChange={setNotifDate} disabled={isDisplayMode} />
+              <Label htmlFor="notification-start-date" className="text-xs">Notification Date</Label>
+              <SapDateInput id="notification-start-date" aria-label="Notification Date" value={notifDate} onChange={setNotifDate} disabled={isDisplayMode} />
             </div>),
     notificationTime: (<div className="space-y-1.5">
-              <Label htmlFor="notification-start-time" className="text-xs">Notification Start Time (MZEIT)</Label>
-              <SapTimeInput id="notification-start-time" aria-label="Notification Start Time (MZEIT)" value={notifTime} onChange={setNotifTime} disabled={isDisplayMode} />
+              <Label htmlFor="notification-start-time" className="text-xs">Notification Start Time</Label>
+              <SapTimeInput id="notification-start-time" aria-label="Notification Start Time" value={notifTime} onChange={setNotifTime} disabled={isDisplayMode} />
             </div>),
     breakdown: renderBreakdown('breakdown'),
     notificationBreakdown: renderBreakdown('notification-breakdown'),
     requiredStart: (<div className="space-y-1.5">
-              <Label className="text-xs">Required Start Date (STRMN)</Label>
-              <SapDateInput aria-label="Required Start Date (STRMN)" value={reqStartDate} onChange={setReqStartDate} disabled={isDisplayMode} />
+              <Label className="text-xs">Required Start Date</Label>
+              <SapDateInput aria-label="Required Start Date" value={reqStartDate} onChange={setReqStartDate} disabled={isDisplayMode} />
             </div>),
     requiredEnd: (<div className="space-y-1.5">
-              <Label className="text-xs">Required End Date (LTRMN)</Label>
-              <SapDateInput aria-label="Required End Date (LTRMN)" value={reqEndDate} onChange={setReqEndDate} disabled={isDisplayMode} />
+              <Label className="text-xs">Required End Date</Label>
+              <SapDateInput aria-label="Required End Date" value={reqEndDate} onChange={setReqEndDate} disabled={isDisplayMode} />
             </div>),
     malfunctionStartDate: (<div className="space-y-1.5">
-              <Label className="text-xs">Malfunction Start Date (AUSVN)</Label>
-              <SapDateInput aria-label="Malfunction Start Date (AUSVN)" value={malfuncStartDate} onChange={setMalfuncStartDate} disabled={isDisplayMode} />
+              <Label className="text-xs">Malfunction Start Date</Label>
+              <SapDateInput aria-label="Malfunction Start Date" value={malfuncStartDate} onChange={setMalfuncStartDate} disabled={isDisplayMode} />
             </div>),
     malfunctionStartTime: (<div className="space-y-1.5">
-              <Label className="text-xs">Malfunction Start Time (AUZTV)</Label>
-              <SapTimeInput aria-label="Malfunction Start Time (AUZTV)" value={malfuncStartTime} onChange={setMalfuncStartTime} disabled={isDisplayMode} />
+              <Label className="text-xs">Malfunction Start Time</Label>
+              <SapTimeInput aria-label="Malfunction Start Time" value={malfuncStartTime} onChange={setMalfuncStartTime} disabled={isDisplayMode} />
             </div>),
     description: (<div className="space-y-1.5">
-              <Label htmlFor="notification-description" className="text-xs">Description (QMTXT) *</Label>
+              <Label htmlFor="notification-description" className="text-xs">Description *</Label>
               <Input id="notification-description" placeholder="Describe the issue" value={description} onChange={e => setDescription(e.target.value)} />
             </div>),
     attachment: (<div className="space-y-1.5">
@@ -1804,7 +1805,7 @@ const CreateNotification = () => {
   const unitStatus = !isDisplayMode && (unitOptionsLoading ? <p className="text-xs text-muted-foreground">Loading unit values…</p> : unitOptionsError ? <p className="text-xs text-destructive">{unitOptionsError}</p> : null);
   const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues }).map(field => ({
     key: field.key, label: field.label, node: <div className="space-y-1.5">
-      <Label htmlFor={`notification-${field.key}`} className="text-xs">{field.label}{field.required ? ' *' : ''}</Label>
+      <Label htmlFor={`notification-${field.key}`} className="text-xs">{displayFieldLabel(field.label)}{field.required ? ' *' : ''}</Label>
       {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitOptions.length > 0 ? renderUnitSelect(String(apiFieldValues[field.key] ?? '').trim(), value => setApiFieldValues(previous => ({ ...previous, [field.key]: value })), `notification-${field.key}`) : normalizedSapKey(field.key) === 'effect' && effectOptions.length > 0 ? (() => {
         const current = String(apiFieldValues[field.key] ?? '').trim();
         const opts = !current || effectOptions.some(o => o.value === current) ? effectOptions : [{ value: current, text: '' }, ...effectOptions];
@@ -1894,14 +1895,14 @@ const CreateNotification = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">Item (QLFDPOS)</TableHead>
+                <TableHead className="w-16">Item</TableHead>
                 {itemsSubTab === 'object' ? <>
-                <TableHead className="w-24">Object Part Grp (OTGRP)</TableHead>
-                <TableHead className="w-24">Object Part Code (OTEIL)</TableHead>
-                <TableHead className="min-w-48">Item Text (FETXT)</TableHead>
+                <TableHead className="w-24">Object Part Grp</TableHead>
+                <TableHead className="w-24">Object Part Code</TableHead>
+                <TableHead className="min-w-48">Item Text</TableHead>
                 </> : <>
-                <TableHead className="w-24">Damage Grp (FEGRP)</TableHead>
-                <TableHead className="w-24">Damage Code (FECOD)</TableHead>
+                <TableHead className="w-24">Damage Grp</TableHead>
+                <TableHead className="w-24">Damage Code</TableHead>
                 <TableHead>Damage Code Text</TableHead>
                 </>}
                 <TableHead className="w-12"></TableHead>

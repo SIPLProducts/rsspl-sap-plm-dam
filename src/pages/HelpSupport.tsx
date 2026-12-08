@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 
 const faqs = [
   { q: 'How do I create a new Work Order?', a: 'Navigate to Work Orders from the sidebar, then click the "+ Work Order" button. Fill in the required fields like Order Type, Equipment, and Description, then click Save.' },
-  { q: 'How do I approve a Purchase Requisition?', a: 'Go to Purchase Requisition, click on the PR number to open the change screen (ME52N), then use the Approve or Reject buttons at the top of the page.' },
+  { q: 'How do I approve a Purchase Requisition?', a: 'Go to Purchase Requisition, click on the PR number to open the change screen, then use the Approve or Reject buttons at the top of the page.' },
   { q: 'How are Calibration Due dates calculated?', a: 'Calibration due dates are derived from the last calibration date plus the calibration interval set on each measuring point. Items within 30 days are flagged as upcoming; overdue items are highlighted in red.' },
   { q: 'Can I assign multiple roles to a single user?', a: 'Yes. In User & Role Management, when creating or editing a user, you can click multiple role badges to assign them. Roles are plant-specific, so only roles matching the selected plant will appear.' },
   { q: 'How do I filter data on the Dashboard?', a: 'Click the "Filters" button on the Dashboard page. You can filter by Plant, Order Type, Status, Priority, and Date Range. Active filters are shown with a count badge.' },

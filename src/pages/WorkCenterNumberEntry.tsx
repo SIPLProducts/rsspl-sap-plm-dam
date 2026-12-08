@@ -26,11 +26,11 @@ export default function WorkCenterNumberEntry({ mode }: { mode: 'edit' | 'displa
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="wc-entry" className="text-xs">Work Centre (ARBPL)</Label>
+        <Label htmlFor="wc-entry" className="text-xs">Work Centre</Label>
         <Input id="wc-entry" value={arbpl} onChange={e => setArbpl(e.target.value)} placeholder="Enter work centre" />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="wc-plant" className="text-xs">Plant (WERKS) — optional</Label>
+        <Label htmlFor="wc-plant" className="text-xs">Plant — optional</Label>
         <Input id="wc-plant" value={werks} onChange={e => setWerks(e.target.value)} placeholder="Enter plant" />
       </div>
       <Button type="submit" className="w-full" disabled={!arbpl.trim()}>Open</Button>

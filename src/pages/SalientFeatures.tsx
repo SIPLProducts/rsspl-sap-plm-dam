@@ -64,7 +64,7 @@ const archLayers = [
   },
   {
     icon: Database, title: 'SAP S/4HANA / ECC', color: 'bg-warning/10 text-warning',
-    items: ['Equipment master (IE01–IE03)', 'Maintenance notifications (IW21)', 'Maintenance orders (IW31)', 'Cost tracking (KOB1)'],
+    items: ['Equipment master', 'Maintenance notifications', 'Maintenance orders', 'Cost tracking'],
   },
   {
     icon: BarChart3, title: 'Analytics Layer', color: 'bg-success/10 text-success',
@@ -123,7 +123,7 @@ const smartFeatures = [
   { icon: Factory, title: 'Asset Master Data', desc: 'Create, change and display Equipment, Functional Locations and Work Centres, plus Measuring Points, BOM and Characteristics' },
   { icon: Zap, title: 'Notifications', desc: 'Create, change and display SAP notifications with damage, cause, task and activity codes, plus status actions' },
   { icon: Wrench, title: 'Work Orders', desc: 'Create, change and display work orders with operations and components; Release, TECO and other actions' },
-  { icon: CheckCircle2, title: 'Order Confirmation & Measuring Documents', desc: 'Mass fetch, save and cancel time confirmations (IW41) and record measurement readings' },
+  { icon: CheckCircle2, title: 'Order Confirmation & Measuring Documents', desc: 'Mass fetch, save and cancel time confirmations and record measurement readings' },
   { icon: Package, title: 'Inventory & Material Slips', desc: 'Stock lookup, purchase requisitions and material issue / return slips' },
   { icon: CalendarCheck, title: 'Planning', desc: 'Maintenance plans and task lists for preventive maintenance' },
   { icon: FileText, title: 'RGP / NRGP Letters & Gate Passes', desc: 'Requisition letters and returnable / non-returnable gate passes with reports and approval steps (HOD, Store Incharge, Plant SCM Head, Plant Head)' },

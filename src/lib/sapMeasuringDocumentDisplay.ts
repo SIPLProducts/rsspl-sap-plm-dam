@@ -3,7 +3,7 @@ import { isMeasuringEquipmentPointsConfig } from '@/lib/sapMeasuringEquipmentPoi
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
 
 export const MEASURING_DOCUMENT_DISPLAY_CONFIGS = [{
-  id: 'md-display', name: 'Measuring Document Display', description: 'Display a Measurement Document (IK13)',
+  id: 'md-display', name: 'Measuring Document Display', description: 'Display a Measurement Document',
   module: 'Measuring Document', baseUrl: '', endpointPath: '/dam/mes_document/doc?sap-client=300', method: 'GET',
   authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
   status: 'Active' as const, username: '', password: '', connectionModeUrl: '', connectionModePassword: '',

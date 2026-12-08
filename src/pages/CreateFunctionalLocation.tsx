@@ -491,10 +491,10 @@ const CreateFunctionalLocation = () => {
 
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Location Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5"><Label className="text-xs">Functional Location Label (TPLNR)</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} onKeyDown={handleLocationKeyDown} disabled={isEditMode || fetching} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Description (KTX01)</Label><Input placeholder="Description of technical object" value={description} onChange={e => setDescription(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Functional Location Label</Label><Input placeholder="SIPL-1231" value={locationId} onChange={e => setLocationId(e.target.value)} onKeyDown={handleLocationKeyDown} disabled={isEditMode || fetching} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Description</Label><Input placeholder="Description of technical object" value={description} onChange={e => setDescription(e.target.value)} /></div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Structure Indicator (TPLKZ)</Label>
+            <Label className="text-xs">Structure Indicator</Label>
             <Select value={category} onValueChange={setCategory} disabled={structureIndicatorOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={structureIndicatorOptionsLoading ? 'Loading values...' : 'Select structure indicator'} />
@@ -517,7 +517,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Functional Location Category (FLTYP)</Label>
+            <Label className="text-xs">Functional Location Category</Label>
             <Select value={functionalLocationCategory} onValueChange={setFunctionalLocationCategory} disabled={functionalLocationCategoryOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={functionalLocationCategoryOptionsLoading ? 'Loading values...' : 'Select functional location category'} />
@@ -539,9 +539,9 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Start-up Date (START_FROM)</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Start-up Date</Label><Input type="date" value={startFrom} onChange={e => setStartFrom(e.target.value)} /></div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Maintenance Plant (SWERK)</Label>
+            <Label className="text-xs">Maintenance Plant</Label>
             <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={maintenancePlantOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading values...' : 'Select maintenance plant'} />
@@ -564,7 +564,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Company Code (BUKRS)</Label>
+            <Label className="text-xs">Company Code</Label>
             <Select value={companyCode} onValueChange={setCompanyCode} disabled={companyCodeOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={companyCodeOptionsLoading ? 'Loading values...' : 'Select company code'} />
@@ -587,7 +587,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Cost Center (KOSTL)</Label>
+            <Label className="text-xs">Cost Center</Label>
             <Select value={costCenter} onValueChange={setCostCenter} disabled={costCenterOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={costCenterOptionsLoading ? 'Loading values...' : 'Select cost center'} />
@@ -610,7 +610,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Maintenance Planning Plant (IWERK)</Label>
+            <Label className="text-xs">Maintenance Planning Plant</Label>
             <Select value={maintenancePlant} onValueChange={setMaintenancePlant} disabled={planningPlantOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading values...' : 'Select planning plant'} />
@@ -633,7 +633,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Planner Group (PLANGROUP)</Label>
+            <Label className="text-xs">Planner Group</Label>
             <Select value={plannerGroup || undefined} onValueChange={setPlannerGroup} disabled={plannerGroupOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={plannerGroupOptionsLoading ? 'Loading values...' : 'Select planner group'} />
@@ -656,7 +656,7 @@ const CreateFunctionalLocation = () => {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Work Center (LGWID)</Label>
+            <Label className="text-xs">Work Center</Label>
             <Select value={locationAddressId || undefined} onValueChange={setLocationAddressId} disabled={workCenterOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={workCenterOptionsLoading ? 'Loading values...' : 'Select work center'} />
@@ -678,17 +678,17 @@ const CreateFunctionalLocation = () => {
               </div>
             )}
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location (TPLMA)</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Position in Superior FL (POSNR)</Label><Input placeholder="0010" value={positionInSuperior} onChange={e => setPositionInSuperior(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Installation Allowed (IEQUI)</Label>
+          <div className="space-y-1.5"><Label className="text-xs">Superior Functional Location</Label><Input placeholder="Parent location" value={parentLocation} onChange={e => setParentLocation(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Position in Superior FL</Label><Input placeholder="0010" value={positionInSuperior} onChange={e => setPositionInSuperior(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Installation Allowed</Label>
             <div className="flex items-center gap-2 h-10 px-3 border rounded-md">
               <Checkbox id="installation-allowed" checked={installationAllowed} onCheckedChange={value => setInstallationAllowed(value === true)} />
               <Label htmlFor="installation-allowed" className="text-xs font-normal text-muted-foreground cursor-pointer">Equipment installation permitted</Label>
             </div>
           </div>
-          <div className="space-y-1.5"><Label className="text-xs">Equipment Installed (EQUNR)</Label><Input placeholder="Equipment number" value={equipmentInstalled} onChange={e => setEquipmentInstalled(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Equipment Installed</Label><Input placeholder="Equipment number" value={equipmentInstalled} onChange={e => setEquipmentInstalled(e.target.value)} /></div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Catalog Profile (RBNR)</Label>
+            <Label className="text-xs">Catalog Profile</Label>
             <Select value={catalogProfile || undefined} onValueChange={setCatalogProfile} disabled={catalogProfileOptionsLoading}>
               <SelectTrigger>
                 <SelectValue placeholder={catalogProfileOptionsLoading ? 'Loading values...' : 'Select catalog profile'} />

@@ -4,7 +4,7 @@ const MD_PATH = '/dam/mes_document/doc?sap-client=300';
 
 /** Default API Settings card; added only when no matching card exists. */
 export const MEASURING_DOCUMENT_CONFIGS = [{
-  id: 'md-create', name: 'Create Measurement Document', description: 'Create a Measurement Document (IK11)',
+  id: 'md-create', name: 'Create Measurement Document', description: 'Create a Measurement Document',
   module: 'Measuring Document', baseUrl: '', endpointPath: MD_PATH, method: 'POST',
   authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
   status: 'Active' as const, username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
@@ -46,7 +46,7 @@ export type MeasuringDocumentResult = { success: boolean; message: string; docum
 export const parseMeasuringDocumentResponse = (body: unknown): MeasuringDocumentResult => {
   let parsed: unknown = body;
   if (typeof body === 'string') {
-    if (!body.trim()) return { success: false, message: 'SAP returned an empty reply. Creation is not confirmed — check SAP (IK12/IK13) before saving again.', documentNumber: '' };
+    if (!body.trim()) return { success: false, message: 'SAP returned an empty reply. Creation is not confirmed — check SAP before saving again.', documentNumber: '' };
     try { parsed = JSON.parse(body); } catch { return { success: false, message: body.slice(0, 1000), documentNumber: '' }; }
   }
   const row = record(Array.isArray(parsed) ? parsed[0] : parsed);

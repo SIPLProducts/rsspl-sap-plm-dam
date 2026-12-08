@@ -2,16 +2,16 @@ import type { WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 
 /** SAP Operation Overview (General) column order and labels; aliases map to API keys. */
 export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[]; width: number }[] = [
-  { label: 'Operation No. (VORNR) *', title: 'Operation number', aliases: ['ACTIVITY', 'VORNR'], width: 120 },
-  { label: 'Work Center (ARBPL) *', title: 'Work center', aliases: ['ARBPL', 'WORK_CNTR'], width: 140 },
-  { label: 'Plant (WERKS) *', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 110 },
-  { label: 'Control Key (STEUS) *', title: 'Control key', aliases: ['STEUS', 'CONTROL_KEY'], width: 130 },
-  { label: 'Operation Description (LTXA1) *', title: 'Operation description', aliases: ['LTXA1', 'DESCRIPTION'], width: 240 },
-  { label: 'Work (ARBEI)', title: 'Work', aliases: ['WORKHOURS', 'ARBEI', 'WORK_ACTIVITY'], width: 120 },
-  { label: 'Work Unit (ARBEH)', title: 'Work unit', aliases: ['ARBEH', 'UN_WORK'], width: 120 },
-  { label: 'No. of Capacities (ANZMA)', title: 'Number of capacities', aliases: ['ANZZL', 'ANZMA', 'NUMBER_OF_CAPACITIES'], width: 140 },
-  { label: 'Duration (DAUNO)', title: 'Normal duration', aliases: ['DAUNO', 'DURATION_NORMAL'], width: 110 },
-  { label: 'Duration Unit (DAUNE)', title: 'Duration unit', aliases: ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'], width: 130 },
+  { label: 'Operation No. *', title: 'Operation number', aliases: ['ACTIVITY', 'VORNR'], width: 120 },
+  { label: 'Work Center *', title: 'Work center', aliases: ['ARBPL', 'WORK_CNTR'], width: 140 },
+  { label: 'Plant *', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 110 },
+  { label: 'Control Key *', title: 'Control key', aliases: ['STEUS', 'CONTROL_KEY'], width: 130 },
+  { label: 'Operation Description *', title: 'Operation description', aliases: ['LTXA1', 'DESCRIPTION'], width: 240 },
+  { label: 'Work', title: 'Work', aliases: ['WORKHOURS', 'ARBEI', 'WORK_ACTIVITY'], width: 120 },
+  { label: 'Work Unit', title: 'Work unit', aliases: ['ARBEH', 'UN_WORK'], width: 120 },
+  { label: 'No. of Capacities', title: 'Number of capacities', aliases: ['ANZZL', 'ANZMA', 'NUMBER_OF_CAPACITIES'], width: 140 },
+  { label: 'Duration', title: 'Normal duration', aliases: ['DAUNO', 'DURATION_NORMAL'], width: 110 },
+  { label: 'Duration Unit', title: 'Duration unit', aliases: ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'], width: 130 },
   { label: 'Calculation Key', title: 'Calculation key', aliases: ['INDET', 'CALC_KEY'], width: 130 },
 ];
 

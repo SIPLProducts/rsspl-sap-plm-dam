@@ -17,34 +17,34 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'time'; readOnly?: boolean };
 
 const HEADER_FIELDS: FieldDef[] = [
-  { key: 'arbpl', label: 'Work Center (ARBPL)' },
-  { key: 'werks', label: 'Plant (WERKS)' },
-  { key: 'verwe', label: 'Work Center Category (VERWE)' },
-  { key: 'ktext', label: 'Short Description (KTEXT)' },
-  { key: 'veran', label: 'Person Responsible (VERAN)' },
-  { key: 'planv', label: 'Key for Task List Usage (PLANV)' },
-  { key: 'vgwts', label: 'Standard Value Key (VGWTS)' },
-  { key: 'steus', label: 'Control Key (STEUS)' },
+  { key: 'arbpl', label: 'Work Center' },
+  { key: 'werks', label: 'Plant' },
+  { key: 'verwe', label: 'Work Center Category' },
+  { key: 'ktext', label: 'Short Description' },
+  { key: 'veran', label: 'Person Responsible' },
+  { key: 'planv', label: 'Key for Task List Usage' },
+  { key: 'vgwts', label: 'Standard Value Key' },
+  { key: 'steus', label: 'Control Key' },
 ];
 
 const ITEM_FIELDS: FieldDef[] = [
-  { key: 'kapart', label: 'Capacity Category (KAPART)' },
-  { key: 'werks', label: 'Plant (WERKS)' },
-  { key: 'ktext', label: 'Capacity Short Text (KTEXT)' },
-  { key: 'planr', label: 'Capacity Responsible Planner Group (PLANR)' },
-  { key: 'meins', label: 'Capacity Base Unit of Measure (MEINS)' },
+  { key: 'kapart', label: 'Capacity Category' },
+  { key: 'werks', label: 'Plant' },
+  { key: 'ktext', label: 'Capacity Short Text' },
+  { key: 'planr', label: 'Capacity Responsible Planner Group' },
+  { key: 'meins', label: 'Capacity Base Unit of Measure' },
   { key: 'ngrad', label: 'Capacity Utilization Ratio % (NGRAD)' },
-  { key: 'aznor', label: 'No. of Individual Capacities (AZNOR)' },
-  { key: 'KAPTER', label: 'Can Be Used in Several Operations (KAPTER)' },
-  { key: 'forkn', label: 'Formula for Other Capacity Req. (FORKN)' },
-  { key: 'KAPNAME', label: 'Capacity Name (KAPNAME)' },
-  { key: 'KOKRS', label: 'Controlling Area (KOKRS)' },
-  { key: 'kostl', label: 'Cost Center (KOSTL)' },
-  { key: 'begda', label: 'Start Date (BEGDA)', type: 'date' },
-  { key: 'endda', label: 'End Date (ENDDA)', type: 'date' },
-  { key: 'begzt', label: 'Start Time (BEGZT)' },
-  { key: 'endzt', label: 'End Time (ENDZT)' },
-  { key: 'pause', label: 'Break Duration per Shift (PAUSE)' },
+  { key: 'aznor', label: 'No. of Individual Capacities' },
+  { key: 'KAPTER', label: 'Can Be Used in Several Operations' },
+  { key: 'forkn', label: 'Formula for Other Capacity Req.' },
+  { key: 'KAPNAME', label: 'Capacity Name' },
+  { key: 'KOKRS', label: 'Controlling Area' },
+  { key: 'kostl', label: 'Cost Center' },
+  { key: 'begda', label: 'Start Date', type: 'date' },
+  { key: 'endda', label: 'End Date', type: 'date' },
+  { key: 'begzt', label: 'Start Time' },
+  { key: 'endzt', label: 'End Time' },
+  { key: 'pause', label: 'Break Duration per Shift' },
 ];
 
 const HIDDEN_ITEM_KEYS = ['fork1', 'fork2', 'fork3', 'KALID', 'VERSA', 'FORML1', 'lstar'] as const;
@@ -152,7 +152,7 @@ const CreateWorkCentre = () => {
 
   const handleSave = async () => {
     if (!header.arbpl.trim() || !header.werks.trim()) {
-      toast.error('Work Center (ARBPL) and Plant (WERKS) are required');
+      toast.error('Work Center and Plant are required');
       return;
     }
     setSaving(true);

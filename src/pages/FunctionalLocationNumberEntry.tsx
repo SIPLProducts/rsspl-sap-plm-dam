@@ -23,7 +23,7 @@ export default function FunctionalLocationNumberEntry({ mode }: { mode: 'edit' |
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="floc-entry" className="text-xs">Functional location (TPLNR)</Label>
+        <Label htmlFor="floc-entry" className="text-xs">Functional location</Label>
         <Input id="floc-entry" value={value} onChange={e => setValue(e.target.value)} placeholder="Enter functional location" />
       </div>
       <Button type="submit" className="w-full" disabled={!value.trim()}>Open</Button>

@@ -288,7 +288,7 @@ export const PurchaseRequisitionPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Purchase Requisitions (ME53N)"
+        title="Purchase Requisitions"
         description={usingLive ? 'Display and manage purchase requisitions (Live SAP)' : 'Display and manage purchase requisitions'}
       >
         <Badge variant="outline" className={cn('text-[10px] mr-2', usingLive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-muted text-muted-foreground')}>
@@ -299,7 +299,7 @@ export const PurchaseRequisitionPage = () => {
             <RotateCcw className={cn("h-3.5 w-3.5 mr-1", loading && "animate-spin")} /> Refresh
           </Button>
         )}
-        <Button variant="success" onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR (ME51N)</Button>
+        <Button variant="success" onClick={() => navigate('/purchase-requisition/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create PR</Button>
       </PageHeader>
 
       {/* Filters */}
@@ -554,7 +554,7 @@ export const CreatePurchaseRequisition = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Create Purchase Requisition (ME51N)" description="Create a new purchase requisition">
+      <PageHeader title="Create Purchase Requisition" description="Create a new purchase requisition">
         <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
         <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
@@ -685,14 +685,14 @@ const LiveChangePR = ({ initialDetail, onClose, onSaved }: {
       <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="space-y-1.5"><Label className="text-xs">PR Number</Label><Input value={header.BANFN} disabled className="font-mono" /></div>
-          <div className="space-y-1.5"><Label className="text-xs">Document Type (BSART)</Label><Input value={header.BSART} onChange={e => setHeader({ ...header, BSART: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label className="text-xs">Document Type</Label><Input value={header.BSART} onChange={e => setHeader({ ...header, BSART: e.target.value })} /></div>
         </div>
       </CardContent></Card>
 
       <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Item Overview ({items.length})</CardTitle></CardHeader><CardContent>
         <div className="overflow-x-auto">
           <Table><TableHeader><TableRow>
-            <TableHead className="text-[10px] uppercase">Item (EBELP)</TableHead>
+            <TableHead className="text-[10px] uppercase">Item</TableHead>
             <TableHead className="text-[10px] uppercase">Material</TableHead>
             <TableHead className="text-[10px] uppercase">Description</TableHead>
             <TableHead className="text-[10px] uppercase">Qty</TableHead>
@@ -1014,7 +1014,7 @@ export const StockLookup = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Warehouse Stocks (MB52)" description="Display warehouse stocks for material — SAP Transaction MB52">
+      <PageHeader title="Warehouse Stocks" description="Display warehouse stocks for material — SAP Transaction MB52">
         <Button variant="warning" onClick={loadStockFromSap} disabled={isLoadingStock}>
           <RotateCcw className={cn("h-4 w-4 mr-1", isLoadingStock && "animate-spin")} />
           {isLoadingStock ? 'Loading SAP...' : 'Display Stock'}

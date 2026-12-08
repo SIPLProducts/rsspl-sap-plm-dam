@@ -6,10 +6,10 @@ const f = (key: string) => ({ key, label: `OPERATIONS[].${key}`, path: `OPERATIO
 describe('arrangeOperationColumns', () => {
   it('orders mapped fields in SAP layout, leaves unmapped SAP columns without a field, appends extras', () => {
     const cols = arrangeOperationColumns([f('WORKHOURS'), f('ACTIVITY'), f('LTXA1'), f('EXTRA')]);
-    expect(cols[0]).toMatchObject({ label: 'Operation No. (VORNR) *', field: { key: 'ACTIVITY' } });
-    expect(cols.find(c => c.label === 'Operation Description (LTXA1) *')?.field?.key).toBe('LTXA1');
-    expect(cols.find(c => c.label === 'Work (ARBEI)')?.field?.key).toBe('WORKHOURS');
-    expect(cols.find(c => c.label === 'Plant (WERKS) *')?.field).toBeUndefined();
+    expect(cols[0]).toMatchObject({ label: 'Operation No. *', field: { key: 'ACTIVITY' } });
+    expect(cols.find(c => c.label === 'Operation Description *')?.field?.key).toBe('LTXA1');
+    expect(cols.find(c => c.label === 'Work')?.field?.key).toBe('WORKHOURS');
+    expect(cols.find(c => c.label === 'Plant *')?.field).toBeUndefined();
     expect(cols).toHaveLength(11);
     expect(cols.map(c => c.label)).not.toContain('EXTRA');
   });

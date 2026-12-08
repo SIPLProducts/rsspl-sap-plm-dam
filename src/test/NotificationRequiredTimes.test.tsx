@@ -11,8 +11,8 @@ describe('priority required times', () => {
     if (!r.ok) throw new Error('expected ok');
     render(<NotificationWorkspace fields={{}} dynamicFields={[]} items={null} causes={null} tasks={null} activities={null}
       activeTab="Notification" onTabChange={() => {}} requiredTimes={{ start: r.reqStartTime, end: r.reqEndTime, seq: 1 }} />);
-    expect((screen.getByLabelText('Required Start Time (DESSTTIME)') as HTMLInputElement).value).toBe('11:34:50');
-    expect((screen.getByLabelText('Required End Time (DESENDTM)') as HTMLInputElement).value).toBe('19:34:50');
+    expect((screen.getByLabelText('Required Start Time') as HTMLInputElement).value).toBe('11:34:50');
+    expect((screen.getByLabelText('Required End Time') as HTMLInputElement).value).toBe('19:34:50');
   });
 });
 
