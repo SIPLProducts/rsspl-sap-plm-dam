@@ -140,3 +140,4 @@
 - [x] Remove automatic blank Material Details rows across Gate Pass and Requisition Letter RGP/NRGP Create/Change/Display/approval/print; non-printing Add Row in editable forms preserves read-only and remarks-only contracts. 32 focused tests passed; signed-in controlled-response checks verified 20 screens, additional-row entry, retained values and print hiding; no live SAP writes.
 
 - [x] Keep Print grey and disabled until document data loads for Calibration, both Gate Pass types and both Requisition Letter types; disable again during lookup, after Back/reset or no data. 33 focused tests pass; temporary test-user/Admin demo browser checks confirm all six lookup screens’ disabled appearance and controlled Calibration successful printing followed by no-data blocking. No live SAP writes.
+- [ ] Add WEB_USER to both Requisition Letter Create payloads and verify the supplied PENDING/S-message response without changing SAP transports or environment settings.

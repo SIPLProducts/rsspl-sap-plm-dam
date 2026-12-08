@@ -24,7 +24,7 @@ const make = (id: string, name: string, description: string, method: string, end
 });
 
 export const REQUISITION_LETTER_CONFIGS = [
-  make('rl-create', 'RL Create', 'Create a Requisition Letter', 'POST', RL_PATH, { ACTION: 'CREATE', ...header, ITEMS: items(2) }),
+  make('rl-create', 'RL Create', 'Create a Requisition Letter', 'POST', RL_PATH, { ACTION: 'CREATE', WEB_USER: '2000', ...header, ITEMS: items(2) }),
   make('rl-approve', 'RL Approve', 'Approve a Requisition Letter', 'POST', RL_PATH, { ACTION: 'APPROVE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-reject', 'RL Reject', 'Reject a Requisition Letter', 'POST', RL_PATH, { ACTION: 'REJECT', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-revoke', 'RL Revoke', 'Revoke a Requisition Letter action', 'POST', RL_PATH, { ACTION: 'REVOKE', RL_NO: '', WEB_USER: '', REMARKS: '' }),

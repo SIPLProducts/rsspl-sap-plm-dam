@@ -1,5 +1,6 @@
-import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, loadSapConfigs, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
+import { getSapSession } from '@/lib/sapLogin';
 
 export interface RgpFormInput {
   plant: string; department: string; order: string; po: string; purpose: string;
@@ -19,13 +20,14 @@ export const findRlCreateConfig = (configs: SapApiConfig[] = loadSapConfigs()) =
 export const toSapDate = (iso: string) => iso.replace(/-/g, '');
 
 /** Overlays the form onto the configured template; template-only keys are kept. */
-export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP') => {
+export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP', webUser = '') => {
   let template: Record<string, unknown> = {};
   try { template = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { /* empty */ }
   const blank = Object.fromEntries(Object.keys(template).map(k => [k, typeof template[k] === 'string' ? '' : template[k]]));
   const out: Record<string, unknown> = {
     ...blank,
     ACTION: template.ACTION ?? 'CREATE',
+    WEB_USER: webUser.trim() || getSapSession()?.user?.trim() || String(template.WEB_USER ?? '').trim(),
     GP_TYPE: gpType,
     PLANT: f.plant.trim(), DEPARTMENT: f.department, MNTNCE_ORDER: f.order.trim(), PURCHASE_ORDER: f.po.trim(),
     PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(), VEHICLE_NO: f.vehicle.trim(),
@@ -63,6 +65,7 @@ export const getRgpCreateResult = (body: unknown) => {
 
 export const submitRgpCreate = async (config: SapApiConfig, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP') => {
   const payload = buildRgpCreatePayload(config, f, rows, gpType);
+  if (!payload.WEB_USER) payload.WEB_USER = resolveConfig(config).username.trim();
   const res = await callSapViaProxy({ ...config, method: 'POST' }, payload);
   if (res.status < 200 || res.status >= 300) {
     const r = getRgpCreateResult(res.body);
