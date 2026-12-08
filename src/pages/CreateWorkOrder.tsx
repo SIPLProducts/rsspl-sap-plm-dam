@@ -650,16 +650,20 @@ const CreateWorkOrder = () => {
     const header: Record<string, unknown> = { ...hydrationOverlays.current };
     const operations: Record<string, unknown> = { ...rowEdits.current.operations };
     const components: Record<string, unknown> = { ...rowEdits.current.components };
+    const operationRows: Record<string, unknown>[] = [];
+    const componentRows: Record<string, unknown>[] = [];
     Object.entries(uiFields).forEach(([key, value]) => {
       const row = key.match(/^(operations|components)\.(\d+)\.(.+)$/);
       if (row) {
         if (row[3].startsWith('ext.')) return; // External Processing popup drafts stay screen-only
         if (row[2] === '0') (row[1] === 'operations' ? operations : components)[row[3]] = value;
+        const lines = row[1] === 'operations' ? operationRows : componentRows;
+        (lines[Number(row[2])] ||= {})[row[3]] = value;
         return;
       }
       if (key !== 'ORDER_ID') header[key] = value;
     });
-    return { header, operations, components };
+    return { header, operations, components, operationRows, componentRows };
   };
 
   // Operation Work Center (ARBPL) defaults to the Main Work Center; user-edited rows keep their own value.

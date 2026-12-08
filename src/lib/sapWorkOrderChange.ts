@@ -3,7 +3,11 @@ import type { Component, Operation, WorkOrder } from '@/types/sap';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
-export type ChangeWorkOrderEdits = Partial<Record<'header' | 'operations' | 'components', Record<string, unknown>>>;
+export type ChangeWorkOrderEdits = Partial<Record<'header' | 'operations' | 'components', Record<string, unknown>>> & {
+  /** Per-line screen edits by row position (index 0 mirrors operations/components). */
+  operationRows?: Record<string, unknown>[];
+  componentRows?: Record<string, unknown>[];
+};
 
 type ChangeScreenValues = Partial<WorkOrder> & {
   MaintenanceActivityType?: unknown;
@@ -193,6 +197,14 @@ const deletedRow = (tRow: Record<string, unknown>, live: Record<string, unknown>
   return row;
 };
 
+/** Apply a line's own screen values (its configured row, then its cell edits) onto the built row's existing keys. */
+const overlayLineValues = (built: Record<string, unknown>, ...sources: (Record<string, unknown> | undefined)[]) => {
+  sources.forEach(source => Object.entries(source || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || typeof value === 'object' || ACT_KEY.test(key)) return;
+    setConfiguredKey(built, [key], value);
+  }));
+};
+
 const buildItemizedChangePayload = (template: Record<string, unknown>, screen: ChangeScreenValues) => {
   const sap = asRecord(screen.SapResponse);
   const configured = asRecord(screen.ConfiguredPayload);
@@ -214,6 +226,13 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
     const list = Array.isArray(fromSap) ? fromSap : readCaseInsensitive(configured, key);
     return Array.isArray(list) ? list.map(asRecord) : [];
   };
+  // The screen's own line rows (ConfiguredPayload), matched by line number, else position.
+  const screenRow = (listKey: string, idKey: string, altKey: string, id: unknown, index: number) => {
+    const list = readCaseInsensitive(configured, listKey);
+    if (!Array.isArray(list)) return undefined;
+    const rows = list.map(asRecord);
+    return rows.find(row => sameId(readCaseInsensitive(row, idKey, altKey), id)) ?? rows[index];
+  };
   const opKey = Object.keys(template).find(key => key.toUpperCase() === 'OPERATIONS');
   if (opKey) {
     const tRow = asRecord((template[opKey] as unknown[])[0]);
@@ -221,9 +240,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
     payload[opKey] = (screen.Operations || []).map((op, index) => {
       const live = lives.find(row => sameId(readCaseInsensitive(row, 'ACTIVITY', 'VORNR'), op.OperationNumber));
       const built = buildItemRow(tRow, live || {}, op as unknown as Record<string, unknown>, OPERATION_FIELDS, 'OP_ACT', Boolean(live));
-      if (index === 0) Object.entries(screen.Edits?.operations || {}).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && typeof value !== 'object' && !ACT_KEY.test(key)) setConfiguredKey(built, [key], value);
-      });
+      overlayLineValues(built, screenRow('OPERATIONS', 'ACTIVITY', 'VORNR', op.OperationNumber, index));
+      Object.entries(OPERATION_FIELDS).forEach(([screenKey, sapKey]) => { if (sapKey) setConfiguredKey(built, [sapKey], (op as unknown as Record<string, unknown>)[screenKey]); });
+      overlayLineValues(built, index === 0 ? screen.Edits?.operations : undefined, screen.Edits?.operationRows?.[index]);
       const ext = screen.OperationExternals?.[index] || {};
       EXTERNAL_OPERATION_KEYS.forEach(key => {
         const value = ext[key];
@@ -244,9 +263,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       const live = lives.find(row => sameId(readCaseInsensitive(row, 'ITEMNO', 'POSNR'), comp.ItemNumber));
       const built = buildItemRow(tRow, live || {}, comp as unknown as Record<string, unknown>, COMPONENT_FIELDS, 'COM_ACT', Boolean(live));
       if (!live && firstOp && readCaseInsensitive(built, 'OPER_NO') === undefined) setConfiguredKey(built, ['OPER_NO'], firstOp);
-      if (index === 0) Object.entries(screen.Edits?.components || {}).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && typeof value !== 'object' && !ACT_KEY.test(key)) setConfiguredKey(built, [key], value);
-      });
+      overlayLineValues(built, screenRow('COMPONENTS', 'ITEMNO', 'POSNR', comp.ItemNumber, index));
+      Object.entries(COMPONENT_FIELDS).forEach(([screenKey, sapKey]) => { if (sapKey) setConfiguredKey(built, [sapKey], (comp as unknown as Record<string, unknown>)[screenKey]); });
+      overlayLineValues(built, index === 0 ? screen.Edits?.components : undefined, screen.Edits?.componentRows?.[index]);
       return markItemAction(built, live);
     });
     const compIds = (screen.Components || []).map(comp => comp.ItemNumber);
