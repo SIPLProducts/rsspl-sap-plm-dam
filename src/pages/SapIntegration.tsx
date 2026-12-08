@@ -697,6 +697,14 @@ import { MEASURING_POINT_FETCH_CONFIGS, missingMeasuringPointFetchConfigs } from
 import { GATE_PASS_CONFIGS, missingGatePassConfigs } from '@/lib/gatePass';
 import { MEASURING_DOCUMENT_DISPLAY_CONFIGS, missingMeasuringDocumentDisplayConfigs } from '@/lib/sapMeasuringDocumentDisplay';
 
+// Adding missing default APIs runs once per session, even if the page mounts twice.
+let defaultsSeedingDone = false;
+let defaultsSeeding: Promise<void> | null = null;
+const uniqueConfigsById = (list: ApiConfig[]) => {
+  const seen = new Set<string>();
+  return list.filter(c => (seen.has(c.id) ? false : (seen.add(c.id), true)));
+};
+
 export default function SapIntegration() {
   const [configs, setConfigs] = useState<ApiConfig[]>(() => {
     const saved = loadSapConfigs();
@@ -710,6 +718,7 @@ export default function SapIntegration() {
   const [isTesting, setIsTesting] = useState(false);
   const [testResponse, setTestResponse] = useState('');
   const [testStatus, setTestStatus] = useState<number | null>(null);
+  const setConfigsState = setConfigs;
   const [testTime, setTestTime] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [testRequestBody, setTestRequestBody] = useState('');
@@ -734,6 +743,15 @@ export default function SapIntegration() {
     return parsed.ok === false ? parsed.message : '';
   })();
 
+  const duplicateNameKeys = (() => {
+    const counts = new Map<string, number>();
+    configs.forEach(c => {
+      const key = `${(c.name || '').trim().toLowerCase()}|${c.method}|${(c.system || '').trim()}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return new Set([...counts].filter(([, n]) => n > 1).map(([k]) => k));
+  })();
+
   const filteredConfigs = configs.filter(c => {
     return matchesApiSearch(c as unknown as SearchableApi, apiSearch);
   });
@@ -755,9 +773,24 @@ export default function SapIntegration() {
   /* ---- Load from cloud on mount; seed defaults if empty ---- */
   useEffect(() => {
     let cancelled = false;
+    const setConfigs = (list: ApiConfig[]) => setConfigsState(uniqueConfigsById(list));
     (async () => {
       setLoading(true);
       try {
+        if (defaultsSeedingDone) {
+          const current = await fetchSapConfigs();
+          if (!cancelled) setConfigs(current as unknown as ApiConfig[]);
+          return;
+        }
+        if (defaultsSeeding) {
+          await defaultsSeeding.catch(() => undefined);
+          const current = await fetchSapConfigs();
+          if (!cancelled) setConfigs(current as unknown as ApiConfig[]);
+          return;
+        }
+        let releaseSeeding: () => void = () => undefined;
+        defaultsSeeding = new Promise<void>(resolve => { releaseSeeding = resolve; });
+        try {
         const fromCloud = await fetchSapConfigs();
         if (cancelled) return;
         if (fromCloud.length === 0) {
@@ -799,6 +832,11 @@ export default function SapIntegration() {
             }
           }
           setConfigs(fromCloud as unknown as ApiConfig[]);
+        }
+        defaultsSeedingDone = true;
+        } finally {
+          releaseSeeding();
+          defaultsSeeding = null;
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -1269,6 +1307,9 @@ export default function SapIntegration() {
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {cfg.system && <Badge variant="outline" className="font-mono text-[10px]">{cfg.system}</Badge>}
+                        {duplicateNameKeys.has(`${(cfg.name || '').trim().toLowerCase()}|${cfg.method}|${(cfg.system || '').trim()}`) && (
+                          <Badge variant="outline" className="text-[10px] border-destructive/40 text-destructive">Duplicate name</Badge>
+                        )}
                         <Badge variant="outline" className="text-[10px]">{cfg.authType === 'Basic Auth' ? 'Basic' : 'OAuth'}</Badge>
                         <Badge
                           variant={cfg.status === 'Active' ? 'default' : 'secondary'}

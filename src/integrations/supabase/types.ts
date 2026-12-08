@@ -26,7 +26,7 @@ export type Database = {
           created_at: string
           description: string
           endpoint_path: string
-          fields: Json
+          fields: NonNullable<Json>
           id: string
           method: string
           module: string
@@ -41,6 +41,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           auth_type?: string
           base_url?: string
@@ -52,7 +53,7 @@ export type Database = {
           created_at?: string
           description?: string
           endpoint_path?: string
-          fields?: Json
+          fields?: NonNullable<Json>
           id?: string
           method?: string
           module?: string
@@ -78,8 +79,93 @@ export type Database = {
           created_at?: string
           description?: string
           endpoint_path?: string
-          fields?: Json
+          fields?: NonNullable<Json>
           id?: string
+          method?: string
+          module?: string
+          name?: string
+          password?: string
+          response_preview?: string
+          sap_client?: string
+          status?: string
+          system?: string
+          test_request_body?: string
+          timeout?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      sap_api_configs_dedup_backup: {
+        Row: {
+          auth_type: string
+          base_url: string
+          body_root_key: string
+          body_template: string
+          connection_mode: string
+          connection_mode_password: string
+          connection_mode_url: string
+          created_at: string
+          description: string
+          endpoint_path: string
+          fields: NonNullable<Json>
+          id: string
+          kept_id: string | null
+          method: string
+          module: string
+          name: string
+          password: string
+          response_preview: string
+          sap_client: string
+          status: string
+          system: string
+          test_request_body: string
+          timeout: string
+          updated_at: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_type?: string
+          base_url?: string
+          body_root_key?: string
+          body_template?: string
+          connection_mode?: string
+          connection_mode_password?: string
+          connection_mode_url?: string
+          created_at?: string
+          description?: string
+          endpoint_path?: string
+          fields?: NonNullable<Json>
+          id?: string
+          kept_id?: string | null
+          method?: string
+          module?: string
+          name?: string
+          password?: string
+          response_preview?: string
+          sap_client?: string
+          status?: string
+          system?: string
+          test_request_body?: string
+          timeout?: string
+          updated_at?: string
+          username?: string
+        }
+        Update: {
+          auth_type?: string
+          base_url?: string
+          body_root_key?: string
+          body_template?: string
+          connection_mode?: string
+          connection_mode_password?: string
+          connection_mode_url?: string
+          created_at?: string
+          description?: string
+          endpoint_path?: string
+          fields?: NonNullable<Json>
+          id?: string
+          kept_id?: string | null
           method?: string
           module?: string
           name?: string
@@ -107,6 +193,7 @@ export type Database = {
           timeout: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           connection_mode?: string
           created_at?: string
@@ -145,6 +232,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           base_url?: string
           created_at?: string
@@ -180,16 +268,17 @@ export type Database = {
           description: string
           id: string
           name: string
-          permissions: Json
+          permissions: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           description?: string
           id?: string
           name?: string
-          permissions?: Json
+          permissions?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -198,7 +287,7 @@ export type Database = {
           description?: string
           id?: string
           name?: string
-          permissions?: Json
+          permissions?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -209,6 +298,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

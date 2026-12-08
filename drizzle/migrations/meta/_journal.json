@@ -15,6 +15,13 @@
       "when": 1795755836698,
       "tag": "0001_create_um_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796721167308,
+      "tag": "0002_dedupe_sap_api_configs",
+      "breakpoints": true
     }
   ]
 }

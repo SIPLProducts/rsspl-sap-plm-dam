@@ -204,6 +204,7 @@ const readSapSystems = async (): Promise<SapSystem[]> => {
 };
 
 export const upsertSapSystem = async (system: SapSystem): Promise<SapSystem> => {
+  invalidateSapSettingsReads();
   const row = {
     id: ensureUuid(system.id),
     name: system.name ?? '',
@@ -228,6 +229,7 @@ export const upsertSapSystem = async (system: SapSystem): Promise<SapSystem> => 
 };
 
 export const deleteSapSystem = async (id: string): Promise<void> => {
+  invalidateSapSettingsReads();
   await withDemoAdmin(async () => {
     const { error } = await supabase.from('sap_systems').delete().eq('id', id);
     if (error) throw error;
@@ -263,6 +265,7 @@ const readMiddlewareSettings = async (): Promise<SapMiddlewareSettings> => {
 };
 
 export const saveMiddlewareSettings = async (settings: SapMiddlewareSettings): Promise<SapMiddlewareSettings> => {
+  invalidateSapSettingsReads();
   const row = {
     id: ensureUuid(settings.id),
     connection_mode: settings.connectionMode,
@@ -712,6 +715,7 @@ const readSapConfigs = async (): Promise<SapApiConfig[]> => {
 /** Insert or update a config in cloud + mirror to localStorage cache.
  *  Returns the saved config (with a possibly-rewritten UUID). */
 export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<SapApiConfig> => {
+  invalidateSapSettingsReads();
   const withUuid = { ...cfg, id: ensureUuid(cfg.id), fields: Array.isArray(cfg.fields) ? cfg.fields : [] };
   const row = configToRow(withUuid);
   const data = await withDemoAdmin(async () => {
@@ -734,18 +738,40 @@ export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<Sa
   return saved;
 };
 
+/** Identity used to tell whether a default API already exists. */
+export const sapConfigIdentityKey = (name: unknown, method: unknown, endpoint: unknown) =>
+  `${String(name ?? '').trim().toLowerCase()}|${String(method ?? '').trim().toUpperCase()}|${String(endpoint ?? '').trim()}`;
+
 /** Insert many configs (used to seed defaults on first load). */
 export const bulkInsertSapConfigs = async (cfgs: any[]): Promise<void> => {
+  invalidateSapSettingsReads();
   if (!cfgs.length) return;
-  const rows = cfgs.map(c => configToRow({ ...c, id: ensureUuid(c.id) }));
-  await withDemoAdmin(async () => {
-    const { error } = await supabase.from('sap_api_configs').insert(rows as any);
-    if (error) throw error;
+  const rows = await withDemoAdmin(async () => {
+    // Skip any default that already exists (same name, method and address), so
+    // repeated or overlapping seeding never stores a second copy.
+    const { data: existing, error: readError } = await supabase
+      .from('sap_api_configs').select('name, method, endpoint_path');
+    if (readError) throw readError;
+    const seen = new Set((existing ?? []).map((r: any) => sapConfigIdentityKey(r.name, r.method, r.endpoint_path)));
+    const fresh = cfgs.map(c => configToRow({ ...c, id: ensureUuid(c.id) })).filter((r: any) => {
+      const key = sapConfigIdentityKey(r.name, r.method, r.endpoint_path);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (fresh.length) {
+      const { error } = await supabase.from('sap_api_configs').insert(fresh as any);
+      if (error) throw error;
+    }
+    return fresh;
   });
+  invalidateSapSettingsReads();
+  void rows;
 };
 
 /** Delete a config from cloud + local cache. */
 export const deleteSapConfig = async (id: string): Promise<void> => {
+  invalidateSapSettingsReads();
   await withDemoAdmin(async () => {
     const { error } = await supabase.from('sap_api_configs').delete().eq('id', id);
     if (error) throw error;
@@ -960,9 +986,27 @@ const sendSapViaProxy = async (
 };
 
 // Observe the complete response lifecycle without altering transport or error handling.
-export const fetchSapSystems = () => trackSapRequest(readSapSystems);
-export const fetchMiddlewareSettings = () => trackSapRequest(readMiddlewareSettings);
-export const fetchSapConfigs = () => trackSapRequest(readSapConfigs);
+// Settings reads started together share one request, and a read within
+// SETTINGS_READ_REUSE_MS is reused; every settings write clears this cache.
+const SETTINGS_READ_REUSE_MS = 3000;
+type SharedRead = { promise: Promise<unknown>; at: number; done: boolean };
+const sharedReads = new Map<string, SharedRead>();
+export const invalidateSapSettingsReads = () => { sharedReads.clear(); };
+const sharedRead = <T,>(key: string, read: () => Promise<T>): Promise<T> => {
+  const hit = sharedReads.get(key);
+  if (hit && (!hit.done || Date.now() - hit.at < SETTINGS_READ_REUSE_MS)) return hit.promise as Promise<T>;
+  const entry: SharedRead = { promise: Promise.resolve(), at: Date.now(), done: false };
+  entry.promise = trackSapRequest(read).then(
+    (value) => { entry.done = true; entry.at = Date.now(); return value; },
+    (error) => { if (sharedReads.get(key) === entry) sharedReads.delete(key); throw error; },
+  );
+  sharedReads.set(key, entry);
+  return entry.promise as Promise<T>;
+};
+const copyResult = <T,>(value: T): T => (Array.isArray(value) ? ([...value] as T) : value && typeof value === 'object' ? ({ ...value } as T) : value);
+export const fetchSapSystems = () => sharedRead('systems', readSapSystems).then(copyResult);
+export const fetchMiddlewareSettings = () => sharedRead('middleware', readMiddlewareSettings).then(copyResult);
+export const fetchSapConfigs = () => sharedRead('configs', readSapConfigs).then(copyResult);
 export const callSapViaProxy = (...args: Parameters<typeof sendSapViaProxy>) =>
   trackSapRequest(() => sendSapViaProxy(...args), args[0].method.toUpperCase() === 'GET' ? 'read' : 'write');
 /** Same transport; F4 lookups use it so their own popup spinner shows instead of the full-screen overlay. */
