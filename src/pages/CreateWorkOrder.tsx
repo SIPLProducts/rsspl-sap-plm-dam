@@ -1242,7 +1242,11 @@ const CreateWorkOrder = () => {
         {externalOpIndex !== null && (() => {
           const idx = externalOpIndex;
           const op = operations[idx];
-          const row = configuredRows('operations')[idx] || {};
+          const liveOpsRaw = isEditMode ? pickByAliases(liveDetails, ['OPERATIONS']) : undefined;
+          const liveOps = Array.isArray(liveOpsRaw) ? liveOpsRaw as Record<string, unknown>[] : [];
+          const opNo = String(op?.OperationNumber ?? '').replace(/^0+/, '');
+          // Popup shows only live SAP values (never saved template samples); screen drafts stay on top.
+          const row = (opNo && liveOps.find(r => String(pickByAliases(r, ['ACTIVITY', 'VORNR']) ?? '').replace(/^0+/, '') === opNo)) || liveOps[idx] || {};
           const prefix = `operations.${idx}.ext.`;
           const drafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
           const text = String(op?.OperationText ?? pickByAliases(row, ['LTXA1']) ?? '');

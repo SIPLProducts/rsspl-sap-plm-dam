@@ -38,4 +38,10 @@ describe('Operation External Processing popup', () => {
     fireEvent.change(qty, { target: { value: '9' } });
     expect(qty).toHaveValue('5');
   });
+  it('opens blank when there is no live SAP row (Create)', () => {
+    render(<OperationExternalDialog open onOpenChange={() => {}} title="t" shortText="" quantity="" unit="" sapRow={{}} drafts={{}} onConfirm={() => {}} />);
+    expect(screen.getByLabelText('Operation qty')).toHaveValue('');
+    expect(screen.getByLabelText('PREIS')).toHaveValue('');
+    expect(screen.getByLabelText('PEINH')).toHaveValue('');
+  });
 });
