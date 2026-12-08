@@ -141,3 +141,4 @@
 
 - [x] Keep Print grey and disabled until document data loads for Calibration, both Gate Pass types and both Requisition Letter types; disable again during lookup, after Back/reset or no data. 33 focused tests pass; temporary test-user/Admin demo browser checks confirm all six lookup screens’ disabled appearance and controlled Calibration successful printing followed by no-data blocking. No live SAP writes.
 - [x] Add WEB_USER to both Requisition Letter Create payloads; 23 focused tests and signed-in intercepted-response browser checks verify WEB_USER=2000, each letter type, existing items/return-date rules, exact SAP message and return navigation. No live SAP writes or environment settings changed.
+- [ ] Update Requisition Letter HOD Reject to REJECTION_REMARKS and verify the supplied NRGP response; preserve Approve/Revoke and Gate Pass contracts.

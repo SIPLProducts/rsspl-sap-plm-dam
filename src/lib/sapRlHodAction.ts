@@ -18,9 +18,10 @@ export const findRlHodActionConfig = (action: HodAction, configs: SapApiConfig[]
     || usable.find(c => { const t = parseTemplate(c); const k = keyFor(t, 'action'); return !!k && String(t[k]).toLowerCase() === action.toLowerCase(); });
 };
 
-/** SAP contract: { ACTION, RL_NO, WEB_USER, REMARKS } — exactly these keys, so saved template samples never reach SAP. */
+/** Reject uses REJECTION_REMARKS; other HOD actions retain REMARKS. No saved template samples reach SAP. */
 export const buildRlHodActionPayload = (action: HodAction, rlNo: string, webUser: string, remarks: string) => ({
-  ACTION: action.toUpperCase(), RL_NO: rlNo.trim(), WEB_USER: webUser.trim(), REMARKS: remarks.trim(),
+  ACTION: action.toUpperCase(), RL_NO: rlNo.trim(), WEB_USER: webUser.trim(),
+  ...(action === 'Reject' ? { REJECTION_REMARKS: remarks.trim() } : { REMARKS: remarks.trim() }),
 });
 
 const EXPECTED: Record<HodAction, string> = { Approve: 'APPROVED', Reject: 'REJECTED', Revoke: 'PENDING' };
