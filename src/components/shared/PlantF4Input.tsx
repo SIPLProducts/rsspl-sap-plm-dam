@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -19,7 +19,7 @@ export const PlantF4Input = ({ value, onChange, placeholder, className, ...rest 
           <Button type="button" variant="outline" role="combobox" aria-expanded={open} aria-label={rest['aria-label']}
             className={cn('w-full justify-between font-normal', className)}>
             <span className={cn('truncate', !value && 'text-muted-foreground')}>{value ? `${value}${name ? ` – ${name}` : ''}` : (placeholder || 'Select plant')}</span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[280px] p-0" align="start">

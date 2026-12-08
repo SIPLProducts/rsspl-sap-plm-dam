@@ -43,7 +43,7 @@ import { useNavigate, useSearchParams, useLocation, useParams } from 'react-rout
 import { sameNotificationId } from '@/lib/notificationId';
 import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow, notificationTaskKey, parseNotificationTaskKey } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, ChevronsUpDown, CalendarIcon, Pencil, Eye } from 'lucide-react';
+import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, Search, CalendarIcon, Pencil, Eye } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
@@ -1497,7 +1497,7 @@ const CreateNotification = () => {
                 <Popover open={notifTypePickerOpen} onOpenChange={setNotifTypePickerOpen}>
                   <PopoverTrigger asChild>
                     <Button type="button" variant="outline" size="icon" aria-label="Select notification type" className="shrink-0 text-muted-foreground hover:text-primary" title="Select notification type" disabled={isEditMode || notifTypeOptionsLoading}>
-                      <ChevronsUpDown className="h-4 w-4" />
+                      <Search className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
@@ -1535,7 +1535,7 @@ const CreateNotification = () => {
                 <Popover open={equipmentPickerOpen} onOpenChange={setEquipmentPickerOpen}>
                   <PopoverTrigger asChild>
                     <Button type="button" variant="outline" size="icon" aria-label="Select equipment" className="shrink-0 text-muted-foreground hover:text-primary" title="Select equipment" disabled={fetchingTechnicalObject || equipmentOptionsLoading}>
-                      <ChevronsUpDown className="h-4 w-4" />
+                      <Search className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
@@ -1573,7 +1573,7 @@ const CreateNotification = () => {
                 <Popover open={funcLocationPickerOpen} onOpenChange={setFuncLocationPickerOpen}>
                   <PopoverTrigger asChild>
                     <Button type="button" variant="outline" size="icon" aria-label="Select functional location" className="shrink-0 text-muted-foreground hover:text-primary" title="Select functional location" disabled={fetchingTechnicalObject || funcLocationOptionsLoading}>
-                      <ChevronsUpDown className="h-4 w-4" />
+                      <Search className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
@@ -1727,7 +1727,7 @@ const CreateNotification = () => {
                   <Popover open={reporterOpen} onOpenChange={setReporterOpen}>
                     <PopoverTrigger asChild>
                       <Button type="button" variant="outline" size="icon" aria-label="Select reporter" title="Select reporter" className="shrink-0 text-muted-foreground hover:text-primary" disabled={reporterOptionsLoading}>
-                        <ChevronsUpDown className="h-4 w-4" />
+                        <Search className="h-4 w-4" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
