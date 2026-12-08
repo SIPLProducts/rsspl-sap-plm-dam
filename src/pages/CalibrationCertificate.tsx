@@ -2,13 +2,14 @@ import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalibrationPrintForm, type CalibrationValues } from '@/components/calibration/CalibrationPrintForm';
 import { CalibrationPlantInput } from '@/components/calibration/CalibrationPlantInput';
-import { Printer, Gauge, RotateCcw, Download, Loader2, ArrowLeft } from 'lucide-react';
+import { Printer, Gauge, RotateCcw, Download, Loader2, ArrowLeft, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchCalibrationCertificate } from '@/lib/sapCalibration';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   CALIBRATION_FORMS, CALIBRATION_ORDER_TYPE,
@@ -26,6 +27,7 @@ const CalibrationCertificate = () => {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadedFor, setLoadedFor] = useState('');
+  const [error, setError] = useState('');
   const canPrint = loaded && !loading && loadedFor === JSON.stringify(head);
   const orderInput = useRef<HTMLInputElement>(null);
   const goBack = () => {
@@ -38,6 +40,7 @@ const CalibrationCertificate = () => {
     const requestedHead = JSON.stringify(head);
     setLoaded(false);
     setLoadedFor('');
+    setError('');
     setValues({});
     setLoading(true);
     try {
@@ -48,7 +51,7 @@ const CalibrationCertificate = () => {
       setLoadedFor(requestedHead);
       toast.success('Calibration certificate loaded from SAP');
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
+      setError(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
     } finally { setLoading(false); }
   };
   return (
@@ -80,12 +83,16 @@ const CalibrationCertificate = () => {
         <div className="flex items-end gap-2">
           <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
           <Button className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>
-          <Button variant="outline" onClick={() => { setLoaded(false); setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
+          <Button variant="outline" onClick={() => { setLoaded(false); setError(''); setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
       </CardContent></Card>
-      <div className="overflow-x-auto print:overflow-visible">
+      {error && <Alert variant="destructive" className="no-print bg-destructive/10">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription className="break-words font-medium">{error}</AlertDescription>
+      </Alert>}
+      {canPrint && <div className="overflow-x-auto print:overflow-visible">
         <CalibrationPrintForm key={type} type={type} head={head} v={values} set={set} />
-      </div>
+      </div>}
     </div>
   );
 };

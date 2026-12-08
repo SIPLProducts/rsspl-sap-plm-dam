@@ -27,6 +27,7 @@ it('does not print before any certificate is found', () => {
   fireEvent.click(print());
   expect(window.print).not.toHaveBeenCalled();
   expect(print()).toBeDisabled();
+  expect(screen.queryByLabelText('certNo')).not.toBeInTheDocument();
 });
 
 it('does not print when SAP returns no certificate data', async () => {
@@ -36,6 +37,7 @@ it('does not print when SAP returns no certificate data', async () => {
   fireEvent.click(print());
   expect(window.print).not.toHaveBeenCalled();
   expect(print()).toBeDisabled();
+  expect(screen.queryByLabelText('certNo')).not.toBeInTheDocument();
 });
 
 it('prints a successfully fetched certificate', async () => {
@@ -59,7 +61,24 @@ it('blocks printing during a new lookup and after it finds no data, even after s
   await waitFor(() => expect(screen.getByRole('button', { name: 'Fetch' })).toBeEnabled());
   fireEvent.click(print());
   expect(window.print).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('certNo')).toHaveValue('');
+  expect(screen.queryByLabelText('certNo')).not.toBeInTheDocument();
+});
+
+it('keeps a failed lookup hidden until a successful retry and clears the error on Reset', async () => {
+  mocks.fetch.mockRejectedValueOnce(new Error('Inspection lot status UD is missing'));
+  open(); fetch();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Fetch' })).toBeEnabled());
+  expect(screen.queryByLabelText('certNo')).not.toBeInTheDocument();
+  expect(print()).toBeDisabled();
+  fetch();
+  await waitFor(() => expect(print()).toBeEnabled());
+  expect(screen.getByLabelText('certNo')).toHaveValue('CAL/123');
+  mocks.fetch.mockRejectedValueOnce(new Error('No data found'));
+  fetch();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Fetch' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(screen.queryByLabelText('certNo')).not.toBeInTheDocument();
+  expect(print()).toBeDisabled();
 });
 
 it.each(['Plant', 'Maintenance Order No', 'Inspection Lot No'])('does not print a certificate for a different %s', async label => {
@@ -88,7 +107,7 @@ it('selects the SAP Plant code and description and sends that code in the certif
   fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
   fireEvent.click(await screen.findByText('3000 – HO-Re Sustainability Limited'));
   expect(screen.getByLabelText('Plant')).toHaveValue('3000');
-  expect(screen.getByLabelText('plantName')).toHaveValue('HO-Re Sustainability Limited');
+  expect(screen.queryByLabelText('plantName')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
   fireEvent.click(await screen.findByText('0001 – Werk 0001'));
   expect(mocks.plants).toHaveBeenCalledTimes(1);
