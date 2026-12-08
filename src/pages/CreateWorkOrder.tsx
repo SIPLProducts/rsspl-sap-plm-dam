@@ -737,7 +737,10 @@ const CreateWorkOrder = () => {
     const latestForm = formRef.current;
     const latestOperations = operationsRef.current;
     const latestComponents = componentsRef.current;
-    const componentOperNos = latestComponents.map((_, idx) => componentCellValue(idx, ['OPER_NO']).trim());
+    const liveComps = (() => { const l: any = liveDetails || {}; const k = Object.keys(l).find(x => x.toUpperCase() === 'COMPONENTS'); return Array.isArray(l[k as string]) ? l[k as string] : []; })();
+    const componentOperNos = latestComponents.map((_, idx) => (componentCellValue(idx, ['OPER_NO']).trim()
+      || componentCellValue(idx, ['ACTIVITY', 'VORNR']).trim()
+      || String(pickByAliases(liveComps[idx] || {}, ['OPER_NO', 'ACTIVITY', 'VORNR']) ?? '').trim()));
     const missingOper = componentOperNos.findIndex(v => !v);
     if (!isDisplayMode && missingOper >= 0) {
       const item = String((latestComponents[missingOper] as any)?.ItemNumber || (missingOper + 1) * 10);

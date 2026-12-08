@@ -11,3 +11,14 @@ describe('component OPER_NO', () => {
     expect(missingComponentOperNo(['10'])).toBe(-1);
   });
 });
+
+describe('component operation key in ACTIVITY shape', () => {
+  it('writes into ACTIVITY when the row has no OPER_NO', () => {
+    const p: any = { COMPONENTS: [{ ACTIVITY: '', MATNR: 'M' }] };
+    applyWorkOrderComponentOperNos(p, ['0010']);
+    expect(p.COMPONENTS[0]).toEqual({ ACTIVITY: '0010', MATNR: 'M' });
+  });
+  it('still reports a component with no operation', () => {
+    expect(missingComponentOperNo(['0010', ''])).toBe(1);
+  });
+});

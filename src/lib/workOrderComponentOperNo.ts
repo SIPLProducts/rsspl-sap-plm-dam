@@ -6,7 +6,9 @@ export function applyWorkOrderComponentOperNos(payload: Record<string, unknown>,
   rows.forEach((row, i) => {
     if (!row || typeof row !== 'object' || !operNos[i]) return;
     const r = row as Record<string, unknown>;
-    const existing = Object.keys(r).find(k => k.toUpperCase() === 'OPER_NO') || 'OPER_NO';
+    // Use the key the configured row already has: OPER_NO (older shape) or ACTIVITY/VORNR (newer Change shape).
+    const keys = Object.keys(r);
+    const existing = keys.find(k => k.toUpperCase() === 'OPER_NO') || keys.find(k => k.toUpperCase() === 'ACTIVITY') || keys.find(k => k.toUpperCase() === 'VORNR') || 'OPER_NO';
     r[existing] = operNos[i];
   });
   return payload;
