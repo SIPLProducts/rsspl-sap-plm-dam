@@ -182,7 +182,7 @@ const GatePassScreen = () => {
     busy.current = true; setLoading(true);
     try {
       const r = await call(a, sap, no, items, needRemarks ? String(c.value || '') : undefined);
-      if (r.ok) { apply(r); loadedFor.current = ''; }
+      if (r.ok) { apply(r); loadedFor.current = ''; if (userListScreen) setPasses(null); }
       await Swal.fire({ icon: r.ok ? 'success' : 'error', text: r.message || (r.ok ? 'Done.' : 'SAP did not confirm the request.') });
     } finally { busy.current = false; setLoading(false); }
   };

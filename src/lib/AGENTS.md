@@ -25,3 +25,6 @@
 - Screen labels omit SAP keys via displayFieldLabel (display-only); payloads keep raw keys.
 - API Settings reads of configs/systems/middleware are single-flight with a short reuse window cleared by every settings write, and default-API seeding runs once per session and skips existing name+method+system and only adds defaults for a confirmed admin session (an empty read is not proof of no APIs); the database enforces one API per name+method+system, so duplicates and repeated reads cannot recur.
 - The Measuring Document List API is a GET to */mes_document/doc whose body template wraps filters in a `list` object (told apart from Display/Point Fetch/Equipment Points by template shape); every screen filter, blank included, replaces the template sample.
+
+# Gate Pass user-scoped reads
+- `sapGatePassList` isolates USERID-only GET arrays for Display and three approval screens; filter exact gpType and selected SAP environment, map explicit nested stage statuses, and coalesce concurrent reads. Existing action POST success rules and Report PUTs remain separate to preserve SAP write contracts.

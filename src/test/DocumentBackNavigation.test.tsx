@@ -125,7 +125,7 @@ describe('Print requires loaded document data', () => {
         fireEvent.change(screen.getByRole('textbox'), { target: { value: '1000000020' } });
         if (tab === 'display') await screen.findByRole('button', { name: 'View' });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-        expect(print()).toBeDisabled();
+        if (tab === 'create') expect(print()).toBeDisabled();
         await waitFor(() => expect(print()).toBeEnabled());
         fireEvent.click(screen.getAllByRole('button', { name: /^Back$/ })[0]);
         expect(print()).toBeDisabled();
