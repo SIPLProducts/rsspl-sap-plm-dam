@@ -23,3 +23,11 @@ describe('Measuring Document List API', () => {
     expect(rows).toEqual([{ measDoc: '1', point: '5', position: 'RUNNING HOURS', pointText: 'Air Compressor Running Hours', equipment: '100000052', date: '2026-09-25', time: '10:00:00', cancelled: '', reading: '', counter: '', difference: '', unit: 'HR', annualEstimate: '5840', createdBy: 'SARVIINFO2', createdOn: '2026-09-25', createdAt: '13:35:54' }]);
   });
 });
+
+describe('Measuring Document List empty replies', () => {
+  it('shows no rows for empty or all-blank SAP replies', () => {
+    expect(parseMeasuringDocumentList('')).toEqual([]);
+    expect(parseMeasuringDocumentList('[]')).toEqual([]);
+    expect(parseMeasuringDocumentList(JSON.stringify([{ MEAS_DOC: '', POINT: '', EQUNR: '' }]))).toEqual([]);
+  });
+});
