@@ -24,6 +24,8 @@ const CalibrationCertificate = () => {
   const set = (k: string, x: string) => setValues(p => ({ ...p, [k]: x }));
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadedFor, setLoadedFor] = useState('');
+  const canPrint = loaded && !loading && loadedFor === JSON.stringify(head);
   const orderInput = useRef<HTMLInputElement>(null);
   const goBack = () => {
     if (loading) return;
@@ -31,12 +33,18 @@ const CalibrationCertificate = () => {
     else navigate('/calibration');
   };
   const fetchFromSap = async () => {
+    if (loading) return;
+    const requestedHead = JSON.stringify(head);
+    setLoaded(false);
+    setLoadedFor('');
+    setValues({});
     setLoading(true);
     try {
       const r = await fetchCalibrationCertificate({ orderType: CALIBRATION_ORDER_TYPE, ...head });
       if (r.type) setType(r.type);
       setValues(r.values);
       setLoaded(true);
+      setLoadedFor(requestedHead);
       toast.success('Calibration certificate loaded from SAP');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Unable to fetch calibration certificate');
@@ -47,7 +55,8 @@ const CalibrationCertificate = () => {
       <style>{`@media print {
         @page { size: A4 portrait; margin: 10mm; }
         body * { visibility: hidden !important; }
-        .cal-print, .cal-print * { visibility: visible !important; }
+        .cal-print, .cal-print * { visibility: ${canPrint ? 'visible' : 'hidden'} !important; }
+        ${canPrint ? '' : '.cal-print { display: none !important; }'}
         .cal-print { position: absolute; left: 0; top: 0; width: 100%; }
         .cal-print tr, .cal-sign { break-inside: avoid; }
         .no-print { display: none !important; }
@@ -69,7 +78,7 @@ const CalibrationCertificate = () => {
         </div>
         <div className="flex items-end gap-2">
           <Button variant="outline" onClick={fetchFromSap} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch</Button>
-          <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button>
+          <Button disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>
           <Button variant="outline" onClick={() => { setLoaded(false); setValues({}); setHead({ plant: '', order: '', lot: '' }); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
         </div>
       </CardContent></Card>
