@@ -67,17 +67,6 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Responsible CCtr', aliases: ['KOSTV', 'RESPCCTR'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT'], size: 'sm' },
     { label: 'Profit Center', aliases: ['PRCTR'], textAliases: ['PRCTR_TXT', 'PRCTR_TEXT'], size: 'sm' },
     { label: 'Object Class', aliases: ['SCOPE', 'CLAS', 'OBJECTCLASS'], size: 'sm' },
-    { label: 'Processing group', aliases: ['PLGKZ', 'PROCESS_GROUP'], size: 'xs' },
-    { label: 'Maintenance Plant', aliases: ['MAIN_PLANT'], size: 'xs' },
-    { label: 'WBS Element', aliases: ['PSPEL'], size: 'md' },
-    { label: 'Project Definition', aliases: ['PSPID', 'PROJN'], size: 'md' },
-    { label: 'Subnetwrk of/Oprtn.', aliases: ['AUFNT'], pairAliases: ['APLZT'], size: 'sm' },
-    { label: 'Ref. Element PM/PS', aliases: ['PSPRF'], size: 'lg' },
-  ] },
-  { key: 'sap-cockpit', tab: 'additional', title: 'Component Maintenance Cockpit Control', layout: 'sap-rows', slots: [
-    { label: 'Order Code', aliases: ['ORDER_CODE'], size: 'xs' },
-    { label: 'Priority', aliases: ['CMC_PRIO'], size: 'xs' },
-    { label: 'Prio.Manually Chgd', aliases: ['PRIO_MANUAL'], kind: 'checkbox' },
   ] },
   { key: 'sap-location', tab: 'location', title: 'Location data', layout: 'sap-rows', slots: [
     { label: 'MaintPlant', aliases: ['SWERK'], textAliases: ['SWERK_TXT', 'PLANT_NAME', 'NAME1'], size: 'xs' },
