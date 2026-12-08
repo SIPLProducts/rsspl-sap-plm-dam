@@ -1,5 +1,6 @@
-import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, loadSapConfigs, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
+import { getSapSession } from '@/lib/sapLogin';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -84,8 +85,15 @@ export const findRgpRecord = (body: unknown, rlNo: string, want: GatePassType = 
   return hit ? normalizeRgpRecord(hit) : null;
 };
 
+/** RL reads use the current web user, never a saved sample when a SAP session exists. */
+export const buildRlDisplayPayload = (config: SapApiConfig) => {
+  let template: Rec = {};
+  try { const parsed = JSON.parse(config.bodyTemplate || '{}'); if (isObj(parsed)) template = parsed; } catch { /* old bodyless config */ }
+  return { WEB_USER: getSapSession()?.user?.trim() || str(get(template, 'WEB_USER')) || resolveConfig(config).username.trim() };
+};
+
 export const fetchRgpRecord = async (config: SapApiConfig, rlNo: string, want: GatePassType = 'RGP') => {
-  const res = await callSapViaProxy({ ...config, method: 'GET' });
+  const res = await callSapViaProxy({ ...config, method: 'GET' }, buildRlDisplayPayload(config), { fetchCsrfOnRead: false });
   if (res.status < 200 || res.status >= 300) throw new Error(sapMessage(res.body) || `SAP returned HTTP ${res.status}.`);
   return findRgpRecord(res.body, rlNo, want);
 };
@@ -101,7 +109,7 @@ export const listRgpRecords = (body: unknown, want: GatePassType = 'RGP'): RgpRe
 };
 
 export const fetchRgpRecords = async (config: SapApiConfig, want: GatePassType = 'RGP') => {
-  const res = await callSapViaProxy({ ...config, method: 'GET' });
+  const res = await callSapViaProxy({ ...config, method: 'GET' }, buildRlDisplayPayload(config), { fetchCsrfOnRead: false });
   if (res.status < 200 || res.status >= 300) throw new Error(sapMessage(res.body) || `SAP returned HTTP ${res.status}.`);
   return listRgpRecords(res.body, want);
 };

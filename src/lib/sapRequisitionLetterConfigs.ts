@@ -29,7 +29,7 @@ export const REQUISITION_LETTER_CONFIGS = [
   make('rl-reject', 'RL Reject', 'Reject a Requisition Letter', 'POST', RL_PATH, { ACTION: 'REJECT', RL_NO: '', WEB_USER: '', REJECTION_REMARKS: '' }),
   make('rl-revoke', 'RL Revoke', 'Revoke a Requisition Letter action', 'POST', RL_PATH, { ACTION: 'REVOKE', RL_NO: '', WEB_USER: '', REMARKS: '' }),
   make('rl-change', 'RL Change', 'Change a Requisition Letter', 'POST', RL_PATH, { RL_NO: '1000000003', ...header, PURPOSE: 'Test Purpose', ITEMS: items(4) }),
-  make('rl-display', 'RL Display', 'Display Requisition Letters', 'GET', RL_PATH, undefined),
+  make('rl-display', 'RL Display', 'Display Requisition Letters', 'GET', RL_PATH, { WEB_USER: '2001' }),
   make('rl-report', 'RL Report', 'Requisition Letter report', 'POST', RL_REPORT_PATH, {
     PLANT: [{ LOW: '3750', HIGH: '' }], PASS_DATE: [{ LOW: '', HIGH: '' }],
     DEPARTMENT: [{ LOW: 'Electrical', HIGH: '' }], MNTNCE_ORDER: [], PURCHASE_ORDER: [],
