@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { mockMeasuringDocuments } from '@/data/mockData';
 import { Plus, Search, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 
 const characteristics = [...new Set(mockMeasuringDocuments.map(md => md.Characteristic))];
 const equipments = [...new Set(mockMeasuringDocuments.map(md => md.Equipment))];
@@ -46,11 +45,6 @@ const MeasuringDocuments = () => {
     return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
   }, [filtered]);
 
-  const pointData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(md => { counts[md.MeasuringPoint] = (counts[md.MeasuringPoint] || 0) + 1; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
 
   return (
     <div className="space-y-6">
@@ -115,23 +109,6 @@ const MeasuringDocuments = () => {
             </CardContent>
           </Card>
         ))}
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="glass-card">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">By Point ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={pointData} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={60} label={({ name, count }) => `${name} (${count})`}>
-                  {pointData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Table */}
