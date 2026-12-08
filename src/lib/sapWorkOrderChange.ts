@@ -158,7 +158,7 @@ const buildItemRow = (
   return row;
 };
 
-const ACT_KEY = /^(OP_ACT|COM_ACT|COMP_ACT)$/i;
+const ACT_KEY = /^(OP_ACT|COM_ACT|COMP_ACT|SER_ACT)$/i;
 const normCompare = (value: unknown) => {
   let text = String(value ?? '').trim().toUpperCase();
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) text = text.replace(/-/g, '');
@@ -180,6 +180,16 @@ export const markItemAction = (row: Record<string, unknown>, live: Record<string
     return normCompare(value) !== normCompare(DATE_KEYS.test(key) ? sapDate(liveValue) : liveValue);
   });
   row[act] = changed ? 'CHANGE' : '';
+  return row;
+};
+
+/** Live SAP row the screen no longer has: template blanks + live values, action DELETE. */
+const deletedRow = (tRow: Record<string, unknown>, live: Record<string, unknown>, act: string) => {
+  const row: Record<string, unknown> = {};
+  Object.keys(tRow).forEach(key => { row[key] = blankOf(tRow[key]); });
+  Object.keys(row).forEach(key => setConfiguredKey(row, [key], readCaseInsensitive(live, key)));
+  const actKey = Object.keys(row).find(key => ACT_KEY.test(key)) || act;
+  row[actKey] = 'DELETE';
   return row;
 };
 
@@ -220,6 +230,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       });
       return markItemAction(built, live);
     });
+    const opIds = (screen.Operations || []).map(op => op.OperationNumber);
+    lives.filter(live => !opIds.some(id => sameId(readCaseInsensitive(live, 'ACTIVITY', 'VORNR'), id)))
+      .forEach(live => (payload[opKey] as unknown[]).push(deletedRow(tRow, live, 'OP_ACT')));
   }
   const compKey = Object.keys(template).find(key => key.toUpperCase() === 'COMPONENTS');
   if (compKey) {
@@ -235,6 +248,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       });
       return markItemAction(built, live);
     });
+    const compIds = (screen.Components || []).map(comp => comp.ItemNumber);
+    lives.filter(live => !compIds.some(id => sameId(readCaseInsensitive(live, 'ITEMNO', 'POSNR'), id)))
+      .forEach(live => (payload[compKey] as unknown[]).push(deletedRow(tRow, live, 'COM_ACT')));
   }
   const serKey = Object.keys(template).find(key => key.toUpperCase() === 'SERVICES');
   if (serKey) {
@@ -242,6 +258,7 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
     const lives = liveRows('SERVICES');
     const str = (v: unknown) => String(v ?? '').trim();
     const services: Record<string, unknown>[] = [];
+    const matched = new Set<Record<string, unknown>>();
     (screen.Operations || []).forEach((op, index) => {
       let lines: unknown = [];
       try { lines = JSON.parse(screen.OperationExternals?.[index]?.SERVICES || '[]'); } catch { lines = []; }
@@ -260,10 +277,13 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
         set('GROSS_PRICE', str(line.BRTWR));
         set('CURRENCY', str(line.WAERS));
         set('NET_VALUE', str(line.NETWR));
-        row.SER_ACT = live ? 'CHANGE' : 'CREATE';
+        if (live) matched.add(live);
+        const changed = !live || ['QUANTITY', 'GROSS_PRICE', 'CURRENCY', 'NET_VALUE'].some(key => normCompare(row[key]) !== normCompare(readCaseInsensitive(live, key)));
+        row.SER_ACT = !live ? 'CREATE' : changed ? 'CHANGE' : '';
         services.push({ SER_ACT: row.SER_ACT, ...row });
       });
     });
+    lives.filter(live => !matched.has(live)).forEach(live => services.push({ SER_ACT: 'DELETE', ...deletedRow(tRow, live, 'SER_ACT') }));
     payload[serKey] = services;
   }
   return payload;
