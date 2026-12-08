@@ -6,7 +6,9 @@ type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
 const get = (r: Rec, ...keys: string[]) => {
   for (const k of keys) {
-    const key = Object.keys(r).find(x => x.toLowerCase() === k.toLowerCase());
+    // SAP may reply in UPPER_SNAKE (RL_NO) or camelCase (rlNo); compare ignoring case and underscores.
+    const want = k.replace(/_/g, '').toLowerCase();
+    const key = Object.keys(r).find(x => x.toLowerCase() === k.toLowerCase()) ?? Object.keys(r).find(x => x.replace(/_/g, '').toLowerCase() === want);
     if (key && r[key] !== undefined && r[key] !== null) return r[key];
   }
   return undefined;
