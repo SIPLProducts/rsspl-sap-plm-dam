@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import CalibrationCertificate from '@/pages/CalibrationCertificate';
 import { mapCalibrationResponse } from '@/lib/sapCalibration';
 
-const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), plants: vi.fn() }));
+vi.mock('@/lib/userManagementService', () => ({ fetchPlants: mocks.plants }));
 vi.mock('@/lib/sapCalibration', async importOriginal => ({
   ...await importOriginal<object>(), fetchCalibrationCertificate: mocks.fetch,
 }));
@@ -18,7 +19,7 @@ const fetch = () => fireEvent.click(screen.getByRole('button', { name: 'Fetch' }
 function open() {
   render(<MemoryRouter initialEntries={['/calibration/certificate?plant=3750&order=240000000004&lot=123']}><CalibrationCertificate /></MemoryRouter>);
 }
-beforeEach(() => { mocks.fetch.mockReset().mockResolvedValue(certificate()); vi.spyOn(window, 'print').mockImplementation(() => {}); });
+beforeEach(() => { mocks.plants.mockReset().mockResolvedValue({ ok: true, connected: true, plants: [{ code: '0001', name: 'Werk 0001' }, { code: '3000', name: 'HO-Re Sustainability Limited' }] }); mocks.fetch.mockReset().mockResolvedValue(certificate()); vi.spyOn(window, 'print').mockImplementation(() => {}); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it('does not print before any certificate is found', () => {
@@ -77,4 +78,18 @@ it('does not print after Reset', async () => {
   fireEvent.click(print());
   expect(window.print).not.toHaveBeenCalled();
   expect(print()).toBeDisabled();
+});
+
+it('selects the SAP Plant code and description and sends that code in the certificate lookup', async () => {
+  open();
+  expect(mocks.plants).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
+  fireEvent.click(await screen.findByText('3000 – HO-Re Sustainability Limited'));
+  expect(screen.getByLabelText('Plant')).toHaveValue('3000');
+  expect(screen.getByLabelText('plantName')).toHaveValue('HO-Re Sustainability Limited');
+  fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
+  fireEvent.click(await screen.findByText('0001 – Werk 0001'));
+  expect(mocks.plants).toHaveBeenCalledTimes(1);
+  fetch();
+  await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith({ orderType: 'ZM04', plant: '0001', order: '240000000004', lot: '123' }));
 });
