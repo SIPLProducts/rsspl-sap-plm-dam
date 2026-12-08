@@ -84,7 +84,8 @@ it('keeps a failed lookup hidden until a successful retry and clears the error o
 it.each(['Plant', 'Maintenance Order No', 'Inspection Lot No'])('does not print a certificate for a different %s', async label => {
   open(); fetch();
   await waitFor(() => expect(print()).toBeEnabled());
-  fireEvent.change(screen.getByLabelText(label), { target: { value: '999' } });
+  if (label === 'Plant') { await screen.findByText('3000 – HO-Re Sustainability Limited'); fireEvent.change(screen.getByLabelText(label), { target: { value: '3000' } }); }
+  else fireEvent.change(screen.getByLabelText(label), { target: { value: '999' } });
   fireEvent.click(print());
   expect(window.print).not.toHaveBeenCalled();
   expect(print()).toBeDisabled();
@@ -99,19 +100,20 @@ it('does not print after Reset', async () => {
   expect(print()).toBeDisabled();
 });
 
-it('selects the SAP Plant code and description and sends that code in the certificate lookup', async () => {
-  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-  Element.prototype.scrollIntoView = vi.fn();
+it('selects the SAP Plant from the dropdown and sends that code in the certificate lookup', async () => {
   open();
-  expect(mocks.plants).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
-  fireEvent.click(await screen.findByText('3000 – HO-Re Sustainability Limited'));
-  expect(screen.getByLabelText('Plant')).toHaveValue('3000');
-  expect(screen.queryByLabelText('plantName')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
-  fireEvent.click(await screen.findByText('0001 – Werk 0001'));
+  await screen.findByText('3000 – HO-Re Sustainability Limited');
+  fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '0001' } });
+  expect(screen.getByLabelText('Plant')).toHaveValue('0001');
   expect(mocks.plants).toHaveBeenCalledTimes(1);
   fetch();
   await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith({ orderType: 'ZM04', plant: '0001', order: '240000000004', lot: '123' }));
-  vi.unstubAllGlobals();
+});
+
+it('shows certificate dates as DD-MM-YYYY', () => {
+  const r = mapCalibrationResponse({ CERTIFICATE_HEADER: { CERTIFICATE_NO: 'X', DATE_CALIBRATION: '2026-12-07', VALID_UPTO: '20271206', DATE_OF_ISSUE: '0000-00-00' }, PRT_EQUIPMENT: [{ VALIDITY: '2021-03-01' }] });
+  expect(r.values.calDate).toBe('07-12-2026');
+  expect(r.values.validUpto).toBe('06-12-2027');
+  expect(r.values.issueDate).toBe('');
+  expect(r.values.m0_validity).toBe('01-03-2021');
 });

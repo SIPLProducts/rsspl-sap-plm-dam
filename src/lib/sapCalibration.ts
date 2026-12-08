@@ -15,7 +15,14 @@ export const findCalibrationConfig = (configs = getActiveConfigs('POST')): SapAp
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec => (v && typeof v === 'object' && !Array.isArray(v) ? v as Rec : {});
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
-const date = (v: unknown) => { const t = s(v); return /^0{4}-?0{2}-?0{2}$/.test(t) ? '' : t; };
+// Certificate dates are shown as DD-MM-YYYY.
+export const calDate = (v: unknown) => {
+  const t = s(v);
+  if (/^0{4}-?0{2}-?0{2}$/.test(t)) return '';
+  const m = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(t);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : t;
+};
+const date = calDate;
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? '' : String(v));
 
 export const calibrationTypeFor = (nomenclature: string): CalibrationType | undefined => {
