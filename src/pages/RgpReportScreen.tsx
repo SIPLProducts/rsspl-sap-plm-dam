@@ -20,9 +20,9 @@ const ALL = '__all__';
 const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const STATUS: Record<string, string> = { P: 'Pending', A: 'Approved', R: 'Rejected' };
 
-const RangeField = ({ label, low, high, onLow, onHigh, type = 'text', max, list }: { label: string; low: string; high: string; onLow: (v: string) => void; onHigh: (v: string) => void; type?: string; max?: number; list?: string }) => (
+const RangeField = ({ label, low, high, onLow, onHigh, type = 'text', max, list, required = false }: { label: string; low: string; high: string; onLow: (v: string) => void; onHigh: (v: string) => void; type?: string; max?: number; list?: string; required?: boolean }) => (
   <div className="space-y-1.5">
-    <Label>{label}</Label>
+    <Label>{label}{required && <span className="text-destructive"> *</span>}</Label>
     <div className="flex items-center gap-2">
       {list === 'report-plant-list' ? <PlantF4Input placeholder="From" value={low} onChange={onLow} aria-label={`${label} from`} /> : <Input type={type} maxLength={max} list={list} placeholder="From" value={low} onChange={e => onLow(e.target.value)} aria-label={`${label} from`} />}
       <span className="text-xs text-muted-foreground">to</span>
@@ -72,7 +72,7 @@ const RgpReportScreen = () => {
         <CardHeader><CardTitle className="text-base">Filters</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid max-w-xl gap-4">
-            <RangeField label="Plant" low={f.plantLow} high={f.plantHigh} onLow={set('plantLow')} onHigh={set('plantHigh')} max={4} list="report-plant-list" />
+            <RangeField label="Plant" required low={f.plantLow} high={f.plantHigh} onLow={set('plantLow')} onHigh={set('plantHigh')} max={4} list="report-plant-list" />
             <datalist id="report-plant-list">{SAP_PLANTS.map(pl => <option key={pl.code} value={pl.code}>{pl.name}</option>)}</datalist>
             <RangeField label="Date" type="date" low={f.dateLow} high={f.dateHigh} onLow={set('dateLow')} onHigh={set('dateHigh')} />
             <div className="space-y-1.5">

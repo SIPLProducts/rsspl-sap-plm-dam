@@ -2,16 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { buildRgpReportPayload, parseRgpReport, EMPTY_REPORT_FILTERS, validateRgpReportFilters } from '@/lib/sapRgpReport';
 
 describe('RGP report range validation', () => {
-  it('accepts empty and valid ranges', () => {
-    expect(validateRgpReportFilters(EMPTY_REPORT_FILTERS)).toBe('');
-    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, orderLow: '210000000201', orderHigh: '230000000002' })).toBe('');
+  it('requires a Plant before searching', () => {
+    expect(validateRgpReportFilters(EMPTY_REPORT_FILTERS)).toBe('Plant is required.');
+    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantHigh: '1083' })).toBe('Plant is required.');
   });
-  it('rejects "To" without "From"', () => {
-    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantHigh: '1083' })).toMatch(/^Plant/);
+  it('accepts a Plant with empty and valid ranges', () => {
+    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantLow: '1083' })).toBe('');
+    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantLow: '1083', orderLow: '210000000201', orderHigh: '230000000002' })).toBe('');
   });
   it('rejects "To" lower than "From" for orders and dates', () => {
-    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, poLow: '4500000010', poHigh: '4500000002' })).toMatch(/^Purchase Order/);
-    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, dateLow: '2026-09-30', dateHigh: '2026-09-01' })).toMatch(/^Date/);
+    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantLow: '1083', poLow: '4500000010', poHigh: '4500000002' })).toMatch(/^Purchase Order/);
+    expect(validateRgpReportFilters({ ...EMPTY_REPORT_FILTERS, plantLow: '1083', dateLow: '2026-09-30', dateHigh: '2026-09-01' })).toMatch(/^Date/);
   });
   it('reads the requester name from report rows', () => {
     expect(parseRgpReport({ RECORDS: [{ RL_NO: '1000000003', REQ_NAME: 'SARVIINFO' }] })[0].reqName).toBe('SARVIINFO');

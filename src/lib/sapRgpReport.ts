@@ -23,8 +23,9 @@ const cmp = (a: string, b: string) => {
   return a.localeCompare(b);
 };
 
-/** Returns a message for the first invalid range, or '' when all ranges are valid. */
+/** Returns a message for the first invalid filter, or '' when all filters are valid. Plant is mandatory. */
 export const validateRgpReportFilters = (f: RgpReportFilters) => {
+  if (!f.plantLow.trim()) return 'Plant is required.';
   const checks: Array<[string, string, string]> = [
     ['Plant', f.plantLow, f.plantHigh], ['Date', f.dateLow, f.dateHigh],
     ['Maintenance Order', f.orderLow, f.orderHigh], ['Purchase Order', f.poLow, f.poHigh],
