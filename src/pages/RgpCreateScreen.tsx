@@ -1,3 +1,4 @@
+import { EquipmentF4Cell, MaterialTypeSelect } from '@/components/shared/RlItemFields';
 import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
@@ -137,8 +138,8 @@ const RgpCreateScreen = () => {
                 <td className="p-2 text-muted-foreground">{i + 1}</td>
                 <td className="p-2"><Input maxLength={40} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, f.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                 <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
-                  <td className="p-2"><Input maxLength={18} value={r.equipmentNo} onChange={e => setRow(i, 'equipmentNo', e.target.value)} /></td>
-                  <td className="p-2"><Input maxLength={20} placeholder="e.g. DEFECTIVE" value={r.materialType} onChange={e => setRow(i, 'materialType', e.target.value.toUpperCase())} /></td>
+                  <td className="p-2"><EquipmentF4Cell label={`Equipment No. ${i + 1}`} value={r.equipmentNo} onChange={v => setRow(i, 'equipmentNo', v)} /></td>
+                  <td className="p-2"><MaterialTypeSelect label={`Material Type ${i + 1}`} value={r.materialType} onChange={v => setRow(i, 'materialType', v)} /></td>
                 <td className="p-2"><Input maxLength={3} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                 <td className="p-2">
                   <Input inputMode="numeric" maxLength={6} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/\D/g, ''))} />
