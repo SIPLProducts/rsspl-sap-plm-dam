@@ -23,3 +23,4 @@
 - SAP action result messages show SAP's own MESSAGE text alone; app wording is only a fallback when SAP sends none.
 - Number boxes never step on mouse wheel: `numberWheelGuard` (installed once in main.tsx) blurs a focused number input on scroll, so no screen needs its own handling.
 - Screen labels omit SAP keys via displayFieldLabel (display-only); payloads keep raw keys.
+- API Settings reads of configs/systems/middleware are single-flight with a short reuse window cleared by every settings write, and default-API seeding runs once per session and skips existing name+method+address, so duplicates and repeated reads cannot recur.
