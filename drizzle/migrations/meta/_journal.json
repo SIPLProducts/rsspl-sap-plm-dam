@@ -22,6 +22,13 @@
       "when": 1796721167308,
       "tag": "0002_dedupe_sap_api_configs",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796721992767,
+      "tag": "0003_sap_api_configs_unique_name_method",
+      "breakpoints": true
     }
   ]
 }

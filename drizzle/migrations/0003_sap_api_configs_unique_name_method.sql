@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS sap_api_configs_name_method_system_unique ON public.sap_api_configs (lower(name), method, system);

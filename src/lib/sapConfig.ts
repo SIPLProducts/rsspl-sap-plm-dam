@@ -739,22 +739,29 @@ export const upsertSapConfig = async (cfg: any, previousId = cfg.id): Promise<Sa
 };
 
 /** Identity used to tell whether a default API already exists. */
-export const sapConfigIdentityKey = (name: unknown, method: unknown, endpoint: unknown) =>
-  `${String(name ?? '').trim().toLowerCase()}|${String(method ?? '').trim().toUpperCase()}|${String(endpoint ?? '').trim()}`;
+export const sapConfigIdentityKey = (name: unknown, method: unknown, system: unknown) =>
+  `${String(name ?? '').trim().toLowerCase()}|${String(method ?? '').trim().toUpperCase()}|${String(system ?? '').trim()}`;
 
 /** Insert many configs (used to seed defaults on first load). */
 export const bulkInsertSapConfigs = async (cfgs: any[]): Promise<void> => {
   invalidateSapSettingsReads();
   if (!cfgs.length) return;
   const rows = await withDemoAdmin(async () => {
-    // Skip any default that already exists (same name, method and address), so
+    // Skip any default that already exists (same name, method and SAP system), so
     // repeated or overlapping seeding never stores a second copy.
+    // An empty list can mean "not allowed to read yet", not "nothing saved".
+    // Only add defaults when an admin session confirms what already exists.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user?.id;
+    if (!userId) throw new Error('Sign-in not ready; default APIs were not added.');
+    const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+    if (!isAdmin) throw new Error('Only an admin can add default APIs.');
     const { data: existing, error: readError } = await supabase
-      .from('sap_api_configs').select('name, method, endpoint_path');
+      .from('sap_api_configs').select('name, method, system');
     if (readError) throw readError;
-    const seen = new Set((existing ?? []).map((r: any) => sapConfigIdentityKey(r.name, r.method, r.endpoint_path)));
+    const seen = new Set((existing ?? []).map((r: any) => sapConfigIdentityKey(r.name, r.method, r.system)));
     const fresh = cfgs.map(c => configToRow({ ...c, id: ensureUuid(c.id) })).filter((r: any) => {
-      const key = sapConfigIdentityKey(r.name, r.method, r.endpoint_path);
+      const key = sapConfigIdentityKey(r.name, r.method, r.system);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
