@@ -81,6 +81,8 @@ it('does not print after Reset', async () => {
 });
 
 it('selects the SAP Plant code and description and sends that code in the certificate lookup', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
   open();
   expect(mocks.plants).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Select plant' }));
@@ -92,4 +94,5 @@ it('selects the SAP Plant code and description and sends that code in the certif
   expect(mocks.plants).toHaveBeenCalledTimes(1);
   fetch();
   await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith({ orderType: 'ZM04', plant: '0001', order: '240000000004', lot: '123' }));
+  vi.unstubAllGlobals();
 });
