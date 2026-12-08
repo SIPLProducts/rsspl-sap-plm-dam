@@ -210,7 +210,8 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
   Object.keys(payload).forEach(key => { if (DATE_KEYS.test(key)) payload[key] = sapDate(payload[key]); });
 
   const liveRows = (key: string) => {
-    const list = readCaseInsensitive(sap, key) ?? readCaseInsensitive(configured, key);
+    const fromSap = readCaseInsensitive(sap, key);
+    const list = Array.isArray(fromSap) ? fromSap : readCaseInsensitive(configured, key);
     return Array.isArray(list) ? list.map(asRecord) : [];
   };
   const opKey = Object.keys(template).find(key => key.toUpperCase() === 'OPERATIONS');

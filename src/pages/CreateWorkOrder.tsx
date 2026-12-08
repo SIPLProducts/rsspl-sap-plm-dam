@@ -800,7 +800,8 @@ const CreateWorkOrder = () => {
       ...latestForm,
       OrderNumber: latestForm.OrderNumber || decodedOrderNumber,
       ConfiguredPayload: configuredPayload,
-      SapResponse: configuredPayload,
+      // Compare against the order as SAP returned it, so lines added on screen are CREATE.
+      SapResponse: Object.keys(liveDetails || {}).length ? liveDetails : configuredPayload,
       Edits: edits,
       Operations: latestOperations,
       Components: latestComponents,
