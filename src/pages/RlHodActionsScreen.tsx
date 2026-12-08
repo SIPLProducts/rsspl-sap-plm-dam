@@ -199,9 +199,9 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
               <Textarea id="hod-remarks" value={remarks} maxLength={255} onChange={e => setRemarks(e.target.value)} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="success" disabled={!!busy} onClick={() => act('Approve')}>{icon('Approve', CheckCircle2)}Approve</Button>
-              <Button variant="destructive" disabled={!!busy} onClick={() => act('Reject')}>{icon('Reject', XCircle)}Reject</Button>
-              <Button variant="warning" disabled={!!busy} onClick={() => act('Revoke')}>{icon('Revoke', Undo2)}Revoke</Button>
+              <Button variant="success" disabled={!!busy || state === 'approved' || state === 'rejected'} onClick={() => act('Approve')}>{icon('Approve', CheckCircle2)}Approve</Button>
+              <Button variant="destructive" disabled={!!busy || state === 'approved' || state === 'rejected'} onClick={() => act('Reject')}>{icon('Reject', XCircle)}Reject</Button>
+              <Button variant="warning" disabled={!!busy || (state !== 'approved' && state !== 'rejected')} onClick={() => act('Revoke')}>{icon('Revoke', Undo2)}Revoke</Button>
             </div>
           </CardContent>
         </Card>

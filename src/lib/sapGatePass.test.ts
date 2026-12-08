@@ -27,6 +27,12 @@ describe('gate pass SAP', () => {
     h['plant-scm-head'].decision = 'approved';
     expect(canRevokeStage(h, 'store-incharge')).toBe(false);
   });
+  it('allows revoking a rejected stage', async () => {
+    const { emptyHistory, canRevokeStage } = await import('@/lib/gatePass');
+    const h = emptyHistory();
+    h['store-incharge'].decision = 'rejected';
+    expect(canRevokeStage(h, 'store-incharge')).toBe(true);
+  });
   it('parses aliases and succeeds only on success=true', () => {
     const r = parseGatePassReply(reply({ gpType: 'RGP' }), 'RGP');
     expect(r.ok && r.header.rlNo).toBe('1000000002');

@@ -151,7 +151,7 @@ const GatePassScreen = () => {
     if (busy.current || !no) return;
     const needRemarks = sap === 'REJECT_GP' || sap === 'REVOKE_GP';
     const c = await Swal.fire({ icon: 'question', text: confirmText, showCancelButton: true, confirmButtonText: 'Yes',
-      ...(needRemarks ? { input: 'text' as const, inputLabel: 'Remarks', inputAttributes: { maxlength: '40' }, inputValidator: (v: string) => (v.trim() ? null : 'Remarks are required.') } : {}) });
+      ...(needRemarks ? { input: 'text' as const, inputLabel: sap === 'REJECT_GP' ? 'Remarks' : 'Remarks (optional)', inputAttributes: { maxlength: '40' }, inputValidator: (v: string) => (sap === 'REJECT_GP' && !v.trim() ? 'Remarks are required.' : null) } : {}) });
     if (!c.isConfirmed) return;
     busy.current = true; setLoading(true);
     try {
