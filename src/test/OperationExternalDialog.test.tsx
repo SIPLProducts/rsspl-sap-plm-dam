@@ -29,4 +29,13 @@ describe('Operation External Processing popup', () => {
     render(<OperationExternalDialog open readOnly onOpenChange={() => {}} title="t" shortText="x" quantity="" unit="" drafts={{}} onConfirm={() => {}} />);
     expect(screen.queryByLabelText('OK')).not.toBeInTheDocument();
   });
+  it('keeps Operation Qty locked to the SAP value in Change', () => {
+    render(<OperationExternalDialog open onOpenChange={() => {}} title="t" shortText="x" quantity="5" unit="H" drafts={{}} onConfirm={() => {}} />);
+    const qty = screen.getByLabelText('Operation qty');
+    expect(qty).toHaveValue('5');
+    expect(qty).toHaveAttribute('readonly');
+    expect(qty).toHaveAttribute('tabindex', '-1');
+    fireEvent.change(qty, { target: { value: '9' } });
+    expect(qty).toHaveValue('5');
+  });
 });

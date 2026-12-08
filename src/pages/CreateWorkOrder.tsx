@@ -1249,7 +1249,7 @@ const CreateWorkOrder = () => {
           const number = String(op?.OperationNumber || pickByAliases(row, ['ACTIVITY', 'VORNR']) || (idx + 1) * 10).padStart(4, '0');
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalOpIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Operation ${number}`}
-            shortText={text} quantity={String(op?.NumberOfPersons ?? pickByAliases(row, ['ANZZL', 'MENGE']) ?? '')} unit={String(op?.Unit ?? pickByAliases(row, ['ARBEH', 'MEINH']) ?? '')}
+            shortText={text} quantity={String(pickByAliases(row, ['MENGE', 'ANZZL']) ?? '')} unit={String(pickByAliases(row, ['MEINH', 'ARBEH']) ?? '')}
             sapRow={row} sapServices={servicesForOperation(liveDetails, number)} drafts={drafts}
             onServiceLookup={isDisplayMode ? undefined : async ({ SERVICE_NUMBER, QUANTITY }) => {
               try {
