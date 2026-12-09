@@ -134,3 +134,17 @@ export const fetchUsageDecisionDetail = async (lot: string) => {
   if (d.inspectionLot !== lot.trim()) throw new Error('SAP returned details for a different inspection lot.');
   return d;
 };
+
+export interface CalibrationTestEquipment { category: string; equipmentNo: string; quantity: string; unit: string; description: string }
+export const fetchTestEquipment = async (lot: string, operation: string): Promise<CalibrationTestEquipment[]> => {
+  if (!lot.trim() || !operation.trim()) throw new Error('Inspection Lot and Inspection Operation are required.');
+  const root = rec(await call(RR_ENDPOINT, { TEST_EQUIPMENT: { INSPLOT: lot.trim(), INSPOPER: operation.trim() } }));
+  const status = get(root, 'STATUS_CODE');
+  if (status && !/^2\d\d$/.test(status)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP could not load test equipment.');
+  if (get(root, 'INSPLOT') !== lot.trim()) throw new Error('SAP returned test equipment for a different inspection lot.');
+  const returnedOperation = get(root, 'INSPOPER');
+  if (returnedOperation && returnedOperation !== operation.trim()) throw new Error('SAP returned test equipment for a different inspection operation.');
+  const items = value(root, 'ITEMS');
+  if (!Array.isArray(items)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP did not return a test equipment list.');
+  return items.map(rec).map(item => ({ category: get(item, 'CAT'), equipmentNo: get(item, 'PRT'), quantity: get(item, 'QUANTITY'), unit: get(item, 'UNIT'), description: get(item, 'DESCRIPTION') }));
+};

@@ -1,4 +1,5 @@
 # Project Architecture Rules
+- Calibration Test Equipment is an isolated on-demand TEST_EQUIPMENT read using the selected lot and existing operation context; validate reply identity and render ITEMS with stale-response guards to keep list, characteristic and write contracts unchanged.
 - Prebundle React/DOM, JSX runtimes and SweetAlert; deduplicate React to prevent mixed instances.
 - Size PWA precache for the bundle to prevent packaging failures.
 - Notification/task status actions use isolated configured PUT transports, never Create/Change builders; top-level action/live-ID bodies, CSRF and affirmative matching action/notification/task results prevent unintended writes. Unconnected actions remain presentation-only.

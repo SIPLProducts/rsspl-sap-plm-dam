@@ -4,11 +4,29 @@ vi.mock('@/lib/sapConfig', () => ({
   callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}),
   getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs,
 }));
-import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
+import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchTestEquipment, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
 const lot = '140000000017';
 const rr = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }], RESVAL: [] };
 beforeEach(() => { sap.configs = []; sap.system = 'QAS'; sap.call.mockReset(); sap.hydrate.mockReset(); });
 describe('QA32 documented SAP contracts', () => {
+  it('requests selected-lot equipment and maps the supplied ITEMS without inventing a unit', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: '200', INSPLOT: 140000000017, AUFNR: '240000000025', ITEMS: [{ CAT: 'E', PRT: '100000112', QUANTITY: '1.000', UNIT: '', DESCRIPTION: 'Digital Low Pressure Gauge' }, { CAT: 'E', PRT: '100000111', QUANTITY: '1.000', UNIT: '', DESCRIPTION: 'Digital Multi Meter' }] } });
+    expect(await fetchTestEquipment(lot, '0010')).toEqual([{ category: 'E', equipmentNo: '100000112', quantity: '1.000', unit: '', description: 'Digital Low Pressure Gauge' }, { category: 'E', equipmentNo: '100000111', quantity: '1.000', unit: '', description: 'Digital Multi Meter' }]);
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: RR_ENDPOINT, method: 'POST' }), { TEST_EQUIPMENT: { INSPLOT: lot, INSPOPER: '0010' } });
+  });
+  it('uses caller values rather than sample identifiers', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { INSPLOT: '140000000099', ITEMS: [] } });
+    expect(await fetchTestEquipment('140000000099', '0020')).toEqual([]);
+    expect(sap.call).toHaveBeenCalledWith(expect.anything(), { TEST_EQUIPMENT: { INSPLOT: '140000000099', INSPOPER: '0020' } });
+  });
+  it('rejects equipment returned for another lot', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { INSPLOT: '140000000099', ITEMS: [] } });
+    await expect(fetchTestEquipment(lot, '0010')).rejects.toThrow('different inspection lot');
+  });
+  it('shows SAP business errors instead of an empty equipment result', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: '400', INFO: 'Test equipment lookup refused' } });
+    await expect(fetchTestEquipment(lot, '0010')).rejects.toThrow('Test equipment lookup refused');
+  });
   it('sends LIST dates as YYYY-MM-DD while retaining blanks and the typed plant', () => {
     expect(buildCalibrationListPayload({ plant: ' 3750 ', fromDate: '01-01-2026', toDate: '08-12-2026' })).toEqual({ LIST: { PLANT: '3750', FROM_DATE: '2026-01-01', TO_DATE: '2026-12-08' } });
     expect(buildCalibrationListPayload({ plant: '3750', fromDate: '', toDate: '' })).toEqual({ LIST: { PLANT: '3750', FROM_DATE: '', TO_DATE: '' } });

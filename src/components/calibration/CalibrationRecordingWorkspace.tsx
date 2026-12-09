@@ -12,6 +12,7 @@ import { CalibrationPlantInput } from './CalibrationPlantInput';
 import { CalibrationRecordingDate } from './CalibrationRecordingDate';
 import { CalibrationCharacteristics, CalibrationRecordingActions } from './CalibrationCharacteristics';
 import { fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, type UdCode } from '@/lib/sapCalibrationRecording';
+import { CalibrationTestEquipment } from './CalibrationTestEquipment';
 import { decisionColumns, recordingColumns, filterCalibrationLots, type CalibrationLot } from './calibrationRecordingData';
 
 export interface RecordingFilters { plant: string; fromDate: string; toDate: string; inspectionType: string }
@@ -126,6 +127,6 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
       {field('Valuation', selected?.valuation || '')}{field('Usage Decision Completed', udDone === 'X' ? 'Yes' : udDone ? udDone : '')}
     </div><CalibrationRecordingActions decision /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions /></section>}
     <Dialog open={viewResults} onOpenChange={setViewResults}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Result Recording — {selected?.inspectionLot}</DialogTitle></DialogHeader><CalibrationCharacteristics rows={selected?.characteristics || []} readOnly /></DialogContent></Dialog>
-    <Dialog open={!!testEquipment} onOpenChange={open => { if (!open) setTestEquipment(null); }}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>Test Equipment</DialogTitle></DialogHeader><p className="break-words text-sm">{testEquipment?.testEquipment || 'No test equipment available.'}</p></DialogContent></Dialog>
+    <Dialog open={!!testEquipment} onOpenChange={open => { if (!open) setTestEquipment(null); }}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>Test Equipment — {testEquipment?.inspectionLot}</DialogTitle></DialogHeader>{testEquipment && <CalibrationTestEquipment key={`${testEquipment.plant}-${testEquipment.inspectionLot}`} lot={testEquipment.inspectionLot} operation={operation} />}</DialogContent></Dialog>
   </div>;
 }
