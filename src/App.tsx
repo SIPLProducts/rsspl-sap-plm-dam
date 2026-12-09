@@ -34,6 +34,8 @@ const WorkOrders = lazy(() => import("./pages/WorkOrders"));
 const CreateWorkOrder = lazy(() => import("./pages/CreateWorkOrder"));
 const Calibration = lazy(() => import("./pages/Calibration"));
 const CalibrationCertificate = lazy(() => import("./pages/CalibrationCertificate"));
+const CalibrationResultsRecording = lazy(() => import("./pages/CalibrationResultsRecording"));
+const CalibrationUsageDecision = lazy(() => import("./pages/CalibrationUsageDecision"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const NotificationNumberEntry = lazy(() => import("./pages/NotificationNumberEntry"));
 const WorkOrderNumberEntry = lazy(() => import("./pages/WorkOrderNumberEntry"));
@@ -164,6 +166,8 @@ const App = () => {
             {/* Calibration */}
             <Route path="/calibration" element={<Calibration />} />
             <Route path="/calibration/certificate" element={<CalibrationCertificate />} />
+            <Route path="/calibration/results-recording" element={<CalibrationResultsRecording />} />
+            <Route path="/calibration/usage-decision" element={<CalibrationUsageDecision />} />
 
             {/* Order Confirmation */}
             <Route path="/order-confirmation" element={<OrderConfirmation />} />

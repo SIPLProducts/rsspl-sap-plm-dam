@@ -42,6 +42,8 @@ const workOrderChildren: NavChild[] = [
 
 const calibrationChildren: NavChild[] = [
   { title: 'Calibration Certificate', url: '/calibration/certificate', icon: FileText, match: p => p === '/calibration/certificate' },
+  { title: 'Results Recording', url: '/calibration/results-recording', icon: ListChecks, match: p => p === '/calibration/results-recording' },
+  { title: 'Usage Decision', url: '/calibration/usage-decision', icon: ClipboardList, match: p => p === '/calibration/usage-decision' },
 ];
 
 const orderConfirmationChildren: NavChild[] = [
