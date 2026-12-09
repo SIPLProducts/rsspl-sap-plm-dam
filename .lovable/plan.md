@@ -1,16 +1,14 @@
-# Services popup: show AU beside Operation Qty
-
-The unit box already sits beside Operation Qty, but it is empty when the line has no unit, so AU does not show.
+# Measuring Documents: load records on open, remove summary cards
 
 ## What changes
-- **Unit box beside Operation Qty:** shows **AU** when it would otherwise be empty. A unit the line or SAP already has (e.g. H) is kept.
-- It stays in the same row, right beside Operation Qty, with the same spacing as the Price / INR row.
-- It stays read-only with a grey background. AU goes to SAP like the unit did before.
-- Operation Qty keeps defaulting to 1.
+- **Summary cards removed:** the "Total" and per-unit count boxes above the search form disappear.
+- **Records load automatically:** when the screen opens, it fetches measuring documents from SAP with the filter boxes empty (the same request Search sends today) and shows them straight in the table, like Work Order Actions and Notification Actions.
+- **Loading / error / empty:** the table shows "Loading…" while fetching, the SAP error if it fails, or "No measuring documents found in SAP."
 
-## Not changed
-Any other box, layout, SAP requests, mappings, validations. Display screen shows only what SAP has.
+## What stays the same
+- The search box, Unit / Equipment / Measuring Point dropdowns and Reset.
+- The SAP filter form (Measuring Point, Equipment, Date, Time, Document, Catalog Type, Code Group, Valuation Code) with Clear and Search, so users can still narrow the results.
+- The SAP request, field mappings, table columns, Create and Display buttons.
 
 ## Technical details
-- `src/components/work-orders/OperationExternalDialog.tsx`: in `initialValues()` (editable mode) set `MEINS` to `'AU'` when blank, via a `defaultOperationUnit` helper; keep the existing locked `MEINS` input in the Operation Qty row.
-- Extend `src/test/operationQtyDefault.test.ts`: blank unit becomes AU, existing unit kept.
+- `src/pages/MeasuringDocuments.tsx` only: delete the Summary Cards block and the now-unused `unitData`; add a one-time `useEffect(() => { void runSearch(); }, [])`; change the "press Search" empty text to a loading message.
