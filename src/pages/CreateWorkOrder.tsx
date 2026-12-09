@@ -1058,6 +1058,16 @@ const CreateWorkOrder = () => {
     ? { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload, ...liveDetails, ...editedHeader }
     : { ...((savedWorkOrder as unknown as Record<string, unknown>) || {}), ...configuredPayload };
   const headerValue = (key: string) => isEditMode && !(key in hydrationOverlays.current) ? pickByAliases(liveDetails, [key]) ?? configuredPayload[key] : configuredPayload[key];
+  // Maintenance Plant (SWERK) follows the Plant box until the user sets it directly; a non-blank SAP value is never overwritten.
+  const swerkTouched = useRef(false);
+  const plantForSwerk = String(headerValue('VAWRK') ?? headerValue('IWERK') ?? form.PlanningPlant ?? '').trim();
+  const currentSwerk = String(headerValue('SWERK') ?? '').trim();
+  useEffect(() => {
+    if (isDisplayMode || swerkTouched.current || !plantForSwerk || currentSwerk === plantForSwerk) return;
+    if (currentSwerk && !('SWERK' in hydrationOverlays.current)) return;
+    updateConfiguredValue('header', 'SWERK', plantForSwerk);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plantForSwerk, isDisplayMode]);
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   // Read/write a Malfunction slot through the same path the box itself uses.
   const slotIO = (aliases: readonly string[]) => {
@@ -1192,9 +1202,9 @@ const CreateWorkOrder = () => {
               const uiOnly = field.path.startsWith('ui.');
               const draftKey = identity ? 'ORDER_ID' : field.key.toUpperCase();
               const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? headerValue(field.key);
-              const onChange = (next: string) => identity || uiOnly ? changeUiField(draftKey, next) : binding
+              const onChange = (next: string) => { if (field.key.toUpperCase() === 'SWERK') swerkTouched.current = true; return identity || uiOnly ? changeUiField(draftKey, next) : binding
                 ? binding.update(next)
-                : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next));
+                : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next)); };
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{displayFieldLabel(field.label)}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
