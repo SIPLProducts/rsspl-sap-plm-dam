@@ -1,6 +1,6 @@
 import { hasWorkOrder } from '@/lib/notificationHasWorkOrder';
 import { RingSpinner } from '@/components/shared/RingSpinner';
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { createSingleFlight, type SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -232,6 +232,38 @@ const Notifications = () => {
     return fields.map((f, i) => ({ f, i, r: rank(f) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.f);
   }, [notifications, displayFieldMappings]);
   const tableColumnCount = displayFields.length + 2;
+  // Freeze columns from Select up to and including Short Text while scrolling sideways.
+  const frozenLastIndex = useMemo(() => displayFields.findIndex(field => {
+    const key = String(field.sapParameter || '').replace(/\[\]$/g, '').split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
+    const label = displayFieldLabel(field.uiFieldName || String(field.sapParameter || '')).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return key === 'qmtxt' || key === 'shorttext' || label === 'shorttext';
+  }), [displayFields]);
+  const headRefs = useRef<(HTMLTableCellElement | null)[]>([]);
+  const [frozenLefts, setFrozenLefts] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const lefts: number[] = [];
+      let acc = 0;
+      for (let i = 0; i <= frozenLastIndex + 1; i++) {
+        lefts.push(acc);
+        acc += headRefs.current[i]?.offsetWidth || 0;
+      }
+      setFrozenLefts(prev => (prev.length === lefts.length && prev.every((v, i) => v === lefts[i]) ? prev : lefts));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    headRefs.current.slice(0, frozenLastIndex + 2).forEach(el => el && ro?.observe(el));
+    return () => ro?.disconnect();
+  });
+  // col: -1 = Select column, otherwise displayFields index
+  const frozenCell = (col: number, head: boolean) => {
+    if (col > frozenLastIndex) return { className: '', style: undefined };
+    const last = col === frozenLastIndex || (frozenLastIndex < 0 && col === -1);
+    return {
+      className: `sticky ${head ? 'z-20 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
+      style: { left: frozenLefts[col + 1] ?? 0 },
+    };
+  };
   const [drawerRow, setDrawerRow] = useState<SapNotification | null>(null);
   const convertToWorkOrder = (n: SapNotification) => navigate('/work-orders/create', { state: { fromNotification: workOrderPrefillFromNotification(n), returnTo: '/notifications' } });
   const shortNum = (v: string) => (v || '').replace(/^0+/, '') || v;
@@ -483,9 +515,9 @@ const Notifications = () => {
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-card [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
               <TableRow>
-                <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
-                {displayFields.map(field => (
-                  <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
+                <TableHead ref={el => { headRefs.current[0] = el; }} style={frozenCell(-1, true).style} className={`w-12 text-[10px] uppercase ${frozenCell(-1, true).className}`}>Select</TableHead>
+                {displayFields.map((field, fi) => (
+                  <TableHead key={field.sapParameter} ref={el => { headRefs.current[fi + 1] = el; }} style={frozenCell(fi, true).style} className={`text-[10px] uppercase whitespace-nowrap ${frozenCell(fi, true).className}`}>
                     {displayFieldLabel(field.uiFieldName || String(field.sapParameter || ''))}
                   </TableHead>
                 ))}
@@ -534,19 +566,20 @@ const Notifications = () => {
                     <TableRow
                       key={n.NotificationNumber}
                       aria-selected={n.NotificationNumber === visibleSelectionId}
-                      className={`cursor-pointer hover:bg-muted/50 ${n.NotificationNumber === visibleSelectionId ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
+                      className={`group cursor-pointer hover:bg-muted/50 ${n.NotificationNumber === visibleSelectionId ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : isNew ? 'bg-success/10 ring-2 ring-success/40' : ''}`}
                       onClick={() => !isReadOnly && n.SapResponse && setSelectedId(n.NotificationNumber)}
                     >
-                    <TableCell onClick={event => event.stopPropagation()}>
+                    <TableCell style={frozenCell(-1, false).style} className={frozenCell(-1, false).className} onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select notification ${n.NotificationNumber}`} checked={n.NotificationNumber === visibleSelectionId} disabled={isReadOnly || !n.SapResponse} onCheckedChange={checked => setSelectedId(checked === true ? n.NotificationNumber : null)} />
                     </TableCell>
-                    {displayFields.map(field => {
+                    {displayFields.map((field, fi) => {
+                      const fz = frozenCell(fi, false);
                       const path = String(field.sapParameter || '');
                       const pathKey = path.replace(/\[\]$/g, '').toLowerCase();
                       const value = notificationValueAtPath(n.SapResponse || {}, path);
                       if (pathKey === 'notificationnumber' || pathKey === 'qmnum') {
                         return (
-                          <TableCell key={path} className="font-mono text-xs font-medium text-primary whitespace-nowrap">
+                          <TableCell key={path} style={fz.style} className={`font-mono text-xs font-medium text-primary whitespace-nowrap ${fz.className}`}>
                             {displayNum}
                             {isNew && <span className="ml-2 text-[9px] uppercase tracking-wider text-success font-bold">New</span>}
                           </TableCell>
@@ -555,7 +588,7 @@ const Notifications = () => {
                       if (pathKey === 'notificationstatus' || pathKey === 'txt04') {
                         const rawStatus = formatNotificationDisplayValue(value);
                         return (
-                          <TableCell key={path} className="text-xs whitespace-nowrap">
+                          <TableCell key={path} style={fz.style} className={`text-xs whitespace-nowrap ${fz.className}`}>
                             <div className="flex items-center gap-2">
                               <NotifStatusBadge status={n.Status} />
                               {rawStatus !== '—' && rawStatus.toUpperCase() !== n.Status && (
@@ -566,7 +599,7 @@ const Notifications = () => {
                         );
                       }
                       if (pathKey === 'notification.priok' || pathKey === 'priok' || pathKey === 'priority') {
-                        return <TableCell key={path}>{String(value ?? '').trim() ? <PriorityBadge priority={n.Priority} /> : null}</TableCell>;
+                        return <TableCell key={path} style={fz.style} className={fz.className}>{String(value ?? '').trim() ? <PriorityBadge priority={n.Priority} /> : null}</TableCell>;
                       }
                       const displayedRaw = formatNotificationDisplayValue(value);
                       const displayed = displayedRaw === '—' ? '' : displayedRaw;
@@ -575,7 +608,7 @@ const Notifications = () => {
                         const arr = Array.isArray(value) ? value : [value];
                         const isEmpty = arr.length === 0 || (arr.length === 1 && (arr[0] === null || arr[0] === undefined));
                         return (
-                          <TableCell key={path} className="text-xs whitespace-nowrap">
+                          <TableCell key={path} style={fz.style} className={`text-xs whitespace-nowrap ${fz.className}`}>
                             {isEmpty ? null : (
                               <Button
                                 variant="outline"
@@ -594,7 +627,7 @@ const Notifications = () => {
                         );
                       }
                       return (
-                        <TableCell key={path} className="text-xs whitespace-nowrap">
+                        <TableCell key={path} style={fz.style} className={`text-xs whitespace-nowrap ${fz.className}`}>
                           {displayed}
                         </TableCell>
                       );
