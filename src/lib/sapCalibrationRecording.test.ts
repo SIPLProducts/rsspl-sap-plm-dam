@@ -4,7 +4,7 @@ vi.mock('@/lib/sapConfig', () => ({
   callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}),
   getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs,
 }));
-import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchLotCharacteristics, fetchUsageDecisionDetail, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
+import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
 const lot = '140000000017';
 const rr = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }], RESVAL: [] };
 beforeEach(() => { sap.configs = []; sap.system = 'QAS'; sap.call.mockReset(); sap.hydrate.mockReset(); });
@@ -58,5 +58,11 @@ describe('QA32 documented SAP contracts', () => {
   it('does not discard populated undocumented result values silently', async () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, RESVAL: [{ unknown: '4.0' }] }) });
     await expect(fetchLotCharacteristics(lot)).rejects.toThrow('field mapping was not supplied');
+  });
+  it('Results Recording LIST posts DD-MM-YYYY dates to its endpoint and maps the supplied reply', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify([{ WERKS: '3750', PRUEFLOS: 140000000017, LOT_CREATED: '2026-12-07', AUFNR: '240000000025', ORDER_DESC: 'Cal PT', EQUNR: '100000136', EQKTX: 'PT', STATUS: 'REL CALC' }]) });
+    const l = await fetchRecordingLots({ plant: '3750', fromDate: '01-12-2026', toDate: '09-12-2026' });
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: RR_ENDPOINT }), { LIST: { PLANT: '3750', FROM_DATE: '01-12-2026', TO_DATE: '09-12-2026' } });
+    expect(l[0]).toMatchObject({ inspectionLot: '140000000017', lotCreatedDate: '2026-12-07', orderDescription: 'Cal PT', lotStatus: 'REL CALC' });
   });
 });

@@ -11,13 +11,13 @@ import { calDate } from '@/lib/sapCalibration';
 import { CalibrationPlantInput } from './CalibrationPlantInput';
 import { CalibrationRecordingDate } from './CalibrationRecordingDate';
 import { CalibrationCharacteristics, CalibrationRecordingActions } from './CalibrationCharacteristics';
-import { fetchInspectionLots, fetchLotCharacteristics, fetchUsageDecisionDetail, type UdCode } from '@/lib/sapCalibrationRecording';
+import { fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, type UdCode } from '@/lib/sapCalibrationRecording';
 import { decisionColumns, recordingColumns, filterCalibrationLots, type CalibrationLot } from './calibrationRecordingData';
 
 export interface RecordingFilters { plant: string; fromDate: string; toDate: string; inspectionType: string }
 
 /** Shared QA32 read workspace; write actions require separately documented contracts. */
-export function CalibrationRecordingWorkspace({ decision = false, loadLots = fetchInspectionLots,
+export function CalibrationRecordingWorkspace({ decision = false, loadLots = decision ? fetchInspectionLots : fetchRecordingLots,
   loadCharacteristics = fetchLotCharacteristics, loadDecision = fetchUsageDecisionDetail }: {
   decision?: boolean;
   loadLots?: (filters: RecordingFilters) => Promise<CalibrationLot[]>;
@@ -26,7 +26,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = fet
 }) {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<RecordingFilters>({ plant: '', fromDate: '', toDate: '', inspectionType: '14' });
-  const [operation, setOperation] = useState('0010');
+  const operation = '0010';
   const [rows, setRows] = useState<CalibrationLot[]>([]);
   const [selected, setSelected] = useState<CalibrationLot | null>(null);
   const [query, setQuery] = useState('');
@@ -109,7 +109,6 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = fet
       <div className="space-y-1.5"><Label htmlFor="cal-from">From Date</Label><CalibrationRecordingDate id="cal-from" value={filters.fromDate} onChange={date => updateFilter('fromDate', date)} /></div>
       <div className="space-y-1.5"><Label htmlFor="cal-to">To Date</Label><CalibrationRecordingDate id="cal-to" value={filters.toDate} onChange={date => updateFilter('toDate', date)} /></div>
       {!decision && <div className="space-y-1.5"><Label htmlFor="cal-inspection-type">Inspection Type</Label><Input id="cal-inspection-type" value={filters.inspectionType} onChange={e => updateFilter('inspectionType', e.target.value)} /></div>}
-      <div className="space-y-1.5"><Label htmlFor="cal-inspection-operation">Inspection Operation</Label><Input id="cal-inspection-operation" value={operation} onChange={e => { setOperation(e.target.value); clearDetail(); }} /></div>
       <div className="flex items-end"><Button variant="outline" disabled={loading} onClick={() => void getDetails()}><Download className="mr-2 h-4 w-4" />{loading ? 'Loading…' : 'Get Details'}</Button></div>
     </section>
     {error && <Alert variant="destructive" className="bg-destructive/10"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}

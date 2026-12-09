@@ -15,7 +15,7 @@ const defaultConfig = (id: string, name: string, endpointPath: string, body: Rec
   status: 'Active', fields: [], bodyRootKey: '', bodyTemplate: JSON.stringify(body, null, 2),
 });
 export const CALIBRATION_RECORDING_CONFIGS = [
-  defaultConfig('calibration-results-recording', 'QA32 Results Recording', RR_ENDPOINT, { GET: { INSPLOT: '', INSPOPER: '0010' } }),
+  defaultConfig('calibration-results-recording', 'QA32 Results Recording', RR_ENDPOINT, { LIST: { PLANT: '', FROM_DATE: '', TO_DATE: '' } }),
   defaultConfig('calibration-usage-decision', 'QA32 Usage Decision', UD_ENDPOINT, { LIST: { PLANT: '', FROM_DATE: '', TO_DATE: '' } }),
 ];
 const matches = (c: Pick<SapApiConfig, 'method' | 'endpointPath'>, endpoint: string) =>
@@ -83,7 +83,7 @@ export const parseLotList = (body: unknown): CalibrationLot[] => {
   const p = parse(body);
   const rows = Array.isArray(p) ? p : Object.keys(rec(p)).length ? [p] : [];
   const mapped = rows.map(rec).map(r => ({ ...emptyLot(),
-    plant: get(r, 'WERKS', 'PLANT'), inspectionLot: get(r, 'PRUEFLOS', 'INSPLOT'), lotCreatedDate: get(r, 'ENSTEHDAT', 'ERSTELDAT', 'LOT_CREATED_DATE'),
+    plant: get(r, 'WERKS', 'PLANT'), inspectionLot: get(r, 'PRUEFLOS', 'INSPLOT'), lotCreatedDate: get(r, 'ENSTEHDAT', 'ERSTELDAT', 'LOT_CREATED_DATE', 'LOT_CREATED'),
     orderNo: get(r, 'AUFNR'), orderDescription: get(r, 'KTEXT', 'ORDER_DESC'), equipmentNo: get(r, 'EQUNR'), equipmentDescription: get(r, 'EQKTX'),
     testEquipment: get(r, 'TEST_EQUIPMENT'), lotStatus: get(r, 'STATUS'),
   })).filter(l => l.inspectionLot);
@@ -110,6 +110,15 @@ export const parseUdDetail = (body: unknown) => {
 export const fetchInspectionLots = async (f: { plant: string; fromDate: string; toDate: string }) => {
   if (!f.plant.trim()) throw new Error('Plant is required.');
   return parseLotList(await call(UD_ENDPOINT, buildCalibrationListPayload(f)));
+};
+/** Results Recording LIST: same LIST shape, but SAP expects DD-MM-YYYY dates. */
+export const buildRecordingListPayload = (f: { plant: string; fromDate: string; toDate: string }) => {
+  const dmy = (d: string) => { const iso = calibrationApiDate(d); return iso ? iso.split('-').reverse().join('-') : ''; };
+  return { LIST: { PLANT: f.plant.trim(), FROM_DATE: dmy(f.fromDate), TO_DATE: dmy(f.toDate) } };
+};
+export const fetchRecordingLots = async (f: { plant: string; fromDate: string; toDate: string }) => {
+  if (!f.plant.trim()) throw new Error('Plant is required.');
+  return parseLotList(await call(RR_ENDPOINT, buildRecordingListPayload(f)));
 };
 export const fetchLotCharacteristics = async (lot: string, oper = '0010') => {
   if (!lot.trim() || !oper.trim()) throw new Error('Inspection Lot and Inspection Operation are required.');
