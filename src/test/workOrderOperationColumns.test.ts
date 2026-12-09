@@ -10,7 +10,7 @@ describe('arrangeOperationColumns', () => {
     expect(cols.find(c => c.label === 'Operation Description *')?.field?.key).toBe('LTXA1');
     expect(cols.find(c => c.label === 'Work')?.field?.key).toBe('WORKHOURS');
     expect(cols.find(c => c.label === 'Plant *')?.field).toBeUndefined();
-    expect(cols).toHaveLength(11);
+    expect(cols).toHaveLength(13);
     expect(cols.map(c => c.label)).not.toContain('EXTRA');
   });
 });
@@ -20,5 +20,13 @@ describe('hidden operation columns', () => {
     const labels = arrangeOperationColumns([f('ACTIVITY'), f('VSTTXT'), f('RUECK'), f('OFMNW'), f('KTSCH')]).map(c => c.label);
     expect(labels).not.toContain('StTextK');
     ['VSTTXT', 'RUECK', 'OFMNW', 'KTSCH'].forEach(k => expect(labels).not.toContain(k));
+  });
+});
+
+import { OPERATION_COLUMNS as OPS_LAYOUT } from '@/components/work-orders/workOrderOperationColumns';
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+d2('Operations tab layout', () => {
+  i2('shows exactly the 13 requested columns in order', () => {
+    e2(OPS_LAYOUT.map(c => c.label)).toEqual(['Operation No. *', 'Work Center *', 'Plant *', 'Control Key *', 'Operation Description *', 'Actual Work', 'Work', 'Work Unit', 'No. of Capacities', 'Duration', 'Duration Unit', 'Calculation Key', 'Confirmation Number']);
   });
 });
