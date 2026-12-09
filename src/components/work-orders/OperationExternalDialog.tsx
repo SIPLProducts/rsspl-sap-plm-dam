@@ -38,6 +38,10 @@ export function servicesForOperation(reply: Record<string, unknown> | undefined,
   return list.filter(r => r && typeof r === 'object' && stripZeros(pickByAliases(r as Record<string, unknown>, ['ACTIVITY', 'VORNR'])) === stripZeros(operation)) as Record<string, unknown>[];
 }
 
+export const DEFAULT_CURRENCY = 'INR';
+/** Blank currency on editable rows defaults to INR; SAP-returned currencies are kept. */
+export const withDefaultCurrency = (rows: ServiceRow[]): ServiceRow[] => rows.map(r => String(r.WAERS ?? '').trim() ? r : { ...r, WAERS: DEFAULT_CURRENCY });
+
 export function parseServices(draft: string | undefined, sapRow?: Record<string, unknown>, sapServices?: Record<string, unknown>[]): ServiceRow[] {
   if (draft) { try { const v = JSON.parse(draft); if (Array.isArray(v) && v.length) return v; } catch { /* ignore */ } }
   const nested = sapRow && (pickByAliases(sapRow, ['SERVICES', 'ESLL']) as unknown);
@@ -69,9 +73,10 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
   })), MENGE: drafts.MENGE ?? quantity ?? '', MEINS: drafts.MEINS ?? unit ?? '' });
+  const initialValues = () => { const v = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
-  const [values, setValues] = useState<Record<string, string>>(initial);
-  useEffect(() => { if (open) { setText(shortText); setValues(initial()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [values, setValues] = useState<Record<string, string>>(initialValues);
+  useEffect(() => { if (open) { setText(shortText); setValues(initialValues()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
@@ -144,7 +149,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               </tr>)}</tbody>
             </table>
             {!readOnly && <div className="mt-1.5 flex justify-end text-xs"><span className="text-muted-foreground">Total Net Value:</span><span aria-label="Total net value" className="ml-2 font-semibold">{servicesTotal(services)}</span></div>}
-            {!readOnly && <button type="button" onClick={() => setServices([...services, {}])} className="mt-1.5 flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="h-3 w-3" />Add line</button>}
+            {!readOnly && <button type="button" onClick={() => setServices([...services, { WAERS: DEFAULT_CURRENCY }])} className="mt-1.5 flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="h-3 w-3" />Add line</button>}
           </div>
         </div>
       </div>
