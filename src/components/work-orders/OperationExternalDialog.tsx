@@ -119,9 +119,9 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', <>{box('MATKL', 'w-24')}{!readOnly && <SapF4PickerButton field="matkl" label={workOrderF4Label('matkl')} onSelect={v => setValues(p => ({ ...p, MATKL: v }))} />}</>)}
               {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{!readOnly && <SapF4PickerButton field="ekgrp" label={workOrderF4Label('ekgrp')} onSelect={v => setValues(p => ({ ...p, EKGRP: v }))} />}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => setValues(p => ({ ...p, EKORG: v }))} />}</>)}
+              {row('Purchase Requisition', <Input aria-label="Purchase Requisition" value={String(pickByAliases(sapRow, ['BANFN', 'PREQ_NO']) ?? '')} readOnly disabled className="h-6 w-36 cursor-default bg-muted/40 px-1.5 text-xs disabled:cursor-default disabled:opacity-100" />)}
             </div>
             <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
-              {row('Vendor', box('LIFNR'))}
               {row('Cost Element', box('SAKTO'))}
               {row('Requisitioner', box('AFNAM'))}
               {row('Tracking Number', box('BEDNR'))}
