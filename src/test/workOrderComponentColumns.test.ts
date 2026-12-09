@@ -7,7 +7,7 @@ describe('component columns', () => {
     expect(cols.slice(0, 5).map(c => c.label)).toEqual(['Item', 'Component', 'Description', 'Reqmt Qty', 'UM']);
     expect(cols[0].field?.key).toBe('ITEMNO');
     expect(cols.find(c => c.label === 'SLoc')?.field?.key).toBe('LGORT');
-    expect(cols.map(c => c.label)).toEqual(['Item','Component','Description','Reqmt Qty','UM','IC','SLoc','Plnt','Operation No. *']);
+    expect(cols.map(c => c.label)).toEqual(['Item','Component','Description','Reqmt Qty','UM','IC','SLoc','Plnt','Operation No. *','Reservation Number','Reservation Item','Purchase Requisition','Requisition Item']);
     expect(cols.some(c => ['PRODUCTTYPE', 'BDTER'].includes(c.label))).toBe(false);
   });
 });

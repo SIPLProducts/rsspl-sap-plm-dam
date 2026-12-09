@@ -1,6 +1,6 @@
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { RingSpinner } from '@/components/shared/RingSpinner';
-import { liveRowCellValue, liveRows, extraLiveColumnKeys, createExtraColumnKeys } from '@/components/work-orders/workOrderLiveRowValue';
+import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
 import { workOrderFieldLabel, humanizeSapField, displayFieldLabel } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orders/workOrderOperationColumns';
 import { COMPONENT_COLUMNS, HIDDEN_COMPONENT_KEYS } from '@/components/work-orders/workOrderComponentColumns';
@@ -1023,7 +1023,7 @@ const CreateWorkOrder = () => {
   // Operations tab shows only the fixed SAP layout columns; other keys stay in the payload.
   const extraOperationKeys: string[] = [];
   void HIDDEN_OPERATION_KEYS;
-  const extraComponentKeys = isEditMode ? extraLiveColumnKeys(liveRows(liveDetails, 'COMPONENTS'), COMPONENT_COLUMNS.flatMap(c => c.aliases)) : createExtraColumnKeys(changeTemplateBody, 'COMPONENTS', COMPONENT_COLUMNS.flatMap(c => c.aliases), HIDDEN_COMPONENT_KEYS);
+  const extraComponentKeys: string[] = [];
   const [externalOpIndex, setExternalOpIndex] = useState<number | null>(null);
   const operationBindings: Record<string, keyof Operation> = {
     ACTIVITY: 'OperationNumber', LTXA1: 'OperationText', LARNT: 'ActivityType',
@@ -1413,7 +1413,7 @@ const CreateWorkOrder = () => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
                         const isItemCat = (col.aliases ?? []).some(a => ['ITEM_CAT', 'POSTP'].includes(a));
-                        if (col.readOnly) { const row = configuredRows('components')[idx] || {}; const v = pickByAliases(row, col.aliases ?? []); return <TableCell key={col.id} className={`${cellClass} text-xs text-muted-foreground`} style={{ minWidth: col.width }}>{v === undefined || v === null || v === '' ? '—' : String(v)}</TableCell>; }
+                        if (col.readOnly) { const v = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : ''; return <TableCell key={col.id} className={`${cellClass} text-xs text-muted-foreground`} style={{ minWidth: col.width }}>{v === undefined || v === null || v === '' ? '—' : String(v)}</TableCell>; }
                         if (!field && !isDisplayMode && isItemCat) { const draftKey = `components.${idx}.${col.id}`; const current = String(uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : '') ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => setUiFields(previous => ({ ...previous, [draftKey]: e.target.value }))} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{itemCategoryOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
                         if (!field) { const draftKey = `components.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = componentBindings[field.key];

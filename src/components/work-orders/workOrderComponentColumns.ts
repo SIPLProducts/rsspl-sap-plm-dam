@@ -11,6 +11,10 @@ export const COMPONENT_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'SLoc', title: 'Storage Location', aliases: ['LGORT', 'STGE_LOC', 'STORAGE_LOCATION'], width: 80 },
   { label: 'Plnt', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 70 },
   { label: 'Operation No. *', title: 'Operation number (required)', aliases: ['OPER_NO', 'VORNR', 'ACTIVITY', 'OPERATION'], width: 110 },
+  { label: 'Reservation Number', title: 'Reservation number', aliases: ['RSNUM', 'RESERV_NO'], width: 120, readOnly: true },
+  { label: 'Reservation Item', title: 'Reservation item', aliases: ['RSPOS', 'RES_ITEM'], width: 100, readOnly: true },
+  { label: 'Purchase Requisition', title: 'Purchase requisition', aliases: ['BANFN', 'PREQ_NO'], width: 140, readOnly: true },
+  { label: 'Requisition Item', title: 'Requisition item', aliases: ['BNFPO', 'PREQ_ITEM'], width: 100, readOnly: true },
 ];
 
 /** Hidden from the table only; their configured values still go to SAP. */
