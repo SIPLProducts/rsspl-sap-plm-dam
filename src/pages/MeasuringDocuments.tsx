@@ -7,7 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { Plus, Search, RotateCcw, Loader2 } from 'lucide-react';
+import { Plus, Search, RotateCcw, Loader2, Undo2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { confirmDialog } from '@/components/shared/ConfirmDialog';
+import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { emptyMdListFilters, fetchMeasuringDocumentList, type MdListFilters, type MeasuringDocumentRow } from '@/lib/sapMeasuringDocumentList';
 
@@ -35,10 +38,11 @@ const MeasuringDocuments = () => {
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [pointFilter, setPointFilter] = useState<string>('all');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const runSearch = async () => {
     if (loading) return;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setSelected(new Set());
     try { setRows(await fetchMeasuringDocumentList(sapFilters)); }
     catch (e) { setRows([]); setError(e instanceof Error ? e.message : 'Could not load measuring documents from SAP.'); }
     finally { setLoading(false); setSearched(true); }
@@ -58,6 +62,18 @@ const MeasuringDocuments = () => {
       && (pointFilter === 'all' || (md.position || md.point) === pointFilter);
   });
 
+  const selectedDocs = rows.map(r => r.measDoc).filter(d => selected.has(d));
+  const allShownSelected = filtered.length > 0 && filtered.every(r => selected.has(r.measDoc));
+  const toggleRow = (doc: string, on: boolean) => setSelected(prev => { const n = new Set(prev); on ? n.add(doc) : n.delete(doc); return n; });
+  const toggleAll = (on: boolean) => setSelected(prev => { const n = new Set(prev); filtered.forEach(r => on ? n.add(r.measDoc) : n.delete(r.measDoc)); return n; });
+  // Hook point for the future SAP Reverse Indicator Set API (UI only for now).
+  const handleReverse = async () => {
+    if (!selectedDocs.length) return;
+    const ok = await confirmDialog({ title: 'Reverse Indicator Set', description: `Selected documents: ${uniq(selectedDocs).join(', ')}`, confirmText: 'Continue' });
+    if (!ok) return;
+    await Swal.fire({ icon: 'info', title: 'Reverse Indicator Set', text: 'SAP API is not connected yet. Nothing was sent to SAP.', confirmButtonColor: 'hsl(var(--primary))' });
+  };
+
   const resetFilters = () => { setSearch(''); setUnitFilter('all'); setEquipmentFilter('all'); setPointFilter('all'); };
   const hasActiveFilters = search || unitFilter !== 'all' || equipmentFilter !== 'all' || pointFilter !== 'all';
 
@@ -70,6 +86,7 @@ const MeasuringDocuments = () => {
       <PageHeader title="Measuring Documents" description="Record and view measurement readings">
         <Button variant="success" onClick={() => navigate('/measuring-documents/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Document</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents/display')}><Search className="h-4 w-4 mr-1" /> Display Document</Button>
+        <Button variant="outline" disabled={!selectedDocs.length} onClick={handleReverse}><Undo2 className="h-4 w-4 mr-1" /> Reverse Indicator Set{selectedDocs.length ? ` (${selectedDocs.length})` : ''}</Button>
       </PageHeader>
 
       {/* Filters */}
@@ -118,17 +135,19 @@ const MeasuringDocuments = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10"><Checkbox aria-label="Select all documents" checked={allShownSelected} onCheckedChange={v => toggleAll(v === true)} disabled={!filtered.length} /></TableHead>
                 {['Measuring Document', 'Measuring Point', 'Point Description', 'Equipment', 'Date', 'Time', 'Reading', 'Difference', 'Annual Estimate', 'Created By', 'Created On', 'Cancelled'].map(h => <TableHead key={h} className="text-[10px] uppercase whitespace-nowrap">{h}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={12} className={`text-center text-sm py-8 ${error ? 'text-destructive' : 'text-muted-foreground'}`}>{emptyText}</TableCell>
+                  <TableCell colSpan={13} className={`text-center text-sm py-8 ${error ? 'text-destructive' : 'text-muted-foreground'}`}>{emptyText}</TableCell>
                 </TableRow>
               ) : (
                 filtered.map((md, i) => (
-                  <TableRow key={`${md.measDoc}-${i}`} className="hover:bg-muted/50">
+                  <TableRow key={`${md.measDoc}-${i}`} className="hover:bg-muted/50" data-state={selected.has(md.measDoc) ? 'selected' : undefined}>
+                    <TableCell><Checkbox aria-label={`Select document ${md.measDoc}`} checked={selected.has(md.measDoc)} onCheckedChange={v => toggleRow(md.measDoc, v === true)} /></TableCell>
                     <TableCell className="font-mono text-xs font-medium text-primary">{md.measDoc}</TableCell>
                     <TableCell className="font-mono text-xs">{md.position || md.point}{md.position && md.point ? <span className="text-muted-foreground"> ({md.point})</span> : null}</TableCell>
                     <TableCell className="text-xs">{md.pointText}</TableCell>
