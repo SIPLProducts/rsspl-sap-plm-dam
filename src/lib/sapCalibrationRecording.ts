@@ -1,62 +1,127 @@
-import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveSapSystem, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import type { CalibrationLot, InspectionCharacteristic } from '@/components/calibration/calibrationRecordingData';
 
 export const UD_ENDPOINT = '/dam_cal/usage_decision/decision?sap-client=300';
 export const RR_ENDPOINT = '/dam_cal/results_recordi/record?sap-client=300';
 type Rec = Record<string, unknown>;
-const rec = (v: unknown): Rec => (v && typeof v === 'object' && !Array.isArray(v) ? v as Rec : {});
-const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
-const get = (r: Rec, ...keys: string[]) => { for (const k of keys) { const f = Object.keys(r).find(x => x.toUpperCase() === k); if (f && s(r[f])) return s(r[f]); } return ''; };
+const rec = (v: unknown): Rec => v && typeof v === 'object' && !Array.isArray(v) ? v as Rec : {};
+const text = (v: unknown) => v == null ? '' : String(v).trim();
+const value = (r: Rec, key: string) => r[Object.keys(r).find(k => k.toUpperCase() === key) ?? key];
+const get = (r: Rec, ...keys: string[]) => keys.map(k => text(value(r, k))).find(Boolean) ?? '';
 
-const fallback = (name: string, endpointPath: string) => ({
-  id: name, name, baseUrl: '', endpointPath, method: 'POST', authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
-  connectionModeUrl: '', connectionModePassword: '', username: '', password: '', status: 'Active', fields: [], responsePreview: '',
-} as unknown as SapApiConfig);
-const find = (re: RegExp, name: string, path: string) => getActiveConfigs('POST').find(c => re.test(c.endpointPath || '')) ?? fallback(name, path);
+const defaultConfig = (id: string, name: string, endpointPath: string, body: Rec): SapApiConfig & { description: string } => ({
+  id, name, description: name, module: 'Calibration', baseUrl: '', endpointPath, method: 'POST', authType: 'Basic Auth',
+  sapClient: '', timeout: '30000', connectionMode: '', connectionModeUrl: '', connectionModePassword: '', username: '', password: '',
+  status: 'Active', fields: [], bodyRootKey: '', bodyTemplate: JSON.stringify(body, null, 2),
+});
+export const CALIBRATION_RECORDING_CONFIGS = [
+  defaultConfig('calibration-results-recording', 'QA32 Results Recording', RR_ENDPOINT, { GET: { INSPLOT: '', INSPOPER: '0010' } }),
+  defaultConfig('calibration-usage-decision', 'QA32 Usage Decision', UD_ENDPOINT, { LIST: { PLANT: '', FROM_DATE: '', TO_DATE: '' } }),
+];
+const matches = (c: Pick<SapApiConfig, 'method' | 'endpointPath'>, endpoint: string) =>
+  c.method.toUpperCase() === 'POST' && c.endpointPath.split('?')[0].replace(/\/$/, '').endsWith(endpoint.split('?')[0]);
+export const missingCalibrationRecordingConfigs = (configs: SapApiConfig[]) =>
+  CALIBRATION_RECORDING_CONFIGS.filter(d => !configs.some(c => matches(c, d.endpointPath)));
+export const selectCalibrationRecordingConfig = (configs: SapApiConfig[], endpoint: string, system: string) => {
+  const sameAddress = configs.filter(c => matches(c, endpoint));
+  const inSystem = sameAddress.filter(c => !system || !c.system || c.system === system);
+  const active = inSystem.filter(c => c.status === 'Active');
+  const selected = active.find(c => c.system === system) ?? active[0];
+  if (selected) return selected;
+  if (sameAddress.length) throw new Error('No active Calibration API is configured for the selected SAP environment.');
+  const fallback = CALIBRATION_RECORDING_CONFIGS.find(c => c.endpointPath === endpoint);
+  if (!fallback) throw new Error('Calibration API is not configured.');
+  return { ...fallback, system };
+};
 
 const parse = (body: unknown): unknown => {
-  if (typeof body !== 'string') return body;
-  if (!body.trim()) return null;
-  try { return JSON.parse(body); } catch { throw new Error(body); }
+  let p = body;
+  if (typeof p === 'string') {
+    if (!p.trim()) return null;
+    try { p = JSON.parse(p); } catch { throw new Error('SAP returned an invalid Calibration response.'); }
+  }
+  for (let i = 0; i < 3; i++) {
+    const r = rec(p);
+    const status = get(r, 'SUCCESS', 'STATUS').toUpperCase();
+    if (['FALSE', 'ERROR', 'FAILURE', 'FAILED'].includes(status) || value(r, 'ERROR')) {
+      throw new Error(get(r, 'MESSAGE', 'MSGTXT') || 'SAP could not load Calibration data.');
+    }
+    const wrapper = ['DATA', 'D', 'RESULTS'].find(k => value(r, k) != null);
+    if (!wrapper) break;
+    p = value(r, wrapper);
+  }
+  return p;
 };
-const call = async (cfg: SapApiConfig, payload: Rec) => {
+const detailRecord = (body: unknown) => {
+  const p = parse(body);
+  const r = rec(Array.isArray(p) ? p[0] : p);
+  if (!get(r, 'INSPLOT', 'PRUEFLOS')) throw new Error(get(r, 'MESSAGE', 'MSGTXT') || 'No inspection lot details found in SAP.');
+  return r;
+};
+const call = async (endpoint: string, payload: Rec) => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-  const res = await callSapViaProxy({ ...cfg, method: 'POST' }, payload);
-  if (res.status < 200 || res.status >= 300) throw new Error(res.body || `SAP returned HTTP ${res.status}`);
+  const config = selectCalibrationRecordingConfig(loadSapConfigs(), endpoint, getActiveSapSystem());
+  const res = await callSapViaProxy(config, payload);
+  if (res.status < 200 || res.status >= 300) throw new Error(`Unable to load Calibration data (HTTP ${res.status}).`);
   return parse(res.body);
 };
-const udConfig = () => find(/\/usage_decision\/decision/i, 'QA32 Usage Decision', UD_ENDPOINT);
-const rrConfig = () => find(/\/results_recordi?\/record/i, 'QA32 Results Recording', RR_ENDPOINT);
 
+export const calibrationApiDate = (input: string) => {
+  if (!input.trim()) return '';
+  const parts = /^(\d{2})-(\d{2})-(\d{4})$/.exec(input.trim());
+  const iso = parts ? `${parts[3]}-${parts[2]}-${parts[1]}` : input.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error('Enter a valid date in DD-MM-YYYY format.');
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) throw new Error('Enter a valid date in DD-MM-YYYY format.');
+  return iso;
+};
+export const buildCalibrationListPayload = (f: { plant: string; fromDate: string; toDate: string }) => ({
+  LIST: { PLANT: f.plant.trim(), FROM_DATE: calibrationApiDate(f.fromDate), TO_DATE: calibrationApiDate(f.toDate) },
+});
 const emptyLot = (): CalibrationLot => ({ plant: '', inspectionLot: '', lotCreatedDate: '', orderNo: '', orderDescription: '', equipmentNo: '', equipmentDescription: '', testEquipment: '', lotStatus: '', completionDate: '', udCode: '', valuation: '', characteristics: [] });
-
 export const parseLotList = (body: unknown): CalibrationLot[] => {
   const p = parse(body);
   const rows = Array.isArray(p) ? p : Object.keys(rec(p)).length ? [p] : [];
-  return rows.map(rec).map(r => ({ ...emptyLot(),
+  const mapped = rows.map(rec).map(r => ({ ...emptyLot(),
     plant: get(r, 'WERKS', 'PLANT'), inspectionLot: get(r, 'PRUEFLOS', 'INSPLOT'), lotCreatedDate: get(r, 'ENSTEHDAT', 'ERSTELDAT', 'LOT_CREATED_DATE'),
     orderNo: get(r, 'AUFNR'), orderDescription: get(r, 'KTEXT', 'ORDER_DESC'), equipmentNo: get(r, 'EQUNR'), equipmentDescription: get(r, 'EQKTX'),
     testEquipment: get(r, 'TEST_EQUIPMENT'), lotStatus: get(r, 'STATUS'),
   })).filter(l => l.inspectionLot);
+  if (!mapped.length && rows.some(r => get(rec(r), 'MESSAGE', 'MSGTXT'))) throw new Error(get(rec(rows[0]), 'MESSAGE', 'MSGTXT'));
+  return mapped;
 };
-
 export const parseCharacteristics = (body: unknown): InspectionCharacteristic[] => {
-  const root = rec(Array.isArray(parse(body)) ? (parse(body) as unknown[])[0] : parse(body));
-  const chars = Array.isArray(root.CHAR) ? root.CHAR : [];
+  const root = detailRecord(body);
+  const chars = value(root, 'CHAR');
+  if (!Array.isArray(chars)) throw new Error('SAP did not return inspection characteristics.');
   return chars.map(rec).map(c => ({ number: get(c, 'CHARNO'), characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), values: [] }));
 };
-
 export interface UdCode { code: string; text: string; valuation: string }
 export const parseUdDetail = (body: unknown) => {
-  const p = parse(body);
-  const r = rec(Array.isArray(p) ? p[0] : p);
-  const codes: UdCode[] = (Array.isArray(r.UD_CODES) ? r.UD_CODES : []).map(rec).map(c => ({ code: get(c, 'CODE', 'VCODE', 'UD_CODE'), text: get(c, 'KURZTEXT', 'TEXT', 'DESCRIPTION'), valuation: get(c, 'BEWERTUNG', 'VALUATION') }));
-  return { inspectionLot: get(r, 'INSPLOT', 'PRUEFLOS'), orderNo: get(r, 'AUFNR'), equipmentNo: get(r, 'EQUNR'), equipmentDescription: get(r, 'EQKTX'), plant: get(r, 'WERKS'), completionDate: get(r, 'COMPLETION_DATE'), systemDate: get(r, 'SYSTEM_DATE'), udDone: get(r, 'UD_DONE'), codes };
+  const r = detailRecord(body);
+  const rawCodes = value(r, 'UD_CODES');
+  const codes: UdCode[] = (Array.isArray(rawCodes) ? rawCodes : []).map(rec).map(c => ({
+    code: get(c, 'CODE', 'VCODE', 'UD_CODE'), text: get(c, 'KURZTEXT', 'TEXT', 'DESCRIPTION'), valuation: get(c, 'BEWERTUNG', 'VALUATION'),
+  })).filter(c => c.code);
+  return { inspectionLot: get(r, 'INSPLOT', 'PRUEFLOS'), orderNo: get(r, 'AUFNR'), equipmentNo: get(r, 'EQUNR'), equipmentDescription: get(r, 'EQKTX'), plant: get(r, 'WERKS'), completionDate: get(r, 'COMPLETION_DATE'), systemDate: get(r, 'SYSTEM_DATE'), udDone: get(r, 'UD_DONE'), udCode: get(r, 'UD_CODE', 'VCODE'), valuation: get(r, 'VALUATION', 'BEWERTUNG'), codes,
+    unmappedCodes: Array.isArray(rawCodes) && rawCodes.length > codes.length,
+  };
 };
-
 export const fetchInspectionLots = async (f: { plant: string; fromDate: string; toDate: string }) => {
   if (!f.plant.trim()) throw new Error('Plant is required.');
-  return parseLotList(await call(udConfig(), { LIST: { PLANT: f.plant.trim(), FROM_DATE: f.fromDate, TO_DATE: f.toDate } }));
+  return parseLotList(await call(UD_ENDPOINT, buildCalibrationListPayload(f)));
 };
-export const fetchLotCharacteristics = async (lot: string, oper = '0010') => parseCharacteristics(await call(rrConfig(), { GET: { INSPLOT: lot, INSPOPER: oper } }));
-export const fetchUsageDecisionDetail = async (lot: string) => parseUdDetail(await call(udConfig(), { DETAIL: { INSPLOT: lot } }));
+export const fetchLotCharacteristics = async (lot: string, oper = '0010') => {
+  if (!lot.trim() || !oper.trim()) throw new Error('Inspection Lot and Inspection Operation are required.');
+  const response = await call(RR_ENDPOINT, { GET: { INSPLOT: lot.trim(), INSPOPER: oper.trim() } });
+  const root = detailRecord(response);
+  if (get(root, 'INSPLOT') !== lot.trim() || get(root, 'INSPOPER') !== oper.trim()) throw new Error('SAP returned details for a different inspection lot or operation.');
+  const values = value(root, 'RESVAL');
+  if (Array.isArray(values) && values.length) throw new Error('SAP returned recorded values, but their field mapping was not supplied. Provide a populated result-values response to display them safely.');
+  return parseCharacteristics(response);
+};
+export const fetchUsageDecisionDetail = async (lot: string) => {
+  const d = parseUdDetail(await call(UD_ENDPOINT, { DETAIL: { INSPLOT: lot.trim() } }));
+  if (d.inspectionLot !== lot.trim()) throw new Error('SAP returned details for a different inspection lot.');
+  return d;
+};

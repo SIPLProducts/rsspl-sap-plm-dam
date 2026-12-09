@@ -1,15 +1,62 @@
-import { describe, it, expect } from 'vitest';
-import { parseLotList, parseCharacteristics, parseUdDetail } from './sapCalibrationRecording';
-describe('QA32 parsers', () => {
-  it('maps LIST rows', () => {
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+const sap = vi.hoisted(() => ({ configs: [] as any[], system: 'QAS', call: vi.fn(), hydrate: vi.fn() }));
+vi.mock('@/lib/sapConfig', () => ({
+  callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}),
+  getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs,
+}));
+import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchLotCharacteristics, fetchUsageDecisionDetail, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
+const lot = '140000000017';
+const rr = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }], RESVAL: [] };
+beforeEach(() => { sap.configs = []; sap.system = 'QAS'; sap.call.mockReset(); sap.hydrate.mockReset(); });
+describe('QA32 documented SAP contracts', () => {
+  it('sends LIST dates as YYYY-MM-DD while retaining blanks and the typed plant', () => {
+    expect(buildCalibrationListPayload({ plant: ' 3750 ', fromDate: '01-01-2026', toDate: '08-12-2026' })).toEqual({ LIST: { PLANT: '3750', FROM_DATE: '2026-01-01', TO_DATE: '2026-12-08' } });
+    expect(buildCalibrationListPayload({ plant: '3750', fromDate: '', toDate: '' })).toEqual({ LIST: { PLANT: '3750', FROM_DATE: '', TO_DATE: '' } });
+    expect(() => buildCalibrationListPayload({ plant: '3750', fromDate: '31-02-2026', toDate: '' })).toThrow('valid date');
+  });
+  it('maps all six supplied LIST values without manufacturing missing fields', () => {
     const l = parseLotList([{ WERKS: '3750', PRUEFLOS: 140000000006, STATUS: 'INSP RREC', AUFNR: '240000000010', EQUNR: '100000056', EQKTX: 'Pressure Gauge' }]);
-    expect(l[0]).toMatchObject({ plant: '3750', inspectionLot: '140000000006', lotStatus: 'INSP RREC', orderNo: '240000000010', equipmentDescription: 'Pressure Gauge' });
+    expect(l[0]).toMatchObject({ plant: '3750', inspectionLot: '140000000006', lotStatus: 'INSP RREC', orderNo: '240000000010', equipmentNo: '100000056', equipmentDescription: 'Pressure Gauge', lotCreatedDate: '', orderDescription: '', testEquipment: '' });
     expect(parseLotList('[]')).toEqual([]);
+    expect(parseLotList('')).toEqual([]);
   });
-  it('maps CHAR rows', () => {
-    expect(parseCharacteristics({ CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }] })[0]).toMatchObject({ number: '10', inspect: '2' });
+  it('maps the supplied characteristics exactly', () => {
+    expect(parseCharacteristics(rr)).toEqual([{ number: '10', characteristics: 'Pressure_4 MA', specifications: '3.96 .. 4.04 mA', inspect: '2', values: [] }]);
   });
-  it('maps UD detail', () => {
-    expect(parseUdDetail({ INSPLOT: '1', COMPLETION_DATE: '2026-12-07', SYSTEM_DATE: '2026-12-08' })).toMatchObject({ completionDate: '2026-12-07', systemDate: '2026-12-08' });
+  it('maps SAP detail dates, completion indicator and available codes without choosing one', () => {
+    expect(parseUdDetail({ INSPLOT: lot, COMPLETION_DATE: '2026-12-07', SYSTEM_DATE: '2026-12-08', UD_DONE: 'X', UD_CODES: [{ CODE: 'A', TEXT: 'Accepted', VALUATION: 'A' }] })).toMatchObject({ completionDate: '2026-12-07', systemDate: '2026-12-08', udDone: 'X', udCode: '', codes: [{ code: 'A', text: 'Accepted', valuation: 'A' }] });
+  });
+  it('surfaces empty details and SAP business errors', () => {
+    expect(() => parseUdDetail([])).toThrow('No inspection lot');
+    expect(() => parseCharacteristics({ INSPLOT: lot })).toThrow('characteristics');
+    expect(() => parseLotList({ STATUS: 'FALSE', MESSAGE: 'Not authorized' })).toThrow('Not authorized');
+  });
+  it('does not choose a different environment or bypass an inactive config', () => {
+    const base = CALIBRATION_RECORDING_CONFIGS[0];
+    expect(() => selectCalibrationRecordingConfig([{ ...base, system: 'PRD' }], RR_ENDPOINT, 'QAS')).toThrow('selected SAP environment');
+    expect(() => selectCalibrationRecordingConfig([{ ...base, system: 'QAS', status: 'Inactive' }], RR_ENDPOINT, 'QAS')).toThrow('selected SAP environment');
+    expect(missingCalibrationRecordingConfigs(CALIBRATION_RECORDING_CONFIGS)).toEqual([]);
+  });
+  it('hydrates before selecting and makes only one LIST POST with screen values', async () => {
+    sap.hydrate.mockImplementation(async () => { sap.configs = [{ ...CALIBRATION_RECORDING_CONFIGS[1], id: 'saved-qas', system: 'QAS' }]; });
+    sap.call.mockResolvedValue({ status: 200, body: '[]' });
+    await fetchInspectionLots({ plant: '3750', fromDate: '01-01-2026', toDate: '08-12-2026' });
+    expect(sap.call).toHaveBeenCalledTimes(1);
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ id: 'saved-qas', endpointPath: UD_ENDPOINT }), { LIST: { PLANT: '3750', FROM_DATE: '2026-01-01', TO_DATE: '2026-12-08' } });
+  });
+  it('uses the selected lot and inspection operation for GET-shaped POST', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, INSPOPER: '0020' }) });
+    await fetchLotCharacteristics(lot, '0020');
+    expect(sap.call).toHaveBeenCalledTimes(1);
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', endpointPath: RR_ENDPOINT }), { GET: { INSPLOT: lot, INSPOPER: '0020' } });
+  });
+  it('uses DETAIL only and rejects a mismatched returned lot', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ INSPLOT: '140000000006' }) });
+    await expect(fetchUsageDecisionDetail(lot)).rejects.toThrow('different inspection lot');
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: UD_ENDPOINT }), { DETAIL: { INSPLOT: lot } });
+  });
+  it('does not discard populated undocumented result values silently', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, RESVAL: [{ unknown: '4.0' }] }) });
+    await expect(fetchLotCharacteristics(lot)).rejects.toThrow('field mapping was not supplied');
   });
 });

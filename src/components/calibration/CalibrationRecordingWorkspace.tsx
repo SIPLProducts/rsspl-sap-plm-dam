@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ClipboardCheck, Download, Eye, ListChecks, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,18 +11,22 @@ import { calDate } from '@/lib/sapCalibration';
 import { CalibrationPlantInput } from './CalibrationPlantInput';
 import { CalibrationRecordingDate } from './CalibrationRecordingDate';
 import { CalibrationCharacteristics, CalibrationRecordingActions } from './CalibrationCharacteristics';
-import { fetchInspectionLots, fetchLotCharacteristics, fetchUsageDecisionDetail } from '@/lib/sapCalibrationRecording';
+import { fetchInspectionLots, fetchLotCharacteristics, fetchUsageDecisionDetail, type UdCode } from '@/lib/sapCalibrationRecording';
 import { decisionColumns, recordingColumns, filterCalibrationLots, type CalibrationLot } from './calibrationRecordingData';
 
 export interface RecordingFilters { plant: string; fromDate: string; toDate: string; inspectionType: string }
 
-/** Presentation only: the future SAP adapter supplies records; never use spreadsheet sample rows as live data. */
-export function CalibrationRecordingWorkspace({ decision = false, loadLots = fetchInspectionLots }: {
+/** Shared QA32 read workspace; write actions require separately documented contracts. */
+export function CalibrationRecordingWorkspace({ decision = false, loadLots = fetchInspectionLots,
+  loadCharacteristics = fetchLotCharacteristics, loadDecision = fetchUsageDecisionDetail }: {
   decision?: boolean;
   loadLots?: (filters: RecordingFilters) => Promise<CalibrationLot[]>;
+  loadCharacteristics?: typeof fetchLotCharacteristics;
+  loadDecision?: typeof fetchUsageDecisionDetail;
 }) {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<RecordingFilters>({ plant: '', fromDate: '', toDate: '', inspectionType: '14' });
+  const [operation, setOperation] = useState('0010');
   const [rows, setRows] = useState<CalibrationLot[]>([]);
   const [selected, setSelected] = useState<CalibrationLot | null>(null);
   const [query, setQuery] = useState('');
@@ -32,39 +36,72 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = fet
   const [viewResults, setViewResults] = useState(false);
   const [testEquipment, setTestEquipment] = useState<CalibrationLot | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [resultsLoading, setResultsLoading] = useState(false);
   const [systemDate, setSystemDate] = useState('');
+  const [udDone, setUdDone] = useState('');
+  const [codes, setCodes] = useState<UdCode[]>([]);
+  const listSequence = useRef(0);
+  const detailSequence = useRef(0);
+  const listBusy = useRef(false);
+  const resultsBusy = useRef(false);
+  useEffect(() => () => { listSequence.current++; detailSequence.current++; }, []);
+  const clearDetail = () => {
+    detailSequence.current++; resultsBusy.current = false;
+    setSelected(null); setSystemDate(''); setCodes([]); setUdDone('');
+    setDetailLoading(false); setResultsLoading(false); setViewResults(false);
+  };
   const openLot = async (row: CalibrationLot) => {
-    setSelected({ ...row }); setError(''); setSystemDate(''); setDetailLoading(true);
+    clearDetail();
+    const sequence = ++detailSequence.current;
+    setSelected({ ...row, characteristics: [] }); setError(''); setDetailLoading(true);
     try {
       if (decision) {
-        const [d, characteristics] = await Promise.all([fetchUsageDecisionDetail(row.inspectionLot), fetchLotCharacteristics(row.inspectionLot).catch(() => [])]);
-        setSystemDate(d.systemDate);
-        setSelected(cur => cur?.inspectionLot === row.inspectionLot ? { ...cur, orderNo: d.orderNo || cur.orderNo, equipmentNo: d.equipmentNo || cur.equipmentNo, equipmentDescription: d.equipmentDescription || cur.equipmentDescription, plant: d.plant || cur.plant, completionDate: d.completionDate, udCode: cur.udCode || d.codes[0]?.code || '', valuation: cur.valuation || d.codes[0]?.valuation || '', characteristics } : cur);
+        const d = await loadDecision(row.inspectionLot);
+        if (sequence !== detailSequence.current) return;
+        setSystemDate(d.systemDate); setCodes(d.codes); setUdDone(d.udDone);
+        setSelected({ ...row, orderNo: d.orderNo || row.orderNo, equipmentNo: d.equipmentNo || row.equipmentNo,
+          equipmentDescription: d.equipmentDescription || row.equipmentDescription, plant: d.plant || row.plant,
+          completionDate: d.completionDate, udCode: d.udCode, valuation: d.valuation, characteristics: [] });
+        if (d.unmappedCodes) setError('SAP returned usage decision codes with undocumented fields. Please provide a complete usage decision detail response.');
       } else {
-        const characteristics = await fetchLotCharacteristics(row.inspectionLot);
-        setSelected(cur => cur?.inspectionLot === row.inspectionLot ? { ...cur, characteristics } : cur);
+        const characteristics = await loadCharacteristics(row.inspectionLot, operation);
+        if (sequence !== detailSequence.current) return;
+        setSelected({ ...row, characteristics });
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load inspection lot details.'); }
-    finally { setDetailLoading(false); }
+    } catch (e) {
+      if (sequence === detailSequence.current) { setSelected(null); setError(e instanceof Error ? e.message : 'Unable to load inspection lot details.'); }
+    } finally { if (sequence === detailSequence.current) setDetailLoading(false); }
+  };
+  const openResults = async () => {
+    if (!selected || detailLoading || resultsBusy.current) return;
+    const sequence = detailSequence.current;
+    resultsBusy.current = true; setResultsLoading(true); setError('');
+    try {
+      const characteristics = await loadCharacteristics(selected.inspectionLot, operation);
+      if (sequence !== detailSequence.current) return;
+      setSelected(row => row ? { ...row, characteristics } : row); setViewResults(true);
+    } catch (e) { if (sequence === detailSequence.current) setError(e instanceof Error ? e.message : 'Unable to load inspection results.'); }
+    finally { if (sequence === detailSequence.current) { resultsBusy.current = false; setResultsLoading(false); } }
   };
   const visible = useMemo(() => filterCalibrationLots(rows, query), [rows, query]);
   const columns: ReadonlyArray<readonly [typeof recordingColumns[number][0], string]> = decision ? decisionColumns : recordingColumns;
   const title = decision ? 'Usage Decision' : 'Results Recording';
   const Icon = decision ? ClipboardCheck : ListChecks;
   const updateFilter = (key: keyof RecordingFilters, value: string) => {
+    listSequence.current++; listBusy.current = false; setLoading(false);
     setFilters(current => ({ ...current, [key]: value }));
-    setRows([]); setSelected(null); setError(''); setRequested(false);
+    setRows([]); clearDetail(); setTestEquipment(null); setError(''); setRequested(false);
   };
   const getDetails = async () => {
-    if (loading) return;
-    setSelected(null); setRows([]); setError(''); setRequested(true);
-    if (!loadLots) { setError('SAP API is not connected yet. Inspection lot data is unavailable.'); return; }
-    setLoading(true);
-    try { setRows(await loadLots(filters)); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Unable to load inspection lots.'); }
-    finally { setLoading(false); }
+    if (listBusy.current) return;
+    listBusy.current = true;
+    const sequence = ++listSequence.current;
+    clearDetail(); setRows([]); setError(''); setRequested(true); setLoading(true);
+    try { const lots = await loadLots(filters); if (sequence === listSequence.current) setRows(lots); }
+    catch (e) { if (sequence === listSequence.current) setError(e instanceof Error ? e.message : 'Unable to load inspection lots.'); }
+    finally { if (sequence === listSequence.current) { listBusy.current = false; setLoading(false); } }
   };
-  const field = (label: string, value: string, editable = false, onChange?: (value: string) => void) => <div className="min-w-0 space-y-1.5" key={label}><Label htmlFor={`ud-${label.replace(/ /g, '-')}`}>{label}</Label><Input id={`ud-${label.replace(/ /g, '-')}`} value={value} readOnly={!editable} disabled={!selected} className={!editable ? 'bg-muted/50' : ''} onChange={e => onChange?.(e.target.value)} /></div>;
+  const field = (label: string, value: string, editable = false, onChange?: (value: string) => void) => <div className="min-w-0 space-y-1.5" key={label}><Label htmlFor={`ud-${label.replace(/ /g, '-')}`}>{label}</Label><Input id={`ud-${label.replace(/ /g, '-')}`} value={value} readOnly={!editable} disabled={!selected || detailLoading} className={!editable ? 'bg-muted/50' : ''} onChange={e => onChange?.(e.target.value)} /></div>;
   return <div className="min-w-0 space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="flex items-center gap-2 text-2xl font-bold"><Icon className="h-6 w-6 text-primary" />{title}</h1><Button variant="outline" onClick={() => navigate('/calibration')}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button></header>
     <section aria-label="Inspection lot filters" className="grid gap-4 border-y border-border py-5 sm:grid-cols-2 xl:grid-cols-5">
@@ -72,6 +109,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = fet
       <div className="space-y-1.5"><Label htmlFor="cal-from">From Date</Label><CalibrationRecordingDate id="cal-from" value={filters.fromDate} onChange={date => updateFilter('fromDate', date)} /></div>
       <div className="space-y-1.5"><Label htmlFor="cal-to">To Date</Label><CalibrationRecordingDate id="cal-to" value={filters.toDate} onChange={date => updateFilter('toDate', date)} /></div>
       {!decision && <div className="space-y-1.5"><Label htmlFor="cal-inspection-type">Inspection Type</Label><Input id="cal-inspection-type" value={filters.inspectionType} onChange={e => updateFilter('inspectionType', e.target.value)} /></div>}
+      <div className="space-y-1.5"><Label htmlFor="cal-inspection-operation">Inspection Operation</Label><Input id="cal-inspection-operation" value={operation} onChange={e => { setOperation(e.target.value); clearDetail(); }} /></div>
       <div className="flex items-end"><Button variant="outline" disabled={loading} onClick={() => void getDetails()}><Download className="mr-2 h-4 w-4" />{loading ? 'Loading…' : 'Get Details'}</Button></div>
     </section>
     {error && <Alert variant="destructive" className="bg-destructive/10"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
@@ -84,9 +122,9 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = fet
       {field('Inspection Lot', selected?.inspectionLot || '')}{field('Order No', selected?.orderNo || '')}
       {field('Equipment No', selected?.equipmentNo || '')}{field('Equipment Description', selected?.equipmentDescription || '')}
       {field('Plant', selected?.plant || '')}{field('Completion Date', selected ? calDate(selected.completionDate) : '')}{field('System Date', selected ? calDate(systemDate) : '')}
-      {field('UD Code', selected?.udCode || '', true, value => setSelected(row => row ? { ...row, udCode: value } : row))}
-      <div className="flex items-end"><Button variant="outline" disabled={!selected} onClick={() => setViewResults(true)}><Eye className="mr-2 h-4 w-4" />Result Recording View</Button></div>
-      {field('Valuation', selected?.valuation || '', true, value => setSelected(row => row ? { ...row, valuation: value } : row))}
+      <div className="space-y-1.5"><Label htmlFor="ud-code">UD Code</Label><select id="ud-code" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={!selected || detailLoading || !codes.length} value={selected?.udCode || ''} onChange={e => { const code = codes.find(c => c.code === e.target.value); setSelected(row => row ? { ...row, udCode: e.target.value, valuation: code?.valuation || '' } : row); }}><option value="">Select</option>{selected?.udCode && !codes.some(c => c.code === selected.udCode) && <option value={selected.udCode}>{selected.udCode}</option>}{codes.map((code, index) => <option key={`${code.code}-${index}`} value={code.code}>{code.text ? `${code.code} — ${code.text}` : code.code}</option>)}</select></div>
+      <div className="flex items-end"><Button variant="outline" disabled={!selected || detailLoading || resultsLoading} onClick={() => void openResults()}><Eye className="mr-2 h-4 w-4" />{resultsLoading ? 'Loading…' : 'Result Recording View'}</Button></div>
+      {field('Valuation', selected?.valuation || '')}{field('Usage Decision Completed', udDone === 'X' ? 'Yes' : udDone ? udDone : '')}
     </div><CalibrationRecordingActions decision /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions /></section>}
     <Dialog open={viewResults} onOpenChange={setViewResults}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Result Recording — {selected?.inspectionLot}</DialogTitle></DialogHeader><CalibrationCharacteristics rows={selected?.characteristics || []} readOnly /></DialogContent></Dialog>
     <Dialog open={!!testEquipment} onOpenChange={open => { if (!open) setTestEquipment(null); }}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>Test Equipment</DialogTitle></DialogHeader><p className="break-words text-sm">{testEquipment?.testEquipment || 'No test equipment available.'}</p></DialogContent></Dialog>
