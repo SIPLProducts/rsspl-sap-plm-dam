@@ -1236,7 +1236,7 @@ const CreateWorkOrder = () => {
         <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
         {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={() => navigate(closeTarget)}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} {saving ? 'Saving...' : 'Save'}</Button>
-          <Button variant="outline" onClick={() => navigate(closeTarget)} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+          <Button variant="outline" onClick={() => { if (location.key !== 'default') navigate(-1); else navigate(closeTarget); }} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
       {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (

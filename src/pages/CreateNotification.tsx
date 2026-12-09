@@ -1849,7 +1849,7 @@ const CreateNotification = () => {
           {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : 'Save'}
         </Button>
-        <Button variant="outline" onClick={() => navigate('/notifications')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={() => { if (location.key !== 'default') navigate(-1); else navigate('/notifications'); }}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}
       </div>
 
