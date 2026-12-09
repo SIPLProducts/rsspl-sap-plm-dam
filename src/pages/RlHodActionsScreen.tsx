@@ -148,15 +148,17 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
         <Card className="glass-card">
           <CardHeader><CardTitle className="text-base">Material Details (Name &amp; Quantity)</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32 text-right">Quantity</th>
+                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32 text-right">Quantity</th>
               </tr></thead>
               <tbody>{rows.map((r, i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
                   <td className="p-2">{r?.code || ''}</td>
                   <td className="p-2">{r?.desc || ''}</td>
+                  <td className="p-2">{r?.equipmentNo || ''}</td>
+                  <td className="p-2">{r?.materialType || ''}</td>
                   <td className="p-2">{r?.uom || ''}</td>
                   <td className="p-2 text-right">{r?.qty || ''}</td>
                 </tr>))}</tbody>
