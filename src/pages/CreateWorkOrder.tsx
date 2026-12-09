@@ -6,7 +6,7 @@ import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orde
 import { COMPONENT_COLUMNS, HIDDEN_COMPONENT_KEYS } from '@/components/work-orders/workOrderComponentColumns';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
 import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
-import { applyWorkOrderComponentOperNos } from '@/lib/workOrderComponentOperNo';
+import { applyWorkOrderComponentOperNos, unknownComponentOperNo } from '@/lib/workOrderComponentOperNo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
@@ -749,6 +749,13 @@ const CreateWorkOrder = () => {
     if (!isDisplayMode && missingOper >= 0) {
       const item = String((latestComponents[missingOper] as any)?.ItemNumber || (missingOper + 1) * 10);
       toast.error(`Component item ${item}: Operation Number is required`);
+      return;
+    }
+    const unknownOper = isDisplayMode ? -1 : unknownComponentOperNo(componentOperNos, latestOperations.map((o: any) => o?.OperationNumber));
+    if (unknownOper >= 0) {
+      const item = String((latestComponents[unknownOper] as any)?.ItemNumber || (unknownOper + 1) * 10);
+      const op = /^\d+$/.test(componentOperNos[unknownOper]) ? componentOperNos[unknownOper].padStart(4, '0') : componentOperNos[unknownOper];
+      toast.error(`Component item ${item}: Operation No. ${op} does not exist in Operations`);
       return;
     }
     const applyComponentOperNos = (payload: Record<string, unknown>) => applyWorkOrderComponentOperNos(payload, componentOperNos);

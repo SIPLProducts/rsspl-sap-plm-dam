@@ -9,9 +9,18 @@ export function applyWorkOrderComponentOperNos(payload: Record<string, unknown>,
     // Use the key the configured row already has: OPER_NO (older shape) or ACTIVITY/VORNR (newer Change shape).
     const keys = Object.keys(r);
     const existing = keys.find(k => k.toUpperCase() === 'OPER_NO') || keys.find(k => k.toUpperCase() === 'ACTIVITY') || keys.find(k => k.toUpperCase() === 'VORNR') || 'OPER_NO';
-    r[existing] = operNos[i];
+    const v = String(operNos[i]).trim();
+    r[existing] = /^\d+$/.test(v) ? v.padStart(4, '0') : v;
   });
   return payload;
 }
 
 export const missingComponentOperNo = (operNos: string[]) => operNos.findIndex(v => !String(v ?? '').trim());
+
+const norm = (v: unknown) => { const t = String(v ?? '').trim(); return /^\d+$/.test(t) ? t.padStart(4, '0') : t; };
+/** Index of the first component whose Operation No. is not one of the screen's operations, else -1. */
+export const unknownComponentOperNo = (operNos: string[], operationNos: unknown[]) => {
+  const known = new Set(operationNos.map(norm).filter(Boolean));
+  if (!known.size) return -1;
+  return operNos.findIndex(v => norm(v) !== '' && !known.has(norm(v)));
+};
