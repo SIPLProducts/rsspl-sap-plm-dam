@@ -27,7 +27,7 @@ export const SERVICE_COLUMNS: { key: string; label: string; aliases: string[] }[
   { key: 'WAERS', label: 'Currency', aliases: ['WAERS', 'CURRENCY'] },
   { key: 'SAKTO', label: 'Cost Element', aliases: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'] },
   { key: 'NETWR', label: 'Net Value', aliases: ['NETWR', 'NET_VALUE'] },
-  { key: 'TAXTARIFFCODE', label: 'Tax Tariff Code', aliases: ['TAXTARIFFCODE', 'TAX_TARIFF_CODE'] },
+  { key: 'TAXTARIFFCODE', label: 'Tax Tariff Code', aliases: ['TAXTARIFFCODE', 'TAX_TARIFF_CODE', 'TAX_TARIF'] },
 ];
 
 const stripZeros = (v: unknown) => String(v ?? '').trim().replace(/^0+(?=.)/, '');
