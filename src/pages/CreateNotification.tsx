@@ -5,7 +5,7 @@ import { isNotificationCompleted } from '@/lib/notificationCompletedLock';
 import { resolveCreateRevision } from '@/lib/notificationRevision';
 import { shapeCreateNotificationPayload } from '@/lib/sapNotificationCreate';
 import { getNotificationActionCandidates } from '@/lib/notificationActionCandidates';
-import { SapDateInput, SapTimeInput } from '@/components/shared/SapDateTimeInputs';
+import { NotificationDateInput as SapDateInput, NotificationTimeInput as SapTimeInput } from '@/components/shared/NotificationDateTimeInput';
 import { applyDateTimeDefaults, currentDateTimeDefaults } from '@/lib/notificationDateDefaults';
 import { groupFor as sapFieldGroup } from '@/lib/notificationFieldGroups';
 import { NotificationActionToolbar } from '@/components/shared/NotificationActionToolbar';

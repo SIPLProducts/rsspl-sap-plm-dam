@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
+import { NotificationTimeInput as SapTimeInput } from '@/components/shared/NotificationDateTimeInput';
 import { ClipboardList, Timer, Layers, ListChecks, Activity, Box, ScanSearch, Users, CalendarDays, FileText, type LucideIcon } from 'lucide-react';
 import { groupFor, isBreakdownDuration, isHiddenHeaderField, orderedMalfunctionFields, splitMalfunctionFields, visibleFields, type NotificationField } from '@/lib/notificationFieldGroups';
 
