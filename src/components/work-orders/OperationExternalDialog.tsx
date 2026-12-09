@@ -73,7 +73,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
   })), MENGE: drafts.MENGE ?? quantity ?? '', MEINS: drafts.MEINS ?? unit ?? '' });
-  const initialValues = () => { const v = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
+  const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initialValues);
   useEffect(() => { if (open) { setText(shortText); setValues(initialValues()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
