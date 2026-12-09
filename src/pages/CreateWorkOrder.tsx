@@ -1008,7 +1008,17 @@ const CreateWorkOrder = () => {
   const operationColumns = arrangeOperationColumns(fieldsBySection('operations'));
   // Create screen only: Activity Type is not shown; its value still travels in the payload unchanged.
   const isActivityTypeKey = (key: string) => ['LARNT', 'ACTTYPE', 'ACTIVITY_TYPE'].includes(key.toUpperCase());
-  const visibleOperationColumns = isEditMode ? operationColumns : operationColumns.filter(c => !(c.aliases ?? []).some(isActivityTypeKey) && !(c.field && isActivityTypeKey(c.field.key)));
+  const operationControlKey = (idx: number) => {
+    const col = operationColumns.find(c => (c.aliases ?? []).includes('STEUS'));
+    if (!col) return '';
+    const draft = uiFields[`operations.${idx}.${col.id}`];
+    const configured = col.field ? pickByAliases(configuredRows('operations')[idx] || {}, col.aliases ?? []) : '';
+    const live = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : '';
+    return String(draft ?? (configured || live) ?? '').trim().toUpperCase();
+  };
+  const hasPm03Operation = operations.some((_, idx) => operationControlKey(idx) === 'PM03');
+  const baseOperationColumns = hasPm03Operation ? operationColumns : operationColumns.filter(c => !c.pm03Only);
+  const visibleOperationColumns = isEditMode ? baseOperationColumns : baseOperationColumns.filter(c => !(c.aliases ?? []).some(isActivityTypeKey) && !(c.field && isActivityTypeKey(c.field.key)));
   const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
   // Operations tab shows only the fixed SAP layout columns; other keys stay in the payload.
   const extraOperationKeys: string[] = [];
@@ -1340,7 +1350,7 @@ const CreateWorkOrder = () => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
                         if (!isDisplayMode && (col.aliases ?? []).includes('INDET')) { const draftKey = `operations.${idx}.${col.id}`; const live = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''; const current = String(uiFields[draftKey] ?? (live || (field ? pickByAliases(configuredRows('operations')[idx] || {}, col.aliases ?? []) : '')) ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => { const next = e.target.value; setUiFields(previous => ({ ...previous, [draftKey]: next })); /* Create: the chosen code must reach the SAP operation row, not only the screen draft. */ if (!isEditMode && field) updateConfiguredValue('operations', field.key, next, idx); }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{calculationKeyOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
-                        if (col.readOnly) return <TableCell key={col.id} className={cellClass}><Input readOnly tabIndex={-1} aria-label={`${col.title} ${idx + 1}`} value={isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''} className="h-7 text-xs bg-muted" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                        if (col.readOnly) return <TableCell key={col.id} className={cellClass}><Input readOnly tabIndex={-1} aria-label={`${col.title} ${idx + 1}`} value={isEditMode && (!col.pm03Only || operationControlKey(idx) === 'PM03') ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''} className="h-7 text-xs bg-muted" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = operationBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }

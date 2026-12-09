@@ -10,7 +10,7 @@ describe('arrangeOperationColumns', () => {
     expect(cols.find(c => c.label === 'Operation Description *')?.field?.key).toBe('LTXA1');
     expect(cols.find(c => c.label === 'Work')?.field?.key).toBe('WORKHOURS');
     expect(cols.find(c => c.label === 'Plant *')?.field).toBeUndefined();
-    expect(cols).toHaveLength(13);
+    expect(cols).toHaveLength(15);
     expect(cols.map(c => c.label)).not.toContain('EXTRA');
   });
 });
@@ -27,6 +27,12 @@ import { OPERATION_COLUMNS as OPS_LAYOUT } from '@/components/work-orders/workOr
 import { describe as d2, it as i2, expect as e2 } from 'vitest';
 d2('Operations tab layout', () => {
   i2('shows exactly the 13 requested columns in order', () => {
-    e2(OPS_LAYOUT.map(c => c.label)).toEqual(['Operation No. *', 'Work Center *', 'Plant *', 'Control Key *', 'Operation Description *', 'Actual Work', 'Work', 'Work Unit', 'No. of Capacities', 'Duration', 'Duration Unit', 'Calculation Key', 'Confirmation Number']);
+    e2(OPS_LAYOUT.filter(c => !c.pm03Only).map(c => c.label)).toEqual(['Operation No. *', 'Work Center *', 'Plant *', 'Control Key *', 'Operation Description *', 'Actual Work', 'Work', 'Work Unit', 'No. of Capacities', 'Duration', 'Duration Unit', 'Calculation Key', 'Confirmation Number']);
+  });
+});
+
+d2('PM03-only operation columns', () => {
+  i2('adds Purchase Requisition and Requisition Item only as PM03 columns', () => {
+    e2(OPS_LAYOUT.filter(c => c.pm03Only).map(c => c.aliases[0])).toEqual(['BANFN', 'BNFPO']);
   });
 });
