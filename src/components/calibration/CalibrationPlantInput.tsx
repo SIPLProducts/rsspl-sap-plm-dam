@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { fetchPlants, type SapPlant } from '@/lib/userManagementService';
 import { SAP_PLANTS } from '@/lib/sapPlantMaster';
 
-export function CalibrationPlantInput({ value, onSelect }: {
+/** Plant box: type the exact plant number, or open the list to pick one. */
+export function CalibrationPlantInput({ value, onChange, onSelect }: {
   value: string; onChange?: (value: string) => void; onSelect: (plant: SapPlant) => void;
 }) {
   const [plants, setPlants] = useState<SapPlant[]>([]);
@@ -19,14 +20,22 @@ export function CalibrationPlantInput({ value, onSelect }: {
       .finally(() => live && setLoading(false));
     return () => { live = false; };
   }, []);
-  const options = value && !plants.some(p => p.code === value) ? [{ code: value, name: '' }, ...plants] : plants;
+  const handle = (raw: string) => {
+    // A picked suggestion arrives as "CODE – Name"; keep only the code.
+    const code = raw.split(' – ')[0].trim().toUpperCase();
+    const match = plants.find(p => p.code.toUpperCase() === code);
+    if (match) onSelect(match);
+    else if (onChange) onChange(code);
+    else onSelect({ code, name: '' });
+  };
   return <div className="space-y-1">
-    <select id="cal-plant" value={value} disabled={loading}
-      onChange={e => { const p = options.find(x => x.code === e.target.value); if (p) onSelect(p); }}
-      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-      <option value="">{loading ? 'Loading plants…' : 'Select plant'}</option>
-      {options.map(p => <option key={p.code} value={p.code}>{p.name ? `${p.code} – ${p.name}` : p.code}</option>)}
-    </select>
+    <input id="cal-plant" list="cal-plant-options" value={value} maxLength={40} autoComplete="off"
+      placeholder={loading ? 'Loading plants…' : 'Type or select plant'}
+      onChange={e => handle(e.target.value)}
+      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+    <datalist id="cal-plant-options">
+      {plants.map(p => <option key={p.code} value={p.code}>{p.name ? `${p.code} – ${p.name}` : p.code}</option>)}
+    </datalist>
     {error && <p className="text-xs text-destructive">{error}</p>}
   </div>;
 }
