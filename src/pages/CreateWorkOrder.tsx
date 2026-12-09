@@ -1129,6 +1129,9 @@ const CreateWorkOrder = () => {
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
+      // Description boxes are filled by lookups/SAP only; locked so users cannot type in them (values and payloads unchanged).
+      const lockedText = slot.aliases.some(a => ['PLTXT', 'TPLNR_DESCRIPTION', 'EQKTX', 'EQUNR_DESCRIPTION'].includes(a.toUpperCase()));
+      if (lockedText) return <fieldset key={`${section.key}-${index}`} disabled className="m-0 min-w-0 border-0 p-0 [&_input]:bg-muted [&_input]:opacity-100 [&_input]:cursor-not-allowed">{field ? renderHeaderField(field, `${section.key}-${index}`) : <div className="work-order-field"><Label htmlFor={`work-order-sap-${section.key}-${index}`} className="text-xs">{slot.label}</Label><WorkOrderDraftInput id={`work-order-sap-${section.key}-${index}`} label={slot.label} value={uiFields[slot.aliases[0].toUpperCase()] ?? (() => { const r = pickByAliases(liveSource, slot.aliases); return r === undefined || typeof r === 'object' ? '' : String(r); })()} onChange={() => undefined} /></div>}</fieldset>;
       if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`)}</div>;
       const raw = uiFields[slot.aliases[0].toUpperCase()] ?? pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
