@@ -1,3 +1,4 @@
+import { collectSapReplyMessages } from './sapReplyMessages';
 import { workOrderFieldLabel } from '@/lib/sapFieldLabels';
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
@@ -433,7 +434,8 @@ export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
   const successRow = rows.find(row => String(row.STATUS || '').toUpperCase() === 'TRUE' || String(row.NUMBER || '').trim() === '200');
   const createdMessage = messages.find(message => /created successfully|saved with number/i.test(message));
   const first = rows[0] || {};
-  const message = String(failureRow?.MSGTXT || '').trim() || createdMessage || messages[0] || readableSapReply(parsed);
+  const deep = collectSapReplyMessages(body);
+  const message = String(failureRow?.MSGTXT || '').trim() || createdMessage || messages[0] || deep.messages.join(' | ') || readableSapReply(parsed);
   const status = String(failureRow?.STATUS || successRow?.STATUS || first.STATUS || '').toUpperCase();
   const number = String(failureRow?.NUMBER || successRow?.NUMBER || first.NUMBER || '').trim();
 
@@ -441,8 +443,8 @@ export const getSapCreateWorkOrderBusinessResult = (body: unknown) => {
     message,
     number,
     status,
-    failed: !!failureRow,
-    success: !failureRow && (status === 'TRUE' || number === '200' || /created successfully|saved with number/i.test(message)),
+    failed: !!failureRow || deep.hasErrorType,
+    success: !failureRow && !deep.hasErrorType && (status === 'TRUE' || number === '200' || /created successfully|saved with number/i.test(message)),
   };
 };
 

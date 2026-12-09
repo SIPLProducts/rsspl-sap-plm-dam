@@ -788,7 +788,8 @@ const CreateWorkOrder = () => {
           toast.success(formatCreateWorkOrderSuccessMessage(result.body, payload));
           navigate('/work-orders');
         } else {
-          toast.error(business.message || `SAP Error (${result.status})`);
+          console.warn('Create Work Order SAP reply:', result.body);
+          toast.error(business.message || `SAP rejected the work order but gave no reason (reply code ${result.status}).`);
         }
       } catch (err) {
         console.error('Create Work Order failed:', err);
@@ -843,6 +844,7 @@ const CreateWorkOrder = () => {
           navigate('/work-orders');
         }
       } else {
+        console.warn('Change Work Order SAP reply:', result.body);
         toast.error(describeChangeWorkOrderFailure(result.status, business));
       }
     } catch (err) {

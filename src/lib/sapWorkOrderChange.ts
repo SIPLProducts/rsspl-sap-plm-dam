@@ -1,3 +1,4 @@
+import { collectSapReplyMessages, sapNoReasonMessage } from './sapReplyMessages';
 import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
 import type { Component, Operation, WorkOrder } from '@/types/sap';
 
@@ -412,7 +413,8 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
   const failedRow = rows.find(row => String(row.STATUS ?? '').toUpperCase() === 'FALSE' || (String(row.NUMBER ?? '') !== '' && String(row.NUMBER) !== '200'));
   const selected = failedRow || rows.find(row => String(row.MSGTXT ?? row.error ?? row.message ?? '').trim()) || {};
   const fallback = typeof parsed === 'string' ? parsed.replace(/^"|"$/g, '').trim() : '';
-  const message = String(selected.MSGTXT ?? selected.error ?? selected.message ?? fallback).trim();
+  const deep = collectSapReplyMessages(body);
+  const message = (String(selected.MSGTXT ?? selected.error ?? selected.message ?? fallback).trim() || deep.messages.join(' | '));
   const number = String(selected.NUMBER ?? '').trim();
   const status = String(selected.STATUS ?? '').toUpperCase();
   return {
@@ -420,7 +422,7 @@ export const getSapWorkOrderBusinessResult = (body: unknown) => {
     number,
     status,
     rows,
-    failed: Boolean(failedRow) || Boolean(selected.error) || /data is not available|no data found|not available|error|failed/i.test(message),
+    failed: Boolean(failedRow) || deep.hasErrorType || Boolean(selected.error) || /data is not available|no data found|not available|error|failed/i.test(message),
     success: !failedRow && (status === 'TRUE' || number === '200'),
   };
 };
@@ -455,7 +457,8 @@ export const describeChangeWorkOrderFailure = (status: number, business: ReturnT
   if (status === 502 || /could not reach sap/i.test(business.message)) {
     return 'The connection server could not reach SAP. Check that it is running, then try again.';
   }
-  return business.message || `SAP Error (${status})`;
+  if (business.message) return business.message;
+  return sapNoReasonMessage(status);
 };
 
 /** Change request key → key in the live Work Order detail reply, for header readback checks. */
