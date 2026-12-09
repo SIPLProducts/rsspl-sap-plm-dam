@@ -1,6 +1,6 @@
 import { displayFieldLabel } from '@/lib/sapFieldLabels';
 import { RingSpinner } from '@/components/shared/RingSpinner';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -267,6 +267,39 @@ const WorkOrders = () => {
   const displayFields = useMemo(() => {
     return buildWorkOrderDisplayFields(workOrders, displayFieldMappings);
   }, [displayFieldMappings, workOrders]);
+
+  // Freeze columns from Select up to and including Order Description while scrolling sideways.
+  const frozenLastIndex = useMemo(() => displayFields.findIndex(field => {
+    const key = String(field.sapParameter || '').replace(/\[\]$/g, '').split('.').pop()?.toUpperCase() || '';
+    return key === 'KTEXT' || /description/i.test(String(field.uiFieldName || ''));
+  }), [displayFields]);
+  const headRefs = useRef<(HTMLTableCellElement | null)[]>([]);
+  const [frozenLefts, setFrozenLefts] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const lefts: number[] = [];
+      let acc = 0;
+      for (let i = 0; i <= frozenLastIndex + 1; i++) {
+        lefts.push(acc);
+        acc += headRefs.current[i]?.offsetWidth || 0;
+      }
+      setFrozenLefts(prev => (prev.length === lefts.length && prev.every((v, i) => v === lefts[i]) ? prev : lefts));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    headRefs.current.slice(0, frozenLastIndex + 2).forEach(el => el && ro?.observe(el));
+    return () => ro?.disconnect();
+  });
+  // col: -1 = Select column, otherwise displayFields index
+  const frozenCell = (col: number, head: boolean) => {
+    const pos = col + 1;
+    if (col > frozenLastIndex) return { className: '', style: undefined };
+    const last = col === frozenLastIndex || (frozenLastIndex < 0 && col === -1);
+    return {
+      className: `sticky ${head ? 'z-20 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
+      style: { left: frozenLefts[pos] ?? 0 },
+    };
+  };
 
   const filtered = workOrders.filter(wo => {
     const matchSearch = wo.Description.toLowerCase().includes(search.toLowerCase()) || wo.OrderNumber.includes(search);
@@ -535,9 +568,9 @@ const WorkOrders = () => {
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-card [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
                 <TableRow>
-                <TableHead className="w-12 text-[10px] uppercase">Select</TableHead>
-                {displayFields.map(field => (
-                  <TableHead key={field.sapParameter} className="text-[10px] uppercase whitespace-nowrap">
+                <TableHead ref={el => { headRefs.current[0] = el; }} style={frozenCell(-1, true).style} className={`w-12 text-[10px] uppercase ${frozenCell(-1, true).className}`}>Select</TableHead>
+                {displayFields.map((field, fi) => (
+                  <TableHead key={field.sapParameter} ref={el => { headRefs.current[fi + 1] = el; }} style={frozenCell(fi, true).style} className={`text-[10px] uppercase whitespace-nowrap ${frozenCell(fi, true).className}`}>
                     {displayFieldLabel(field.uiFieldName || field.sapParameter)}
                   </TableHead>
                 ))}
@@ -571,30 +604,31 @@ const WorkOrders = () => {
                 filtered.map((wo) => {
                   const openChangeWorkOrder = () => setSelectedOrder(wo.OrderNumber);
                   return (
-                  <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="w-12" onClick={event => event.stopPropagation()}>
+                  <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="group cursor-pointer hover:bg-muted/50">
+                    <TableCell style={frozenCell(-1, false).style} className={`w-12 ${frozenCell(-1, false).className}`} onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select work order ${wo.OrderNumber}`} checked={selectedOrder === wo.OrderNumber} onCheckedChange={checked => setSelectedOrder(checked === true ? wo.OrderNumber : null)} />
                     </TableCell>
-                     {displayFields.map(field => {
+                     {displayFields.map((field, fi) => {
+                       const fz = frozenCell(fi, false);
                        const path = String(field.sapParameter || '');
                        const pathKey = path.replace(/\[\]$/g, '').split('.').pop()?.toUpperCase() || '';
                        const value = displayValueForWorkOrder(wo, path);
                        if (pathKey === 'AUFNR') {
                          return (
-                           <TableCell key={path} className="font-mono text-xs font-medium text-primary whitespace-nowrap">
+                           <TableCell key={path} style={fz.style} className={`font-mono text-xs font-medium text-primary whitespace-nowrap ${fz.className}`}>
                              <button type="button" onClick={(event) => { event.stopPropagation(); openChangeWorkOrder(); }} className="hover:underline">
                                {wo.OrderNumber}
                              </button>
                            </TableCell>
                          );
                        }
-                       if (pathKey === 'STATUS') return <TableCell key={path}><StatusBadge status={wo.Status} /></TableCell>;
+                       if (pathKey === 'STATUS') return <TableCell key={path} style={fz.style} className={fz.className}><StatusBadge status={wo.Status} /></TableCell>;
                        if (pathKey === 'PRIOK' && ['1', '2', '3', '4'].includes(String(value ?? ''))) {
-                         return <TableCell key={path}><PriorityBadge priority={wo.Priority} /></TableCell>;
+                         return <TableCell key={path} style={fz.style} className={fz.className}><PriorityBadge priority={wo.Priority} /></TableCell>;
                        }
                        const displayed = formatWorkOrderDisplayValue(value);
                        const complex = value !== null && typeof value === 'object';
-                       return <TableCell key={path} className={complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-normal break-words' : 'text-xs whitespace-nowrap'} title={displayed}>{displayed}</TableCell>;
+                       return <TableCell key={path} style={fz.style} className={`${complex ? 'text-xs min-w-[220px] max-w-[360px] whitespace-normal break-words' : 'text-xs whitespace-nowrap'} ${fz.className}`} title={displayed}>{displayed}</TableCell>;
                      })}
                     <TableCell className="whitespace-nowrap" onClick={event => event.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
