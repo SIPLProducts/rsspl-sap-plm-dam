@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,8 @@ const MeasuringDocuments = () => {
     finally { setLoading(false); setSearched(true); }
   };
 
+  useEffect(() => { void runSearch(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const units = useMemo(() => uniq(rows.map(r => r.unit)), [rows]);
   const equipments = useMemo(() => uniq(rows.map(r => r.equipment)), [rows]);
   const points = useMemo(() => uniq(rows.map(r => r.position || r.point)), [rows]);
@@ -59,14 +61,8 @@ const MeasuringDocuments = () => {
   const resetFilters = () => { setSearch(''); setUnitFilter('all'); setEquipmentFilter('all'); setPointFilter('all'); };
   const hasActiveFilters = search || unitFilter !== 'all' || equipmentFilter !== 'all' || pointFilter !== 'all';
 
-  const unitData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    filtered.forEach(md => { if (md.unit) counts[md.unit] = (counts[md.unit] || 0) + 1; });
-    return Object.entries(counts).map(([name, count], i) => ({ name, count, fill: chartColors[i % chartColors.length] }));
-  }, [filtered]);
-
   const emptyText = loading ? 'Loading measuring documents from SAP…' : error ? error
-    : !searched ? 'Enter search values and press Search to load measuring documents from SAP.'
+    : !searched ? 'Loading measuring documents from SAP…'
     : rows.length === 0 ? 'No measuring documents found in SAP.' : 'No measuring documents match the selected filters.';
 
   return (
@@ -112,42 +108,6 @@ const MeasuringDocuments = () => {
                 {points.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <Card className="glass-card border-l-4 border-l-primary">
-          <CardContent className="p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
-            <p className="text-2xl font-bold text-primary">{filtered.length}</p>
-          </CardContent>
-        </Card>
-        {unitData.map(c => (
-          <Card key={c.name} className="glass-card">
-            <CardContent className="p-3">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{c.name}</p>
-              <p className="text-2xl font-bold" style={{ color: c.fill }}>{c.count}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* SAP search */}
-      <Card className="glass-card">
-        <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {sapFilterFields.map(f => (
-              <div key={f.key} className="space-y-1">
-                <Label htmlFor={`md-${f.key}`} className="text-xs">{f.label}</Label>
-                <Input id={`md-${f.key}`} type={f.type || 'text'} value={sapFilters[f.key]} onChange={e => setSapFilters(p => ({ ...p, [f.key]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') void runSearch(); }} className="h-9 text-xs" />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSapFilters(emptyMdListFilters())} disabled={loading}><RotateCcw className="h-3 w-3 mr-1" /> Clear</Button>
-            <Button size="sm" onClick={() => void runSearch()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />} Search</Button>
           </div>
         </CardContent>
       </Card>
