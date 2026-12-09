@@ -109,7 +109,7 @@ export const parseUdDetail = (body: unknown) => {
 };
 export const fetchInspectionLots = async (f: { plant: string; fromDate: string; toDate: string }) => {
   if (!f.plant.trim()) throw new Error('Plant is required.');
-  return parseLotList(await call(UD_ENDPOINT, buildCalibrationListPayload(f)));
+  return parseLotList(await call(UD_ENDPOINT, buildRecordingListPayload(f)));
 };
 /** Results Recording LIST: same LIST shape, but SAP expects DD-MM-YYYY dates. */
 export const buildRecordingListPayload = (f: { plant: string; fromDate: string; toDate: string }) => {

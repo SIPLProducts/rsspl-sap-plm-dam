@@ -42,7 +42,12 @@ describe('QA32 documented SAP contracts', () => {
     sap.call.mockResolvedValue({ status: 200, body: '[]' });
     await fetchInspectionLots({ plant: '3750', fromDate: '01-01-2026', toDate: '08-12-2026' });
     expect(sap.call).toHaveBeenCalledTimes(1);
-    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ id: 'saved-qas', endpointPath: UD_ENDPOINT }), { LIST: { PLANT: '3750', FROM_DATE: '2026-01-01', TO_DATE: '2026-12-08' } });
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ id: 'saved-qas', endpointPath: UD_ENDPOINT }), { LIST: { PLANT: '3750', FROM_DATE: '01-01-2026', TO_DATE: '08-12-2026' } });
+  });
+  it('maps the updated Usage Decision LIST reply', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify([{ WERKS: '3750', PRUEFLOS: 140000000006, STATUS: 'INSP RREC', AUFNR: '240000000010', EQUNR: '100000056', EQKTX: 'Pressure Gauge' }]) });
+    const [l] = await fetchInspectionLots({ plant: '3750', fromDate: '01-01-2025', toDate: '09-12-2026' });
+    expect(l).toMatchObject({ plant: '3750', inspectionLot: '140000000006', lotStatus: 'INSP RREC', orderNo: '240000000010', equipmentNo: '100000056', equipmentDescription: 'Pressure Gauge' });
   });
   it('uses the selected lot and inspection operation for GET-shaped POST', async () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, INSPOPER: '0020' }) });
