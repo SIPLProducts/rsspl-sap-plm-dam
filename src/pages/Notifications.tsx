@@ -204,10 +204,33 @@ const Notifications = () => {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const displayFields = useMemo(
-    () => buildNotificationDisplayFields(notifications, displayFieldMappings),
-    [notifications, displayFieldMappings],
-  );
+  const displayFields = useMemo(() => {
+    const fields = buildNotificationDisplayFields(notifications, displayFieldMappings);
+    // Display-only column order (matches the requested layout); unlisted SAP columns keep SAP order after these.
+    const ORDER: string[][] = [
+      ['notificationtype', 'qmart'],
+      ['notificationno', 'notificationnumber', 'qmnum'],
+      ['shorttext', 'qmtxt'],
+      ['notificationstatus', 'status'],
+      ['dateofnotification', 'notificationdate', 'qmdat'],
+      ['equipmentnumber', 'equipment', 'equnr'],
+      ['functionallocation', 'tplnr'],
+      ['priority', 'priok'],
+      ['createdby', 'ernam'],
+      ['maintenanceplant', 'iwerk', 'swerk'],
+      ['ordernumber', 'aufnr'],
+      ['ordertype', 'auart'],
+    ];
+    const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const rank = (f: typeof fields[number]) => {
+      const label = norm(displayFieldLabel(f.uiFieldName || String(f.sapParameter || '')));
+      const key = norm(f.sapParameter);
+      let i = ORDER.findIndex(a => a.includes(label));
+      if (i < 0) i = ORDER.findIndex(a => a.includes(key));
+      return i < 0 ? ORDER.length : i;
+    };
+    return fields.map((f, i) => ({ f, i, r: rank(f) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.f);
+  }, [notifications, displayFieldMappings]);
   const tableColumnCount = displayFields.length + 2;
   const [drawerRow, setDrawerRow] = useState<SapNotification | null>(null);
   const convertToWorkOrder = (n: SapNotification) => navigate('/work-orders/create', { state: { fromNotification: workOrderPrefillFromNotification(n), returnTo: '/notifications' } });
