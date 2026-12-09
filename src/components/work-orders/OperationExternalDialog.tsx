@@ -12,7 +12,7 @@ export const EXTERNAL_FIELD_ALIASES: Record<string, string[]> = {
   SORTL: ['SORTL'], PREIS: ['PREIS', 'PRICE'], WAERS: ['WAERS', 'CURRENCY'], PEINH: ['PEINH'],
   MATKL: ['MATKL'], SAKTO: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'], EKGRP: ['EKGRP'], EKORG: ['EKORG'],
   LIFNR: ['LIFNR', 'VENDOR'], KONNR: ['KONNR'], KTPNR: ['KTPNR'], INFNR: ['INFNR'],
-  WEMPF: ['WEMPF'], ABLAD: ['ABLAD'], AFNAM: ['AFNAM'], BEDNR: ['BEDNR'], PLIFZ: ['PLIFZ'],
+  WEMPF: ['WEMPF'], ABLAD: ['ABLAD'], AFNAM: ['AFNAM', 'PREQ_NAME'], BEDNR: ['BEDNR', 'TRACKINGNO'], PLIFZ: ['PLIFZ'],
   LOSVG: ['LOSVG', 'SUBCONTRACTING'], FRAMEORDER: ['FRAMEORDER', 'KONNR_FW'], FRAMEITEM: ['FRAMEITEM', 'KTPNR_FW'],
 };
 
@@ -75,7 +75,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     let live = pickByAliases(sapRow, aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
-  })), MENGE: drafts.MENGE ?? quantity ?? '', MEINS: drafts.MEINS ?? unit ?? '' });
+  })), MENGE: drafts.MENGE ?? (quantity || String(pickByAliases(sapRow, ['OPER_QTY', 'MENGE']) ?? '')), MEINS: drafts.MEINS ?? (unit || String(pickByAliases(sapRow, ['MEINS']) ?? '')) });
   const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initialValues);

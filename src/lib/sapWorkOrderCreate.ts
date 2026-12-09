@@ -311,6 +311,8 @@ export const buildCreateWorkOrderPayload = (
   configured.OPERATIONS = mergeRows(configured.OPERATIONS, screen.Operations, (row, index) => ({
     OP_ACT: 'CREATE',
     ...Object.fromEntries(EXTERNAL_TO_SAP.filter(k => externals[index]?.[k] !== undefined).map(k => [k, externals[index][k]])),
+    PREQ_NAME: text(externals[index]?.AFNAM),
+    TRACKINGNO: text(externals[index]?.BEDNR),
     ACTIVITY: pad4(row.OperationNumber),
     LTXA1: row.OperationText,
     LARNT: row.ActivityType,

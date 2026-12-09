@@ -249,6 +249,13 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
         const value = ext[key];
         if (value !== undefined && String(value).trim() !== '') setConfiguredKey(built, [key], value);
       });
+      const popupOr = (popupKey: string, sapKey: string) => {
+        const v = ext[popupKey];
+        if (v !== undefined && String(v).trim() !== '') return String(v);
+        return String(readCaseInsensitive(live || {}, sapKey) ?? '');
+      };
+      built.PREQ_NAME = popupOr('AFNAM', 'PREQ_NAME');
+      built.TRACKINGNO = popupOr('BEDNR', 'TRACKINGNO');
       return markItemAction(built, live);
     });
     const opIds = (screen.Operations || []).map(op => op.OperationNumber);
