@@ -15,3 +15,8 @@ The existing names are checked first. Typed values and the default of 1 in Creat
   - `BEDNR` will read `['BEDNR', 'TRACKINGNO']`.
   - In `initial()`, `MENGE` will use `drafts.MENGE ?? (quantity || pickByAliases(sapRow, ['OPER_QTY', 'MENGE']))`, and `MEINS` will do the same with `MEINS`.
 - A test will feed in the supplied reply row and check that all four boxes show its values.
+
+## Also: send Requisitioner and Tracking Number on Save (Create and Change)
+- Each operation line sent to SAP will include `"PREQ_NAME"` (Requisitioner) and `"TRACKINGNO"` (Tracking Number). The values come from the Services popup, or are blank when nothing was entered. This applies to Create Work Order and Change Work Order.
+- In Change, a line whose only edit is one of these two values is marked `OP_ACT: "CHANGE"`. Lines that haven't changed stay blank. The other keys and actions stay as they are now.
+- Technical: in `sapWorkOrderCreate.ts`, the operation row will add `PREQ_NAME: ext.AFNAM ?? ''` and `TRACKINGNO: ext.BEDNR ?? ''`. In `sapWorkOrderChange.ts`, the built operation row will always set these two keys: the popup value first, then the live SAP value, otherwise blank. This happens before `markItemAction`. The test will check both payloads.
