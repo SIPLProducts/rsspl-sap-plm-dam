@@ -60,6 +60,8 @@ export const resolveProxyEndpoint = (url?: string) => {
 export const sapGatewayHeaders = async (proxySecret?: string): Promise<Record<string, string>> => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (gatewayPresent === false) {
+    // Free ngrok tunnels serve a browser warning page (no CORS) unless this header is sent.
+    headers['ngrok-skip-browser-warning'] = 'true';
     if (proxySecret) headers['x-proxy-secret'] = proxySecret;
     return headers;
   }

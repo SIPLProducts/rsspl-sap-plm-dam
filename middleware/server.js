@@ -146,7 +146,7 @@ app.use(
       return callback(error);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'x-proxy-secret', 'authorization'],
+    allowedHeaders: ['content-type', 'x-proxy-secret', 'authorization', 'ngrok-skip-browser-warning'],
   })
 );
 
