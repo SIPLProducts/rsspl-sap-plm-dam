@@ -35,7 +35,7 @@ export type ServiceFetchResult = { success: boolean; message: string; values: Re
 
 const MAP: [string, string][] = [
   ['KTEXT1', 'SERVICE_SHORT_TEXT'], ['MENGE', 'QUANTITY'], ['MEINS', 'UNIT'], ['BRTWR', 'GROSS_PRICE'],
-  ['WAERS', 'CURRENCY'], ['NETWR', 'NET_VALUE'], ['TAXTARIFFCODE', 'TAX_TARIFF_CODE'], ['SAKTO', 'COST_ELEMENT'],
+  ['WAERS', 'CURRENCY'], ['NETWR', 'NET_VALUE'], ['TAXTARIFFCODE', 'TAX_TARIFF_CODE'], ['SAKTO', 'COST_ELEMENT'], ['SAKTO', 'GL_ACCOUNT'],
 ];
 
 export const parseServiceFetchResponse = (body: unknown): ServiceFetchResult => {

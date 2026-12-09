@@ -297,8 +297,9 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
         set('GROSS_PRICE', str(line.BRTWR));
         set('CURRENCY', str(line.WAERS));
         set('NET_VALUE', str(line.NETWR));
+        set('GL_ACCOUNT', str(line.SAKTO));
         if (live) matched.add(live);
-        const changed = !live || ['QUANTITY', 'GROSS_PRICE', 'CURRENCY', 'NET_VALUE'].some(key => normCompare(row[key]) !== normCompare(readCaseInsensitive(live, key)));
+        const changed = !live || ['QUANTITY', 'GROSS_PRICE', 'CURRENCY', 'NET_VALUE', 'GL_ACCOUNT'].some(key => normCompare(row[key]) !== normCompare(readCaseInsensitive(live, key)));
         row.SER_ACT = !live ? 'CREATE' : changed ? 'CHANGE' : '';
         services.push({ SER_ACT: row.SER_ACT, ...row });
       });

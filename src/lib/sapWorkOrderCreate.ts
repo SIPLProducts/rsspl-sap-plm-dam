@@ -347,6 +347,7 @@ export const buildCreateWorkOrderPayload = (
         GROSS_PRICE: text(r.BRTWR),
         CURRENCY: text(r.WAERS),
         NET_VALUE: text(r.NETWR),
+        GL_ACCOUNT: text(r.SAKTO),
       }) as Record<string, unknown>);
     });
   });
