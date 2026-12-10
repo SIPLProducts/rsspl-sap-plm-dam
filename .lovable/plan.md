@@ -18,3 +18,10 @@ The Confirmation Number column on the Operations tab (Display and Change) reads 
 - No change to `sapWorkOrderChange.ts` / `sapWorkOrderCreate.ts`. The `RUECK` key in the Change payload stays as it is.
 
 If you can share the SAP reply for this order's operations, I'll use the exact key from it.
+
+## Also: Additional Data > Organization (order 210000000253)
+The codes show (Company Code 3116, Controlling Area 1000, Cost Center, Profit Center, Object Class OC). The description boxes next to them are empty, Process Group shows 0, and Main Plant is empty.
+- Compare these boxes with the real SAP reply for the order. Where SAP sends text under a name the app doesn't read yet, add that name after the existing names.
+- If SAP sends the descriptions blank, the boxes will stay blank. There is no text to show, and I will tell you which ones.
+- Show a blank box instead of "0" for Process Group when SAP sends zero or nothing.
+- Display only. Nothing sent to SAP changes.
