@@ -45,6 +45,7 @@
 - Notification Create and Change both send header BUKRS from the displayed Company Code, ITEMS.DAMAGE_ITEM_SORT (item serial, unpadded) and CAUSE.CAUSE_SORT_NO (cause serial, 4-digit), because SAP needs them to link damage items and causes.
 
 - User Management roles confirmed by SAP persist in the um_roles table via savedRoles (SAP has no role-list API) and merge with SAP user role codes; RolesTab/RoleDialog configure roles, RoleScreenPermissions derives unique screens from sidebar navSections, and userManagementRoles validates immutable codes and isolated permission edits; these drafts never grant authenticated access or change demo RBAC.
+- Pinned (sticky) table headers take their background from the `table thead th.sticky` rule in index.css, not from per-cell classes or inline styles, because the app-wide Fiori header rule sets `background ... !important` and would otherwise let scrolled columns show through the frozen block.
 
 # API Settings
 - Requisition dashboards reuse RL Display reads; exact child permissions.
