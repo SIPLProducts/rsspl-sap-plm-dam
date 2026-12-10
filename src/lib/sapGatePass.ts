@@ -41,11 +41,17 @@ export type GatePassResult =
 const qty = (v: string) => (v && !isNaN(Number(v)) ? String(Number(v)) : v);
 
 export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassResult => {
-  const p = parseSapBody(body);
+  let p: unknown = parseSapBody(body);
+  // FETCH_RL can reply with a bare array of flat records (no success/header envelope).
+  if (Array.isArray(p)) {
+    const recs = p.filter(isObj);
+    p = recs.find(r => pick(r, 'gpType').toUpperCase() === kind) ?? recs[0];
+  }
   if (!isObj(p)) return { ok: false, message: 'SAP did not return a readable reply.' };
+  const flat = !isObj(p.header) && s(p.success) === '' && (pick(p, 'rlNo', 'rlno', 'gpNo') !== '' || Array.isArray(p.items));
   const message = s(p.message);
-  if (s(p.success).toLowerCase() !== 'true') return { ok: false, message: message || 'SAP did not confirm the request.' };
-  const h = isObj(p.header) ? p.header : {};
+  if (!flat && s(p.success).toLowerCase() !== 'true') return { ok: false, message: message || 'SAP did not confirm the request.' };
+  const h = isObj(p.header) ? p.header : flat ? p : {};
   const header: GatePassHeader = {
     rlNo: pick(h, 'rlNo', 'rlno', 'rINo', 'rIno'), gpNo: pick(h, 'gpNo'), gpType: pick(h, 'gpType').toUpperCase(),
     gpStatus: pick(h, 'gpStatus'), gpLevel: pick(h, 'gpLevel'), plant: pick(h, 'plant'), plantName: pick(h, 'plantName'),
