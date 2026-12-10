@@ -143,10 +143,11 @@ const CreateMeasuringDocument = () => {
             <Input className={`${FIELD} ${W_STD}`} value={doc.point || init.point} onChange={(e) => setDoc({ ...doc, point: e.target.value })} placeholder="Point ID" />
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">Cat.</Label>
-              <Input className={`${FIELD} w-14 text-center`} placeholder="M" readOnly value={mp?.category ?? ''} />
+              <Input className={`${FIELD} w-14 text-center`} placeholder="M" readOnly value={mp?.category ?? ''} title={mp?.categoryText ?? ''} />
+              {mp?.categoryText && <span className="text-xs text-muted-foreground">{mp.categoryText}</span>}
             </div>
           </Row>
-          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} value={doc.position} onChange={(e) => setDoc({ ...doc, position: e.target.value })} placeholder="Position" /></Row>
+          <Row label="MeasPosition"><Input className={`${FIELD} ${W_STD}`} value={doc.position || mp?.position || ''} onChange={(e) => setDoc({ ...doc, position: e.target.value })} placeholder="Position" /><ReadText>{mp?.positionText}</ReadText></Row>
           <Row label="Equipment"><ReadText>{mp?.equipment}</ReadText>{mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}{!mpLoading && mpMsg && <span className="text-xs text-destructive">{mpMsg}</span>}</Row>
           <Row label="Description"><ReadText>{mp?.equipmentText}</ReadText></Row>
         </Section>
@@ -159,13 +160,13 @@ const CreateMeasuringDocument = () => {
             </div>
             <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox checked={doc.afterTask} onCheckedChange={(c) => setDoc({ ...doc, afterTask: c === true })} /> Documtd after task</label>
           </Row>
-          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" readOnly value={mp?.characteristic ?? ''} /><ReadText /></Row>
-          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" readOnly value={mp?.unit ?? ''} /><ReadText /></Row>
+          <Row label="Characteristic"><Input className={`${FIELD} ${W_STD}`} placeholder="Characteristic" readOnly value={mp?.characteristic ?? ''} /><ReadText>{mp?.characteristicText}</ReadText></Row>
+          <Row label="CharactUnit"><Input className={`${FIELD} ${W_SHORT}`} placeholder="Unit" readOnly value={mp?.unit ?? ''} /><ReadText>{mp?.unitText}</ReadText></Row>
           <Row label="Counter reading"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} value={doc.counter} onChange={(e) => setDoc({ ...doc, counter: e.target.value })} placeholder="0.00" /></Row>
           <Row label="Difference"><Input type="number" step="0.01" className={`${FIELD} ${W_STD} text-right`} placeholder="0.00" /></Row>
-          <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly /></Row>
+          <Row label="TotalCtrReading"><Input className={`${FIELD} ${W_STD} text-right bg-muted/40`} readOnly value={mp?.totalReading ? String(Number(mp.totalReading) || mp.totalReading) : ''} /></Row>
           <Row label="MeasRdg"><Input type="number" className={`${FIELD} ${W_STD} border-accent bg-accent/10 font-medium`} value={doc.reading} onChange={(e) => setDoc({ ...doc, reading: e.target.value })} placeholder="Reading" /></Row>
-          <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly /></Row>
+          <Row label="Target value"><Input className={`${FIELD} ${W_STD} text-right`} readOnly value={mp?.targetValue ?? ''} /></Row>
           <Row label="Text">
             <div className="flex w-full items-center gap-2">
               <Input className={`${FIELD} min-w-0 flex-1`} value={doc.shortText} onChange={(e) => setDoc({ ...doc, shortText: e.target.value })} placeholder="Short text" />

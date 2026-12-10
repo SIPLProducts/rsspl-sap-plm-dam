@@ -32,12 +32,12 @@ export const buildMeasuringPointFetchPayload = (config: SapApiConfig, point: str
   try { base = { ...record(buildRequestBody(config)) }; } catch { base = {}; }
   const wrap = findKey(base, 'GET_DATA') ?? 'get_data';
   const inner = { ...record(base[wrap]) };
-  inner[findKey(inner, 'MEASDOC') ?? 'MEASDOC'] = point.trim();
+  inner[findKey(inner, 'MEASPNT') ?? findKey(inner, 'MEASDOC') ?? 'MEASDOC'] = point.trim();
   base[wrap] = inner;
   return base;
 };
 
-export type MeasuringPointDetail = { position: string; characteristic: string; unit: string; equipment: string; equipmentText: string; category: string };
+export type MeasuringPointDetail = { position: string; characteristic: string; unit: string; equipment: string; equipmentText: string; category: string; categoryText?: string; positionText?: string; characteristicText?: string; unitText?: string; totalReading?: string; targetValue?: string };
 export type MeasuringPointFetchResult = { found: boolean; message: string; detail: MeasuringPointDetail | null };
 
 export const parseMeasuringPointFetch = (body: unknown): MeasuringPointFetchResult => {
@@ -50,7 +50,8 @@ export const parseMeasuringPointFetch = (body: unknown): MeasuringPointFetchResu
   const get = (k: string) => { const f = findKey(row, k); return f ? String(row[f] ?? '').trim() : ''; };
   const detail: MeasuringPointDetail = {
     position: get('PSORT'), characteristic: get('ATINN'), unit: get('MSEHI'),
-    equipment: get('EQUNR'), equipmentText: get('EQKTU'), category: get('EQTYP'),
+    equipment: get('EQUNR'), equipmentText: get('EQKTU'), category: get('MPTYP') || get('EQTYP'), categoryText: get('MPTYP_DES'), positionText: get('PSORT_DES'),
+    characteristicText: get('ATINN_DES'), unitText: get('MESHI_DESC') || get('MSEHI_DESC'), totalReading: get('TOT_READ'), targetValue: get('DESIR') || get('DESIRI'),
   };
   const msg = get('MSGTXT') || get('MESSAGE');
   return Object.values(detail).some(Boolean)
