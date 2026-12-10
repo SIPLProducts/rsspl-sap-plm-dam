@@ -32,7 +32,7 @@ export interface GatePassHeader {
   passDate: string; order: string; po: string; purpose: string; address: string; returnDate: string; vehicle: string;
   reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
 }
-export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string }
+export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string; equipmentNo?: string; materialType?: string }
 export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string; status?: string }
 export type GatePassResult =
   | { ok: true; message: string; header: GatePassHeader; items: GatePassItem[]; approvals: GatePassApproval[] }
@@ -57,6 +57,7 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   if (header.gpType && header.gpType !== kind) return { ok: false, message: `This document is a ${header.gpType} gate pass, not ${kind}.` };
   const items = (Array.isArray(p.items) ? p.items.filter(isObj) : []).map(i => ({
     itemNo: pick(i, 'itemNo'), code: pick(i, 'matCode'), desc: pick(i, 'matDesc'), uom: pick(i, 'uom'), qty: qty(pick(i, 'qty')), remarks: pick(i, 'remarks'),
+    equipmentNo: pick(i, 'equipmentNo', 'equipment_no', 'equnr'), materialType: pick(i, 'materialType', 'material_type'),
   }));
   const approvals = (Array.isArray(p.approvals) ? p.approvals.filter(isObj) : []).map(a => ({
     level: pick(a, 'relLevel'), code: pick(a, 'relCode'), desc: pick(a, 'relDesc'), approver: pick(a, 'approver'),

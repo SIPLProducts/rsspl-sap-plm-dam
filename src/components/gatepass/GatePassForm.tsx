@@ -9,13 +9,13 @@ import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, hasRe
 
 interface Props {
   kind: GatePassKind; form: Form; rows: GatePassRow[]; history: ApprovalHistory;
-  readOnly?: boolean; showGpNo?: boolean; remarksOnly?: boolean; approvals?: GatePassApproval[]; status?: string;
+  readOnly?: boolean; showGpNo?: boolean; showItemDetails?: boolean; remarksOnly?: boolean; approvals?: GatePassApproval[]; status?: string;
   onForm?: (f: Form) => void; onRows?: (r: GatePassRow[]) => void;
 }
 
 const decisionBadge = (d: string) => d === 'approved' ? <Badge>Approved</Badge> : d === 'rejected' ? <Badge variant="destructive">Rejected</Badge> : <Badge variant="secondary">Pending</Badge>;
 
-const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, remarksOnly, approvals, status, onForm, onRows }: Props) => {
+const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, showItemDetails, remarksOnly, approvals, status, onForm, onRows }: Props) => {
   const ro = readOnly || remarksOnly;
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onForm?.({ ...form, [k]: e.target.value });
   const setRow = (i: number, k: keyof GatePassRow, v: string) => onRows?.(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
@@ -50,13 +50,15 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, remar
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="border-b text-left text-xs text-muted-foreground">
-            <th className="p-1 w-10">S.No.</th><th className="p-1">Material Code</th><th className="p-1">Material Description</th><th className="p-1 w-20">UOM</th><th className="p-1 w-20">Qty.</th><th className="p-1">Remarks</th>
+            <th className="p-1 w-10">S.No.</th><th className="p-1">Material Code</th><th className="p-1">Material Description</th>
+            {showItemDetails && <><th className="p-1 min-w-36 print:hidden">Equipment No.</th><th className="p-1 min-w-36 print:hidden">Material Type</th></>}
+            <th className="p-1 w-20">UOM</th><th className="p-1 w-20">Qty.</th><th className="p-1">Remarks</th>
           </tr></thead>
           <tbody>{rows.map((r, i) => ro && !hasMaterialData(r) ? null : (
             <tr key={i} className={`border-b ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
               <td className="p-1 text-center">{i + 1}</td>
-              {(['code', 'desc', 'uom', 'qty', 'remarks'] as const).map(k => (
-                <td key={k} className="p-1">{k === 'uom' && !ro ? <OptionF4Input className="h-8" allowCustom value={r.uom} onChange={v => setRow(i, 'uom', v)} options={UOMS.map(u => ({ value: u }))} /> : <Input value={r[k]} onChange={e => setRow(i, k, e.target.value)} disabled={k === 'remarks' ? readOnly : ro}
+              {(['code', 'desc', ...(showItemDetails ? ['equipmentNo', 'materialType'] as const : []), 'uom', 'qty', 'remarks'] as const).map(k => (
+                <td key={k} className={`p-1${k === 'equipmentNo' || k === 'materialType' ? ' print:hidden' : ''}`}>{k === 'uom' && !ro ? <OptionF4Input className="h-8" allowCustom value={r.uom} onChange={v => setRow(i, 'uom', v)} options={UOMS.map(u => ({ value: u }))} /> : <Input value={r[k] ?? ''} aria-label={k === 'equipmentNo' ? `Equipment No. row ${i + 1}` : k === 'materialType' ? `Material Type row ${i + 1}` : undefined} onChange={e => setRow(i, k, e.target.value)} disabled={k === 'equipmentNo' || k === 'materialType' || (k === 'remarks' ? readOnly : ro)}
                   maxLength={k === 'qty' ? FIELD_LIMITS.qty : k === 'remarks' ? FIELD_LIMITS.remarks : k === 'uom' ? FIELD_LIMITS.uom : undefined} className="h-8" />}</td>
               ))}
             </tr>

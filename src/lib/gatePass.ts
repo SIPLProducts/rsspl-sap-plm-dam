@@ -54,7 +54,7 @@ export const pendingStageText = (h: ApprovalHistory) => {
   return i === 0 ? `Waiting for ${STAGES[0].label} approval` : `Level ${i} approved — waiting for ${STAGES[i].label}`;
 };
 
-export interface GatePassRow { code: string; desc: string; uom: string; qty: string; remarks: string }
+export interface GatePassRow { code: string; desc: string; uom: string; qty: string; remarks: string; equipmentNo?: string; materialType?: string }
 export interface GatePassForm {
   gpNo: string; rlNo: string; plant: string; plantName: string; date: string; department: string;
   order: string; po: string; address: string; vehicle: string; purpose: string; returnDate: string; preparedBy: string;

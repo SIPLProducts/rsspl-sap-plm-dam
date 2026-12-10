@@ -43,6 +43,18 @@ describe('gate pass SAP', () => {
   it('rejects the other pass type', () => {
     expect(parseGatePassReply(reply({ gptype: 'NRGP' }), 'RGP').ok).toBe(false);
   });
+  for (const kind of ['RGP', 'NRGP'] as const) {
+    it(`retains ${kind} Equipment No. and Material Type for Display`, () => {
+      const result = parseGatePassReply({ ...reply({ gpType: kind }), items: [
+        { itemNo: '1', matCode: 'M1', matDesc: 'Motor', uom: 'EA', qty: '2', equipmentNo: '10000136', materialType: 'DEFECTIVE' },
+        { itemNo: '2', EQUIPMENT_NO: '10000137', MATERIAL_TYPE: 'REPAIRED' },
+      ] }, kind);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.message);
+      expect(result.items[0]).toMatchObject({ code: 'M1', desc: 'Motor', uom: 'EA', qty: '2', equipmentNo: '10000136', materialType: 'DEFECTIVE' });
+      expect(result.items[1]).toMatchObject({ equipmentNo: '10000137', materialType: 'REPAIRED' });
+    });
+  }
   it('falls back only to the same type report connection', () => {
     const rep = { name: 'Gate Pass NRGP Report', status: 'Active', endpointPath: '/x', method: 'PUT' } as SapApiConfig;
     expect(findGatePassConfig('RGP', 'Approve', [rep])).toBeNull();
