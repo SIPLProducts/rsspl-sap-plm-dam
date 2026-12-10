@@ -71,12 +71,18 @@ type Props = {
   onServiceLookup?: (row: { SERVICE_NUMBER: string; QUANTITY: string }) => Promise<Record<string, string> | null>;
 };
 
+/** First alias with a non-blank value (empty SAP keys never hide a filled alternative). */
+export const pickFilled = (row: Record<string, unknown> | undefined, aliases: string[]): unknown => {
+  for (const a of aliases) { const v = pickByAliases(row, [a]); if (v !== undefined && v !== null && String(v).trim() !== '') return v; }
+  return pickByAliases(row, aliases);
+};
+
 export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup, hideServices }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
-    let live = pickByAliases(sapRow, aliases);
+    let live = pickFilled(sapRow, aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
-  })), MENGE: drafts.MENGE ?? (quantity || String(pickByAliases(sapRow, ['OPER_QTY', 'MENGE']) ?? '')), MEINS: drafts.MEINS ?? (unit || String(pickByAliases(sapRow, ['MEINS']) ?? '')) });
+  })), MENGE: drafts.MENGE ?? (quantity || String(pickByAliases(sapRow, ['OPER_QTY', 'MENGE']) ?? '')), MEINS: drafts.MEINS ?? (unit || String(pickFilled(sapRow, ['MEINS', 'EINHEIT']) ?? '')) });
   const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initialValues);
