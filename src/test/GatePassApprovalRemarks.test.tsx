@@ -39,7 +39,7 @@ describe('Gate Pass approval item remarks', () => {
         const remarks = screen.getByDisplayValue('Original');
         expect(remarks).toBeEnabled();
         fireEvent.change(remarks, { target: { value: 'Checked by approver' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+        fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
         await waitFor(() => expect(call).toHaveBeenCalledExactlyOnceWith(
           { id: 'test' }, kind, 'UPDATE_GP_REMARKS', '4000000004', [{ itemNo: '20', remarks: 'Checked by approver' }], undefined,
         ));
