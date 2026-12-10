@@ -136,21 +136,22 @@ const MeasuringDocuments = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10"><Checkbox aria-label="Select all documents" checked={allShownSelected} onCheckedChange={v => toggleAll(v === true)} disabled={!filtered.length} /></TableHead>
-                {['Measuring Document', 'Measuring Point', 'Point Description', 'Equipment', 'Date', 'Time', 'Reading', 'Difference', 'Annual Estimate', 'Created By', 'Created On', 'Cancelled'].map(h => <TableHead key={h} className="text-[10px] uppercase whitespace-nowrap">{h}</TableHead>)}
+                {['Measuring Document', 'Measuring Point', 'Mea. Point Description', 'Measuring position', 'Equipment', 'Date', 'Time', 'Reading', 'Difference', 'Annual Estimate', 'Created By', 'Created On', 'Cancelled'].map(h => <TableHead key={h} className="text-[10px] uppercase whitespace-nowrap">{h}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={13} className={`text-center text-sm py-8 ${error ? 'text-destructive' : 'text-muted-foreground'}`}>{emptyText}</TableCell>
+                  <TableCell colSpan={14} className={`text-center text-sm py-8 ${error ? 'text-destructive' : 'text-muted-foreground'}`}>{emptyText}</TableCell>
                 </TableRow>
               ) : (
                 filtered.map((md, i) => (
                   <TableRow key={`${md.measDoc}-${i}`} className="hover:bg-muted/50" data-state={selected.has(md.measDoc) ? 'selected' : undefined}>
                     <TableCell><Checkbox aria-label={`Select document ${md.measDoc}`} checked={selected.has(md.measDoc)} onCheckedChange={v => toggleRow(md.measDoc, v === true)} /></TableCell>
                     <TableCell className="font-mono text-xs font-medium text-primary">{md.measDoc}</TableCell>
-                    <TableCell className="font-mono text-xs">{md.position || md.point}{md.position && md.point ? <span className="text-muted-foreground"> ({md.point})</span> : null}</TableCell>
+                    <TableCell className="font-mono text-xs">{md.point}</TableCell>
                     <TableCell className="text-xs">{md.pointText}</TableCell>
+                    <TableCell className="font-mono text-xs">{md.position}</TableCell>
                     <TableCell className="text-xs">{md.equipment}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap">{md.date}</TableCell>
                     <TableCell className="text-xs">{md.time}</TableCell>
