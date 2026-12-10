@@ -39,7 +39,6 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
   const [testEquipment, setTestEquipment] = useState<CalibrationLot | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [resultsLoading, setResultsLoading] = useState(false);
-  const [systemDate, setSystemDate] = useState('');
   const [udDone, setUdDone] = useState('');
   const [codes, setCodes] = useState<UdCode[]>([]);
   const listSequence = useRef(0);
@@ -49,7 +48,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
   useEffect(() => () => { listSequence.current++; detailSequence.current++; }, []);
   const clearDetail = () => {
     detailSequence.current++; resultsBusy.current = false;
-    setSelected(null); setSystemDate(''); setCodes([]); setUdDone('');
+    setSelected(null); setCodes([]); setUdDone('');
     setDetailLoading(false); setResultsLoading(false); setViewResults(false);
   };
   const openLot = async (row: CalibrationLot) => {
@@ -60,7 +59,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
       if (decision) {
         const d = await loadDecision(row.inspectionLot);
         if (sequence !== detailSequence.current) return;
-        setSystemDate(d.systemDate); setCodes(d.codes); setUdDone(d.udDone);
+        setCodes(d.codes); setUdDone(d.udDone);
         setSelected({ ...row, orderNo: d.orderNo || row.orderNo, equipmentNo: d.equipmentNo || row.equipmentNo,
           equipmentDescription: d.equipmentDescription || row.equipmentDescription, plant: d.plant || row.plant,
           completionDate: d.completionDate, udCode: d.udCode, valuation: d.valuation, characteristics: [] });
@@ -122,7 +121,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
     {decision ? <section aria-label="Usage decision details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Usage Decision Details{detailLoading ? ' — Loading…' : ''}</h2><div className="grid gap-4 sm:grid-cols-2">
       {field('Inspection Lot', selected?.inspectionLot || '')}{field('Order No', selected?.orderNo || '')}
       {field('Equipment No', selected?.equipmentNo || '')}{field('Equipment Description', selected?.equipmentDescription || '')}
-      {field('Plant', selected?.plant || '')}{field('Completion Date', selected ? calDate(selected.completionDate) : '')}{field('System Date', selected ? calDate(systemDate) : '')}
+      {field('Plant', selected?.plant || '')}{field('Completion Date', selected ? calDate(selected.completionDate) : '')}
       <div className="space-y-1.5"><Label htmlFor="ud-code">UD Code</Label><select id="ud-code" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={!selected || detailLoading || !codes.length} value={selected?.udCode || ''} onChange={e => { const code = codes.find(c => c.code === e.target.value); setSelected(row => row ? { ...row, udCode: e.target.value, valuation: code?.valuation || '' } : row); }}><option value="">Select</option>{selected?.udCode && !codes.some(c => c.code === selected.udCode) && <option value={selected.udCode}>{selected.udCode}</option>}{codes.map((code, index) => <option key={`${code.code}-${index}`} value={code.code}>{code.text ? `${code.code} — ${code.text}` : code.code}</option>)}</select></div>
       <div className="flex items-end"><Button variant="outline" disabled={!selected || detailLoading || resultsLoading} onClick={() => void openResults()}><Eye className="mr-2 h-4 w-4" />{resultsLoading ? 'Loading…' : 'Result Recording View'}</Button></div>
       {field('Valuation', selected?.valuation || '')}{field('Usage Decision Completed', udDone === 'X' ? 'Yes' : udDone ? udDone : '')}

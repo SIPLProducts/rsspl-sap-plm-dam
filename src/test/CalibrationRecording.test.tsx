@@ -72,7 +72,7 @@ it('fetches result recording only when its view button is used', async () => {
   render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} decision loadLots={async () => [lotFixture]} loadDecision={loadDecision} loadCharacteristics={details} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
-  await waitFor(() => expect(screen.getByLabelText('System Date')).toHaveValue('08-12-2026'));
+  await waitFor(() => expect(screen.queryByLabelText('System Date')).toBeNull());
   expect(details).not.toHaveBeenCalled();
   expect(screen.getByLabelText('UD Code')).toHaveValue('');
   fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'A' } });
