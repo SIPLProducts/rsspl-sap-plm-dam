@@ -9,7 +9,6 @@ import { loadSapConfigs } from '@/lib/sapConfig';
 import { callOrderConfirmationMassFetch, pickMassFetchConfig } from '@/lib/sapOrderConfirmation';
 import { buildConfirmationOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 
-const COLS = ['Op.', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Ty.', 'Execution Start', 'Execution End', 'Forecast work', 'Work', 'Earl. start', 'Latest start', 'EarliestEndDate', 'Lat. finish date'];
 
 const OrderConfirmationDisplay = () => {
   const [order, setOrder] = useState('');
@@ -35,42 +34,70 @@ const OrderConfirmationDisplay = () => {
     finally { if (id === seq.current) setLoading(false); }
   };
 
-  const cell = 'whitespace-nowrap px-2 py-1.5';
+  const [view, setView] = useState<'conf' | 'dates'>('conf');
+  const cell = 'whitespace-nowrap border-r border-border/60 px-2 py-1.5';
+  const sel = <td className="w-6 border-r border-border/60 bg-muted" />;
+  const link = 'text-primary';
+  const tick = (on?: boolean) => <input type="checkbox" checked={!!on} readOnly disabled aria-label="flag" className="h-3.5 w-3.5 accent-primary" />;
+  const CONF = ['Op.', 'SubO', 'Ty.', 'Spl', 'Conf.', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'ATy.', 'Description', 'Ty.'];
+  const DATES = ['Op.', 'SubO', 'Ty.', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
+  const cols = view === 'conf' ? CONF : DATES;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Display PM Order Confirmation: Confirmation Overview</h1>
-      <Card className="glass-card"><CardContent className="flex flex-wrap items-end gap-3 p-4">
-        <div className="space-y-1">
-          <Label htmlFor="oc-display-order">Order</Label>
-          <Input id="oc-display-order" className="w-48 font-mono" maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />
+      <div className="glass-card overflow-hidden rounded-lg border">
+        <h1 className="border-b bg-muted/40 px-4 py-3 text-lg font-bold italic tracking-tight sm:text-xl">Display PM Order Confirmation: Confirmation Overview</h1>
+        <div className="flex gap-2 border-b px-4 py-2">
+          <Button size="sm" variant={view === 'conf' ? 'default' : 'outline'} onClick={() => setView('conf')}>Confirmations</Button>
+          <Button size="sm" variant={view === 'dates' ? 'default' : 'outline'} onClick={() => setView('dates')}>Dates</Button>
         </div>
-        <Button onClick={load} disabled={loading || !order.trim()}><Search className="mr-1 h-4 w-4" />{loading ? 'Loading…' : 'Continue'}</Button>
-        {data?.orderText && <span className="pb-2 text-sm">{data.orderText}</span>}
-      </CardContent></Card>
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <Label htmlFor="oc-display-order" className="w-16">Order</Label>
+          <div className="flex">
+            <Input id="oc-display-order" className="w-44 rounded-r-none font-mono" maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />
+            <Button size="icon" variant="outline" className="rounded-l-none border-l-0" aria-label="Continue" onClick={load} disabled={loading || !order.trim()}><Search className="h-4 w-4" /></Button>
+          </div>
+          {loading && <span className="text-sm text-muted-foreground">Loading…</span>}
+          {data?.orderText && <span className="text-sm">{data.orderText}</span>}
+        </div>
+      </div>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {data && (
         <Card className="glass-card">
-          <CardHeader className="py-3"><CardTitle className="text-base">Confirmations for Operations and Suboperations</CardTitle></CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-auto">
+          <CardHeader className="border-b bg-muted/40 py-2"><CardTitle className="text-sm font-medium">Confirmations for Operations and Suboperations</CardTitle></CardHeader>
+          <CardContent className="p-2">
+            <div className="max-h-[65vh] overflow-auto rounded border">
               <table className="w-full text-xs">
-                <thead className="bg-muted/50"><tr>{COLS.map(c => <th key={c} className={`${cell} text-left font-semibold`}>{c}</th>)}</tr></thead>
+                <thead className="sticky top-0 z-10 bg-muted"><tr><th className="w-6 border-r border-border/60" />{cols.map((c, i) => <th key={i} className={`${cell} text-left font-semibold`}>{c}</th>)}</tr></thead>
                 <tbody>
                   {data.operations.map(g => (
                     <Fragment key={g.op}>
-                      <tr className="border-t bg-primary/5 font-medium text-primary">
-                        <td className={cell}>{g.op}</td><td /><td /><td /><td />
-                        <td className={cell}>{g.description}</td><td />
-                        <td className={cell}>{g.execStart}</td><td className={cell}>{g.execEnd}</td>
-                        <td className={`${cell} text-right`}>{g.forecastWork}</td><td className={`${cell} text-right`}>{g.work}</td>
-                        <td className={cell}>{g.earliestStart}</td><td className={cell}>{g.latestStart}</td>
-                        <td className={cell}>{g.earliestEnd}</td><td className={cell}>{g.latestEnd}</td>
-                      </tr>
-                      {g.lines.map((l, i) => (
-                        <tr key={i} className="border-t">
-                          <td /><td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
-                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td><td />
-                          <td className={cell}>{l.type}</td><td colSpan={8} />
+                      {view === 'conf' ? (
+                        <tr className="border-t bg-primary/5">
+                          {sel}<td className={`${cell} ${link}`}>{g.op}</td>{Array.from({ length: 11 }, (_, i) => <td key={i} className={cell} />)}
+                          <td className={`${cell} ${link}`}>{g.description}</td><td className={cell} />
+                        </tr>
+                      ) : (
+                        <tr className="border-t bg-primary/5">
+                          {sel}<td className={`${cell} ${link}`}>{g.op}</td><td className={cell} /><td className={cell} />
+                          <td className={`${cell} ${link}`}>{g.execStart}</td><td className={`${cell} ${link}`}>{g.execEnd}</td>
+                          <td className={`${cell} ${link} text-right`}>{g.forecastWork}</td><td className={`${cell} ${link} text-right`}>{g.work}</td>
+                          <td className={`${cell} ${link}`}>{g.earliestStart}</td><td className={`${cell} ${link}`}>{g.latestStart}</td>
+                          <td className={`${cell} ${link}`}>{g.earliestEnd}</td><td className={`${cell} ${link}`}>{g.latestEnd}</td>
+                        </tr>
+                      )}
+                      {g.lines.map((l, i) => view === 'conf' ? (
+                        <tr key={i} className="border-t even:bg-muted/30">
+                          {sel}<td className={cell} /><td className={cell} /><td className={cell} /><td className={cell} />
+                          <td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
+                          <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
+                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td><td className={cell} /><td className={cell} />
+                          <td className={cell}>{l.type}</td>
+                        </tr>
+                      ) : (
+                        <tr key={i} className="border-t even:bg-muted/30">
+                          {sel}{Array.from({ length: 5 }, (_, k) => <td key={k} className={cell} />)}
+                          <td className={`${cell} text-right`}>{l.forecastWork}</td><td className={`${cell} text-right`}>{l.work}</td>
+                          {Array.from({ length: 4 }, (_, k) => <td key={k} className={cell} />)}
                         </tr>
                       ))}
                     </Fragment>
