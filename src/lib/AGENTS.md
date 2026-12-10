@@ -28,3 +28,4 @@
 
 # Gate Pass user-scoped reads
 - `sapGatePassList` isolates USERID-only GET arrays for Display and three approval screens; filter exact gpType and selected SAP environment, map explicit nested stage statuses, and coalesce concurrent reads. Existing action POST success rules and Report PUTs remain separate to preserve SAP write contracts.
+- Cancel Confirmation (`/order-confirmation/cancel`) reuses the Mass Fetch read and the existing MASS_CANCEL write unchanged; only ticked lines with a confirmation number are sent.

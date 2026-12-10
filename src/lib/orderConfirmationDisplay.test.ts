@@ -24,4 +24,8 @@ describe('order confirmation display', () => {
     const o = buildConfirmationOverview([{ OPERATION: '0010', CONFIRMATION_INPUT: { POSTING_DATE: '2026-11-26', WORK_CENTER: 'X', FINAL_CONFIRMATION: 'X' } }, { OPERATION: '0010', CONFIRMATION_INPUT: { POSTING_DATE: '2026-11-26', WORK_CENTER: 'X' } }])!;
     expect(o.operations[0].lines.map(l => [l.counter, l.finalConf])).toEqual([['1', true], ['2', false]]);
   });
+  it('carries confirmation number and counter for cancel', () => {
+    const o = buildConfirmationOverview([{ OPERATION: '0010', CONFIRMATION_NUMBER: '136009', CONFIRMATION_COUNTER: '2', CONFIRMATION_INPUT: { POSTING_DATE: '2026-11-26', WORK_CENTER: 'X' } }])!;
+    expect(o.operations[0].lines[0]).toMatchObject({ rueck: '136009', rmzhl: '2' });
+  });
 });

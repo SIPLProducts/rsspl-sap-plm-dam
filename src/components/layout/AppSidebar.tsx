@@ -3,7 +3,7 @@ import {
   Settings, List, Package, ClipboardList, Calendar, CalendarCheck, BookOpen,
   Shield, ShoppingCart, Archive, Search, Users, HelpCircle,
   ChevronDown, ChevronRight, Star, Activity, TrendingUp, Clock,
-  DollarSign, AlertTriangle, BarChart3, Globe, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus, LayoutDashboard,
+  DollarSign, AlertTriangle, BarChart3, Globe, CheckCircle2, ListChecks, FilePlus2, Pencil, Eye, DoorOpen, PackageMinus, PackagePlus, LayoutDashboard, XCircle,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -48,6 +48,7 @@ const calibrationChildren: NavChild[] = [
 
 const orderConfirmationChildren: NavChild[] = [
   { title: 'Display', url: '/order-confirmation/display', icon: FileText, match: p => p === '/order-confirmation/display' },
+  { title: 'Cancel Confirmation', url: '/order-confirmation/cancel', icon: XCircle, match: p => p === '/order-confirmation/cancel' },
 ];
 
 const flocChildren: NavChild[] = [

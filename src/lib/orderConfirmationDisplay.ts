@@ -14,7 +14,7 @@ export const displayDate = (v: unknown) => {
 };
 const num = (v: unknown) => { const t = s(v); return t && !isNaN(Number(t)) ? Number(t).toFixed(1) : t; };
 
-export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string }
+export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string; rueck?: string; rmzhl?: string }
 const flag = (v: unknown) => ['X', 'TRUE', '1', 'Y'].includes(s(v).toUpperCase());
 export interface OperationGroup {
   op: string; description: string; execStart: string; execEnd: string; forecastWork: string; work: string;
@@ -43,7 +43,8 @@ export const buildConfirmationOverview = (body: unknown): ConfirmationOverview |
     if (c && Object.values(c).some(v => s(v) && s(v) !== '0000-00-00' && s(v) !== '0')) {
       g.lines.push({ postingDate: displayDate(c.POSTING_DATE), workCenter: s(c.WORK_CENTER), actualWork: num(c.ACTUAL_WORK), unit: s(c.UNIT), type: s(c.ACCOUNTING_INDICATOR),
         counter: String(g.lines.length + 1), finalConf: flag(c.FINAL_CONFIRMATION ?? c.FIN_CONF), clearRes: flag(c.CLEAR_RESERVATION ?? c.CLEAR_RES),
-        forecastWork: num(c.FORECAST_WORK), work: num(c.WORK) });
+        forecastWork: num(c.FORECAST_WORK), work: num(c.WORK),
+        rueck: s(c.RUECK ?? c.CONFIRMATION_NUMBER ?? r.RUECK ?? r.CONFIRMATION_NUMBER), rmzhl: s(c.RMZHL ?? c.CONFIRMATION_COUNTER ?? r.RMZHL ?? r.CONFIRMATION_COUNTER) });
     }
   }
   if (!groups.size) return null;
