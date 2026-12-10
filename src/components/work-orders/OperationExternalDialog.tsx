@@ -119,7 +119,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
         <Button type="button" variant="ghost" size="icon" aria-label="Close services popup" title="Close" onClick={() => onOpenChange(false)} className="h-7 w-7 shrink-0 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground focus-visible:ring-primary-foreground"><X className="h-4 w-4" /></Button>
       </div>
       <div className="space-y-3 p-3">
-        {!hideServices && <div className="rounded border border-border">
+        <div className="rounded border border-border">
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
           <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
             <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
@@ -138,7 +138,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
             </div>
           </div>
         </div>
-        <div className="rounded border border-border">
+        {!hideServices && <div className="rounded border border-border">
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">Services</span></div>
           <div className="overflow-x-auto p-2">
             <table className="w-full border-collapse text-xs">
