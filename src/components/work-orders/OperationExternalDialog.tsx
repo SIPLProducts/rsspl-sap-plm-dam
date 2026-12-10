@@ -123,7 +123,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
           <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
             <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
-              {row('Operation Qty', <>{box('MENGE')}<Input aria-label="MEINS" value={values.MEINS ?? ''} readOnly disabled title={values.MEINS ?? ''} className="h-6 w-14 px-1.5 text-xs cursor-default bg-muted disabled:cursor-default disabled:opacity-100" /></>)}
+              {row(hideServices ? 'Requirement Qty' : 'Operation Qty', <>{box('MENGE')}<Input aria-label="MEINS" value={values.MEINS ?? ''} readOnly disabled title={values.MEINS ?? ''} className="h-6 w-14 px-1.5 text-xs cursor-default bg-muted disabled:cursor-default disabled:opacity-100" /></>)}
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
               {row('Material Group', <>{box('MATKL', 'w-24')}{!readOnly && <SapF4PickerButton field="matkl" label={workOrderF4Label('matkl')} onSelect={v => setValues(p => ({ ...p, MATKL: v }))} />}</>)}
