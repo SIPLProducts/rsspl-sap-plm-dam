@@ -7,7 +7,7 @@ const cfg = { ...MEASURING_DOCUMENT_CONFIGS[0], bodyTemplate: JSON.stringify({ P
 describe('Create Measurement Document', () => {
   it('maps screen values and never sends template samples', () => {
     expect(buildMeasuringDocumentPayload(cfg, { point: '43', position: '', shortText: '', reading: '70', afterTask: false }))
-      .toEqual({ POINT: '43', PSORT: '', SHORT_TEXT: '', RECDC: '70', READING_AFTER_ACTION: '' });
+      .toEqual({ POINT: '43', PSORT: '', SHORT_TEXT: '', RECDC: '70', READING_AFTER_ACTION: '', ZUSER: expect.any(String) });
   });
   it('selects the config by address', () => {
     expect(selectMeasuringDocumentCreateConfig([cfg], '')).toBe(cfg);
@@ -31,4 +31,16 @@ describe('RECDC source', () => {
   it('Counter reading wins over MeasRdg', () => expect(pickMeasuringReading('67', '5')).toBe('67'));
   it('falls back to MeasRdg', () => expect(pickMeasuringReading('', '5')).toBe('5'));
   it('no reading gives empty, so Save stops', () => expect(pickMeasuringReading(' ', '')).toBe(''));
+});
+
+describe('ZUSER', () => {
+  it('sends the logged-in user id without changing other fields', async () => {
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    vi.doMock('@/lib/sapGatePass', () => ({ gatePassUserId: () => 'KVVK01' }));
+    const m = await import('@/lib/sapMeasuringDocumentCreate');
+    const body = m.buildMeasuringDocumentPayload(m.MEASURING_DOCUMENT_CONFIGS[0] as never, { point: '43', position: '', shortText: '', reading: '70', afterTask: false });
+    expect(body).toMatchObject({ POINT: '43', RECDC: '70', READING_AFTER_ACTION: '', ZUSER: 'KVVK01' });
+    vi.doUnmock('@/lib/sapGatePass');
+  });
 });

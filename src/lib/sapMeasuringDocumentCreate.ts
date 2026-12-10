@@ -1,3 +1,4 @@
+import { gatePassUserId } from '@/lib/sapGatePass';
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
 
 const MD_PATH = '/dam/mes_document/doc?sap-client=300';
@@ -9,7 +10,7 @@ export const MEASURING_DOCUMENT_CONFIGS = [{
   authType: 'Basic Auth', sapClient: '', timeout: '30000', connectionMode: '',
   status: 'Active' as const, username: '', password: '', connectionModeUrl: '', connectionModePassword: '',
   fields: [], bodyRootKey: '',
-  bodyTemplate: JSON.stringify({ POINT: '', PSORT: '', SHORT_TEXT: '', RECDC: '', READING_AFTER_ACTION: '' }, null, 2),
+  bodyTemplate: JSON.stringify({ POINT: '', PSORT: '', SHORT_TEXT: '', RECDC: '', READING_AFTER_ACTION: '', ZUSER: '' }, null, 2),
 }];
 
 const isMdAddress = (c: { endpointPath?: string; method?: string }) =>
@@ -38,6 +39,7 @@ export const buildMeasuringDocumentPayload = (config: SapApiConfig, v: Measuring
   set('SHORT_TEXT', v.shortText);
   set('RECDC', v.reading.trim());
   set('READING_AFTER_ACTION', v.afterTask ? 'X' : '');
+  set('ZUSER', gatePassUserId(config));
   return base;
 };
 
