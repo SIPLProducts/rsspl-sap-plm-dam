@@ -77,6 +77,8 @@ const blankLeaves = (value: unknown): unknown => {
 const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
 const visibleRowKeys = (columns: { aliases: string[] }[]) => new Set(columns.flatMap(c => c.aliases).filter(a => !KEEP_ROW_KEYS.has(a)));
 const VISIBLE_OPERATION_KEYS = visibleRowKeys(OPERATION_COLUMNS);
+/** First alias with a non-blank SAP value (OPER_QTY/MEINS before older operation keys). */
+export const firstNonBlank = (row: Record<string, unknown> | undefined, keys: string[]) => { for (const k of keys) { const v = String(pickByAliases(row ?? {}, [k]) ?? '').trim(); if (v) return v; } return ''; };
 const VISIBLE_COMPONENT_KEYS = visibleRowKeys(COMPONENT_COLUMNS);
 /** Create screen: visible Operation/Component boxes start blank; hidden SAP-only keys keep their configured values. */
 export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<string, unknown> => {
@@ -1309,7 +1311,7 @@ const CreateWorkOrder = () => {
           const number = String(op?.OperationNumber || pickByAliases(row, ['ACTIVITY', 'VORNR']) || (idx + 1) * 10).padStart(4, '0');
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalOpIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Operation ${number}`}
-            shortText={text} quantity={String(pickByAliases(row, ['MENGE', 'ANZZL']) ?? '')} unit={String(pickByAliases(row, ['MEINH', 'ARBEH']) ?? '')}
+            shortText={text} quantity={firstNonBlank(row, ['OPER_QTY', 'MENGE', 'ANZZL'])} unit={firstNonBlank(row, ['MEINS', 'MEINH', 'ARBEH'])}
             sapRow={row} sapServices={servicesForOperation(liveDetails, number)} drafts={drafts}
             onServiceLookup={isDisplayMode ? undefined : async ({ SERVICE_NUMBER, QUANTITY }) => {
               try {
