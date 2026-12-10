@@ -3,7 +3,7 @@ import { workOrderSapSections } from '@/components/work-orders/workOrderPresenta
 describe('Additional Data SAP layout', () => {
   it('keeps SAP order and labels', () => {
     const org = workOrderSapSections.find(s => s.key === 'sap-organization')!;
-    expect(org.slots.map(s => s.label)).toEqual(['Company Code', 'Controlling Area', 'Responsible CCtr', 'Profit Center', 'Object Class']);
+    expect(org.slots.map(s => s.label)).toEqual(['Company Code', 'Controlling Area', 'Responsible CCtr', 'Profit Center', 'Object Class', 'Process Group', 'Main Plant']);
     expect(workOrderSapSections.find(s => s.key === 'sap-cockpit')).toBeUndefined();
   });
 });

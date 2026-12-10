@@ -10,6 +10,7 @@ export const COMPONENT_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'IC', title: 'Item Category', aliases: ['ITEM_CAT', 'POSTP', 'ITEM_CATEGORY'], width: 160 },
   { label: 'SLoc', title: 'Storage Location', aliases: ['LGORT', 'STGE_LOC', 'STORAGE_LOCATION'], width: 80 },
   { label: 'Plnt', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 70 },
+  { label: 'Movement Type', title: 'Goods movement type', aliases: ['MOVE_TYPE', 'BWART'], width: 100, readOnly: true },
   { label: 'Operation No. *', title: 'Operation number (required)', aliases: ['OPER_NO', 'VORNR', 'ACTIVITY', 'OPERATION'], width: 110 },
   { label: 'Reservation Number', title: 'Reservation number', aliases: ['RSNUM', 'RESERV_NO'], width: 120, readOnly: true },
   { label: 'Reservation Item', title: 'Reservation item', aliases: ['RSPOS', 'RES_ITEM'], width: 100, readOnly: true },

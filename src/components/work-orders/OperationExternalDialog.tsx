@@ -10,7 +10,7 @@ import { pickByAliases } from '@/components/work-orders/workOrderPresentation';
 /** SAP aliases for every popup box; values are screen-only drafts and never extend the write template. */
 export const EXTERNAL_FIELD_ALIASES: Record<string, string[]> = {
   SORTL: ['SORTL'], PREIS: ['PREIS', 'PRICE'], WAERS: ['WAERS', 'CURRENCY'], PEINH: ['PEINH'],
-  MATKL: ['MATKL'], SAKTO: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'], EKGRP: ['EKGRP'], EKORG: ['EKORG'],
+  MATKL: ['MATKL', 'MATL_GROUP'], SAKTO: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'], EKGRP: ['EKGRP'], EKORG: ['EKORG', 'PURCH_ORG'],
   LIFNR: ['LIFNR', 'VENDOR'], KONNR: ['KONNR'], KTPNR: ['KTPNR'], INFNR: ['INFNR'],
   WEMPF: ['WEMPF'], ABLAD: ['ABLAD'], AFNAM: ['AFNAM', 'PREQ_NAME'], BEDNR: ['BEDNR', 'TRACKINGNO'], PLIFZ: ['PLIFZ'],
   LOSVG: ['LOSVG', 'SUBCONTRACTING'], FRAMEORDER: ['FRAMEORDER', 'KONNR_FW'], FRAMEITEM: ['FRAMEITEM', 'KTPNR_FW'],
