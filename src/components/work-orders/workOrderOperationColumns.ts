@@ -14,7 +14,7 @@ export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Duration', title: 'Normal duration', aliases: ['DAUNO', 'DURATION_NORMAL'], width: 110 },
   { label: 'Duration Unit', title: 'Duration unit', aliases: ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'], width: 130 },
   { label: 'Calculation Key', title: 'Calculation key', aliases: ['INDET', 'CALC_KEY'], width: 130 },
-  { label: 'Confirmation Number', title: 'Confirmation number', aliases: ['RUECK', 'CONF_NO'], width: 150, readOnly: true },
+  { label: 'Confirmation Number', title: 'Confirmation number', aliases: ['RUECK', 'CONF_NO', 'CONFIRMATION_NUMBER', 'CONF_NUMBER', 'CONFIRMATION'], width: 150, readOnly: true },
   { label: 'Purchase Requisition', title: 'Purchase requisition', aliases: ['BANFN', 'PREQ_NO'], width: 150, readOnly: true, pm03Only: true },
   { label: 'Requisition Item', title: 'Requisition item', aliases: ['BNFPO', 'PREQ_ITEM'], width: 130, readOnly: true, pm03Only: true },
 ];

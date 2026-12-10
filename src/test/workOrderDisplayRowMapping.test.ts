@@ -40,3 +40,13 @@ describe('extra SAP columns', () => {
     expect(liveRowCellValue(fullOperation, ['BANFN'])).toBe('6000034911');
   });
 });
+
+import { blankZeroConfirmation } from '@/pages/CreateWorkOrder';
+describe('Confirmation Number display', () => {
+  it('reads CONFIRMATION_NUMBER and blanks zero', () => {
+    const al = OPERATION_COLUMNS.find(c => c.label === 'Confirmation Number')!.aliases;
+    expect(liveRowCellValue({ CONFIRMATION_NUMBER: '136145' }, al)).toBe('136145');
+    expect(blankZeroConfirmation(al, '0')).toBe('');
+    expect(blankZeroConfirmation(al, '136145')).toBe('136145');
+  });
+});
