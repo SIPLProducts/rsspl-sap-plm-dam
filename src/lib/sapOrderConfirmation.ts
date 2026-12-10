@@ -227,6 +227,24 @@ export const pickMassFetchConfig = (configs: SapApiConfig[]): SapApiConfig | und
     || active.find(c => /\/dam\/iw41\/confirmation/i.test(c.endpointPath || '') && /mass\s*fetch/i.test(c.name || ''));
 };
 
+/** Display Order Confirmation: active PUT on /dam/iw41/confirmation with ACTION=FETCH_DISPLAY (fallback: that name). */
+export const pickFetchDisplayConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'PUT' && /\/dam\/iw41\/confirmation/i.test(c.endpointPath || ''));
+  return active.find(c => templateAction(c) === 'FETCH_DISPLAY') || active.find(c => /display\s*order\s*confirmation/i.test(c.name || ''));
+};
+
+export const buildFetchDisplayPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {
+  let t: Record<string, unknown> = {};
+  try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; if (p && typeof p === 'object' && !Array.isArray(p)) t = p as any; } catch { /* ignore */ }
+  return { ACTION: 'FETCH_DISPLAY', CANCEL: '', ...t, ORDER: String(order).trim() };
+};
+
+export const callOrderConfirmationFetchDisplay = async (config: SapApiConfig, order: string) => {
+  const result = await callSapViaProxy({ ...config, method: 'PUT' } as SapApiConfig, buildFetchDisplayPayload(config, order));
+  const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
+  return { ...result, isHtml };
+};
+
 export const buildMassFetchPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {
   let t: Record<string, unknown> = {};
   try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; if (p && typeof p === 'object' && !Array.isArray(p)) t = p as any; } catch { /* ignore */ }

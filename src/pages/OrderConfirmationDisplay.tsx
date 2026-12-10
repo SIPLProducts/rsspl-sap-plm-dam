@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { loadSapConfigs } from '@/lib/sapConfig';
-import { callOrderConfirmationMassFetch, pickMassFetchConfig } from '@/lib/sapOrderConfirmation';
-import { buildConfirmationOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
+import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationFetchDisplay, pickFetchDisplayConfig } from '@/lib/sapOrderConfirmation';
+import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 
 
 const OrderConfirmationDisplay = () => {
@@ -20,16 +20,19 @@ const OrderConfirmationDisplay = () => {
   const load = async () => {
     const no = order.trim();
     if (!no || loading) return;
-    const cfg = pickMassFetchConfig(loadSapConfigs());
-    if (!cfg) { setError('The Order Confirmation Mass Fetch API is not set up in API Settings.'); return; }
+    const configs = loadSapConfigs();
+    const displayCfg = pickFetchDisplayConfig(configs);
+    const cfg = displayCfg || pickMassFetchConfig(configs);
+    if (!cfg) { setError('The Display Order Confirmation API is not set up in API Settings.'); return; }
     const id = ++seq.current;
     setLoading(true); setError(''); setData(null);
     try {
-      const res = await callOrderConfirmationMassFetch(cfg, no);
+      const res = displayCfg ? await callOrderConfirmationFetchDisplay(displayCfg, no) : await callOrderConfirmationMassFetch(cfg, no);
       if (id !== seq.current) return;
       if (res.status < 200 || res.status >= 300 || res.isHtml) { setError(`SAP returned HTTP ${res.status}.`); return; }
-      const o = buildConfirmationOverview(res.body);
-      if (!o) setError(`No confirmations found for order ${no}.`); else setData(o);
+      const o = displayCfg ? buildFetchDisplayOverview(res.body) : buildConfirmationOverview(res.body);
+      const sapMsg = (() => { const b: any = res.body && typeof res.body === 'object' ? res.body : null; return String(b?.MESSAGE ?? b?.message ?? b?.MSGTXT ?? b?.msgtxt ?? '').trim(); })();
+      if (!o) setError(sapMsg || `No confirmations found for order ${no}.`); else setData(o);
     } catch (e) { if (id === seq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (id === seq.current) setLoading(false); }
   };
@@ -79,7 +82,7 @@ const OrderConfirmationDisplay = () => {
                           {sel}<td className={`${opCell} bg-background`} />{blanks(3)}
                           <td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                           <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
-                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td>{blanks(2)}
+                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td>{blanks(1)}
                           <td className={cell}>{l.type}</td>{blanks(2)}
                           <td className={`${cell} text-right`}>{l.forecastWork}</td><td className={`${cell} text-right`}>{l.work}</td>{blanks(4)}
                         </tr>

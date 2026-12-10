@@ -14,7 +14,7 @@ export const displayDate = (v: unknown) => {
 };
 const num = (v: unknown) => { const t = s(v); return t && !isNaN(Number(t)) ? Number(t).toFixed(1) : t; };
 
-export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string; rueck?: string; rmzhl?: string }
+export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string; rueck?: string; rmzhl?: string; activityType?: string; cancellationCounter?: string }
 const flag = (v: unknown) => ['X', 'TRUE', '1', 'Y'].includes(s(v).toUpperCase());
 export interface OperationGroup {
   op: string; description: string; execStart: string; execEnd: string; forecastWork: string; work: string;
@@ -49,4 +49,45 @@ export const buildConfirmationOverview = (body: unknown): ConfirmationOverview |
   }
   if (!groups.size) return null;
   return { order: s(header.ORDER) || s(rows[0].ORDER), orderText: s(header.ORDER_DESCRIPTION), operations: [...groups.values()] };
+};
+
+/* ---------- FETCH_DISPLAY reply (camelCase `confirmations` list) ---------- */
+const norm = (k: string) => k.replace(/[_\s]/g, '').toLowerCase();
+const pick = (r: Rec, ...keys: string[]) => {
+  const wanted = keys.map(norm);
+  for (const [k, v] of Object.entries(r)) if (wanted.includes(norm(k))) return v;
+  return undefined;
+};
+const zeroBlank = (v: unknown) => { const t = s(v); return /^0+(\.0+)?$/.test(t) ? '' : num(t); };
+
+/** Operation rows (with an operation number) start a group; following rows without one are its confirmation lines. */
+export const buildFetchDisplayOverview = (body: unknown): ConfirmationOverview | null => {
+  const p = parseSapBody(body);
+  if (!isObj(p)) return null;
+  const list = pick(p, 'confirmations');
+  const rows = (Array.isArray(list) ? list : []).filter(isObj);
+  const operations: OperationGroup[] = [];
+  let current: OperationGroup | null = null;
+  for (const r of rows) {
+    const op = [s(pick(r, 'operation')), s(pick(r, 'suboperation', 'sub_operation'))].filter(Boolean).join(' / ');
+    if (op) {
+      current = { op, description: s(pick(r, 'description', 'operationDescription', 'operation_short_text')),
+        execStart: displayDate(pick(r, 'executionStartDate')), execEnd: displayDate(pick(r, 'executionEndDate')),
+        forecastWork: zeroBlank(pick(r, 'forecastWork')), work: zeroBlank(pick(r, 'work')),
+        earliestStart: displayDate(pick(r, 'earliestStartDate')), latestStart: displayDate(pick(r, 'latestStartDate')),
+        earliestEnd: displayDate(pick(r, 'earliestEndDate')), latestEnd: displayDate(pick(r, 'latestEndDate')), lines: [] };
+      operations.push(current);
+      continue;
+    }
+    if (!current || !s(pick(r, 'confirmationNo', 'rueck'))) continue;
+    const rueck = s(pick(r, 'confirmationNo', 'rueck'));
+    const rmzhl = s(pick(r, 'confirmationCounter', 'rmzhl'));
+    current.lines.push({ postingDate: displayDate(pick(r, 'postingDate')), workCenter: s(pick(r, 'workCenter')),
+      actualWork: zeroBlank(pick(r, 'actualWork')), unit: s(pick(r, 'unit')), type: s(pick(r, 'recordType')),
+      counter: rmzhl ? `${rueck} / ${rmzhl}` : rueck, finalConf: flag(pick(r, 'finalConfirmation')), clearRes: flag(pick(r, 'reversed')),
+      forecastWork: zeroBlank(pick(r, 'forecastWork')), work: zeroBlank(pick(r, 'work')), rueck, rmzhl,
+      activityType: s(pick(r, 'activityType')), cancellationCounter: zeroBlank(pick(r, 'cancellationCounter')) });
+  }
+  if (!operations.length) return null;
+  return { order: s(pick(p, 'order')), orderText: s(pick(p, 'orderDescription', 'order_description')), operations };
 };
