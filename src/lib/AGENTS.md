@@ -1,3 +1,4 @@
+- Cancel Confirmation reads via the Cancel Display API (active PUT on */dam/iw41/confirmation, ACTION=FETCH_DISPLAY with CANCEL=X, fallback name "cancel display"), falling back to Mass Fetch; Display excludes it.
 # Notification row schemas
 - Notification array presentation and Add share `notificationArraySchema`; recover missing columns from mappings/live/Create fields without extending the active write template. Only template-supported fields are writable and usable rows can be added, preventing silent value loss.
 

@@ -230,7 +230,23 @@ export const pickMassFetchConfig = (configs: SapApiConfig[]): SapApiConfig | und
 /** Display Order Confirmation: active PUT on /dam/iw41/confirmation with ACTION=FETCH_DISPLAY (fallback: that name). */
 export const pickFetchDisplayConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
   const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'PUT' && /\/dam\/iw41\/confirmation/i.test(c.endpointPath || ''));
-  return active.find(c => templateAction(c) === 'FETCH_DISPLAY') || active.find(c => /display\s*order\s*confirmation/i.test(c.name || ''));
+  const plain = active.filter(c => !isCancelDisplay(c));
+  return plain.find(c => templateAction(c) === 'FETCH_DISPLAY') || plain.find(c => /display\s*order\s*confirmation/i.test(c.name || ''));
+};
+
+const templateCancel = (c: SapApiConfig) => { try { const p = typeof c.bodyTemplate === 'string' ? JSON.parse(c.bodyTemplate || '{}') : c.bodyTemplate; return String((p as any)?.CANCEL ?? '').trim().toUpperCase(); } catch { return ''; } };
+const isCancelDisplay = (c: SapApiConfig) => (templateAction(c) === 'FETCH_DISPLAY' && templateCancel(c) === 'X') || /cancel\s*display/i.test(c.name || '');
+
+/** Cancel Confirmation read: active PUT on /dam/iw41/confirmation with ACTION=FETCH_DISPLAY and CANCEL=X (fallback: name "cancel display"). */
+export const pickCancelDisplayConfig = (configs: SapApiConfig[]): SapApiConfig | undefined =>
+  configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'PUT' && /\/dam\/iw41\/confirmation/i.test(c.endpointPath || '')).find(isCancelDisplay);
+
+export const buildCancelDisplayPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => ({ ...buildFetchDisplayPayload(cfg, order), ACTION: 'FETCH_DISPLAY', CANCEL: 'X' });
+
+export const callOrderConfirmationCancelDisplay = async (config: SapApiConfig, order: string) => {
+  const result = await callSapViaProxy({ ...config, method: 'PUT' } as SapApiConfig, buildCancelDisplayPayload(config, order));
+  const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
+  return { ...result, isHtml };
 };
 
 export const buildFetchDisplayPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {

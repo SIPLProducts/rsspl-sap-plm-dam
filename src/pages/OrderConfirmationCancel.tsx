@@ -8,12 +8,20 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
-import { callOrderConfirmationMassFetch, pickMassFetchConfig } from '@/lib/sapOrderConfirmation';
-import { buildConfirmationOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
+import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationCancelDisplay, pickCancelDisplayConfig } from '@/lib/sapOrderConfirmation';
+import { parseSapBody } from '@/lib/sapNotificationChange';
+import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
 
 const COLS = ['Co', 'Op.', 'SubO', 'Ca.', 'Spl', 'Confirmation', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Activity', 'Description', 'Re.'];
+
+const sapMessage = (body: unknown): string => {
+  const p = parseSapBody(body); const r = Array.isArray(p) ? p[0] : p;
+  if (!r || typeof r !== 'object') return '';
+  const e = Object.entries(r as Record<string, unknown>).find(([k]) => /^(message|msgtxt|msg)$/i.test(k));
+  return e ? String(e[1] ?? '').trim() : '';
+};
 
 const OrderConfirmationCancel = () => {
   const [order, setOrder] = useState('');
@@ -27,16 +35,18 @@ const OrderConfirmationCancel = () => {
 
   const load = async (no = order.trim()) => {
     if (!no || loading) return;
-    const cfg = pickMassFetchConfig(loadSapConfigs());
-    if (!cfg) { setError('The Order Confirmation Mass Fetch API is not set up in API Settings.'); return; }
+    const configs = loadSapConfigs();
+    const cancelCfg = pickCancelDisplayConfig(configs);
+    const cfg = cancelCfg || pickMassFetchConfig(configs);
+    if (!cfg) { setError('The Cancel Display Order Confirmation API is not set up in API Settings.'); return; }
     const id = ++seq.current;
     setLoading(true); setError(''); setData(null); setSelected(new Set());
     try {
-      const res = await callOrderConfirmationMassFetch(cfg, no);
+      const res = cancelCfg ? await callOrderConfirmationCancelDisplay(cfg, no) : await callOrderConfirmationMassFetch(cfg, no);
       if (id !== seq.current) return;
       if (res.status < 200 || res.status >= 300 || res.isHtml) { setError(`SAP returned HTTP ${res.status}.`); return; }
-      const o = buildConfirmationOverview(res.body);
-      if (!o) setError(`No confirmations found for order ${no}.`); else setData(o);
+      const o = cancelCfg ? buildFetchDisplayOverview(res.body) : buildConfirmationOverview(res.body);
+      if (!o) setError(sapMessage(res.body) || `No confirmations found for order ${no}.`); else setData(o);
     } catch (e) { if (id === seq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (id === seq.current) setLoading(false); }
   };
@@ -102,7 +112,7 @@ const OrderConfirmationCancel = () => {
                             <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can} onCheckedChange={() => toggle(k)} /></td>
                             {blanks(5)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                             <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td><td className={`${cell} text-right`}>{l.actualWork}</td>
-                            <td className={cell}>{l.unit}</td>{blanks(2)}<td className={cell}>{l.type}</td>
+                            <td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td><td className={cell} /><td className={cell}>{l.type}</td>
                           </tr>
                         );
                       })}
