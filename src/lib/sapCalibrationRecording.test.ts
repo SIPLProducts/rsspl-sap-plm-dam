@@ -4,11 +4,20 @@ vi.mock('@/lib/sapConfig', () => ({
   callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}),
   getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs,
 }));
-import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchTestEquipment, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
+import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchTestEquipment, fetchCharacteristicSplit, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
 const lot = '140000000017';
 const rr = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }], RESVAL: [] };
 beforeEach(() => { sap.configs = []; sap.system = 'QAS'; sap.call.mockReset(); sap.hydrate.mockReset(); });
 describe('QA32 documented SAP contracts', () => {
+  it('Split sends SPLIT with lot and Char No and maps UNITS', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { INSPLOT: '140000000018', INSPOPER: '0010', CHARNO: '10', UNITS: [{ NO: '1', MEASURED_VALUE: '', ORIGINAL_VALUE: '', VALUATION: '', INSP_UNIT_NO: 'UP', INSP_DESCRIPTION: 'Upwards' }, { NO: '2', MEASURED_VALUE: '', ORIGINAL_VALUE: '', VALUATION: '', INSP_UNIT_NO: 'DOWN', INSP_DESCRIPTION: 'Downwards' }] } });
+    expect(await fetchCharacteristicSplit('140000000018', '10')).toEqual([{ number: '1', measuredValue: '', originalValue: '', valuation: '', unit: 'UP', description: 'Upwards' }, { number: '2', measuredValue: '', originalValue: '', valuation: '', unit: 'DOWN', description: 'Downwards' }]);
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: RR_ENDPOINT, method: 'POST' }), { SPLIT: { INSPLOT: '140000000018', CHARNO: '10' } });
+  });
+  it('Split rejects a reply for another lot', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { INSPLOT: '140000000099', CHARNO: '10', UNITS: [] } });
+    await expect(fetchCharacteristicSplit('140000000018', '10')).rejects.toThrow('different inspection lot');
+  });
   it('requests selected-lot equipment and maps the supplied ITEMS without inventing a unit', async () => {
     sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: '200', INSPLOT: 140000000017, AUFNR: '240000000025', ITEMS: [{ CAT: 'E', PRT: '100000112', QUANTITY: '1.000', UNIT: '', DESCRIPTION: 'Digital Low Pressure Gauge' }, { CAT: 'E', PRT: '100000111', QUANTITY: '1.000', UNIT: '', DESCRIPTION: 'Digital Multi Meter' }] } });
     expect(await fetchTestEquipment(lot, '0010')).toEqual([{ category: 'E', equipmentNo: '100000112', quantity: '1.000', unit: '', description: 'Digital Low Pressure Gauge' }, { category: 'E', equipmentNo: '100000111', quantity: '1.000', unit: '', description: 'Digital Multi Meter' }]);

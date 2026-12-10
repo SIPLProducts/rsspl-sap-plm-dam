@@ -17,11 +17,12 @@ const lotFixture: CalibrationLot = {
 
 vi.mock('@/lib/userManagementService', () => ({ fetchPlants: async () => ({ ok: true, plants: [{ code: '3750', name: 'Plant 3750' }] }) }));
 const loadCharacteristics = async () => lotFixture.characteristics;
+const loadSplit = async () => lotFixture.characteristics[0].values;
 const loadDecision = async () => ({ inspectionLot: lotFixture.inspectionLot, orderNo: lotFixture.orderNo, equipmentNo: lotFixture.equipmentNo, equipmentDescription: lotFixture.equipmentDescription, plant: lotFixture.plant, completionDate: lotFixture.completionDate, systemDate: '2026-12-08', udDone: '', udCode: '', valuation: '', codes: [{ code: 'A', text: 'Accepted', valuation: 'Accepted' }], unmappedCodes: false });
 afterEach(cleanup);
 it('uses the chosen filters and populates clicked lot characteristics and single values', async () => {
   const loadLots = vi.fn().mockResolvedValue([lotFixture]);
-  render(<MemoryRouter><CalibrationRecordingWorkspace loadCharacteristics={loadCharacteristics} loadLots={loadLots} /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} loadCharacteristics={loadCharacteristics} loadLots={loadLots} /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
   fireEvent.change(screen.getByLabelText('From Date'), { target: { value: '01-12-2026' } });
   fireEvent.blur(screen.getByLabelText('From Date'));
@@ -31,13 +32,13 @@ it('uses the chosen filters and populates clicked lot characteristics and single
   expect(loadLots).toHaveBeenCalledWith({ plant: '3750', fromDate: '01-12-2026', toDate: '09-12-2026', inspectionType: '14' });
   fireEvent.click(await screen.findByRole('button', { name: '140000000014' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
-  expect(screen.getByLabelText('Measured Value 10 1')).toHaveValue('4.02');
+  expect(await screen.findByLabelText('Measured Value 10 1')).toHaveValue('4.02');
   fireEvent.change(screen.getByLabelText('Measured Value 10 1'), { target: { value: '4.03' } });
   expect(screen.getByLabelText('Measured Value 10 1')).toHaveValue('4.03');
   expect(lotFixture.characteristics[0].values[0].measuredValue).toBe('4.02');
 });
 it('populates Usage Decision from the selected lot and retains decision edits', async () => {
-  render(<MemoryRouter><CalibrationRecordingWorkspace decision loadCharacteristics={loadCharacteristics} loadDecision={loadDecision} loadLots={async () => [lotFixture]} /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} decision loadCharacteristics={loadCharacteristics} loadDecision={loadDecision} loadLots={async () => [lotFixture]} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: '140000000014' }));
   expect(screen.getByLabelText('Equipment No')).toHaveValue('10000136');
@@ -46,10 +47,10 @@ it('populates Usage Decision from the selected lot and retains decision edits', 
   expect(screen.getByLabelText('UD Code')).toHaveValue('A');
   fireEvent.click(screen.getByRole('button', { name: 'Result Recording View' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
-  expect(screen.getByLabelText('Measured Value 10 1')).toHaveValue('4.02');
+  expect(await screen.findByLabelText('Measured Value 10 1')).toHaveValue('4.02');
 });
 it('does not invent SAP results or enable writes without APIs', async () => {
-  render(<MemoryRouter><CalibrationRecordingWorkspace /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -59,7 +60,7 @@ it('does not invent SAP results or enable writes without APIs', async () => {
 it('ignores late details when the filters change', async () => {
   let complete: ((value: typeof lotFixture.characteristics) => void) | undefined;
   const detail = new Promise<typeof lotFixture.characteristics>(resolve => { complete = resolve; });
-  render(<MemoryRouter><CalibrationRecordingWorkspace loadLots={async () => [lotFixture]} loadCharacteristics={() => detail} /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} loadLots={async () => [lotFixture]} loadCharacteristics={() => detail} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
   fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3000' } });
@@ -68,7 +69,7 @@ it('ignores late details when the filters change', async () => {
 });
 it('fetches result recording only when its view button is used', async () => {
   const details = vi.fn(loadCharacteristics);
-  render(<MemoryRouter><CalibrationRecordingWorkspace decision loadLots={async () => [lotFixture]} loadDecision={loadDecision} loadCharacteristics={details} /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} decision loadLots={async () => [lotFixture]} loadDecision={loadDecision} loadCharacteristics={details} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
   await waitFor(() => expect(screen.getByLabelText('System Date')).toHaveValue('08-12-2026'));
@@ -80,4 +81,14 @@ it('fetches result recording only when its view button is used', async () => {
   await screen.findByRole('button', { name: 'Split' });
   expect(details).toHaveBeenCalledTimes(1);
   expect(details).toHaveBeenCalledWith(lotFixture.inspectionLot, '0010');
+});
+
+it('Split calls SAP with the selected lot and the row Char No and shows the returned units', async () => {
+  const split = vi.fn().mockResolvedValue([{ number: '1', measuredValue: '', originalValue: '', valuation: '', unit: 'UP', description: 'Upwards' }, { number: '2', measuredValue: '', originalValue: '', valuation: '', unit: 'DOWN', description: 'Downwards' }]);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={split} loadLots={async () => [lotFixture]} loadCharacteristics={loadCharacteristics} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  expect(await screen.findByText('Downwards')).toBeInTheDocument();
+  expect(split).toHaveBeenCalledWith('140000000014', '10');
 });

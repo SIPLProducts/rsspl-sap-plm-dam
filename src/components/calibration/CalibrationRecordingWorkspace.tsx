@@ -11,7 +11,7 @@ import { calDate } from '@/lib/sapCalibration';
 import { CalibrationPlantInput } from './CalibrationPlantInput';
 import { CalibrationRecordingDate } from './CalibrationRecordingDate';
 import { CalibrationCharacteristics, CalibrationRecordingActions } from './CalibrationCharacteristics';
-import { fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, type UdCode } from '@/lib/sapCalibrationRecording';
+import { fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchCharacteristicSplit, type UdCode } from '@/lib/sapCalibrationRecording';
 import { CalibrationTestEquipment } from './CalibrationTestEquipment';
 import { decisionColumns, recordingColumns, filterCalibrationLots, type CalibrationLot } from './calibrationRecordingData';
 
@@ -19,7 +19,8 @@ export interface RecordingFilters { plant: string; fromDate: string; toDate: str
 
 /** Shared QA32 read workspace; write actions require separately documented contracts. */
 export function CalibrationRecordingWorkspace({ decision = false, loadLots = decision ? fetchInspectionLots : fetchRecordingLots,
-  loadCharacteristics = fetchLotCharacteristics, loadDecision = fetchUsageDecisionDetail }: {
+  loadCharacteristics = fetchLotCharacteristics, loadDecision = fetchUsageDecisionDetail, loadSplit = fetchCharacteristicSplit }: {
+  loadSplit?: typeof fetchCharacteristicSplit;
   decision?: boolean;
   loadLots?: (filters: RecordingFilters) => Promise<CalibrationLot[]>;
   loadCharacteristics?: typeof fetchLotCharacteristics;
@@ -125,8 +126,8 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
       <div className="space-y-1.5"><Label htmlFor="ud-code">UD Code</Label><select id="ud-code" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={!selected || detailLoading || !codes.length} value={selected?.udCode || ''} onChange={e => { const code = codes.find(c => c.code === e.target.value); setSelected(row => row ? { ...row, udCode: e.target.value, valuation: code?.valuation || '' } : row); }}><option value="">Select</option>{selected?.udCode && !codes.some(c => c.code === selected.udCode) && <option value={selected.udCode}>{selected.udCode}</option>}{codes.map((code, index) => <option key={`${code.code}-${index}`} value={code.code}>{code.text ? `${code.code} — ${code.text}` : code.code}</option>)}</select></div>
       <div className="flex items-end"><Button variant="outline" disabled={!selected || detailLoading || resultsLoading} onClick={() => void openResults()}><Eye className="mr-2 h-4 w-4" />{resultsLoading ? 'Loading…' : 'Result Recording View'}</Button></div>
       {field('Valuation', selected?.valuation || '')}{field('Usage Decision Completed', udDone === 'X' ? 'Yes' : udDone ? udDone : '')}
-    </div><CalibrationRecordingActions decision /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions /></section>}
-    <Dialog open={viewResults} onOpenChange={setViewResults}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Result Recording — {selected?.inspectionLot}</DialogTitle></DialogHeader><CalibrationCharacteristics rows={selected?.characteristics || []} readOnly /></DialogContent></Dialog>
+    </div><CalibrationRecordingActions decision /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} lot={selected?.inspectionLot} loadSplit={loadSplit} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions /></section>}
+    <Dialog open={viewResults} onOpenChange={setViewResults}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Result Recording — {selected?.inspectionLot}</DialogTitle></DialogHeader><CalibrationCharacteristics rows={selected?.characteristics || []} lot={selected?.inspectionLot} loadSplit={loadSplit} readOnly /></DialogContent></Dialog>
     <Dialog open={!!testEquipment} onOpenChange={open => { if (!open) setTestEquipment(null); }}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>Test Equipment — {testEquipment?.inspectionLot}</DialogTitle></DialogHeader>{testEquipment && <CalibrationTestEquipment key={`${testEquipment.plant}-${testEquipment.inspectionLot}`} lot={testEquipment.inspectionLot} operation={operation} />}</DialogContent></Dialog>
   </div>;
 }

@@ -148,3 +148,18 @@ export const fetchTestEquipment = async (lot: string, operation: string): Promis
   if (!Array.isArray(items)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP did not return a test equipment list.');
   return items.map(rec).map(item => ({ category: get(item, 'CAT'), equipmentNo: get(item, 'PRT'), quantity: get(item, 'QUANTITY'), unit: get(item, 'UNIT'), description: get(item, 'DESCRIPTION') }));
 };
+
+/** Results Recording SPLIT: one characteristic's inspection units for the selected lot. */
+export const fetchCharacteristicSplit = async (lot: string, charNo: string): Promise<InspectionCharacteristic['values']> => {
+  if (!lot.trim() || !charNo.trim()) throw new Error('Inspection Lot and Char No are required.');
+  const root = rec(await call(RR_ENDPOINT, { SPLIT: { INSPLOT: lot.trim(), CHARNO: charNo.trim() } }));
+  const status = get(root, 'STATUS_CODE');
+  if (status && !/^2\d\d$/.test(status)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP could not load inspection units.');
+  if (get(root, 'INSPLOT') !== lot.trim()) throw new Error('SAP returned units for a different inspection lot.');
+  const returnedChar = get(root, 'CHARNO');
+  if (returnedChar && returnedChar.replace(/^0+/, '') !== charNo.trim().replace(/^0+/, '')) throw new Error('SAP returned units for a different characteristic.');
+  const units = value(root, 'UNITS');
+  if (!Array.isArray(units)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP did not return inspection units.');
+  return units.map(rec).map(u => ({ number: get(u, 'NO'), measuredValue: get(u, 'MEASURED_VALUE'), originalValue: get(u, 'ORIGINAL_VALUE'),
+    valuation: get(u, 'VALUATION'), unit: get(u, 'INSP_UNIT_NO'), description: get(u, 'INSP_DESCRIPTION') }));
+};
