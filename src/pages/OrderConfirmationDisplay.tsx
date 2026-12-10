@@ -85,7 +85,7 @@ const OrderConfirmationDisplay = () => {
                       </tr>
                       {g.lines.map((l, i) => (
                         <tr key={i} onClick={() => setPicked({ g: gi, i })} onDoubleClick={() => { setPicked({ g: gi, i }); setShowActual(true); }} aria-selected={picked?.g === gi && picked?.i === i} className={`cursor-pointer border-t ${picked?.g === gi && picked?.i === i ? 'bg-primary/15' : 'bg-background hover:bg-muted/40'}`}>
-                          <td className={`sticky left-0 z-[1] w-6 border-r border-border/60 ${picked?.g === gi && picked?.i === i ? 'bg-primary' : 'bg-muted'}`} /><td className={`${opCell} bg-background`} />{blanks(3)}
+                          <td className="sticky left-0 z-[1] w-6 border-r border-border/60 bg-muted px-1 text-center"><input type="radio" name="oc-display-pick" aria-label={`Select confirmation ${l.counter}`} checked={picked?.g === gi && picked?.i === i} onChange={() => setPicked({ g: gi, i })} onClick={e => e.stopPropagation()} className="h-3.5 w-3.5 cursor-pointer accent-primary" /></td><td className={`${opCell} bg-background`} />{blanks(3)}
                           <td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                           <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
                           <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td>{blanks(1)}
