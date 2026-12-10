@@ -163,3 +163,30 @@ export const fetchCharacteristicSplit = async (lot: string, charNo: string): Pro
   return units.map(rec).map(u => ({ number: get(u, 'NO'), measuredValue: get(u, 'MEASURED_VALUE'), originalValue: get(u, 'ORIGINAL_VALUE'),
     valuation: get(u, 'VALUATION'), unit: get(u, 'INSP_UNIT_NO'), description: get(u, 'INSP_DESCRIPTION') }));
 };
+
+const pad4 = (v: string) => /^\d+$/.test(v.trim()) ? v.trim().padStart(4, '0') : v.trim();
+/** Results Recording Save body: one RESVAL row per inspection unit that has a measured value. */
+export const buildRecordingSavePayload = (lot: string, operation: string, chars: InspectionCharacteristic[]) => ({
+  INSPLOT: lot.trim(), INSPOPER: operation.trim(),
+  RESVAL: chars.flatMap(c => c.values.filter(v => v.measuredValue.trim()).map(v => ({
+    INSPCHAR: pad4(c.number), RES_NO: pad4(v.number), ORIGINAL_INPUT: v.measuredValue.trim(),
+    RES_VALUAT: v.valuation, EXT_NO: v.unit, REMARK: v.description,
+  }))),
+});
+const writeResult = async (payload: Rec, fallback: string) => {
+  const root = rec(await call(RR_ENDPOINT, payload));
+  const code = get(root, 'STATUS_CODE');
+  const msg = get(root, 'MESSAGE', 'MSGTXT', 'INFO');
+  if (code !== '200') throw new Error(msg || fallback);
+  return msg;
+};
+export const saveRecordingResults = async (lot: string, operation: string, chars: InspectionCharacteristic[]) => {
+  const payload = buildRecordingSavePayload(lot, operation, chars);
+  if (!payload.INSPLOT) throw new Error('Select an inspection lot first.');
+  if (!payload.RESVAL.length) throw new Error('Enter at least one measured value before saving.');
+  return (await writeResult(payload, 'SAP did not confirm the results were recorded.')) || 'Results recording is successful';
+};
+export const submitRecordingLot = async (lot: string, operation: string) => {
+  if (!lot.trim()) throw new Error('Select an inspection lot first.');
+  return (await writeResult({ INSPLOT: lot.trim(), INSPOPER: operation.trim(), INSPSTAT: 'C' }, 'SAP did not confirm the lot was submitted.')) || 'Lot submitted successfully';
+};
