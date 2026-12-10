@@ -7,7 +7,7 @@ export const OPERATION_COLUMNS: { label: string; title: string; aliases: string[
   { label: 'Plant *', title: 'Plant', aliases: ['WERKS', 'PLANT'], width: 110 },
   { label: 'Control Key *', title: 'Control key', aliases: ['STEUS', 'CONTROL_KEY'], width: 130 },
   { label: 'Operation Description *', title: 'Operation description', aliases: ['LTXA1', 'DESCRIPTION'], width: 240 },
-  { label: 'Actual Work', title: 'Actual work', aliases: ['ISMNW', 'ACT_WORK'], width: 120, readOnly: true },
+  { label: 'Actual Work', title: 'Actual work', aliases: ['WORK_ACTUAL', 'ISMNW', 'ACT_WORK'], width: 120, readOnly: true },
   { label: 'Work', title: 'Work', aliases: ['WORKHOURS', 'ARBEI', 'WORK_ACTIVITY'], width: 120 },
   { label: 'Work Unit', title: 'Work unit', aliases: ['ARBEH', 'UN_WORK'], width: 120 },
   { label: 'No. of Capacities', title: 'Number of capacities', aliases: ['ANZZL', 'ANZMA', 'NUMBER_OF_CAPACITIES'], width: 140 },
