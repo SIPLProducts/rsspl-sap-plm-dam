@@ -1116,12 +1116,13 @@ const CreateWorkOrder = () => {
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;
     const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
-    const liveAlt = isEditMode && (raw === undefined || raw === null || raw === '') && !(field && field.key in hydrationOverlays.current)
-      ? aliases.map(alias => pickByAliases(liveDetails, [alias])).find(v => v !== undefined && v !== null && v !== '' && typeof v !== 'object')
+    const liveAlt = isEditMode && (raw === undefined || raw === null || String(raw).trim() === '') && !(field && field.key in hydrationOverlays.current)
+      ? aliases.map(alias => pickByAliases(liveDetails, [alias])).find(v => v !== undefined && v !== null && String(v).trim() !== '' && typeof v !== 'object')
       : undefined;
     const rawText = liveAlt !== undefined ? String(liveAlt) : raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
     // SAP blank dates/times (0000-00-00, 00:00:00) show as empty, never as fake values.
-    const value = /^0000-?00-?00$/.test(rawText) || (isEditMode && rawText === '00:00:00') ? '' : rawText;
+    // Process Group 0 is SAP's empty placeholder, shown blank (display only).
+    const value = /^0000-?00-?00$/.test(rawText) || (isEditMode && rawText === '00:00:00') || (draftKey === 'PROCESS_GROUP' && /^0+$/.test(rawText.trim())) ? '' : rawText;
     const onChange = (next: string) => mapped ? (binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next))) : changeUiField(draftKey, next);
     if (checkbox) return <Checkbox id={id} aria-label={label} checked={['X', 'TRUE', '1'].includes(value.toUpperCase())} onCheckedChange={checked => onChange(checked ? 'X' : '')} />;
     if (choice?.kind === 'radio') return <div role="radiogroup" aria-label={label} className="grid gap-1">{choice.options.map(option => <label key={option.value} className="flex items-center gap-2 text-xs"><input type="radio" name={id} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />{option.label}</label>)}</div>;
