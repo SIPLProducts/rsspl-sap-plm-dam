@@ -192,10 +192,10 @@ const NrgpDisplayScreen = () => {
               <p>Vehicle Number: {v(rec.vehicle)}</p>
             </div>
             <table className="w-full border text-sm">
-              <thead><tr className="border-b text-left"><th className="border p-1.5 w-12">S.No.</th><th className="border p-1.5">Material Code</th><th className="border p-1.5">Material Description</th><th className="border p-1.5">Equipment No.</th><th className="border p-1.5">Material Type</th><th className="border p-1.5">UOM</th><th className="border p-1.5 text-right">Quantity</th></tr></thead>
+              <thead><tr className="border-b text-left"><th className="border p-1.5 w-12">S.No.</th><th className="border p-1.5">Material Code</th><th className="border p-1.5">Material Description</th><th className="border p-1.5">UOM</th><th className="border p-1.5 text-right">Quantity</th></tr></thead>
               <tbody>{filled.length ? filled.map((r, i) => (
-                <tr key={i}><td className="border p-1.5">{i + 1}</td><td className="border p-1.5">{r.code}</td><td className="border p-1.5">{r.desc}</td><td className="border p-1.5">{r.equipmentNo}</td><td className="border p-1.5">{r.materialType}</td><td className="border p-1.5">{r.uom}</td><td className="border p-1.5 text-right">{r.qty}</td></tr>
-              )) : <tr><td colSpan={7} className="border p-1.5 text-center text-muted-foreground">No materials</td></tr>}</tbody>
+                <tr key={i}><td className="border p-1.5">{i + 1}</td><td className="border p-1.5">{r.code}</td><td className="border p-1.5">{r.desc}</td><td className="border p-1.5">{r.uom}</td><td className="border p-1.5 text-right">{r.qty}</td></tr>
+              )) : <tr><td colSpan={5} className="border p-1.5 text-center text-muted-foreground">No materials</td></tr>}</tbody>
             </table>
             {rec.remarks && <p>Remarks: {rec.remarks}</p>}
             <div className="grid grid-cols-2 gap-8 pt-10">
