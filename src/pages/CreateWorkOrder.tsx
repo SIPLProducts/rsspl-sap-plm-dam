@@ -77,6 +77,12 @@ const blankLeaves = (value: unknown): unknown => {
 const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
 /** SAP sends 0 for an unreleased operation's confirmation number; show it blank (display only). */
 export const blankZeroConfirmation = (aliases: string[], v: string) => aliases.includes('RUECK') && /^0+(\.0+)?$/.test(v.trim()) ? '' : v;
+/** Confirmation Number: skip all-zero keys (e.g. RUECK=0) so a later alias such as CONF_NO is used. */
+export const readOnlyOperationCell = (row: Record<string, unknown> | undefined, aliases: string[]) => {
+  if (!aliases.includes('RUECK')) return liveRowCellValue(row, aliases);
+  for (const a of aliases) { const v = blankZeroConfirmation(aliases, liveRowCellValue(row, [a])); if (v) return v; }
+  return '';
+};
 const visibleRowKeys = (columns: { aliases: string[] }[]) => new Set(columns.flatMap(c => c.aliases).filter(a => !KEEP_ROW_KEYS.has(a)));
 const VISIBLE_OPERATION_KEYS = visibleRowKeys(OPERATION_COLUMNS);
 /** First alias with a non-blank SAP value (OPER_QTY/MEINS before older operation keys). */
@@ -1390,7 +1396,7 @@ const CreateWorkOrder = () => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
                         if (!isDisplayMode && (col.aliases ?? []).includes('INDET')) { const draftKey = `operations.${idx}.${col.id}`; const live = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''; const current = String(uiFields[draftKey] ?? (live || (field ? pickByAliases(configuredRows('operations')[idx] || {}, col.aliases ?? []) : '')) ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => { const next = e.target.value; setUiFields(previous => ({ ...previous, [draftKey]: next })); /* Create: the chosen code must reach the SAP operation row, not only the screen draft. */ if (!isEditMode && field) updateConfiguredValue('operations', field.key, next, idx); }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{calculationKeyOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
-                        if (col.readOnly) return <TableCell key={col.id} className={cellClass}><Input readOnly tabIndex={-1} aria-label={`${col.title} ${idx + 1}`} value={isEditMode && (!col.pm03Only || operationControlKey(idx) === 'PM03') ? blankZeroConfirmation(col.aliases ?? [], liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? [])) : ''} className="h-7 text-xs bg-muted" style={{ minWidth: col.width - 8 }} /></TableCell>;
+                        if (col.readOnly) return <TableCell key={col.id} className={cellClass}><Input readOnly tabIndex={-1} aria-label={`${col.title} ${idx + 1}`} value={isEditMode && (!col.pm03Only || operationControlKey(idx) === 'PM03') ? readOnlyOperationCell(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''} className="h-7 text-xs bg-muted" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
                         const boundKey = operationBindings[field.key];
                         if (field.path.startsWith('ui.')) { const key = `operations.${idx}.${field.key}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={key} label={`${col.title} ${idx + 1}`} value={uiFields[key] ?? pickByAliases(configuredRows('operations')[idx], [field.key])} onChange={value => setUiFields(previous => ({ ...previous, [key]: value }))} /></TableCell>; }
