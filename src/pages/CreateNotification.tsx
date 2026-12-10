@@ -43,6 +43,8 @@ import { useNavigate, useSearchParams, useLocation, useParams } from 'react-rout
 import { sameNotificationId } from '@/lib/notificationId';
 import { notificationTaskExists, uniqueNotificationTaskIds, selectedTaskIdsForRows, keepTaskRowsForIds, toggleTaskRow, notificationTaskKey, parseNotificationTaskKey } from '@/lib/notificationTaskSelection';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { QrCameraScanner } from '@/components/shared/QrCameraScanner';
+import { parseQrEquipment } from '@/lib/qrEquipment';
 import { Save, X, Plus, Trash2, Upload, ScanLine, QrCode, CheckCircle, MoreHorizontal, Play, CircleCheck, ChevronLeft, Search, CalendarIcon, Pencil, Eye } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -1265,9 +1267,9 @@ const CreateNotification = () => {
     }
   };
 
-  const handleQrScan = () => {
-    try {
-      const data = JSON.parse(qrInput);
+  const handleQrScan = (text: string = qrInput) => {
+    const data = parseQrEquipment(text);
+    if (data) {
       if (data.eq) setEquipment(data.eq);
       if (data.fl) setFuncLocation(data.fl);
       if (data.plant) { setPlanningPlant(data.plant); setMaintPlant(data.plant); }
@@ -1275,7 +1277,7 @@ const CreateNotification = () => {
       setShowQrDialog(false);
       setQrInput('');
       toast.success('Equipment data loaded from QR code');
-    } catch {
+    } else {
       toast.error('Invalid QR code data. Please scan a valid equipment QR code.');
     }
   };
@@ -1940,18 +1942,11 @@ const CreateNotification = () => {
               <ScanLine className="h-5 w-5 text-primary" /> Scan Equipment QR Code
             </DialogTitle>
             <DialogDescription>
-              Paste the QR code content below to auto-fill equipment details.
+              Point your camera at the equipment QR code, or paste its content below.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex items-center justify-center py-6 border-2 border-dashed rounded-lg bg-muted/30">
-              <div className="text-center space-y-2">
-                <QrCode className="h-16 w-16 text-muted-foreground/40 mx-auto" />
-                <p className="text-xs text-muted-foreground">
-                  Use your device's camera or a QR scanner app to scan the equipment QR code, then paste the result below.
-                </p>
-              </div>
-            </div>
+            {showQrDialog && <QrCameraScanner onResult={t => handleQrScan(t)} />}
             <div className="space-y-1.5">
               <Label className="text-xs">QR Code Data</Label>
               <Textarea
@@ -1962,7 +1957,7 @@ const CreateNotification = () => {
               />
             </div>
             <div className="flex gap-2">
-              <Button variant="success" className="flex-1 bg-primary text-primary-foreground" onClick={handleQrScan} disabled={!qrInput.trim()}>
+              <Button variant="success" className="flex-1 bg-primary text-primary-foreground" onClick={() => handleQrScan()} disabled={!qrInput.trim()}>
                 <CheckCircle className="h-4 w-4 mr-1" /> Apply
               </Button>
               <Button variant="outline" onClick={() => { setShowQrDialog(false); setQrInput(''); }}>
