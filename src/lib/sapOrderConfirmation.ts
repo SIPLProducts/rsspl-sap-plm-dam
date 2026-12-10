@@ -332,3 +332,99 @@ export const isSingleLineOrderConfirmationBody = (payload: unknown): boolean => 
   if (Object.keys(obj).some(k => k.toUpperCase() === 'ACTION')) return false;
   return !Object.values(obj).some(v => Array.isArray(v));
 };
+
+/* ---------- Actual Data: FETCH_CONFIRMATION_DETAIL (PUT /dam/iw41/confirmation) ---------- */
+const parseTemplate = (cfg: Pick<SapApiConfig, 'bodyTemplate'>): Record<string, unknown> => {
+  try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; return p && typeof p === 'object' && !Array.isArray(p) ? p as Record<string, unknown> : {}; } catch { return {}; }
+};
+const ciGet = (o: Record<string, unknown>, k: string) => { const key = Object.keys(o).find(x => x.toLowerCase() === k.toLowerCase()); return key ? o[key] : undefined; };
+const isDetailCfg = (c: SapApiConfig) => String(ciGet(parseTemplate(c), 'action') ?? '').trim().toUpperCase() === 'FETCH_CONFIRMATION_DETAIL';
+
+/** Actual Data detail read: active PUT on /dam/iw41/confirmation whose template action is FETCH_CONFIRMATION_DETAIL (fallback: name mentions "actual data"). */
+export const pickConfirmationDetailConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'PUT' && /\/dam\/iw41\/confirmation/i.test(c.endpointPath || ''));
+  return active.find(isDetailCfg) || active.find(c => /actual\s*data/i.test(c.name || ''));
+};
+
+export interface ConfirmationDetailArgs { order: string; operation: string; counter: string; cancel?: '' | 'X' }
+
+/** Keeps the template's own key casing; only action/order/operation/counter/cancel are set. */
+export const buildConfirmationDetailPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, a: ConfirmationDetailArgs) => {
+  const t = parseTemplate(cfg);
+  const out: Record<string, unknown> = { ...t };
+  const set = (k: string, v: string) => { const key = Object.keys(out).find(x => x.toLowerCase() === k) || k; out[key] = v; };
+  const op = String(a.operation || '').trim();
+  set('action', 'FETCH_CONFIRMATION_DETAIL');
+  set('order', String(a.order || '').trim());
+  set('operation', /^\d+$/.test(op) ? op.padStart(4, '0') : op);
+  set('counter', String(a.counter || '').trim());
+  set('cancel', a.cancel === 'X' ? 'X' : '');
+  return out;
+};
+
+export const callConfirmationDetail = async (config: SapApiConfig, a: ConfirmationDetailArgs) => {
+  const result = await callSapViaProxy({ ...config, method: 'PUT' } as SapApiConfig, buildConfirmationDetailPayload(config, a));
+  const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
+  return { ...result, isHtml };
+};
+
+const ds = (v: unknown) => {
+  const t = String(v ?? '').trim();
+  if (!t || /^0+$/.test(t.replace(/\D/g, ''))) return '';
+  const m = t.match(/^(\d{4})-?(\d{2})-?(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : t;
+};
+const ts = (v: unknown, hasDate = true) => {
+  const t = String(v ?? '').trim();
+  if (!t || !hasDate) return '';
+  const m = t.match(/^(\d{2}):?(\d{2}):?(\d{2})$/);
+  return m ? `${m[1]}:${m[2]}:${m[3]}` : t;
+};
+const num = (v: unknown) => { const t = String(v ?? '').trim(); return t && Number(t) !== 0 ? t : ''; };
+const txt = (v: unknown) => String(v ?? '').trim();
+const fl = (v: unknown) => ['X', 'TRUE', '1', 'Y'].includes(txt(v).toUpperCase());
+
+export interface ConfirmationDetail {
+  order: string; orderDescription: string; operation: string; operationShortText: string; systemStatus: string;
+  confirmationNumber: string; confirmationCounter: string; cancellationCounter: string; workCenter: string; plant: string;
+  actualWork: string; unit: string; finalConfirmation: boolean; noRemainingWork: boolean; clearOpenReservations: boolean;
+  postingDate: string; accountingIndicator: string; remainingWork: string; remainingWorkUnit: string;
+  actualDuration: string; actualDurationUnit: string; workStartDate: string; workStartTime: string;
+  workFinishDate: string; workFinishTime: string; forecastEndDate: string; forecastEndTime: string; reason: string; confirmationText: string;
+  cumulativeActualWork: string; cumulativeActualWorkUnit: string; totalActualDuration: string; totalActualDurationUnit: string;
+  forecastWork: string; forecastWorkUnit: string; plannedDuration: string; plannedDurationUnit: string;
+  actualStartDate: string; actualStartTime: string; actualEndDate: string; actualEndTime: string;
+}
+
+/** Reads operationDetails[] (matching operation when given) -> display values; null with SAP message when absent. */
+export const parseConfirmationDetail = (body: unknown, operation?: string): { detail: ConfirmationDetail | null; message: string } => {
+  const p = parseSapBody(body);
+  const root = isObj(p) ? p : Array.isArray(p) && isObj(p[0]) ? p[0] : {};
+  const message = txt(ciGet(root, 'message') ?? ciGet(root, 'msgtxt'));
+  const list = ciGet(root, 'operationDetails');
+  const rows = (Array.isArray(list) ? list : []).filter(isObj);
+  const opN = String(operation || '').replace(/^0+/, '');
+  const row = rows.find(r => { const h = ciGet(r, 'headerData'); return isObj(h) && String(ciGet(h, 'operation') ?? '').replace(/^0+/, '') === opN; }) || rows[0];
+  if (!row) return { detail: null, message };
+  const g = (k: string) => { const v = ciGet(row, k); return isObj(v) ? v : {}; };
+  const h = g('headerData'), c = g('confirmationInput'), t = g('totalConfirmationData');
+  const C = (k: string) => ciGet(c, k), T = (k: string) => ciGet(t, k), H = (k: string) => ciGet(h, k);
+  const wsd = ds(C('workStartDate')), wfd = ds(C('workFinishDate')), fed = ds(C('forecastEndDate')), asd = ds(T('actualStartDate')), aed = ds(T('actualEndDate'));
+  return { message, detail: {
+    order: txt(H('order') ?? ciGet(root, 'order')), orderDescription: txt(H('orderDescription') ?? ciGet(root, 'orderDescription')),
+    operation: txt(H('operation')), operationShortText: txt(H('operationShortText')), systemStatus: txt(H('systemStatus')),
+    confirmationNumber: num(C('confirmationNumber')), confirmationCounter: num(C('confirmationCounter')), cancellationCounter: num(C('cancellationCounter')),
+    workCenter: txt(C('workCenter')), plant: txt(C('plant')), actualWork: num(C('actualWork')), unit: txt(C('unit')),
+    finalConfirmation: fl(C('finalConfirmation')), noRemainingWork: fl(C('noRemainingWork')), clearOpenReservations: fl(C('clearOpenReservations')),
+    postingDate: ds(C('postingDate')), accountingIndicator: txt(C('accountingIndicator')),
+    remainingWork: num(C('remainingWork')), remainingWorkUnit: txt(C('remainingWorkUnit')),
+    actualDuration: num(C('actualDuration')), actualDurationUnit: txt(C('actualDurationUnit')),
+    workStartDate: wsd, workStartTime: ts(C('workStartTime'), !!wsd), workFinishDate: wfd, workFinishTime: ts(C('workFinishTime'), !!wfd),
+    forecastEndDate: fed, forecastEndTime: ts(C('forecastEndTime'), !!fed), reason: txt(C('reason')), confirmationText: txt(C('confirmationText')),
+    cumulativeActualWork: num(T('cumulativeActualWork')), cumulativeActualWorkUnit: txt(T('cumulativeActualWorkUnit')),
+    totalActualDuration: num(T('actualDuration')), totalActualDurationUnit: txt(T('actualDurationUnit')),
+    forecastWork: num(T('forecastWork')), forecastWorkUnit: txt(T('forecastWorkUnit')),
+    plannedDuration: num(T('plannedDuration')), plannedDurationUnit: txt(T('plannedDurationUnit')),
+    actualStartDate: asd, actualStartTime: ts(T('actualStartTime'), !!asd), actualEndDate: aed, actualEndTime: ts(T('actualEndTime'), !!aed),
+  } };
+};
