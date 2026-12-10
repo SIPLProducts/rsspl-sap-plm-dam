@@ -173,8 +173,8 @@ export const buildRecordingSavePayload = (lot: string, operation: string, chars:
     RES_VALUAT: v.valuation, EXT_NO: v.unit, REMARK: v.description,
   }))),
 });
-const writeResult = async (payload: Rec, fallback: string) => {
-  const root = rec(await call(RR_ENDPOINT, payload));
+const writeResult = async (payload: Rec, fallback: string, endpoint = RR_ENDPOINT) => {
+  const root = rec(await call(endpoint, payload));
   const code = get(root, 'STATUS_CODE');
   const msg = get(root, 'MESSAGE', 'MSGTXT', 'INFO');
   if (code !== '200') throw new Error(msg || fallback);
@@ -189,4 +189,19 @@ export const saveRecordingResults = async (lot: string, operation: string, chars
 export const submitRecordingLot = async (lot: string, operation: string) => {
   if (!lot.trim()) throw new Error('Select an inspection lot first.');
   return (await writeResult({ INSPLOT: lot.trim(), INSPOPER: operation.trim(), INSPSTAT: 'C' }, 'SAP did not confirm the lot was submitted.')) || 'Lot submitted successfully';
+};
+
+/** Usage Decision SAVE: makes the decision; COMPLETION_DATE is sent as YYYY-MM-DD (today when blank). */
+export const buildUsageDecisionSavePayload = (lot: string, udCode: string, completionDate: string, today = new Date()) => {
+  const iso = calibrationApiDate(completionDate) || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return { SAVE: { INSPLOT: lot.trim(), UD_CODE: udCode.trim(), COMPLETION_DATE: iso } };
+};
+export const saveUsageDecision = async (lot: string, udCode: string, completionDate: string) => {
+  if (!lot.trim()) throw new Error('Select an inspection lot first.');
+  if (!udCode.trim()) throw new Error('Select a UD Code before saving.');
+  return (await writeResult(buildUsageDecisionSavePayload(lot, udCode, completionDate), 'SAP did not confirm the usage decision was saved.', UD_ENDPOINT)) || 'Usage decision saved';
+};
+export const submitUsageDecision = async (lot: string) => {
+  if (!lot.trim()) throw new Error('Select an inspection lot first.');
+  return (await writeResult({ SUBMIT: { INSPLOT: lot.trim() } }, 'SAP did not confirm the usage decision was submitted.', UD_ENDPOINT)) || 'Usage decision submitted';
 };
