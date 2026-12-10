@@ -215,7 +215,7 @@ const GatePassScreen = () => {
   const errorList = errors.length > 0 && <Alert variant="destructive"><AlertDescription><ul className="list-disc pl-4">{errors.map(e => <li key={e}>{e}</li>)}</ul></AlertDescription></Alert>;
   const stage = STAGES.find(s => s.key === tab)?.key as GatePassStage | undefined;
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
-  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails={tab === 'display'} readOnly={!extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
+  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails={tab === 'display'} readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
   const canPrint = step === 2 && !loading && !!(tab === 'create' ? form.rlNo : form.gpNo);
   const printButton = <Button variant="outline" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-1 h-4 w-4" />Print</Button>;
   const reset = () => { setStep(1); setErrors([]); setError(''); };
@@ -251,10 +251,10 @@ const GatePassScreen = () => {
             </tbody></table></div>
         </section>}
         {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
-          {view({ remarksOnly: tab === 'change' })}
+          {view({ remarksOnly: tab === 'change' || !!stage })}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={reset}>Back</Button>
-            {tab === 'change' && <Button disabled={loading} onClick={() => write('Change', 'UPDATE_GP_REMARKS', form.gpNo, `Save item remarks for gate pass ${form.gpNo}?`, remarkItems())}>Save</Button>}
+            {(tab === 'change' || stage) && <Button disabled={loading} onClick={() => write('Change', 'UPDATE_GP_REMARKS', form.gpNo, `Save item remarks for gate pass ${form.gpNo}?`, remarkItems())}>Save</Button>}
             {stage && <>
               <p className="mr-auto self-center text-sm text-muted-foreground">{pendingStageText(history)}</p>
               <Button variant="outline" disabled={loading || !canRevokeStage(history, stage)} onClick={() => write('Revoke', 'REVOKE_GP', form.gpNo, `Revoke gate pass ${form.gpNo}?`)}>Revoke</Button>
