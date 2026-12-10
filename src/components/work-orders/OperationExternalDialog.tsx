@@ -134,7 +134,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row('Cost Element', box('SAKTO'))}
               {row('Requisitioner', box('AFNAM'))}
               {row('Tracking Number', box('BEDNR'))}
-              {row('FW Order', <>{box('FRAMEORDER', 'w-28')}{sep}{box('FRAMEITEM', 'w-16')}</>)}
+              {!hideServices && row('FW Order', <>{box('FRAMEORDER', 'w-28')}{sep}{box('FRAMEITEM', 'w-16')}</>)}
             </div>
           </div>
         </div>
