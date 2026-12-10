@@ -67,10 +67,11 @@ type Props = {
   sapServices?: Record<string, unknown>[];
   drafts: Record<string, string>;
   onConfirm: (shortText: string, values: Record<string, string>) => void;
+  hideServices?: boolean;
   onServiceLookup?: (row: { SERVICE_NUMBER: string; QUANTITY: string }) => Promise<Record<string, string> | null>;
 };
 
-export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup }: Props) {
+export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup, hideServices }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
     let live = pickByAliases(sapRow, aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
@@ -118,7 +119,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
         <Button type="button" variant="ghost" size="icon" aria-label="Close services popup" title="Close" onClick={() => onOpenChange(false)} className="h-7 w-7 shrink-0 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground focus-visible:ring-primary-foreground"><X className="h-4 w-4" /></Button>
       </div>
       <div className="space-y-3 p-3">
-        <div className="rounded border border-border">
+        {!hideServices && <div className="rounded border border-border">
           <div className="flex border-b border-border bg-muted/40 px-2 pt-1"><span className="rounded-t border border-b-0 border-border bg-background px-3 py-0.5 text-xs font-medium text-primary">External</span></div>
           <div className="grid grid-cols-1 gap-x-8 p-3 md:grid-cols-2">
             <div className="grid grid-cols-[130px_1fr] items-center gap-x-2 gap-y-1.5">
@@ -154,7 +155,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
             {!readOnly && <div className="mt-1.5 flex justify-end text-xs"><span className="text-muted-foreground">Total Net Value:</span><span aria-label="Total net value" className="ml-2 font-semibold">{servicesTotal(services)}</span></div>}
             {!readOnly && <button type="button" onClick={() => setServices([...services, { WAERS: DEFAULT_CURRENCY }])} className="mt-1.5 flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="h-3 w-3" />Add line</button>}
           </div>
-        </div>
+        </div>}
       </div>
       <div className="flex justify-end gap-1.5 border-t border-border bg-muted/40 px-3 py-2">
         {!readOnly && <button type="button" aria-label="OK" onClick={() => { onConfirm(text, values); onOpenChange(false); }} className="rounded border border-border bg-background p-1 text-success hover:bg-muted"><Check className="h-4 w-4" /></button>}

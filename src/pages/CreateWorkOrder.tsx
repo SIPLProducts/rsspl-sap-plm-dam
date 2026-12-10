@@ -1292,7 +1292,7 @@ const CreateWorkOrder = () => {
           // Presentation only: values stay in screen drafts (components.<idx>.ext.*), which no SAP payload builder reads.
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalCompIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Component ${item}`}
-            shortText={String(comp?.Description ?? '')} quantity="" unit="" sapRow={row} sapServices={[]} drafts={drafts}
+            shortText={String(comp?.Description ?? '')} quantity="" unit="" sapRow={row} sapServices={[]} drafts={drafts} hideServices
             onConfirm={(_text, values) => { setUiFields(previous => ({ ...previous, ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}${k}`, v])) })); setExternalCompIndex(null); }} />;
         })()}
         {externalOpIndex !== null && (() => {
