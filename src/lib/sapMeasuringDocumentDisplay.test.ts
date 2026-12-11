@@ -51,3 +51,14 @@ describe('display request is sent as a normal read', () => {
     expect(r.detail?.point).toBe('43');
   });
 });
+
+import { selectMeasuringDocumentDisplayConfig } from './sapMeasuringDocumentDisplay';
+describe('display config choice', () => {
+  it('prefers the display-wrapped API over the older top-level one', () => {
+    const base = { status: 'Active', method: 'GET', endpointPath: '/dam/mes_document/doc?sap-client=300' };
+    const older = { ...base, id: 'a', name: 'Measuring Document Display', bodyTemplate: '{"MEASDOC":""}' } as any;
+    const mine = { ...base, id: 'b', name: 'Display Measuring Documents', bodyTemplate: '{"display":{"MEASDOC":"166"}}' } as any;
+    expect(selectMeasuringDocumentDisplayConfig([older, mine], '')?.id).toBe('b');
+    expect(selectMeasuringDocumentDisplayConfig([older], '')?.id).toBe('a');
+  });
+});

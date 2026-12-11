@@ -18,8 +18,14 @@ const isDisplayAddress = (c: { endpointPath?: string; method?: string; bodyTempl
 export const missingMeasuringDocumentDisplayConfigs = (existing: Array<{ endpointPath?: string; method?: string; bodyTemplate?: string }>) =>
   existing.some(isDisplayAddress) ? [] : MEASURING_DOCUMENT_DISPLAY_CONFIGS;
 
-export const selectMeasuringDocumentDisplayConfig = (configs: SapApiConfig[], system: string) =>
-  configs.find(c => c.status === 'Active' && isDisplayAddress(c) && (!system || !c.system || c.system === system));
+const hasDisplayWrapper = (c: { bodyTemplate?: string }) => {
+  try { const b = JSON.parse(String(c.bodyTemplate ?? '')); return !!b && typeof b === 'object' && Object.keys(b).some(k => k.toUpperCase() === 'DISPLAY' && b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])); } catch { return false; }
+};
+
+export const selectMeasuringDocumentDisplayConfig = (configs: SapApiConfig[], system: string) => {
+  const matches = configs.filter(c => c.status === 'Active' && isDisplayAddress(c) && (!system || !c.system || c.system === system));
+  return matches.find(hasDisplayWrapper) ?? matches[0];
+};
 
 const record = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 

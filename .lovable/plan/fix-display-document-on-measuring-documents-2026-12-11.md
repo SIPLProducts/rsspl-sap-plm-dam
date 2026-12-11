@@ -1,19 +1,18 @@
 # Fix Display Document on Measuring Documents
 
-## What is happening
-The button does open the Display screen for the ticked record (your screenshot shows "Document 1"), and the app does call SAP. But SAP sends back nothing, so the screen shows "SAP returned an empty reply."
+## Cause (confirmed)
+API Settings holds two active Display APIs for the same SAP address:
+1. **"Measuring Document Display"**, an older built-in entry whose request is `{"MEASDOC": ""}`.
+2. **"Display Measuring Documents"**, your working one, whose request is `{"display": {"MEASDOC": "166"}}`.
 
-The likely cause: the Display request goes out marked as a security-token request. SAP answers that kind of request with an empty body, without looking up the document. The Measuring Documents list uses the same SAP address and works because its request is sent as a normal read. This diagnosis is not yet confirmed against live SAP.
+The screen picks the first match, which is the older entry. So it sends `{"MEASDOC":"166"}` without the `display` wrapper, and SAP replies with nothing. Postman and API Settings use your entry, which is why they work.
 
 ## Fix
-- Send the Display request as a normal read, like the list already does. The body `{"display":{"MEASDOC":"<doc>"}}` stays exactly the same.
-- When SAP still replies with nothing, the message names the document number, for example "SAP returned no data for document 1". You can then tell an empty reply apart from a connection error.
-- Check that the number passed from the ticked row is the row's Measuring Document number.
-
-## Unchanged
-The list, Create, Reverse Indicator Set and every other SAP request, plus the reply mapping and the DESIRI field rules, stay as they are.
+- When more than one Display API is active, the screen uses the one whose request has the `display` wrapper. Your entry is used, and the screen sends exactly what Postman sends: `{"display":{"MEASDOC":"<selected record>"}}`.
+- If only the older entry exists, it keeps working as it does today.
+- No API Settings entries are changed or deleted, and no other screen or request changes.
 
 ## Technical details
-- `src/lib/sapMeasuringDocumentDisplay.ts`: `callSapViaProxy(config, payload, { fetchCsrfOnRead: false })`, matching `sapMeasuringDocumentList.ts`. The empty-reply message includes the document number.
-- Add a test asserting the display call uses `fetchCsrfOnRead: false` and the exact body.
-- Browser check with a stubbed proxy: tick a row, press Display Document, and confirm one GET with the display body and that the data renders.
+- `src/lib/sapMeasuringDocumentDisplay.ts`: in `selectMeasuringDocumentDisplayConfig`, filter matching configs as today, then prefer one whose body template has a `display` object key (case-insensitive), else the first.
+- Test: with both configs present (older first), the selected config is the `display`-wrapped one and the payload equals `{"display":{"MEASDOC":"166"}}`.
+- Browser check with a stubbed proxy: tick a row, press Display Document, and confirm the sent body and that the returned fields render.
