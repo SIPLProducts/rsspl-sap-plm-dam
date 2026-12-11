@@ -11,6 +11,7 @@ import { Plus, Search, RotateCcw, Loader2, Undo2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
 import Swal from 'sweetalert2';
+import { reverseMeasuringDocument } from '@/lib/sapMeasuringDocumentReverse';
 import { useNavigate } from 'react-router-dom';
 import { emptyMdListFilters, fetchMeasuringDocumentList, type MdListFilters, type MeasuringDocumentRow } from '@/lib/sapMeasuringDocumentList';
 
@@ -66,12 +67,20 @@ const MeasuringDocuments = () => {
   const allShownSelected = filtered.length > 0 && filtered.every(r => selected.has(r.measDoc));
   const toggleRow = (doc: string, on: boolean) => setSelected(prev => { const n = new Set(prev); on ? n.add(doc) : n.delete(doc); return n; });
   const toggleAll = (on: boolean) => setSelected(prev => { const n = new Set(prev); filtered.forEach(r => on ? n.add(r.measDoc) : n.delete(r.measDoc)); return n; });
-  // Hook point for the future SAP Reverse Indicator Set API (UI only for now).
+  const [reversing, setReversing] = useState(false);
   const handleReverse = async () => {
-    if (!selectedDocs.length) return;
-    const ok = await confirmDialog({ title: 'Reverse Indicator Set', description: `Selected documents: ${uniq(selectedDocs).join(', ')}`, confirmText: 'Continue' });
+    const docs = uniq(selectedDocs);
+    if (docs.length !== 1 || reversing) return;
+    const ok = await confirmDialog({ title: 'Reverse Indicator Set', description: `Set reverse indicator for document ${docs[0]}?`, confirmText: 'Continue' });
     if (!ok) return;
-    await Swal.fire({ icon: 'info', title: 'Reverse Indicator Set', text: 'SAP API is not connected yet. Nothing was sent to SAP.', confirmButtonColor: 'hsl(var(--primary))' });
+    setReversing(true);
+    try {
+      const r = await reverseMeasuringDocument(docs[0]);
+      await Swal.fire({ icon: r.ok ? 'success' : (r.type === 'E' || r.type === 'A' || !r.type) ? 'error' : 'warning', title: 'Reverse Indicator Set', text: r.message, confirmButtonColor: 'hsl(var(--primary))' });
+      if (r.ok) { setSelected(new Set()); void runSearch(); }
+    } catch (e) {
+      await Swal.fire({ icon: 'error', title: 'Reverse Indicator Set', text: e instanceof Error ? e.message : 'Request failed.', confirmButtonColor: 'hsl(var(--primary))' });
+    } finally { setReversing(false); }
   };
 
   const resetFilters = () => { setSearch(''); setUnitFilter('all'); setEquipmentFilter('all'); setPointFilter('all'); };
@@ -86,7 +95,7 @@ const MeasuringDocuments = () => {
       <PageHeader title="Measuring Documents" description="Record and view measurement readings">
         <Button variant="success" onClick={() => navigate('/measuring-documents/create')} className="gradient-primary border-0 text-white"><Plus className="h-4 w-4 mr-1" /> Create Document</Button>
         <Button variant="outline" onClick={() => navigate('/measuring-documents/display')}><Search className="h-4 w-4 mr-1" /> Display Document</Button>
-        <Button variant="outline" disabled={!selectedDocs.length} onClick={handleReverse}><Undo2 className="h-4 w-4 mr-1" /> Reverse Indicator Set{selectedDocs.length ? ` (${selectedDocs.length})` : ''}</Button>
+        <Button variant="outline" disabled={uniq(selectedDocs).length !== 1 || reversing} title={uniq(selectedDocs).length > 1 ? 'Select one document' : undefined} onClick={handleReverse}>{reversing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Undo2 className="h-4 w-4 mr-1" />} Reverse Indicator Set{selectedDocs.length > 1 ? ' (select one)' : ''}</Button>
       </PageHeader>
 
       {/* Filters */}

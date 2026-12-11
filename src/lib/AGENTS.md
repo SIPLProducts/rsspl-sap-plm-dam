@@ -32,3 +32,4 @@
 - Cancel Confirmation prefers the configured CANCEL_CONFIRMATION PUT (reason plus selected operation/counter); the existing MASS_CANCEL POST is used only when it is absent, keeping legacy callers unchanged.
 - Order Confirmation Display prefers the Display Order Confirmation API (active PUT on */dam/iw41/confirmation with ACTION=FETCH_DISPLAY; fallback by that name), grouping `confirmations` rows under the preceding operation row; Mass Fetch is used only when it is absent and never picks FETCH_DISPLAY.
 - Actual Data (Order Confirmation Display) reads via the Confirmation Detail API: active PUT on */dam/iw41/confirmation whose template action is FETCH_CONFIRMATION_DETAIL (fallback name 'actual data'), keeping template key casing; Display sends cancel blank.
+- Measuring Document Reverse API = active PUT to */mes_document/doc with a MEASDOC body; success only on TYPE=S, SAP MESSAGE shown as-is.
