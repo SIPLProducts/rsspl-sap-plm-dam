@@ -4,8 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
-import { CONFIRMATION_SLOTS, TOTAL_SLOTS, additionalKeys, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
-import { humanizeSapField as sapFieldLabel } from '@/lib/sapFieldLabels';
+import { CONFIRMATION_SLOTS, TOTAL_SLOTS, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
 
 type Row = Record<string, unknown>;
 interface Props {
@@ -45,7 +44,6 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
   );
   const op = slotText(row, resolveKey(row, ['OPERATION', 'ACTIVITY', 'VORNR']));
   const opText = slotText(row, resolveKey(row, ['OPERATION_SHORT_TEXT', 'LTXA1']));
-  const extra = additionalKeys(row);
   const last = lines.length - 1;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -66,9 +64,6 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
           </div>
           {section('Confirmation Data', presentSlots(row, CONFIRMATION_SLOTS).map(renderSlot))}
           {presentSlots(row, TOTAL_SLOTS).length > 0 && section('Total Confirmation Data', presentSlots(row, TOTAL_SLOTS).map(renderSlot))}
-          {extra.length > 0 && section('Additional', extra.map(k => (
-            <div key={k} className="grid grid-cols-[9rem_1fr] items-center gap-2"><span className="text-xs text-muted-foreground">{sapFieldLabel(k)}</span>{box(k, false)}</div>
-          )))}
           <div className="flex justify-end"><Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button></div>
         </div> : <p className="text-sm text-muted-foreground">Select a line first.</p>}
       </DialogContent>
