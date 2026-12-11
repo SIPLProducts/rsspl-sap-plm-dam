@@ -35,7 +35,7 @@ const openTable = async () => {
   const { container } = render(<MemoryRouter><OrderConfirmation /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText('Work Order Number'), { target: { value: '210000000340' } });
   fireEvent.click(screen.getByRole('button', { name: 'Fetch' }));
-  await waitFor(() => expect(screen.getByRole('columnheader', { name: 'Short Text of the Operation' })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('columnheader', { name: 'Op. Text' })).toBeInTheDocument());
   return within(container.querySelectorAll('table')[0] as HTMLElement);
 };
 
@@ -52,18 +52,18 @@ describe('Order Confirmation frozen columns', () => {
   it('keeps every column through Short Text sticky with measured offsets', async () => {
     const table = await openTable();
     const header = (name: string) => table.getByRole('columnheader', { name }) as HTMLElement;
-    frozen(header('Confirmation Number'));
-    frozen(header('Operation Number'));
-    frozen(header('Short Text of the Operation'));
-    expect(header('Confirmation Number').style.left).toBe('100px');
-    expect(header('Operation Number').style.left).toBe('200px');
-    expect(header('Short Text of the Operation').style.left).toBe('300px');
-    expect(header('Short Text of the Operation').className).toContain('shadow-[inset_-1px_0_0_hsl(var(--border))]');
+    frozen(header('Conf. No.'));
+    frozen(header('Op. No.'));
+    frozen(header('Op. Text'));
+    expect(header('Conf. No.').style.left).toBe('100px');
+    expect(header('Op. No.').style.left).toBe('200px');
+    expect(header('Op. Text').style.left).toBe('300px');
+    expect(header('Op. Text').className).toContain('shadow-[inset_-1px_0_0_hsl(var(--border))]');
   });
 
   it('leaves the columns after Short Text scrolling', async () => {
     const table = await openTable();
-    for (const name of ['Status', 'Work Center', 'Actual Work Confirmed']) {
+    for (const name of ['Status', 'Work Ctr', 'Actual Work Conf.']) {
       scrolling(table.getByRole('columnheader', { name }) as HTMLElement);
     }
   });
@@ -72,10 +72,10 @@ describe('Order Confirmation frozen columns', () => {
     const table = await openTable();
     const row = within(table.getAllByRole('row')[1] as HTMLElement);
     const cell = (name: string) => (row.getByRole('textbox', { name }) as HTMLElement).closest('td') as HTMLElement;
-    frozen(cell('Short Text of the Operation'));
-    expect(cell('Short Text of the Operation').style.left).toBe('300px');
+    frozen(cell('Op. Text'));
+    expect(cell('Op. Text').style.left).toBe('300px');
     frozen((row.getByText('0000000001') as HTMLElement).closest('td') as HTMLElement);
     expect((row.getByText('0000000001') as HTMLElement).closest('td')!.style.left).toBe('100px');
-    scrolling(cell('Work Center'));
+    scrolling(cell('Work Ctr'));
   });
 });

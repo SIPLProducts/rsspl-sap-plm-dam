@@ -29,7 +29,7 @@ describe('order confirmation mass fetch', () => {
   it('labels columns from SAP descriptions and blanks zero dates', () => {
     const d = parseMassFetchResponse(sample)!;
     const cols = buildLineColumns(d.OPERATIONS as any);
-    expect(cols.find(c => c.key === 'CONFIRMATION_NUMBER')?.label).toBe('Confirmation Number');
+    expect(cols.find(c => c.key === 'CONFIRMATION_NUMBER')?.label).toBe('Conf. No.');
     expect(cols.some(c => c.key === 'FORECAST_END_DATE')).toBe(false);
     expect(formatLineCell('2026-11-18', 'date')).toBe('18.11.2026');
   });
