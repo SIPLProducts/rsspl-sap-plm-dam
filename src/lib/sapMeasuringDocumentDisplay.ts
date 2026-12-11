@@ -77,7 +77,8 @@ export const displayMeasuringDocument = async (measDoc: string): Promise<Measuri
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = selectMeasuringDocumentDisplayConfig(getActiveConfigs('GET'), getActiveSapSystem());
   if (!config) throw new Error('No active Measuring Document Display API (GET …/mes_document/doc) is configured in API Settings.');
-  const result = await callSapViaProxy(config, buildMeasuringDocumentDisplayPayload(config, measDoc));
+  const result = await callSapViaProxy(config, buildMeasuringDocumentDisplayPayload(config, measDoc), { fetchCsrfOnRead: false });
+  if (typeof result.body === 'string' && !result.body.trim()) return { found: false, message: `SAP returned no data for document ${measDoc.trim()}.`, detail: null };
   if (result.status < 200 || result.status >= 300) return { found: false, message: result.body || `SAP request failed (${result.status})`, detail: null };
   return parseMeasuringDocumentDisplay(result.body);
 };

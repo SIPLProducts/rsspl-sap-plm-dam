@@ -30,3 +30,24 @@ d2('Display Document wrapped request and DESIRI fields', () => {
     e2(parseD([{ MEASURINGPOINT: '43', DESIRI: 'x', DESIR: '5' }]).detail).toMatchObject({ desiri: 'X', targetValue: '5' });
   });
 });
+
+import { vi } from 'vitest';
+import * as sapConfig from '@/lib/sapConfig';
+import { displayMeasuringDocument as runDisplay } from './sapMeasuringDocumentDisplay';
+
+describe('display request is sent as a normal read', () => {
+  it('uses fetchCsrfOnRead false and the display body', async () => {
+    const cfg = { id: 'd', name: 'Display Measuring Documents', status: 'Active', method: 'GET', endpointPath: '/dam/mes_document/doc?sap-client=300', bodyTemplate: '{"display":{"MEASDOC":""}}' } as any;
+    vi.spyOn(sapConfig, 'fetchSapConfigs').mockResolvedValue([] as any);
+    vi.spyOn(sapConfig, 'fetchSapSystems').mockResolvedValue([] as any);
+    vi.spyOn(sapConfig, 'fetchMiddlewareSettings').mockResolvedValue({} as any);
+    vi.spyOn(sapConfig, 'getActiveConfigs').mockReturnValue([cfg]);
+    vi.spyOn(sapConfig, 'getActiveSapSystem').mockReturnValue('' as any);
+    vi.spyOn(sapConfig, 'buildRequestBody').mockReturnValue({ display: { MEASDOC: '' } } as any);
+    const call = vi.spyOn(sapConfig, 'callSapViaProxy').mockResolvedValue({ status: 200, body: '[{"MEASURINGPOINT":"43"}]' } as any);
+    const r = await runDisplay('166');
+    expect(call.mock.calls[0][1]).toEqual({ display: { MEASDOC: '166' } });
+    expect(call.mock.calls[0][2]).toEqual({ fetchCsrfOnRead: false });
+    expect(r.detail?.point).toBe('43');
+  });
+});
