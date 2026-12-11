@@ -17,17 +17,19 @@ const isRlCreate = (c: SapApiConfig) => {
 export const findRlCreateConfig = (configs: SapApiConfig[] = loadSapConfigs()) =>
   configs.find(c => c.name.trim().toLowerCase() === 'rl create' && isRlCreate(c)) || configs.find(isRlCreate);
 
+const configUser = (c: Partial<SapApiConfig>) => { try { return c.id ? resolveConfig(c as SapApiConfig).username.trim() : ''; } catch { return ''; } };
+
 export const toSapDate = (iso: string) => iso.replace(/-/g, '');
 
 /** Overlays the form onto the configured template; template-only keys are kept. */
-export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'>, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP', webUser = '') => {
+export const buildRgpCreatePayload = (config: Pick<SapApiConfig, 'bodyTemplate'> & Partial<SapApiConfig>, f: RgpFormInput, rows: RgpRowInput[], gpType: 'RGP' | 'NRGP' = 'RGP', webUser = '') => {
   let template: Record<string, unknown> = {};
   try { template = JSON.parse(config.bodyTemplate || '{}') || {}; } catch { /* empty */ }
   const blank = Object.fromEntries(Object.keys(template).map(k => [k, typeof template[k] === 'string' ? '' : template[k]]));
   const out: Record<string, unknown> = {
     ...blank,
     ACTION: template.ACTION ?? 'CREATE',
-    WEB_USER: webUser.trim() || getSapSession()?.user?.trim() || String(template.WEB_USER ?? '').trim(),
+    WEB_USER: webUser.trim() || getSapSession()?.user?.trim() || configUser(config) || String(template.WEB_USER ?? '').trim(),
     GP_TYPE: gpType,
     PLANT: f.plant.trim(), DEPARTMENT: f.department, MNTNCE_ORDER: f.order.trim(), PURCHASE_ORDER: f.po.trim(),
     PURPOSE: f.purpose.trim(), SEND_ADDRESS: f.address.trim(), VEHICLE_NO: f.vehicle.trim(),

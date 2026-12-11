@@ -91,7 +91,7 @@ export const findRgpRecord = (body: unknown, rlNo: string, want: GatePassType = 
 export const buildRlDisplayPayload = (config: SapApiConfig) => {
   let template: Rec = {};
   try { const parsed = JSON.parse(config.bodyTemplate || '{}'); if (isObj(parsed)) template = parsed; } catch { /* old bodyless config */ }
-  return { WEB_USER: getSapSession()?.user?.trim() || str(get(template, 'WEB_USER')) || resolveConfig(config).username.trim() };
+  return { WEB_USER: getSapSession()?.user?.trim() || resolveConfig(config).username.trim() || str(get(template, 'WEB_USER')) };
 };
 
 export const fetchRgpRecord = async (config: SapApiConfig, rlNo: string, want: GatePassType = 'RGP') => {

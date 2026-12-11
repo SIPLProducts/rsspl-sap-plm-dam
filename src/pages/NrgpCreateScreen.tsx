@@ -82,7 +82,7 @@ const NrgpCreateScreen = () => {
     try {
       const r = await submitRgpCreate(config, f, rows, 'NRGP');
       await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
-      if (r.success) navigate('/gate-pass/nrgp');
+      if (r.success) navigate(r.rlNo ? `/gate-pass/nrgp/display?rl=${r.rlNo}` : '/gate-pass/nrgp/display');
     } catch (err) {
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : String(err), data: null });
     } finally { busy.current = false; setSubmitting(false); }

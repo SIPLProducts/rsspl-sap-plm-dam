@@ -29,9 +29,9 @@ describe('Requisition Letter user-scoped GET', () => {
     mocks.session.mockReturnValue({ user: '2002' });
     expect(buildRlDisplayPayload(config)).toEqual({ WEB_USER: '2002' });
   });
-  it('keeps the configured user fallback without a SAP session', () => {
+  it('without a SAP session uses the connection user, same as Create', () => {
     mocks.session.mockReturnValue(null);
-    expect(buildRlDisplayPayload({ ...config, bodyTemplate: '{"WEB_USER":"2001"}' })).toEqual({ WEB_USER: '2001' });
+    expect(buildRlDisplayPayload({ ...config, bodyTemplate: '{"WEB_USER":"2001"}' })).toEqual({ WEB_USER: 'CONNECTION_USER' });
     expect(buildRlDisplayPayload({ ...config, bodyTemplate: '' })).toEqual({ WEB_USER: 'CONNECTION_USER' });
   });
   it.each(['RGP', 'NRGP'] as const)('forwards the JSON GET body for %s lists and exact-record reads', async type => {

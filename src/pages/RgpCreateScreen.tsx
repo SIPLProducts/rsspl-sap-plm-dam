@@ -84,7 +84,7 @@ const RgpCreateScreen = () => {
     try {
       const r = await submitRgpCreate(config, f, rows);
       await showNotificationActionAlert({ success: r.success, message: r.message, data: null });
-      if (r.success) navigate('/gate-pass/rgp');
+      if (r.success) navigate(r.rlNo ? `/gate-pass/rgp/display?rl=${r.rlNo}` : '/gate-pass/rgp/display');
     } catch (err) {
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : String(err), data: null });
     } finally { busy.current = false; setSubmitting(false); }
