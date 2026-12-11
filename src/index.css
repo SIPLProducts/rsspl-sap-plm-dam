@@ -341,8 +341,8 @@ html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1
   table { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; }
   table thead th {
     height: 2rem !important; padding: .375rem .75rem !important;
-    background: hsl(var(--muted) / .6) !important; color: hsl(var(--muted-foreground)) !important;
-    font-size: 13px !important; font-weight: 400 !important;
+    background: hsl(var(--muted) / .6) !important; color: hsl(var(--secondary-foreground)) !important;
+    font-size: 13px !important; font-weight: 600 !important;
     text-transform: none !important; letter-spacing: normal !important; white-space: nowrap;
     border-right: 0 !important;
   }
