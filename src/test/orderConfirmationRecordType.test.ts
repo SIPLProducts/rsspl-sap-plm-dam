@@ -6,3 +6,14 @@ describe('recordTypeText', () => {
   it('SAP text wins', () => expect(recordTypeText('I40', 'From SAP')).toBe('From SAP'));
   it('unknown is blank', () => expect(recordTypeText('X99')).toBe(''));
 });
+import { buildFetchDisplayOverview } from '@/lib/orderConfirmationDisplay';
+describe('confirmation description', () => {
+  it('reads description from each confirmation row', () => {
+    const o = buildFetchDisplayOverview({ confirmations: [
+      { operation: '0010', description: 'Operation Description test' },
+      { confirmationNo: '136500', confirmationCounter: '1', description: 'Work pending yet to confirm', recordType: 'I20' },
+    ] });
+    expect(o?.operations[0].description).toBe('Operation Description test');
+    expect(o?.operations[0].lines[0].description).toBe('Work pending yet to confirm');
+  });
+});
