@@ -1,0 +1,1 @@
+Rename the heading of the Description column after Record Type (showing e.g. Time ticket PM final confirmation) to Record Type Description in the Order Confirmation Display table. The other Description column, data, position and SAP binding stay unchanged.
