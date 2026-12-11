@@ -45,7 +45,7 @@ const OrderConfirmationDisplay = () => {
   const opCell = 'sticky left-6 z-[1] whitespace-nowrap border-r border-border/60 px-2 py-1.5';
   const link = 'text-primary';
   const tick = (on?: boolean) => <input type="checkbox" checked={!!on} readOnly disabled aria-label="flag" className="h-3.5 w-3.5 accent-primary" />;
-  const cols = ['Op.', 'SubO', 'Ty.', 'Spl', 'Conf.', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'ATy.', 'Description', 'Ty.', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
+  const cols = ['Op.', 'Conf.', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Ty.', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
   const blanks = (n: number) => Array.from({ length: n }, (_, i) => <td key={i} className={cell} />);
   const pg = picked && data ? data.operations[picked.g] : null;
   const pl = pg && picked ? pg.lines[picked.i] : null;
@@ -76,7 +76,7 @@ const OrderConfirmationDisplay = () => {
                   {data.operations.map((g, gi) => (
                     <Fragment key={g.op}>
                       <tr className="border-t bg-accent">
-                        {sel}<td className={`${opCell} bg-accent ${link}`}>{g.op}</td>{blanks(11)}
+                        {sel}<td className={`${opCell} bg-accent ${link}`}>{g.op}</td>{blanks(7)}
                         <td className={`${cell} ${link}`}>{g.description}</td><td className={cell} />
                         <td className={`${cell} ${link}`}>{g.execStart}</td><td className={`${cell} ${link}`}>{g.execEnd}</td>
                         <td className={`${cell} ${link} text-right`}>{g.forecastWork}</td><td className={`${cell} ${link} text-right`}>{g.work}</td>
@@ -85,10 +85,10 @@ const OrderConfirmationDisplay = () => {
                       </tr>
                       {g.lines.map((l, i) => (
                         <tr key={i} onClick={() => setPicked({ g: gi, i })} onDoubleClick={() => { setPicked({ g: gi, i }); setShowActual(true); }} aria-selected={picked?.g === gi && picked?.i === i} className={`cursor-pointer border-t ${picked?.g === gi && picked?.i === i ? 'bg-primary/15' : 'bg-background hover:bg-muted/40'}`}>
-                          <td className="sticky left-0 z-[1] w-6 border-r border-border/60 bg-muted px-1 text-center"><input type="radio" name="oc-display-pick" aria-label={`Select confirmation ${l.counter}`} checked={picked?.g === gi && picked?.i === i} onChange={() => setPicked({ g: gi, i })} onClick={e => e.stopPropagation()} className="h-3.5 w-3.5 cursor-pointer accent-primary" /></td><td className={`${opCell} bg-background`} />{blanks(3)}
+                          <td className="sticky left-0 z-[1] w-6 border-r border-border/60 bg-muted px-1 text-center"><input type="radio" name="oc-display-pick" aria-label={`Select confirmation ${l.counter}`} checked={picked?.g === gi && picked?.i === i} onChange={() => setPicked({ g: gi, i })} onClick={e => e.stopPropagation()} className="h-3.5 w-3.5 cursor-pointer accent-primary" /></td><td className={`${opCell} bg-background`} />
                           <td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                           <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
-                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td>{blanks(1)}
+                          <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td>{blanks(1)}
                           <td className={cell}>{l.type}</td>{blanks(2)}
                           <td className={`${cell} text-right`}>{l.forecastWork}</td><td className={`${cell} text-right`}>{l.work}</td>{blanks(4)}
                         </tr>
