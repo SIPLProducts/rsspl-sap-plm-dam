@@ -1,0 +1,1 @@
+Remove SubO, Ty. (first), Spl and ATy. columns from the Order Confirmation Display table (header + operation and confirmation row cells). All other columns, frozen columns up to Short Text/Description, row selection, Actual Data and SAP requests unchanged; update the frozen-columns test if column counts are asserted.
