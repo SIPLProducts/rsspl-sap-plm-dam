@@ -41,10 +41,21 @@ describe('user-scoped Gate Pass GET', () => {
     const [record] = parseGatePassList([{ ...sample, approvals: { storeIncharge: { name: 'Store Incharge', status: 'REVOKED' }, plantScmHead: { status: 'WAITING' }, plantHead: { status: 'WAITING' } } }], 'RGP');
     expect(Object.values(gatePassHistory(record)).map(h => h.decision)).toEqual(['pending', 'pending', 'pending']);
   });
+  it('includes letter-only records on Display while preserving type isolation and approval lists', () => {
+    const list = [
+      { ...sample, gpNo: '', rlNo: '1000000028', gpStatus: '', status: 'PENDING' },
+      { ...sample, gpNo: '', rlNo: '3000000004', gpType: 'NRGP', gpStatus: '', status: 'APPROVED' },
+      { ...sample, gpNo: '', rlNo: '' },
+    ];
+    expect(parseGatePassList(list, 'RGP', true).map(r => r.header.rlNo)).toEqual(['1000000028']);
+    expect(parseGatePassList(list, 'NRGP', true).map(r => r.header.rlNo)).toEqual(['3000000004']);
+    expect(parseGatePassList(list, 'RGP')).toEqual([]);
+    expect(parseGatePassList(list, 'NRGP')).toEqual([]);
+  });
   it('handles empty and error replies without synthesizing documents or relaxing writes', () => {
     expect(parseGatePassList([], 'RGP')).toEqual([]);
     expect(() => parseGatePassList({ message: 'Not authorized' }, 'RGP')).toThrow('Not authorized');
-    expect(parseGatePassReply(sample, 'RGP').ok).toBe(false);
+    expect(parseGatePassReply({ success: false, header: sample }, 'RGP').ok).toBe(false);
   });
   it('uses GET without changing the existing action configuration or crossing pass types', () => {
     expect(findGatePassListConfig('RGP', [config])?.method).toBe('GET');
@@ -60,5 +71,13 @@ describe('user-scoped Gate Pass GET', () => {
     expect(mocks.call).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET' }), { USERID: '2002' }, { fetchCsrfOnRead: false });
     await fetchGatePassList(config, 'RGP');
     expect(mocks.call).toHaveBeenCalledTimes(2);
+  });
+  it('does not reuse a Display list for an approval read with the same connection', async () => {
+    mocks.call.mockResolvedValue({ status: 200, body: [{ ...sample, gpNo: '', rlNo: '1000000028' }] });
+    const [display, approval] = await Promise.all([fetchGatePassList(config, 'RGP', true), fetchGatePassList(config, 'RGP')]);
+    expect(display.map(r => r.header.rlNo)).toEqual(['1000000028']);
+    expect(approval).toEqual([]);
+    expect(mocks.call).toHaveBeenCalledTimes(2);
+    expect(mocks.call).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET' }), { USERID: '2002' }, { fetchCsrfOnRead: false });
   });
 });

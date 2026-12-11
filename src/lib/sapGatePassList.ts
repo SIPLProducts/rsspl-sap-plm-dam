@@ -21,12 +21,13 @@ export function findGatePassListConfig(kind: GatePassKind, configs = loadSapConf
 
 export const buildGatePassListBody = (userId: string) => ({ USERID: userId.trim() });
 
-export function parseGatePassList(body: unknown, kind: GatePassKind): GatePassListRecord[] {
+export function parseGatePassList(body: unknown, kind: GatePassKind, includeLetterOnly = false): GatePassListRecord[] {
   const data = parseSapBody(body);
   if (!Array.isArray(data)) {
     throw new Error(object(data) && typeof data.message === 'string' ? data.message : 'SAP did not return a Gate Pass list.');
   }
-  return data.filter(object).filter(row => String(row.gpType ?? '').trim().toUpperCase() === kind && String(row.gpNo ?? '').trim())
+  return data.filter(object).filter(row => String(row.gpType ?? '').trim().toUpperCase() === kind &&
+    (String(row.gpNo ?? '').trim() || (includeLetterOnly && String(row.rlNo ?? '').trim())))
     .flatMap(row => {
       const stageKeys = ['storeIncharge', 'plantScmHead', 'plantHead'];
       const approvals = object(row.approvals) ? row.approvals : {};
@@ -55,15 +56,15 @@ export function gatePassHistory(record: GatePassListRecord): ApprovalHistory {
 }
 
 const inFlight = new Map<string, Promise<GatePassListRecord[]>>();
-export function fetchGatePassList(config: SapApiConfig, kind: GatePassKind): Promise<GatePassListRecord[]> {
+export function fetchGatePassList(config: SapApiConfig, kind: GatePassKind, includeLetterOnly = false): Promise<GatePassListRecord[]> {
   const body = buildGatePassListBody(gatePassUserId(config));
-  const key = JSON.stringify([config.id, config.system, kind, body.USERID]);
+  const key = JSON.stringify([config.id, config.system, kind, body.USERID, includeLetterOnly]);
   const pending = inFlight.get(key);
   if (pending) return pending;
   const request = (async () => {
     const res = await callSapViaProxy({ ...config, method: 'GET' }, body, { fetchCsrfOnRead: false });
     if (res.status < 200 || res.status >= 300) throw new Error(`SAP returned HTTP ${res.status}.`);
-    return parseGatePassList(res.body, kind);
+    return parseGatePassList(res.body, kind, includeLetterOnly);
   })().finally(() => { inFlight.delete(key); });
   inFlight.set(key, request);
   return request;

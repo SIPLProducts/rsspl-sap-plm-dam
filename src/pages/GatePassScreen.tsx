@@ -104,7 +104,7 @@ const GatePassScreen = () => {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
     const cfg = findGatePassListConfig(passKind);
     if (!cfg) throw new Error(NOT_CONFIGURED);
-    return fetchGatePassList(cfg, passKind);
+    return fetchGatePassList(cfg, passKind, tab === 'display');
   };
   useEffect(() => {
     const seq = ++listSeq.current;
@@ -133,7 +133,7 @@ const GatePassScreen = () => {
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks, equipmentNo: x.equipmentNo, materialType: x.materialType }));
     setRows(rr);
-    setApprovals(r.approvals); setGpStatus(h.gpStatus); setHistory(gatePassHistory(r));
+    setApprovals(r.approvals); setGpStatus(h.gpStatus || (tab === 'display' ? h.status : '')); setHistory(gatePassHistory(r));
   };
   const call = async (a: GatePassAction, sap: GatePassSapAction, no: string, items?: { itemNo: string; remarks: string }[], remarks?: string): Promise<GatePassResult> => {
     const cfg = findGatePassConfig(kind, a);
@@ -158,7 +158,7 @@ const GatePassScreen = () => {
       const data = passes ?? await readPasses(kind);
       if (seq !== listSeq.current) return;
       setPasses(data);
-      const hit = data.find(r => r.header.gpNo === lookup.trim());
+      const hit = data.find(r => r.header.gpNo === lookup.trim() || (tab === 'display' && r.header.rlNo === lookup.trim()));
       if (hit) { apply(hit); setStep(2); } else setError(`Gate Pass not found: ${lookup.trim()}`);
     } catch (e) { if (seq === listSeq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (seq === listSeq.current) setLoading(false); }
@@ -246,7 +246,7 @@ const GatePassScreen = () => {
           }}>Refresh</Button></div>
           {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
           <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
-            <tbody>{passes?.map(r => <tr key={r.header.gpNo} className="border-t"><td className="p-3">{r.header.gpNo}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
               {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
             </tbody></table></div>
         </section>}

@@ -48,6 +48,7 @@
 - Pinned (sticky) table headers take their background from the `table thead th.sticky` rule in index.css, not from per-cell classes or inline styles, because the app-wide Fiori header rule sets `background ... !important` and would otherwise let scrolled columns show through the frozen block.
 
 # API Settings
+- Gate Pass Display explicitly opts into GET records with only an RL number; approval reads still require a GP number, and request bodies stay USERID-only to preserve action contracts.
 - Gate Pass item detail columns are opt-in for Display and excluded from the separate printable form; retain optional response-only item values without extending SAP write bodies.
 - Requisition dashboards reuse RL Display reads; exact child permissions.
 - Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.
