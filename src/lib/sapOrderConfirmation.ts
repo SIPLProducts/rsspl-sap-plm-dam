@@ -1,4 +1,4 @@
-import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { buildRequestBody, callSapViaProxy, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -427,4 +427,53 @@ export const parseConfirmationDetail = (body: unknown, operation?: string): { de
     plannedDuration: num(T('plannedDuration')), plannedDurationUnit: txt(T('plannedDurationUnit')),
     actualStartDate: asd, actualStartTime: ts(T('actualStartTime'), !!asd), actualEndDate: aed, actualEndTime: ts(T('actualEndTime'), !!aed),
   } };
+};
+
+/* ---------- CANCEL_CONFIRMATION: isolated PUT write ---------- */
+export const pickCancelConfirmationConfig = (configs: SapApiConfig[]): SapApiConfig | undefined => {
+  const system = getActiveSapSystem();
+  const active = configs.filter(c => c.status === 'Active' && String(c.method).toUpperCase() === 'PUT'
+    && /\/dam\/iw41\/confirmation(?:\?|\/?$)/i.test(c.endpointPath || '') && (!system || !c.system || c.system === system));
+  const action = (c: SapApiConfig) => txt(ciGet(parseTemplate(c), 'action')).toUpperCase();
+  return active.find(c => action(c) === 'CANCEL_CONFIRMATION')
+    || active.find(c => !action(c) && /cancel\s*confirmation/i.test(c.name || ''));
+};
+
+export interface CancelConfirmationLine { operation: string; counter: string }
+export const buildCancelConfirmationPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string, reason: string, lines: CancelConfirmationLine[]) => {
+  if (!order.trim() || !reason.trim() || !lines.length || lines.some(l => !l.operation.trim() || !l.counter.trim())) {
+    throw new Error('Select confirmations and enter a cancellation reason.');
+  }
+  const template = parseTemplate(cfg);
+  const key = (o: Record<string, unknown>, k: string) => Object.keys(o).find(x => x.toUpperCase() === k) || k;
+  const sample = ciGet(template, 'confirmations');
+  const row = Array.isArray(sample) && isObj(sample[0]) ? sample[0] : {};
+  return {
+    [key(template, 'ACTION')]: 'CANCEL_CONFIRMATION',
+    [key(template, 'ORDER')]: order.trim(),
+    [key(template, 'REASON')]: reason.trim(),
+    [key(template, 'CONFIRMATIONS')]: lines.map(l => ({
+      [key(row, 'OPERATION')]: l.operation.trim().padStart(4, '0'),
+      [key(row, 'COUNTER')]: l.counter.trim(),
+    })),
+  };
+};
+
+export interface CancelConfirmationResultRow {
+  confirmation: string; counter: string; cancellationNo: string; cancellationCount: string; status: string; message: string;
+}
+export const parseCancelConfirmationResult = (body: unknown) => {
+  const root = asRecord(parseSapBody(body));
+  const values = ciGet(root, 'results');
+  const rows: CancelConfirmationResultRow[] = (Array.isArray(values) ? values : []).filter(isObj).map(r => ({
+    confirmation: txt(ciGet(r, 'confirmation')), counter: txt(ciGet(r, 'counter')),
+    cancellationNo: txt(ciGet(r, 'cancellationNo')), cancellationCount: txt(ciGet(r, 'cancellationCount')),
+    status: txt(ciGet(r, 'status')), message: txt(ciGet(r, 'message')),
+  }));
+  const success = (r: CancelConfirmationResultRow) => ['SUCCESS', 'TRUE'].includes(r.status.toUpperCase());
+  const action = txt(ciGet(root, 'action'));
+  const validAction = !action || action.toUpperCase() === 'CANCEL_CONFIRMATION';
+  return { action, order: txt(ciGet(root, 'order')), orderDescription: txt(ciGet(root, 'orderDescription')), rows,
+    message: txt(ciGet(root, 'message') ?? ciGet(root, 'msgtxt')),
+    ok: validAction && rows.length > 0 && rows.every(success), hasSuccess: validAction && rows.some(success) };
 };

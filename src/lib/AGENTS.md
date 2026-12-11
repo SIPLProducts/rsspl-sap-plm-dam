@@ -29,6 +29,6 @@
 
 # Gate Pass user-scoped reads
 - `sapGatePassList` isolates USERID-only GET arrays for Display and three approval screens; filter exact gpType and selected SAP environment, map explicit nested stage statuses, and coalesce concurrent reads. Existing action POST success rules and Report PUTs remain separate to preserve SAP write contracts.
-- Cancel Confirmation (`/order-confirmation/cancel`) reuses the Mass Fetch read and the existing MASS_CANCEL write unchanged; only ticked lines with a confirmation number are sent.
+- Cancel Confirmation prefers the configured CANCEL_CONFIRMATION PUT (reason plus selected operation/counter); the existing MASS_CANCEL POST is used only when it is absent, keeping legacy callers unchanged.
 - Order Confirmation Display prefers the Display Order Confirmation API (active PUT on */dam/iw41/confirmation with ACTION=FETCH_DISPLAY; fallback by that name), grouping `confirmations` rows under the preceding operation row; Mass Fetch is used only when it is absent and never picks FETCH_DISPLAY.
 - Actual Data (Order Confirmation Display) reads via the Confirmation Detail API: active PUT on */dam/iw41/confirmation whose template action is FETCH_CONFIRMATION_DETAIL (fallback name 'actual data'), keeping template key casing; Display sends cancel blank.

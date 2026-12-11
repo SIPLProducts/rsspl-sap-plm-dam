@@ -8,11 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
-import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationCancelDisplay, pickCancelDisplayConfig } from '@/lib/sapOrderConfirmation';
+import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationCancelDisplay, pickCancelDisplayConfig, pickCancelConfirmationConfig, buildCancelConfirmationPayload, parseCancelConfirmationResult } from '@/lib/sapOrderConfirmation';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 const COLS = ['Co', 'Op.', 'SubO', 'Ca.', 'Spl', 'Confirmation', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Activity', 'Description', 'Re.'];
 
@@ -30,6 +31,10 @@ const OrderConfirmationCancel = () => {
   const [loading, setLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [reasonOpen, setReasonOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [result, setResult] = useState<ReturnType<typeof parseCancelConfirmationResult> | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
   const seq = useRef(0);
   const busy = useRef(false);
 
@@ -51,19 +56,41 @@ const OrderConfirmationCancel = () => {
     finally { if (id === seq.current) setLoading(false); }
   };
 
-  const keyOf = (rueck?: string, rmzhl?: string) => `${rueck}|${rmzhl}`;
+  const keyOf = (op: string, rueck?: string, rmzhl?: string) => JSON.stringify([op, rueck || '', rmzhl || '']);
   const toggle = (k: string) => setSelected(p => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; });
 
-  const cancel = async () => {
+  const cancel = async (withReason = false) => {
     if (busy.current || !data || !selected.size) return;
-    const cfg = pickMassCancelConfig(loadSapConfigs());
-    if (!cfg) { toast.error('The Cancel Confirmations API (ACTION "MASS_CANCEL") is not set up in API Settings.'); return; }
+    const configs = loadSapConfigs();
+    const writeCfg = pickCancelConfirmationConfig(configs);
+    const cfg = writeCfg || pickMassCancelConfig(configs);
+    if (!cfg) { toast.error('The Cancel Confirmation API is not set up in API Settings.'); return; }
+    if (writeCfg && !withReason) { setReason(''); setReasonOpen(true); return; }
+    if (withReason && (!writeCfg || !reason.trim())) return;
     const no = data.order || order.trim();
-    const ok = await confirmDialog({ title: 'Cancel confirmations', description: `Cancel ${selected.size} confirmation(s) for order ${no}?`, confirmText: 'Cancel confirmations', cancelText: 'Keep', destructive: true });
-    if (!ok) return;
     busy.current = true; setCancelling(true);
     try {
-      const lines = [...selected].map(k => { const [RUECK, RMZHL] = k.split('|'); return { RUECK, RMZHL }; });
+      if (!writeCfg) {
+        const ok = await confirmDialog({ title: 'Cancel confirmations', description: `Cancel ${selected.size} confirmation(s) for order ${no}?`, confirmText: 'Cancel confirmations', cancelText: 'Keep', destructive: true });
+        if (!ok) return;
+      }
+      const lines = data.operations.flatMap(g => g.lines.filter(l => selected.has(keyOf(g.op, l.rueck, l.rmzhl)))
+        .map(l => ({ operation: g.op.split(' / ')[0], counter: l.rmzhl || '', RUECK: l.rueck || '', RMZHL: l.rmzhl || '' })));
+      if (lines.length !== selected.size) throw new Error('The selected confirmations changed. Search again before cancelling.');
+      if (writeCfg) {
+        setReasonOpen(false);
+        const res = await callSapViaProxy({ ...writeCfg, method: 'PUT' } as SapApiConfig, buildCancelConfirmationPayload(writeCfg, no, reason, lines));
+        const parsed = parseCancelConfirmationResult(res.body);
+        const matching = (!parsed.order || parsed.order === no) && parsed.rows.every(r => lines.some(l => l.RUECK === r.confirmation && l.counter === r.counter));
+        const transportOk = res.status >= 200 && res.status < 300 && !/^\s*</.test(String(res.body));
+        const complete = matching && parsed.rows.length === lines.length
+          && new Set(parsed.rows.map(r => JSON.stringify([r.confirmation, r.counter]))).size === lines.length;
+        const checked = { ...parsed, ok: transportOk && complete && parsed.ok, hasSuccess: transportOk && matching && parsed.hasSuccess };
+        setResult(checked); setResultOpen(true);
+        if (!checked.ok) toast.error(parsed.message || parsed.rows.filter(r => !['SUCCESS', 'TRUE'].includes(r.status.toUpperCase())).map(r => r.message).filter(Boolean).join('\n') || 'SAP did not confirm cancellation of every selected record.');
+        if (checked.hasSuccess) await load(no);
+        return;
+      }
       const res = await callSapViaProxy({ ...cfg, method: 'POST' } as SapApiConfig, buildMassCancelPayload(cfg.bodyTemplate, no, lines));
       const parsed = parseMassCancelResponse(res.body);
       if (res.status >= 200 && res.status < 300 && parsed.ok) { toast.success(parsed.messages.join('\n') || 'Confirmation cancelled'); void load(no); }
@@ -82,12 +109,12 @@ const OrderConfirmationCancel = () => {
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <Label htmlFor="oc-cancel-order" className="w-16">Order</Label>
           <div className="flex">
-            <Input id="oc-cancel-order" className="w-44 rounded-r-none font-mono" maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />
-            <Button size="icon" variant="outline" className="rounded-l-none border-l-0" aria-label="Continue" onClick={() => load()} disabled={loading || !order.trim()}><Search className="h-4 w-4" /></Button>
+            <Input id="oc-cancel-order" className="w-44 rounded-r-none font-mono" disabled={cancelling} maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />
+            <Button size="icon" variant="outline" className="rounded-l-none border-l-0" aria-label="Continue" onClick={() => load()} disabled={loading || cancelling || !order.trim()}><Search className="h-4 w-4" /></Button>
           </div>
           {loading && <span className="text-sm text-muted-foreground">Loading…</span>}
           {data?.orderText && <span className="text-sm">{data.orderText}</span>}
-          <Button className="ml-auto" variant="destructive" onClick={cancel} disabled={!selected.size || cancelling}><XCircle className="mr-1 h-4 w-4" />{cancelling ? 'Cancelling…' : `Cancel Selected${selected.size ? ` (${selected.size})` : ''}`}</Button>
+          <Button className="ml-auto" variant="destructive" onClick={() => void cancel()} disabled={!selected.size || cancelling || loading}><XCircle className="mr-1 h-4 w-4" />{cancelling ? 'Cancelling…' : `Cancel Selected${selected.size ? ` (${selected.size})` : ''}`}</Button>
         </div>
       </div>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
@@ -106,10 +133,10 @@ const OrderConfirmationCancel = () => {
                         <td className={`${cell} text-primary`}>{g.description}</td><td className={cell} />
                       </tr>
                       {g.lines.map((l, i) => {
-                        const k = keyOf(l.rueck, l.rmzhl); const can = !!l.rueck; const on = can && selected.has(k);
+                        const k = keyOf(g.op, l.rueck, l.rmzhl); const can = !!l.rueck; const on = can && selected.has(k);
                         return (
                           <tr key={i} className={`border-t ${on ? 'bg-accent/40' : 'bg-background'}`}>
-                            <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can} onCheckedChange={() => toggle(k)} /></td>
+                            <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can || cancelling} onCheckedChange={() => toggle(k)} /></td>
                             {blanks(5)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                             <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td><td className={`${cell} text-right`}>{l.actualWork}</td>
                             <td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td><td className={cell} /><td className={cell}>{l.type}</td>
@@ -124,6 +151,25 @@ const OrderConfirmationCancel = () => {
           </CardContent>
         </Card>
       )}
+      <Dialog open={reasonOpen} onOpenChange={setReasonOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Cancel confirmations</DialogTitle><DialogDescription>Cancel {selected.size} confirmation(s) for order {data?.order}?</DialogDescription></DialogHeader>
+          <Label htmlFor="oc-cancel-reason">Reason</Label>
+          <Input id="oc-cancel-reason" value={reason} onChange={e => setReason(e.target.value)} autoFocus />
+          <DialogFooter><Button variant="outline" onClick={() => setReasonOpen(false)}>Keep</Button><Button variant="destructive" disabled={!reason.trim() || cancelling} onClick={() => void cancel(true)}>Cancel confirmations</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={resultOpen} onOpenChange={setResultOpen}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Cancellation results</DialogTitle><DialogDescription>{result?.order} {result?.orderDescription}</DialogDescription></DialogHeader>
+          {result && <>
+            {!result.ok && <Alert variant="destructive"><AlertDescription>{result.message || 'SAP did not confirm cancellation of every selected record.'}</AlertDescription></Alert>}
+            <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{['Confirmation', 'Counter', 'Cancellation Number', 'Cancellation Count', 'Status', 'Message'].map(h => <th key={h} className="p-2 text-left whitespace-nowrap">{h}</th>)}</tr></thead>
+              <tbody>{result.rows.map((r, i) => <tr key={i} className="border-t">{[r.confirmation, r.counter, r.cancellationNo, r.cancellationCount, r.status, r.message].map((v, j) => <td key={j} className="p-2">{v}</td>)}</tr>)}</tbody></table></div>
+          </>}
+          <DialogFooter><Button onClick={() => setResultOpen(false)}>Close</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

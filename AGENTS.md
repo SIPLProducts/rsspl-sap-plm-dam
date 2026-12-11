@@ -53,3 +53,4 @@
 - Each API has no Settings tab; resolveConfig always takes SAP host/client/credentials from the active SAP System and proxy URL/secret from Middleware Configuration (only timeout stays per-API), so stale per-API overrides cannot misroute requests.
 - Gate Pass dashboards read only their type's Report API; exact child permissions.
 - Lazy routes; `confirmDialog` for confirms.
+- Cancel Confirmation prefers an isolated ACTION=CANCEL_CONFIRMATION PUT with a required reason and selected operation/counter pairs, checking SAP result identities before refreshing; legacy MASS_CANCEL remains separate so other confirmation screens keep their contracts.
