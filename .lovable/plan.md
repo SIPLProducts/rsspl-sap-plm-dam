@@ -1,0 +1,1 @@
+Remove the Additional card (Sub Operation, WORK, execution/earliest/latest dates, Line System Status) from the Enter PM Order Confirmation: Actual Data popup. Only the card is hidden; those values stay in the line data, so what is saved to SAP is unchanged. Confirmation Data, Total Confirmation Data, navigation and Close stay as they are.
