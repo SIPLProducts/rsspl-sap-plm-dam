@@ -1,0 +1,1 @@
+In the Order Confirmation Display table, rename column headings only: F -> Final Confirmation, C -> Reversed, and the remaining Ty. column (values like I40) -> Record Type. Data, API keys, mappings, frozen columns and selection unchanged.
