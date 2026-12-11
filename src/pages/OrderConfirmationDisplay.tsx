@@ -45,7 +45,7 @@ const OrderConfirmationDisplay = () => {
   const opCell = 'sticky left-6 z-[1] whitespace-nowrap border-r border-border/60 px-2 py-1.5';
   const link = 'text-primary';
   const tick = (on?: boolean) => <input type="checkbox" checked={!!on} readOnly disabled aria-label="flag" className="h-3.5 w-3.5 accent-primary" />;
-  const cols = ['Op.', 'Conf.', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Ty.', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
+  const cols = ['Op.', 'Conf.', 'Final Confirmation', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Record Type', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
   const blanks = (n: number) => Array.from({ length: n }, (_, i) => <td key={i} className={cell} />);
   const pg = picked && data ? data.operations[picked.g] : null;
   const pl = pg && picked ? pg.lines[picked.i] : null;
