@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Save, Send, ChevronDown, ChevronUp, Loader2, AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -35,14 +35,11 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
     <div className="overflow-x-auto rounded-md border border-border">
       <Table className="min-w-[640px]">
         <TableHeader><TableRow className="bg-muted/50">{['Char No', 'Characteristics', 'Specifications', 'Inspect', ''].map((label, i) => <TableHead key={i}>{label}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{!rows.length ? <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No characteristics loaded.</TableCell></TableRow> : rows.map((row, index) => <TableRow key={`${row.number}-${index}`}>
+        <TableBody>{!rows.length ? <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No characteristics loaded.</TableCell></TableRow> : rows.map((row, index) => <Fragment key={`${row.number}-${index}`}><TableRow>
           <TableCell>{row.number}</TableCell><TableCell>{row.characteristics}</TableCell><TableCell>{row.specifications}</TableCell><TableCell>{row.inspect}</TableCell>
           <TableCell className="text-right"><Button size="sm" variant="outline" disabled={!!splitLoading} onClick={() => void toggle(row)}>{splitLoading === row.number ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : expanded === row.number ? <ChevronUp className="mr-1 h-4 w-4" /> : <ChevronDown className="mr-1 h-4 w-4" />}{expanded === row.number ? 'Close' : 'Split'}</Button></TableCell>
-        </TableRow>)}</TableBody>
-      </Table>
-    </div>
-    {splitError && <Alert variant="destructive" className="bg-destructive/10"><AlertCircle className="h-4 w-4" /><AlertDescription>{splitError}</AlertDescription></Alert>}
-    {rows.filter(row => row.number === expanded).map((row, rowIndex) => <section key={rowIndex} className="space-y-3">
+        </TableRow>
+          {expanded === row.number && <TableRow><TableCell colSpan={5}><section className="space-y-3 py-2">
       <h3 className="text-sm font-semibold">{row.number} — {row.characteristics}</h3>
       <div className="overflow-x-auto rounded-md border border-border"><Table className="min-w-[900px]">
         <TableHeader><TableRow className="bg-muted/50">{['Inspection Unit No.', 'Measured Value', 'Original Value', 'Valuation', 'Inspection Unit No', 'Inspection Description'].map(label => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
@@ -51,7 +48,12 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
           <TableCell>{value.originalValue}</TableCell><TableCell>{value.valuation}</TableCell><TableCell>{value.unit}</TableCell><TableCell>{value.description}</TableCell>
         </TableRow>)}</TableBody>
       </Table></div>
-    </section>)}
+          </section></TableCell></TableRow>}
+        </Fragment>)}</TableBody>
+      </Table>
+    </div>
+    {splitError && <Alert variant="destructive" className="bg-destructive/10"><AlertCircle className="h-4 w-4" /><AlertDescription>{splitError}</AlertDescription></Alert>}
+
   </div>;
 }
 
