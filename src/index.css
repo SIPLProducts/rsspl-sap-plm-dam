@@ -364,3 +364,39 @@ html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1
   input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 }
+
+/* Calibration-only screen typography; other tables and printed forms stay unchanged. */
+@media screen {
+  .calibration-data-tables table {
+    font-size: 14px;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    line-height: 1.5;
+  }
+  .calibration-data-tables table thead th {
+    color: hsl(var(--secondary-foreground)) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    padding-top: .625rem !important;
+    padding-bottom: .625rem !important;
+  }
+  .calibration-data-tables table tbody td {
+    color: hsl(var(--foreground));
+    font-size: 14px;
+    font-weight: 500;
+    padding-top: .625rem !important;
+    padding-bottom: .625rem !important;
+  }
+  .calibration-data-tables table input {
+    color: hsl(var(--foreground));
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .calibration-data-tables table button {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}

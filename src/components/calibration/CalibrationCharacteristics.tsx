@@ -41,7 +41,7 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
     } catch (e) { if (s === seq.current) setSplitError(e instanceof Error ? e.message : 'Unable to load inspection units.'); }
     finally { if (s === seq.current) setSplitLoading(null); }
   };
-  return <div className="space-y-4">
+  return <div className="calibration-data-tables space-y-4">
     <div className="overflow-x-auto rounded-md border border-border">
       <Table className="min-w-[640px]">
         <TableHeader><TableRow className="bg-muted/50">{['Char No', 'Characteristics', 'Specifications', 'Inspect', ''].map((label, i) => <TableHead key={i}>{label}</TableHead>)}</TableRow></TableHeader>
