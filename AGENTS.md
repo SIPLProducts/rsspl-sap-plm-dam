@@ -1,4 +1,5 @@
 # Project Architecture Rules
+- Calibration Split valuation symbols use SAP LOWER_LIMIT/UPPER_LIMIT inclusively as response-only unit metadata; never overwrite valuation codes or extend Save payloads, so visual tolerance feedback cannot alter SAP writes.
 - Calibration Test Equipment is an isolated on-demand TEST_EQUIPMENT read using the selected lot and existing operation context; validate reply identity and render ITEMS with stale-response guards to keep list, characteristic and write contracts unchanged.
 - Prebundle React/DOM, JSX runtimes and SweetAlert; deduplicate React to prevent mixed instances.
 - Size PWA precache for the bundle to prevent packaging failures.

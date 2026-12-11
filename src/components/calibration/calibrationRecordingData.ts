@@ -5,6 +5,21 @@ export interface InspectionValue {
   valuation: string;
   unit: string;
   description: string;
+  lowerLimit?: string;
+  upperLimit?: string;
+}
+/** Presentation-only valuation using the bounds returned by SAP's SPLIT response. */
+export function inspectionToleranceResult(value: InspectionValue): boolean | null {
+  const numeric = (input?: string) => {
+    if (!input?.trim() || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input.trim())) return null;
+    const number = Number(input.trim());
+    return Number.isFinite(number) ? number : null;
+  };
+  const measured = numeric(value.measuredValue);
+  const lower = numeric(value.lowerLimit);
+  const upper = numeric(value.upperLimit);
+  if (measured === null || (lower === null && upper === null) || (lower !== null && upper !== null && lower > upper)) return null;
+  return (lower === null || measured >= lower) && (upper === null || measured <= upper);
 }
 export interface InspectionCharacteristic {
   number: string;

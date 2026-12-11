@@ -1,10 +1,20 @@
 import { Fragment, useRef, useState } from 'react';
-import { Save, Send, ChevronDown, ChevronUp, Loader2, AlertCircle } from 'lucide-react';
+import { Save, Send, ChevronDown, ChevronUp, Loader2, AlertCircle, Check, X } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { InspectionCharacteristic, InspectionValue } from './calibrationRecordingData';
+import { inspectionToleranceResult } from './calibrationRecordingData';
+
+function Valuation({ value }: { value: InspectionValue }) {
+  const withinTolerance = inspectionToleranceResult(value);
+  if (withinTolerance === null) return <span>{value.valuation || '—'}</span>;
+  const label = withinTolerance ? 'Within tolerance' : 'Outside tolerance';
+  return <span role="img" aria-label={label} title={label}>
+    {withinTolerance ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}
+  </span>;
+}
 
 export function CalibrationCharacteristics({ rows, onChange, readOnly = false, lot, loadSplit }: {
   rows: InspectionCharacteristic[];
@@ -45,7 +55,7 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
         <TableHeader><TableRow className="bg-muted/50">{['Inspection Unit No.', 'Measured Value', 'Original Value', 'Valuation', 'Inspection Unit No', 'Inspection Description'].map(label => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{!valuesOf(row).length ? <TableRow><TableCell colSpan={6} className="h-24 text-center text-muted-foreground">No inspection values loaded.</TableCell></TableRow> : valuesOf(row).map((value, index) => <TableRow key={`${value.number}-${index}`}>
           <TableCell>{value.number}</TableCell><TableCell><Input aria-label={`Measured Value ${row.number} ${value.number}`} value={value.measuredValue} readOnly={readOnly} onChange={e => { const values = valuesOf(row).map((v, i) => i === index ? { ...v, measuredValue: e.target.value } : v); setSplitValues(m => ({ ...m, [row.number]: values })); onChange?.(rows.map(current => current === row ? { ...current, values } : current)); }} /></TableCell>
-          <TableCell>{value.originalValue}</TableCell><TableCell>{value.valuation}</TableCell><TableCell>{value.unit}</TableCell><TableCell>{value.description}</TableCell>
+          <TableCell>{value.originalValue}</TableCell><TableCell><Valuation value={value} /></TableCell><TableCell>{value.unit}</TableCell><TableCell>{value.description}</TableCell>
         </TableRow>)}</TableBody>
       </Table></div>
           </section></TableCell></TableRow>}

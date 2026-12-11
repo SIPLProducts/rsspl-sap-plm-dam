@@ -161,6 +161,8 @@ export const fetchCharacteristicSplit = async (lot: string, charNo: string): Pro
   const units = value(root, 'UNITS');
   if (!Array.isArray(units)) throw new Error(get(root, 'MESSAGE', 'MSGTXT', 'INFO') || 'SAP did not return inspection units.');
   return units.map(rec).map(u => ({ number: get(u, 'NO'), measuredValue: get(u, 'MEASURED_VALUE'), originalValue: get(u, 'ORIGINAL_VALUE'),
+    ...(value(root, 'LOWER_LIMIT') != null ? { lowerLimit: get(root, 'LOWER_LIMIT') } : {}),
+    ...(value(root, 'UPPER_LIMIT') != null ? { upperLimit: get(root, 'UPPER_LIMIT') } : {}),
     valuation: get(u, 'VALUATION'), unit: get(u, 'INSP_UNIT_NO'), description: get(u, 'INSP_DESCRIPTION') }));
 };
 
