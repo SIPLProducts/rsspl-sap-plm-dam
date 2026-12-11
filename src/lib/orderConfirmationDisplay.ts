@@ -14,7 +14,7 @@ export const displayDate = (v: unknown) => {
 };
 const num = (v: unknown) => { const t = s(v); return t && !isNaN(Number(t)) ? Number(t).toFixed(1) : t; };
 
-export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string; rueck?: string; rmzhl?: string; activityType?: string; cancellationCounter?: string }
+export interface ConfirmationLine { postingDate: string; workCenter: string; actualWork: string; unit: string; type: string; counter?: string; finalConf?: boolean; clearRes?: boolean; forecastWork?: string; work?: string; rueck?: string; rmzhl?: string; activityType?: string; cancellationCounter?: string; typeText?: string }
 const flag = (v: unknown) => ['X', 'TRUE', '1', 'Y'].includes(s(v).toUpperCase());
 export interface OperationGroup {
   op: string; description: string; execStart: string; execEnd: string; forecastWork: string; work: string;
@@ -86,8 +86,12 @@ export const buildFetchDisplayOverview = (body: unknown): ConfirmationOverview |
       actualWork: zeroBlank(pick(r, 'actualWork')), unit: s(pick(r, 'unit')), type: s(pick(r, 'recordType')),
       counter: rmzhl ? `${rueck} / ${rmzhl}` : rueck, finalConf: flag(pick(r, 'finalConfirmation')), clearRes: flag(pick(r, 'reversed')),
       forecastWork: zeroBlank(pick(r, 'forecastWork')), work: zeroBlank(pick(r, 'work')), rueck, rmzhl,
-      activityType: s(pick(r, 'activityType')), cancellationCounter: zeroBlank(pick(r, 'cancellationCounter')) });
+      activityType: s(pick(r, 'activityType')), cancellationCounter: zeroBlank(pick(r, 'cancellationCounter')), typeText: s(pick(r, 'recordTypeText', 'recordTypeDescription')) });
   }
   if (!operations.length) return null;
   return { order: s(pick(p, 'order')), orderText: s(pick(p, 'orderDescription', 'order_description')), operations };
 };
+
+const RECORD_TYPE_TEXT: Record<string, string> = { I20: 'Time ticket PM partial confirmation', I40: 'Time ticket PM final confirmation' };
+/** Display-only description for a confirmation record type; SAP's own text wins. */
+export const recordTypeText = (code?: string, sapText?: string) => (sapText || '').trim() || RECORD_TYPE_TEXT[(code || '').trim().toUpperCase()] || '';

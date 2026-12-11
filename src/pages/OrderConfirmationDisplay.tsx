@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { loadSapConfigs } from '@/lib/sapConfig';
 import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationFetchDisplay, pickFetchDisplayConfig } from '@/lib/sapOrderConfirmation';
-import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
+import { buildConfirmationOverview, buildFetchDisplayOverview, recordTypeText, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 
 
 const OrderConfirmationDisplay = () => {
@@ -45,7 +45,7 @@ const OrderConfirmationDisplay = () => {
   const opCell = 'sticky left-6 z-[1] whitespace-nowrap border-r border-border/60 px-2 py-1.5';
   const link = 'text-primary';
   const tick = (on?: boolean) => <input type="checkbox" checked={!!on} readOnly disabled aria-label="flag" className="h-3.5 w-3.5 accent-primary" />;
-  const cols = ['Op.', 'Conf.', 'Final Confirmation', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Record Type', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
+  const cols = ['Op.', 'Conf.', 'Final Confirmation', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Un.', 'Description', 'Record Type', 'Description', 'Execution Start', 'Execution End D', 'Forecast work', 'Work', 'Earl.start date', 'Latest start', 'EarliestEndDate', 'Lat.finish date'];
   const blanks = (n: number) => Array.from({ length: n }, (_, i) => <td key={i} className={cell} />);
   const pg = picked && data ? data.operations[picked.g] : null;
   const pl = pg && picked ? pg.lines[picked.i] : null;
@@ -77,7 +77,7 @@ const OrderConfirmationDisplay = () => {
                     <Fragment key={g.op}>
                       <tr className="border-t bg-accent">
                         {sel}<td className={`${opCell} bg-accent ${link}`}>{g.op}</td>{blanks(7)}
-                        <td className={`${cell} ${link}`}>{g.description}</td><td className={cell} />
+                        <td className={`${cell} ${link}`}>{g.description}</td><td className={cell} /><td className={cell} />
                         <td className={`${cell} ${link}`}>{g.execStart}</td><td className={`${cell} ${link}`}>{g.execEnd}</td>
                         <td className={`${cell} ${link} text-right`}>{g.forecastWork}</td><td className={`${cell} ${link} text-right`}>{g.work}</td>
                         <td className={`${cell} ${link}`}>{g.earliestStart}</td><td className={`${cell} ${link}`}>{g.latestStart}</td>
@@ -89,7 +89,7 @@ const OrderConfirmationDisplay = () => {
                           <td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                           <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td>
                           <td className={`${cell} text-right`}>{l.actualWork}</td><td className={cell}>{l.unit}</td>{blanks(1)}
-                          <td className={cell}>{l.type}</td>{blanks(2)}
+                          <td className={cell}>{l.type}</td><td className={cell}>{recordTypeText(l.type, l.typeText)}</td>{blanks(2)}
                           <td className={`${cell} text-right`}>{l.forecastWork}</td><td className={`${cell} text-right`}>{l.work}</td>{blanks(4)}
                         </tr>
                       ))}
