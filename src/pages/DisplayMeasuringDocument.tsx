@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/shared/StatusBadges';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { displayMeasuringDocument, type MeasuringDocumentDetail } from '@/lib/sapMeasuringDocumentDisplay';
 
 const FIELD = '!h-8 !py-1 text-sm';
@@ -32,7 +32,7 @@ const Txt = ({ v }: { v: string }) => <span className="text-sm text-foreground">
 const DisplayMeasuringDocument = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [docNo, setDocNo] = useState(params.get('doc') ?? '');
+  const [docNo] = useState(params.get('doc') ?? '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<MeasuringDocumentDetail | null>(null);
@@ -56,20 +56,16 @@ const DisplayMeasuringDocument = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title="Display Measurement Document" description="Enter a document number to view it from SAP">
+      <PageHeader title="Display Measurement Document" description={docNo ? `Document ${docNo}` : "Measurement document details from SAP"}>
         <Button variant="outline" onClick={() => navigate('/measuring-documents')}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
       </PageHeader>
-      <Section title="Document">
-        <Row label="MeasDocument *">
-          <Input className={`${FIELD} ${W_STD}`} value={docNo} placeholder="e.g. 159"
-            onChange={(e) => { setDocNo(e.target.value); seq.current++; setLoading(false); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') void load(); }} />
-          <Button size="sm" onClick={() => void load()} disabled={loading} className="gradient-primary border-0 text-white">
-            {loading ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Search className="h-4 w-4 mr-1" />} Display
-          </Button>
-        </Row>
-        {error && <p className="whitespace-pre-wrap py-2 text-sm text-destructive">{error}</p>}
-      </Section>
+      {(loading || error || !docNo) && (
+        <div className="rounded-xl border bg-card p-4 text-sm">
+          {loading ? <span className="flex items-center gap-2 text-muted-foreground"><RingSpinner className="h-4 w-4" /> Loading document {docNo}…</span>
+            : error ? <p className="whitespace-pre-wrap text-destructive">{error}</p>
+            : <p className="text-muted-foreground">Select a document on Measuring Documents, then press Display Document.</p>}
+        </div>
+      )}
       {detail && (<>
         <Section title="General Data">
           <Row label="Measuring point"><RO value={detail.point} /></Row>
