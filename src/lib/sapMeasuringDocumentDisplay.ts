@@ -26,14 +26,18 @@ const record = (v: unknown): Record<string, unknown> => v && typeof v === 'objec
 export const buildMeasuringDocumentDisplayPayload = (config: SapApiConfig, measDoc: string) => {
   let base: Record<string, unknown> = {};
   try { base = { ...record(buildRequestBody(config)) }; } catch { base = {}; }
-  const key = Object.keys(base).find(k => k.toUpperCase() === 'MEASDOC') ?? 'MEASDOC';
-  base[key] = measDoc.trim();
+  const wrap = Object.keys(base).find(k => k.toUpperCase() === 'DISPLAY' && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]));
+  const target = wrap ? { ...record(base[wrap]) } : base;
+  const key = Object.keys(target).find(k => k.toUpperCase() === 'MEASDOC') ?? 'MEASDOC';
+  target[key] = measDoc.trim();
+  if (wrap) base[wrap] = target;
   return base;
 };
 
 export type MeasuringDocumentDetail = {
   point: string; position: string; description: string; equipment: string; equipmentText: string;
   date: string; time: string; characteristic: string; unit: string; counter: string; difference: string; readBy: string;
+  desiri: string; targetValue: string; reading: string; totalCounter: string;
 };
 export type MeasuringDocumentDisplayResult = { found: boolean; message: string; detail: MeasuringDocumentDetail | null };
 
@@ -62,8 +66,9 @@ export const parseMeasuringDocumentDisplay = (body: unknown): MeasuringDocumentD
     time: time === '00:00:00' || time === '000000' ? '' : time,
     characteristic: get('CHARACTERISTIC'), unit: get('CHARACTUNIT'),
     counter: get('COUNTEREAD', 'COUNTERREAD'), difference: get('DIFFERENCE'), readBy: get('READ', 'READBY'),
+    desiri: get('DESIRI').toUpperCase(), targetValue: get('DESIR'), reading: get('READING', 'RECDV', 'MEAS_READING'), totalCounter: get('TOT_READ'),
   };
-  const found = Object.values(detail).some(Boolean);
+  const found = Object.entries(detail).some(([k, v]) => k !== 'desiri' && Boolean(v));
   const msg = get('MSGTXT', 'MESSAGE');
   return found ? { found, message: msg, detail } : { found: false, message: msg || 'Measurement Document not found in SAP.', detail: null };
 };

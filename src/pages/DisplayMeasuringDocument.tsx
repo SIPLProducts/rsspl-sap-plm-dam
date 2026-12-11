@@ -81,8 +81,14 @@ const DisplayMeasuringDocument = () => {
           <Row label="MeasurementTime"><RO value={detail.date} w="w-full sm:w-[120px]" /><RO value={detail.time} w="w-full sm:w-[120px]" /></Row>
           <Row label="Characteristic"><RO value={detail.characteristic} /></Row>
           <Row label="CharactUnit"><RO value={detail.unit} w="w-full sm:w-[120px]" /></Row>
-          <Row label="Counter reading"><RO value={detail.counter} right /></Row>
-          <Row label="Difference"><RO value={detail.difference} right /></Row>
+          {detail.desiri === 'X' ? (<>
+            <Row label="Target Value"><RO value={detail.targetValue} right /></Row>
+            <Row label="Measurement Reading"><RO value={detail.reading} right /></Row>
+          </>) : (<>
+            <Row label="Counter Reading"><RO value={detail.counter} right /></Row>
+            <Row label="Difference"><RO value={detail.difference} right /></Row>
+            <Row label="Total Counter Reading"><RO value={detail.totalCounter} right /></Row>
+          </>)}
           <Row label="Read by"><RO value={detail.readBy} /></Row>
         </Section>
       </>)}

@@ -16,3 +16,17 @@ describe('Measuring Document Display', () => {
     expect(p.MEASDOC).toBe('159');
   });
 });
+
+import { buildMeasuringDocumentDisplayPayload as buildWrapped, parseMeasuringDocumentDisplay as parseD } from '@/lib/sapMeasuringDocumentDisplay';
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+d2('Display Document wrapped request and DESIRI fields', () => {
+  i2('puts MEASDOC inside display', () => {
+    const cfg = { bodyTemplate: '{"display":{"MEASDOC":"1"}}', fields: [], bodyRootKey: '' } as never;
+    e2(buildWrapped(cfg, '166')).toEqual({ display: { MEASDOC: '166' } });
+  });
+  i2('maps DESIRI branches', () => {
+    const r = parseD([{ MEASURINGPOINT: '43', COUNTEREAD: '   80.00', DIFFERENCE: ' 10.00', DESIRI: '', DESIR: '', TOT_READ: '90' }]);
+    e2(r.detail).toMatchObject({ counter: '80.00', difference: '10.00', desiri: '', totalCounter: '90' });
+    e2(parseD([{ MEASURINGPOINT: '43', DESIRI: 'x', DESIR: '5' }]).detail).toMatchObject({ desiri: 'X', targetValue: '5' });
+  });
+});
