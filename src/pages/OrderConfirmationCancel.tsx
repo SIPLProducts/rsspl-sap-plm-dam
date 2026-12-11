@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { callSapViaProxy, loadSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { callSapViaProxy, loadSapConfigs, fetchSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationCancelDisplay, pickCancelDisplayConfig, pickCancelConfirmationConfig, buildCancelConfirmationPayload, parseCancelConfirmationResult } from '@/lib/sapOrderConfirmation';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
@@ -40,7 +40,7 @@ const OrderConfirmationCancel = () => {
 
   const load = async (no = order.trim()) => {
     if (!no || loading) return;
-    const configs = loadSapConfigs();
+    const configs = await freshConfigs();
     const cancelCfg = pickCancelDisplayConfig(configs);
     const cfg = cancelCfg || pickMassFetchConfig(configs);
     if (!cfg) { setError('The Cancel Display Order Confirmation API is not set up in API Settings.'); return; }
@@ -56,12 +56,14 @@ const OrderConfirmationCancel = () => {
     finally { if (id === seq.current) setLoading(false); }
   };
 
+  const freshConfigs = async () => { try { const c = await fetchSapConfigs(); return c.length ? c : loadSapConfigs(); } catch { return loadSapConfigs(); } };
   const keyOf = (op: string, rueck?: string, rmzhl?: string) => JSON.stringify([op, rueck || '', rmzhl || '']);
   const toggle = (k: string) => setSelected(p => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; });
 
   const cancel = async (withReason = false) => {
     if (busy.current || !data || !selected.size) return;
-    const configs = loadSapConfigs();
+    // Saved settings first: a stale browser copy can miss the CANCEL_CONFIRMATION API and fall back to the old MASS_CANCEL request.
+    const configs = await freshConfigs();
     const writeCfg = pickCancelConfirmationConfig(configs);
     const cfg = writeCfg || pickMassCancelConfig(configs);
     if (!cfg) { toast.error('The Cancel Confirmation API is not set up in API Settings.'); return; }

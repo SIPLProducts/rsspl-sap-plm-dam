@@ -5,7 +5,7 @@ import { buildCancelConfirmationPayload, parseCancelConfirmationResult, pickCanc
 import OrderConfirmationCancel from '@/pages/OrderConfirmationCancel';
 
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
-vi.mock('@/lib/sapConfig', async original => ({ ...await original<object>(), callSapViaProxy: call }));
+vi.mock('@/lib/sapConfig', async original => ({ ...await original<object>(), callSapViaProxy: call, fetchSapConfigs: async () => [] }));
 const cfg = (action: string, extra = {}): SapApiConfig => ({ id: action, name: action, status: 'Active', method: 'PUT', endpointPath: '/dam/iw41/confirmation?sap-client=300', bodyTemplate: JSON.stringify({ ACTION: action, ...extra }) } as SapApiConfig);
 const write = cfg('CANCEL_CONFIRMATION');
 const read = cfg('FETCH_DISPLAY', { CANCEL: 'X' });
@@ -57,7 +57,7 @@ describe('CANCEL_CONFIRMATION PUT', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Select confirmation 0020 line 136141 / 23' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Selected (1)' }));
-    expect(screen.getByRole('button', { name: 'Cancel confirmations' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Cancel confirmations' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Incorrect confirmation posted' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel confirmations' }));
     await screen.findByText('Confirmation cancelled successfully');
