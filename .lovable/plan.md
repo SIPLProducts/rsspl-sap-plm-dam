@@ -1,7 +1,7 @@
 # Simplify the Cancel Confirmation display table
 
 ## Visible columns
-Keep the selection checkbox and these nine data columns, in the screenshot order:
+Keep the selection checkbox and these ten data columns, in the screenshot order:
 1. Opr. No.
 2. Conf. No.
 3. Final Conf.
