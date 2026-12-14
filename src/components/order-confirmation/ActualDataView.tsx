@@ -58,11 +58,8 @@ const ActualDataView = ({ order, orderText, op, opText, line, onBack, cancel = '
             <Row label="Confirmation"><Box v={d?.confirmationNumber || line.rueck || line.counter} /><span>/</span><Box v={d?.confirmationCounter || line.rmzhl} w="w-20" /><Box v={d?.cancellationCounter} w="w-12" /><span className="ml-auto font-mono text-xs">{line.type}</span></Row>
             <Row label="Work Center"><Box v={d?.workCenter || line.workCenter} w="w-24" /><Box v={d?.plant} w="w-16" /></Row>
             <Row label="Personnel no."><Box /></Row>
-            <Row label="Wage type"><Box w="w-16" /></Row>
             <Row label="Actual Work"><Box v={d ? d.actualWork : line.actualWork} w="w-24" right /><Box v={d?.unit || line.unit} w="w-12" /></Row>
-            <Row label="Activity Type"><Box v={line.activityType} w="w-24" /></Row>
             <Row label="Posting Date"><Box v={d?.postingDate || line.postingDate} /></Row>
-            <Row label="Acct Indicator"><Box v={d?.accountingIndicator} w="w-12" /></Row>
             <div className="flex flex-wrap gap-4 border-b border-border/40 py-1.5 md:col-span-2">
               <Tick on={d ? d.finalConfirmation : line.finalConf} label="Final Confirmation" /><Tick on={d?.noRemainingWork} label="No Remaining Work" /><Tick on={d ? d.clearOpenReservations : line.clearRes} label="Clear Open Reservations" />
             </div>
