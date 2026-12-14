@@ -36,7 +36,7 @@ const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, o
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { fetchOrderTypeActivities } from '@/lib/sapWorkOrderOrderTypeActivity';
-import { fetchComponentDetails } from '@/lib/sapWorkOrderComponentFetch';
+import { fetchComponentDetails, COMPONENT_POPUP_FIELDS, componentPopupDrafts, type ComponentPopupFetch } from '@/lib/sapWorkOrderComponentFetch';
 import { fetchServiceDetails } from '@/lib/sapWorkOrderServiceFetch';
 import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -620,6 +620,7 @@ const CreateWorkOrder = () => {
 
   const componentFetchSeq = useRef<Record<number, number>>({});
   const componentFetchedMaterial = useRef<Record<number, string>>({});
+  const [componentPopupFetches, setComponentPopupFetches] = useState<Record<number, ComponentPopupFetch>>({});
   const componentCellValue = (idx: number, aliases: string[]) => {
     const col = componentColumns.find(c => c.aliases?.some(a => aliases.includes(a)));
     if (!col) return '';
@@ -642,6 +643,15 @@ const CreateWorkOrder = () => {
     if (isDisplayMode) return;
     const matnr = (picked ?? componentCellValue(idx, ['MATNR'])).trim();
     if (!matnr || componentFetchedMaterial.current[idx] === matnr) return;
+    const sameMaterial = componentPopupFetches[idx]?.material === matnr;
+    if (!sameMaterial) {
+      setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])) } }));
+      setUiFields(previous => {
+        const next = { ...previous };
+        for (const key of Object.keys(COMPONENT_POPUP_FIELDS)) delete next[`components.${idx}.ext.${key}`];
+        return next;
+      });
+    }
     componentFetchedMaterial.current[idx] = matnr;
     const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
     componentFetchSeq.current[idx] = seq;
@@ -649,6 +659,7 @@ const CreateWorkOrder = () => {
       const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
       if (componentFetchSeq.current[idx] !== seq || (picked === undefined && componentCellValue(idx, ['MATNR']).trim() !== matnr)) return;
       if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
+      setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: result.popupValues ?? {} } }));
       for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
     } catch (error) {
       if (componentFetchSeq.current[idx] === seq) toast.error(error instanceof Error ? error.message : 'Component fetch failed');
@@ -1298,12 +1309,14 @@ const CreateWorkOrder = () => {
           const comp: any = components[idx];
           const row = ((isEditMode ? liveRows(liveDetails, 'COMPONENTS') : [])[idx] || {}) as Record<string, unknown>;
           const prefix = `components.${idx}.ext.`;
-          const drafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
+          const savedDrafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
+          const drafts = componentPopupDrafts(componentCellValue(idx, ['MATNR']).trim(), componentPopupFetches[idx], savedDrafts);
           const item = String(comp?.ItemNumber || pickByAliases(row, ['ITEMNO', 'POSNR']) || (idx + 1) * 10).padStart(4, '0');
           // Presentation only: values stay in screen drafts (components.<idx>.ext.*), which no SAP payload builder reads.
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalCompIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Component ${item}`}
             shortText={String(comp?.Description ?? '')} quantity="" unit="" sapRow={row} sapServices={[]} drafts={drafts} hideServices
+            componentFetchValues={componentPopupFetches[idx] ? (componentPopupFetches[idx]?.material === componentCellValue(idx, ['MATNR']).trim() ? componentPopupFetches[idx]?.values : {}) : undefined}
             onConfirm={(_text, values) => { setUiFields(previous => ({ ...previous, ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}${k}`, v])) })); setExternalCompIndex(null); }} />;
         })()}
         {externalOpIndex !== null && (() => {
@@ -1484,6 +1497,9 @@ const CreateWorkOrder = () => {
                         <Button variant="ghost" size="icon" className="work-order-remove" aria-label={`Remove component ${idx + 1}`} title="Remove component" onClick={() => {
                           touchedComponents.current = true;
                           const next = componentsRef.current.filter((_, i) => i !== idx);
+                          for (const key of Object.keys(componentFetchSeq.current)) componentFetchSeq.current[Number(key)] += 1;
+                          componentFetchedMaterial.current = {};
+                          setComponentPopupFetches(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => Number(key) !== idx).map(([key, value]) => [Number(key) > idx ? Number(key) - 1 : Number(key), value])));
                           setUiFields(previous => { const next = { ...previous }; Object.keys(next).filter(key => key.startsWith('components.')).forEach(key => delete next[key]); Object.entries(previous).forEach(([key, value]) => { const match = key.match(/^components\.(\d+)\.(.+)$/); if (match && Number(match[1]) !== idx) next[`components.${Number(match[1]) > idx ? Number(match[1]) - 1 : Number(match[1])}.${match[2]}`] = value; }); return next; });
                           componentsRef.current = next;
                           setComponents(next);

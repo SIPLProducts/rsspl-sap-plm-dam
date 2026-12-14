@@ -68,6 +68,7 @@ type Props = {
   drafts: Record<string, string>;
   onConfirm: (shortText: string, values: Record<string, string>) => void;
   hideServices?: boolean;
+  componentFetchValues?: Record<string, string>;
   onServiceLookup?: (row: { SERVICE_NUMBER: string; QUANTITY: string }) => Promise<Record<string, string> | null>;
 };
 
@@ -77,18 +78,23 @@ export const pickFilled = (row: Record<string, unknown> | undefined, aliases: st
   return pickByAliases(row, aliases);
 };
 
-export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup, hideServices }: Props) {
+export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup, hideServices, componentFetchValues }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
     let live = pickFilled(sapRow, aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
   })), MENGE: drafts.MENGE ?? (quantity || String(pickByAliases(sapRow, ['OPER_QTY', 'MENGE']) ?? '')), MEINS: drafts.MEINS ?? (unit || String(pickFilled(sapRow, ['MEINS', 'EINHEIT']) ?? '')) });
-  const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (!String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
+  const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (componentFetchValues === undefined && !String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initialValues);
-  useEffect(() => { if (open) { setText(shortText); setValues(initialValues()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editedFields = useRef(new Set<string>());
+  useEffect(() => { if (open) { editedFields.current.clear(); setText(shortText); setValues(initialValues()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open || !componentFetchValues) return;
+    setValues(previous => ({ ...previous, ...Object.fromEntries(Object.entries(componentFetchValues).filter(([key]) => !editedFields.current.has(key) && drafts[key] === componentFetchValues[key])) }));
+  }, [open, componentFetchValues]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => setValues(p => ({ ...p, [key]: e.target.value }))} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
+  const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => { editedFields.current.add(key); setValues(p => ({ ...p, [key]: e.target.value })); }} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
   const services = parseServices(values.SERVICES, sapRow, sapServices);
@@ -132,8 +138,8 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row(hideServices ? 'Requirement Qty' : 'Operation Qty', <>{box('MENGE')}<Input aria-label="MEINS" value={values.MEINS ?? ''} readOnly disabled title={values.MEINS ?? ''} className="h-6 w-14 px-1.5 text-xs cursor-default bg-muted disabled:cursor-default disabled:opacity-100" /></>)}
               {row('Price', <>{box('PREIS')}{box('WAERS', 'w-14')}</>)}
               {row('Per', box('PEINH', 'w-20'))}
-              {row('Material Group', <>{box('MATKL', 'w-24')}{!readOnly && <SapF4PickerButton field="matkl" label={workOrderF4Label('matkl')} onSelect={v => setValues(p => ({ ...p, MATKL: v }))} />}</>)}
-              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{!readOnly && <SapF4PickerButton field="ekgrp" label={workOrderF4Label('ekgrp')} onSelect={v => setValues(p => ({ ...p, EKGRP: v }))} />}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => setValues(p => ({ ...p, EKORG: v }))} />}</>)}
+              {row('Material Group', <>{box('MATKL', 'w-24')}{!readOnly && <SapF4PickerButton field="matkl" label={workOrderF4Label('matkl')} onSelect={v => { editedFields.current.add('MATKL'); setValues(p => ({ ...p, MATKL: v })); }} />}</>)}
+              {row('Purchasing Group', <>{box('EKGRP', 'w-12')}{!readOnly && <SapF4PickerButton field="ekgrp" label={workOrderF4Label('ekgrp')} onSelect={v => { editedFields.current.add('EKGRP'); setValues(p => ({ ...p, EKGRP: v })); }} />}{sep}{box('EKORG', 'w-16')}{!readOnly && <SapF4PickerButton field="ekorg" label={workOrderF4Label('ekorg')} onSelect={v => { editedFields.current.add('EKORG'); setValues(p => ({ ...p, EKORG: v })); }} />}</>)}
               {row('Purchase Requisition', <><Input aria-label="Purchase Requisition" value={String(pickByAliases(sapRow, ['BANFN', 'PREQ_NO']) ?? '')} readOnly disabled className="h-6 w-36 cursor-default bg-muted/40 px-1.5 text-xs disabled:cursor-default disabled:opacity-100" />{sep}<Input aria-label="Requisition Item" value={String(pickByAliases(sapRow, ['BNFPO', 'PREQ_ITEM']) ?? '')} readOnly disabled className="h-6 w-16 cursor-default bg-muted/40 px-1.5 text-xs disabled:cursor-default disabled:opacity-100" /></>)}
             </div>
             <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">

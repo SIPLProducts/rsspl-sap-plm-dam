@@ -15,7 +15,7 @@ export const selectComponentFetchConfig = (configs: SapApiConfig[], system: stri
     const actionKey = keyFor(template, 'ACTION');
     return config.status === 'Active'
       && config.method.toUpperCase() === 'POST'
-      && Boolean(actionKey) && String(template[actionKey!]).toUpperCase() === 'COMPONENT_FETCH'
+      && actionKey !== undefined && String(template[actionKey]).toUpperCase() === 'COMPONENT_FETCH'
       && (!system || !config.system || config.system === system);
   });
 
@@ -36,7 +36,17 @@ export const buildComponentFetchPayload = (config: SapApiConfig, row: ComponentF
 };
 
 /** Screen column aliases (COMPONENT_COLUMNS) → SAP response value. */
-export type ComponentFetchResult = { success: boolean; message: string; values: Record<string, string> };
+export const COMPONENT_POPUP_FIELDS: Record<string, string> = {
+  EKGRP: 'PUR_GROUP', EKORG: 'PURCH_ORG', MATKL: 'MATL_GROUP',
+  PREIS: 'PRICE', WAERS: 'CURRENCY', PEINH: 'PRICE_UNIT', SAKTO: 'GL_ACCOUNT',
+};
+export type ComponentPopupFetch = { material: string; values: Record<string, string> };
+export const componentPopupDrafts = (material: string, fetched: ComponentPopupFetch | undefined, drafts: Record<string, string>) => {
+  if (!fetched) return drafts;
+  if (fetched.material === material) return { ...fetched.values, ...drafts };
+  return { ...drafts, ...Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])) };
+};
+export type ComponentFetchResult = { success: boolean; message: string; values: Record<string, string>; popupValues?: Record<string, string> };
 
 export const parseComponentFetchResponse = (body: unknown): ComponentFetchResult => {
   let parsed: unknown = body;
@@ -55,7 +65,11 @@ export const parseComponentFetchResponse = (body: unknown): ComponentFetchResult
   const values: Record<string, string> = {};
   const map: [string, string][] = [['MATXT', 'MATXT'], ['EINHEIT', 'EINHEIT'], ['ITEM_CAT', 'ITEM_CAT'], ['WERKS', 'WERKS'], ['LGORT', 'STORAGE_LOCATIONS']];
   for (const [target, source] of map) { const v = get(source); if (v) values[target] = v; }
-  return { success, message, values };
+  const popupValues: Record<string, string> = {};
+  for (const [target, source] of Object.entries(COMPONENT_POPUP_FIELDS)) {
+    if (keyFor(row, source) !== undefined) popupValues[target] = get(source);
+  }
+  return { success, message, values, popupValues };
 };
 
 export const fetchComponentDetails = async (row: ComponentFetchRow): Promise<ComponentFetchResult> => {
