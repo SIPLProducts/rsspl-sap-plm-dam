@@ -15,7 +15,7 @@ import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig }
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
-const COLS = ['Co', 'Op.', 'SubO', 'Ca.', 'Spl', 'Confirmation', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Activity', 'Description', 'Record Type'];
+const COLS = ['Opr. No.', 'Conf. No.', 'Final Conf.', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Description', 'Record Type'];
 
 const sapMessage = (body: unknown): string => {
   const p = parseSapBody(body); const r = Array.isArray(p) ? p[0] : p;
@@ -131,7 +131,7 @@ const OrderConfirmationCancel = () => {
                   {data.operations.map(g => (
                     <Fragment key={g.op}>
                       <tr className="border-t bg-primary/5">
-                        <td className="border-r border-border/60 bg-muted" /><td className={cell} /><td className={`${cell} text-primary`}>{g.op}</td>{blanks(11)}
+                        <td className="border-r border-border/60 bg-muted" /><td className={`${cell} text-primary`}>{g.op}</td>{blanks(7)}
                         <td className={`${cell} text-primary`}>{g.description}</td><td className={cell} />
                       </tr>
                       {g.lines.map((l, i) => {
@@ -139,9 +139,9 @@ const OrderConfirmationCancel = () => {
                         return (
                           <tr key={i} className={`border-t ${on ? 'bg-accent/40' : 'bg-background'}`}>
                             <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can || cancelling} onCheckedChange={() => toggle(k)} /></td>
-                            {blanks(5)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
+                            {blanks(1)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                             <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td><td className={`${cell} text-right`}>{l.actualWork}</td>
-                            <td className={cell}>{l.unit}</td><td className={cell}>{l.activityType}</td><td className={cell} /><td className={cell}>{l.type}</td>
+                            <td className={cell}>{l.unit}</td><td className={cell} /><td className={cell}>{l.type}</td>
                           </tr>
                         );
                       })}
