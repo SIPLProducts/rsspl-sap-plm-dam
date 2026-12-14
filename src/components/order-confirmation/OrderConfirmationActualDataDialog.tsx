@@ -62,7 +62,7 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
             <span className="text-muted-foreground">Oper./Act.</span><span><span className="font-mono">{op}</span>{opText ? <span className="ml-2">{opText}</span> : null}</span>
             <span className="text-muted-foreground">System Status</span><span>{systemStatus || slotText(row, 'SYSTEM_STATUS')}</span>
           </div>
-          {section('Confirmation Data', presentSlots(row, CONFIRMATION_SLOTS).map(renderSlot))}
+          {section('Confirmation Data', presentSlots(row, CONFIRMATION_SLOTS).filter(s => s.id !== 'acct' && s.id !== 'reason').map(renderSlot))}
           {presentSlots(row, TOTAL_SLOTS).length > 0 && section('Total Confirmation Data', presentSlots(row, TOTAL_SLOTS).map(renderSlot))}
           <div className="flex justify-end"><Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button></div>
         </div> : <p className="text-sm text-muted-foreground">Select a line first.</p>}
