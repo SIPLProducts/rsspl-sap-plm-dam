@@ -92,6 +92,11 @@ export const buildFetchDisplayOverview = (body: unknown): ConfirmationOverview |
   return { order: s(pick(p, 'order')), orderText: s(pick(p, 'orderDescription', 'order_description')), operations };
 };
 
-const RECORD_TYPE_TEXT: Record<string, string> = { I20: 'Time ticket PM partial confirmation', I40: 'Time ticket PM final confirmation' };
-/** Display-only description for a confirmation record type; SAP's own text wins. */
-export const recordTypeText = (code?: string, sapText?: string) => (sapText || '').trim() || RECORD_TYPE_TEXT[(code || '').trim().toUpperCase()] || '';
+const RECORD_TYPE_TEXT: Record<string, string> = { I20: 'Partial Confirmation', I40: 'Final Confirmation' };
+/** Display-only wording; retain unrelated SAP text and the original response values. */
+export const recordTypeText = (code?: string, sapText?: string) => {
+  const text = (sapText || '').trim();
+  if (/^time\s+ticket\s+pm\s+partial\s+confirmation$/i.test(text)) return 'Partial Confirmation';
+  if (/^time\s+ticket\s+pm\s+final\s+confirmation$/i.test(text)) return 'Final Confirmation';
+  return text || RECORD_TYPE_TEXT[(code || '').trim().toUpperCase()] || '';
+};
