@@ -15,7 +15,7 @@ import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig }
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
-const COLS = ['Co', 'Op.', 'SubO', 'Ca.', 'Spl', 'Confirmation', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Activity', 'Description', 'Re.'];
+const COLS = ['Co', 'Op.', 'SubO', 'Ca.', 'Spl', 'Confirmation', 'F', 'C', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Activity', 'Description', 'Record Type'];
 
 const sapMessage = (body: unknown): string => {
   const p = parseSapBody(body); const r = Array.isArray(p) ? p[0] : p;
