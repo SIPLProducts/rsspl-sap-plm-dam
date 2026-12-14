@@ -1,10 +1,10 @@
-# Work Order Display component response fields
+# Work Order Display Category popup response fields
 
-Show the nine highlighted SAP response values in every related, available Work Order Display location: the Component table and its read-only Category popup. Values will come only from the selected component row in the existing Work Order Display response.
+Show the nine highlighted SAP response values in the Work Order Display Component Category popup. Values will come only from the selected component row in the existing Work Order Display response. The Component table remains unchanged.
 
-## Display changes
+## Popup changes
 
-Add Display-only Component table columns, using the existing horizontal scrolling and read-only presentation, for:
+Retain the existing popup bindings and complete the highlighted response-field coverage for:
 
 | API response key | Display field |
 | --- | --- |
