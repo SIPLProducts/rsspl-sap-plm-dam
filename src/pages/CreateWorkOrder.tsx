@@ -1,5 +1,6 @@
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { RingSpinner } from '@/components/shared/RingSpinner';
+import { WorkOrderComponentPurchasing } from '@/components/work-orders/WorkOrderComponentPurchasing';
 import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
 import { workOrderFieldLabel, humanizeSapField, displayFieldLabel } from '@/lib/sapFieldLabels';
 import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orders/workOrderOperationColumns';
@@ -10,7 +11,7 @@ import { applyWorkOrderComponentOperNos, unknownComponentOperNo } from '@/lib/wo
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { arrangeOperationColumns, OPERATION_SUB_TABS } from '@/components/work-orders/workOrderOperationColumns';
-import { arrangeComponentColumns, COMPONENT_SUB_TABS } from '@/components/work-orders/workOrderComponentColumns';
+import { arrangeComponentColumns } from '@/components/work-orders/workOrderComponentColumns';
 import '@/styles/work-order-workspace.css';
 import { controlKeyOptions, DEFAULT_WORK_ORDER_CONTROL_KEY, DEFAULT_WORK_ORDER_OPERATION_UNIT } from '@/lib/workOrderControlKeys';
 import { calculationKeyOptions, DEFAULT_WORK_ORDER_CALCULATION_KEY } from '@/lib/workOrderCalculationKeys';
@@ -1453,8 +1454,11 @@ const CreateWorkOrder = () => {
                 <h2 className="work-order-section-title mb-0"><span aria-hidden="true" />Components</h2>
                 <Button size="sm" variant="outline" title="Add component" onClick={addComponent}><Plus className="h-3 w-3 mr-1" /> Add</Button>
               </div>
+              {isDisplayMode && <div role="tablist" aria-label="Component views" className="mt-3 flex gap-1 border-b border-border pb-2">
+                {['Gen. Data', 'Purch.'].map(view => <Button key={view} asChild size="sm" variant={componentView === view ? 'secondary' : 'ghost'}><span role="tab" aria-selected={componentView === view} tabIndex={0} className="cursor-pointer" onClick={() => setComponentView(view)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setComponentView(view); } if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setComponentView(view === 'Gen. Data' ? 'Purch.' : 'Gen. Data'); const sibling = view === 'Gen. Data' ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling; if (sibling instanceof HTMLElement) sibling.focus(); } }}>{view}</span></Button>)}
+              </div>}
             </div>
-            {componentView !== 'Gen. Data' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
+            {isDisplayMode && componentView === 'Purch.' ? <WorkOrderComponentPurchasing rows={liveRows(liveDetails, 'COMPONENTS')} /> : componentView !== 'Gen. Data' ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Not available in the current API.</p> : (
             <div className="work-order-table-scroll">
               <Table className="min-w-max text-xs">
                 <TableHeader>
