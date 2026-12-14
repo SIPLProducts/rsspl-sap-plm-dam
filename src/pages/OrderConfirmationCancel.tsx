@@ -10,12 +10,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { callSapViaProxy, loadSapConfigs, fetchSapConfigs, type SapApiConfig } from '@/lib/sapConfig';
 import { callOrderConfirmationMassFetch, pickMassFetchConfig, callOrderConfirmationCancelDisplay, pickCancelDisplayConfig, pickCancelConfirmationConfig, buildCancelConfirmationPayload, parseCancelConfirmationResult } from '@/lib/sapOrderConfirmation';
 import { parseSapBody } from '@/lib/sapNotificationChange';
-import { buildConfirmationOverview, buildFetchDisplayOverview, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
+import { buildConfirmationOverview, buildFetchDisplayOverview, recordTypeText, type ConfirmationOverview } from '@/lib/orderConfirmationDisplay';
 import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
-const COLS = ['Opr. No.', 'Conf. No.', 'Final Conf.', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Description', 'Record Type'];
+const COLS = ['Opr. No.', 'Conf. No.', 'Final Conf.', 'Reversed', 'Pstg Dt.', 'Work Ctr', 'Act. Work', 'Unit', 'Description', 'Record Type', 'Record Type Description'];
 
 const sapMessage = (body: unknown): string => {
   const p = parseSapBody(body); const r = Array.isArray(p) ? p[0] : p;
@@ -132,7 +132,7 @@ const OrderConfirmationCancel = () => {
                     <Fragment key={g.op}>
                       <tr className="border-t bg-primary/5">
                         <td className="border-r border-border/60 bg-muted" /><td className={`${cell} text-primary`}>{g.op}</td>{blanks(7)}
-                        <td className={`${cell} text-primary`}>{g.description}</td><td className={cell} />
+                        <td className={`${cell} text-primary`}>{g.description}</td><td className={cell} /><td className={cell} />
                       </tr>
                       {g.lines.map((l, i) => {
                         const k = keyOf(g.op, l.rueck, l.rmzhl); const can = !!l.rueck; const on = can && selected.has(k);
@@ -141,7 +141,7 @@ const OrderConfirmationCancel = () => {
                             <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can || cancelling} onCheckedChange={() => toggle(k)} /></td>
                             {blanks(1)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                             <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td><td className={`${cell} text-right`}>{l.actualWork}</td>
-                            <td className={cell}>{l.unit}</td><td className={cell} /><td className={cell}>{l.type}</td>
+                            <td className={cell}>{l.unit}</td><td className={cell} /><td className={cell}>{l.type}</td><td className={cell}>{recordTypeText(l.type, l.typeText)}</td>
                           </tr>
                         );
                       })}
