@@ -262,7 +262,7 @@ const OrderConfirmation = () => {
       .map(([, unit]) => unit),
   );
   const groups = groupOrderConfirmationFields(configuredFields);
-  const lineColumns = buildLineColumns(Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any : []).filter(c => c.key !== 'SYSTEM_STATUS');
+  const lineColumns = buildLineColumns(Array.isArray(orderDetails?.OPERATIONS) ? orderDetails.OPERATIONS as any : []).filter(c => !['SYSTEM_STATUS', 'REASON', 'GRUND'].includes(c.key));
   const statusAfterKey = (lineColumns.find(c => c.key === 'OPERATION_SHORT_TEXT' || c.key === 'LTXA1') || lineColumns.find(c => c.key === 'OPERATION' || c.key === 'VORNR' || c.key === 'ACTIVITY'))?.key;
   const lineStatusCell = (op: any) => { const st = orderConfirmationStatus(op?.LINE_SYSTEM_STATUS || op?.SYSTEM_STATUS || orderDetails?.SYSTEM_STATUS); return st ? <span className="inline-flex items-center gap-2 px-1"><span className={`h-2.5 w-2.5 rounded-full ${st.tone === 'success' ? 'bg-[hsl(var(--success))]' : 'bg-[hsl(var(--warning))]'}`} /><span className={`font-semibold ${st.tone === 'success' ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--warning))]'}`}>{st.label}</span></span> : null; };
   // Freeze the Select column and every column up to and including Short Text; the rest scroll sideways.
