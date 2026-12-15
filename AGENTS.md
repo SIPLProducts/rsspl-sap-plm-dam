@@ -31,7 +31,7 @@
 - Gate pass RGP and NRGP share the Requisition Letter SAP configs but every lookup, report and write filters/sends GP_TYPE explicitly (NRGP requires SAP's GP_TYPE=NRGP and omits return date), so one type can never read or modify the other.
 - The read-only Work Order detail API is identified by a GET to a */workorder/order address (not by its name), because Release/Completion/Change writes share that address with POST/PUT and user-chosen names vary.
 - After an affirmative Change Work Order reply, the Edit screen re-reads the order and compares only the header fields the user touched; SAP can report success without applying changes (e.g. TECO orders), so success is shown only when the readback matches and nothing is resent.
-- The Work Order Component Fetch API is identified by ACTION=COMPONENT_FETCH in its POST body template (not by name); table values use existing edit paths, while purchasing/pricing popup metadata stays component/material-scoped and presentation-only, so fetched popup values never extend SAP writes or affect Operations popups.
+- Work Order Component Fetch uses ACTION=COMPONENT_FETCH; nine purchasing fields share component-only aliases for Create/Change writes with matching-material drafts and live baselines. Other popup metadata remains screen-only; Operations/Services contracts stay separate.
 - The Create Measurement Document API is identified by a POST to a */mes_document/doc address (not by name); success requires STATUS=TRUE plus a document number in MSGTXT, never HTTP 200 alone.
 
 - The Measuring Document Display API is identified by a GET to a */mes_document/doc address (not by name); an all-blank reply row means not found, never an empty document.

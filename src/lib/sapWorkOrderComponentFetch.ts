@@ -1,4 +1,5 @@
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
+import { COMPONENT_PURCHASING_FIELDS } from './workOrderComponentPurchasing';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -36,10 +37,7 @@ export const buildComponentFetchPayload = (config: SapApiConfig, row: ComponentF
 };
 
 /** Screen column aliases (COMPONENT_COLUMNS) → SAP response value. */
-export const COMPONENT_POPUP_FIELDS: Record<string, string> = {
-  EKGRP: 'PUR_GROUP', EKORG: 'PURCH_ORG', MATKL: 'MATL_GROUP',
-  PREIS: 'PRICE', WAERS: 'CURRENCY', PEINH: 'PRICE_UNIT', SAKTO: 'GL_ACCOUNT',
-};
+export const COMPONENT_POPUP_FIELDS: Record<string, string> = Object.fromEntries(COMPONENT_PURCHASING_FIELDS.map(field => [field.popup, field.popup === 'EKGRP' ? 'PUR_GROUP' : field.sap]));
 export type ComponentPopupFetch = { material: string; values: Record<string, string> };
 export const componentPopupDrafts = (material: string, fetched: ComponentPopupFetch | undefined, drafts: Record<string, string>) => {
   if (!fetched) return drafts;
@@ -66,8 +64,10 @@ export const parseComponentFetchResponse = (body: unknown): ComponentFetchResult
   const map: [string, string][] = [['MATXT', 'MATXT'], ['EINHEIT', 'EINHEIT'], ['ITEM_CAT', 'ITEM_CAT'], ['WERKS', 'WERKS'], ['LGORT', 'STORAGE_LOCATIONS']];
   for (const [target, source] of map) { const v = get(source); if (v) values[target] = v; }
   const popupValues: Record<string, string> = {};
-  for (const [target, source] of Object.entries(COMPONENT_POPUP_FIELDS)) {
-    if (keyFor(row, source) !== undefined) popupValues[target] = get(source);
+  for (const field of COMPONENT_PURCHASING_FIELDS) {
+    const present = field.aliases.filter(alias => keyFor(row, alias) !== undefined);
+    const filled = present.find(alias => get(alias) !== '');
+    if (present.length) popupValues[field.popup] = get(filled ?? present[0]);
   }
   return { success, message, values, popupValues };
 };

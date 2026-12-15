@@ -1,4 +1,6 @@
 import { collectSapReplyMessages, sapNoReasonMessage } from './sapReplyMessages';
+import { COMPONENT_PURCHASING_FIELDS, componentPurchasingValues } from './workOrderComponentPurchasing';
+import { applyWorkOrderComponentOperNos } from './workOrderComponentOperNo';
 import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
 import type { Component, Operation, WorkOrder } from '@/types/sap';
 
@@ -20,6 +22,8 @@ type ChangeScreenValues = Partial<WorkOrder> & {
   Edits?: ChangeWorkOrderEdits;
   /** External Processing popup values per operation row (SERVICES is a JSON string of service lines). */
   OperationExternals?: Record<string, string>[];
+  ComponentExternals?: Record<string, string>[];
+  ComponentOperationNumbers?: string[];
 };
 
 /** Screen (Create layout / SAP) field name → Change Work Order request key(s), per section. */
@@ -274,11 +278,22 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
       overlayLineValues(built, screenRow('COMPONENTS', 'ITEMNO', 'POSNR', comp.ItemNumber, index));
       Object.entries(COMPONENT_FIELDS).forEach(([screenKey, sapKey]) => { if (sapKey) setConfiguredKey(built, [sapKey], (comp as unknown as Record<string, unknown>)[screenKey]); });
       overlayLineValues(built, index === 0 ? screen.Edits?.components : undefined, screen.Edits?.componentRows?.[index]);
-      return markItemAction(built, live);
+      const sameMaterial = !live || String(comp.ComponentNumber ?? '').trim() === String(readCaseInsensitive(live, 'MATNR', 'MATERIAL') ?? '').trim();
+      Object.assign(built, componentPurchasingValues(sameMaterial ? live : {}, screen.ComponentExternals?.[index]));
+      const operationNumber = screen.ComponentOperationNumbers?.[index];
+      if (operationNumber) applyWorkOrderComponentOperNos({ COMPONENTS: [built] }, [operationNumber]);
+      const baseline = live ? { ...live, ...componentPurchasingValues(live) } : undefined;
+      markItemAction(built, baseline);
+      // Purchasing numbers distinguish an explicit blank from zero; other SAP comparisons stay unchanged.
+      if (baseline && ['PRICE', 'PRICE_UNIT'].some(key => String(built[key] ?? '') !== String(baseline[key] ?? ''))) {
+        const actionKey = Object.keys(built).find(key => ACT_KEY.test(key));
+        if (actionKey) built[actionKey] = 'CHANGE';
+      }
+      return built;
     });
     const compIds = (screen.Components || []).map(comp => comp.ItemNumber);
     lives.filter(live => !compIds.some(id => sameId(readCaseInsensitive(live, 'ITEMNO', 'POSNR'), id)))
-      .forEach(live => (payload[compKey] as unknown[]).push(deletedRow(tRow, live, 'COM_ACT')));
+      .forEach(live => (payload[compKey] as unknown[]).push({ ...deletedRow(tRow, live, 'COM_ACT'), ...componentPurchasingValues(live) }));
   }
   const serKey = Object.keys(template).find(key => key.toUpperCase() === 'SERVICES');
   if (serKey) {
@@ -401,6 +416,13 @@ export const buildChangeWorkOrderPayload = (
   // Fields the user actually changed on the Edit screen win last. They are keyed by the Create
   // layout's SAP names (KTEXT, INGPR, STEUS…), so translate them onto existing Change keys only.
   applyChangeWorkOrderEdits(row, screen.Edits);
+
+  // Legacy row-shaped configurations retain their existing keys and first-component semantics.
+  const purchasing = componentPurchasingValues(component, screen.ComponentExternals?.[0]);
+  COMPONENT_PURCHASING_FIELDS.forEach(field => {
+    const key = Object.keys(row).find(key => field.aliases.some(alias => key.toUpperCase() === alias));
+    if (key !== undefined) row[key] = purchasing[field.sap];
+  });
 
   const shaped = isArray ? [row] : row;
   if (!rootKey) return shaped;

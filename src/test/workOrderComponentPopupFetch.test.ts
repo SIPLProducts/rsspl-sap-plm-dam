@@ -18,11 +18,12 @@ describe('Component Fetch popup metadata', () => {
     expect(componentPopupDrafts('10003356', { material: '10003356', values: { PREIS: '74', MATKL: 'ELEC_FABR' } }, { PREIS: '80', MATKL: '' }))
       .toEqual({ PREIS: '80', MATKL: '' });
   });
-  it('hides obsolete purchasing values after material changes, preserving unrelated fields', () => {
-    const result = componentPopupDrafts('new', { material: 'old', values: { PREIS: '74' } }, { PREIS: '80', AFNAM: 'Requester' });
+  it('hides all nine obsolete purchasing values after material changes, preserving unrelated fields', () => {
+    const result = componentPopupDrafts('new', { material: 'old', values: { PREIS: '74' } }, { PREIS: '80', AFNAM: 'Requester', INFNR: 'Info' });
     expect(result.PREIS).toBe('');
     expect(result.MATKL).toBe('');
-    expect(result.AFNAM).toBe('Requester');
+    expect(result.AFNAM).toBe('');
+    expect(result.INFNR).toBe('Info');
   });
   it('leaves existing drafts unchanged without Component Fetch metadata', () => {
     expect(componentPopupDrafts('10003356', undefined, { SAKTO: '4000' })).toEqual({ SAKTO: '4000' });

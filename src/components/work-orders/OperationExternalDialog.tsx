@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SapF4PickerButton, workOrderF4Label } from '@/components/shared/SapF4PickerButton';
 import { pickByAliases } from '@/components/work-orders/workOrderPresentation';
+import { COMPONENT_PURCHASING_FIELDS } from '@/lib/workOrderComponentPurchasing';
 
 /** SAP aliases for every popup box; values are screen-only drafts and never extend the write template. */
 export const EXTERNAL_FIELD_ALIASES: Record<string, string[]> = {
   SORTL: ['SORTL'], PREIS: ['PREIS', 'PRICE'], WAERS: ['WAERS', 'CURRENCY'], PEINH: ['PEINH', 'PRICE_UNIT'],
-  MATKL: ['MATKL', 'MATL_GROUP'], SAKTO: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'], EKGRP: ['EKGRP'], EKORG: ['EKORG', 'PURCH_ORG'],
+  MATKL: ['MATKL', 'MATL_GROUP'], SAKTO: ['SAKTO', 'COST_ELEMENT', 'GL_ACCOUNT'], EKGRP: ['EKGRP', 'PUR_GROUP'], EKORG: ['EKORG', 'PURCH_ORG'],
   LIFNR: ['LIFNR', 'VENDOR'], KONNR: ['KONNR'], KTPNR: ['KTPNR'], INFNR: ['INFNR'],
   WEMPF: ['WEMPF'], ABLAD: ['ABLAD'], AFNAM: ['AFNAM', 'PREQ_NAME'], BEDNR: ['BEDNR', 'TRACKINGNO'], PLIFZ: ['PLIFZ'],
   LOSVG: ['LOSVG', 'SUBCONTRACTING'], FRAMEORDER: ['FRAMEORDER', 'KONNR_FW'], FRAMEITEM: ['FRAMEITEM', 'KTPNR_FW'],
@@ -80,11 +81,12 @@ export const pickFilled = (row: Record<string, unknown> | undefined, aliases: st
 
 export function OperationExternalDialog({ open, onOpenChange, title, readOnly, shortText, quantity, unit, sapRow, sapServices, drafts, onConfirm, onServiceLookup, hideServices, componentFetchValues }: Props) {
   const initial = () => ({ ...(drafts.SERVICES ? { SERVICES: drafts.SERVICES } : {}), ...Object.fromEntries(Object.entries(EXTERNAL_FIELD_ALIASES).map(([key, aliases]) => {
-    let live = pickFilled(sapRow, aliases);
+    const componentAliases = hideServices ? COMPONENT_PURCHASING_FIELDS.find(field => field.popup === key)?.aliases : undefined;
+    let live = pickFilled(sapRow, componentAliases ? [...componentAliases] : aliases);
     if ((live == null || live === '') && key === 'MATKL') live = sapServices?.map(r => pickByAliases(r, ['MATL_GROUP'])).find(v => v != null && v !== '');
     return [key, drafts[key] ?? (live === undefined || live === null ? '' : String(live))];
   })), MENGE: drafts.MENGE ?? (quantity || String(pickByAliases(sapRow, ['OPER_QTY', 'MENGE']) ?? '')), MEINS: drafts.MEINS ?? (unit || String(pickFilled(sapRow, ['MEINS', 'EINHEIT']) ?? '')) });
-  const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (componentFetchValues === undefined && !String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
+  const initialValues = () => { const v: Record<string, string> = initial(); if (readOnly) return v; if (!hideServices && componentFetchValues === undefined && !String(v.WAERS ?? '').trim()) v.WAERS = DEFAULT_CURRENCY; v.MENGE = defaultOperationQty(v.MENGE); v.SERVICES = JSON.stringify(withDefaultCurrency(parseServices(v.SERVICES, sapRow, sapServices))); return v; };
   const [text, setText] = useState(shortText);
   const [values, setValues] = useState<Record<string, string>>(initialValues);
   const editedFields = useRef(new Set<string>());

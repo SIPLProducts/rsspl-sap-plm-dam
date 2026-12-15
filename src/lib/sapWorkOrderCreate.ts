@@ -1,4 +1,5 @@
 import { collectSapReplyMessages } from './sapReplyMessages';
+import { componentPurchasingValues } from './workOrderComponentPurchasing';
 import { workOrderFieldLabel } from '@/lib/sapFieldLabels';
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
@@ -198,6 +199,7 @@ export interface CreateWorkOrderScreenValues {
   Components?: unknown[];
   /** External Processing popup values per operation row (includes SERVICES as a JSON string). */
   OperationExternals?: Record<string, string>[];
+  ComponentExternals?: Record<string, string>[];
 }
 
 export interface WorkOrderConfiguredField {
@@ -323,7 +325,8 @@ export const buildCreateWorkOrderPayload = (
   const hasComponentData = (Array.isArray(screen.Components) ? screen.Components.map(asRecord) : []).some(row =>
     text(row.ComponentNumber) !== '' || text(row.Description) !== '' || Number(row.Quantity) > 0);
   if (!hasComponentData) delete configured.COMPONENTS;
-  else configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, row => ({
+  else configured.COMPONENTS = mergeRows(configured.COMPONENTS, screen.Components, (row, index) => ({
+    ...componentPurchasingValues({}, screen.ComponentExternals?.[index]),
     COM_ACT: 'CREATE',
     ITEMNO: pad4(row.ItemNumber),
     MATNR: row.ComponentNumber,

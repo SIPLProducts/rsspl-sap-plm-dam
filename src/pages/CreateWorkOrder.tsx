@@ -38,6 +38,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { toast } from 'sonner';
 import { fetchOrderTypeActivities } from '@/lib/sapWorkOrderOrderTypeActivity';
 import { fetchComponentDetails, COMPONENT_POPUP_FIELDS, componentPopupDrafts, type ComponentPopupFetch } from '@/lib/sapWorkOrderComponentFetch';
+import { componentPurchasingDrafts } from '@/lib/workOrderComponentPurchasing';
 import { fetchServiceDetails } from '@/lib/sapWorkOrderServiceFetch';
 import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -660,7 +661,7 @@ const CreateWorkOrder = () => {
       const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
       if (componentFetchSeq.current[idx] !== seq || (picked === undefined && componentCellValue(idx, ['MATNR']).trim() !== matnr)) return;
       if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
-      setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: result.popupValues ?? {} } }));
+      setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: { ...Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])), ...result.popupValues } } }));
       for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
     } catch (error) {
       if (componentFetchSeq.current[idx] === seq) toast.error(error instanceof Error ? error.message : 'Component fetch failed');
@@ -763,6 +764,11 @@ const CreateWorkOrder = () => {
     const latestForm = formRef.current;
     const latestOperations = operationsRef.current;
     const latestComponents = componentsRef.current;
+    const componentExternals = latestComponents.map((component, idx) => {
+      const prefix = `components.${idx}.ext.`;
+      const saved = Object.fromEntries(Object.entries(uiFields).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), String(value ?? '')]));
+      return componentPurchasingDrafts(String(component.ComponentNumber ?? '').trim(), componentPopupFetches[idx], saved);
+    });
     const liveComps = (() => { const l: any = liveDetails || {}; const k = Object.keys(l).find(x => x.toUpperCase() === 'COMPONENTS'); return Array.isArray(l[k as string]) ? l[k as string] : []; })();
     const componentOperNos = latestComponents.map((_, idx) => (componentCellValue(idx, ['OPER_NO']).trim()
       || componentCellValue(idx, ['ACTIVITY', 'VORNR']).trim()
@@ -794,6 +800,7 @@ const CreateWorkOrder = () => {
         ConfiguredPayload: configuredPayload,
         Operations: latestOperations,
         Components: latestComponents,
+        ComponentExternals: componentExternals,
         OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
       });
       applyComponentOperNos(payload as Record<string, unknown>);
@@ -839,9 +846,10 @@ const CreateWorkOrder = () => {
       Edits: edits,
       Operations: latestOperations,
       Components: latestComponents,
+      ComponentExternals: componentExternals,
+      ComponentOperationNumbers: componentOperNos,
       OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
     });
-    applyComponentOperNos(payload as Record<string, unknown>);
 
     setSaving(true);
     try {
@@ -1308,17 +1316,18 @@ const CreateWorkOrder = () => {
         {externalCompIndex !== null && (() => {
           const idx = externalCompIndex;
           const comp: any = components[idx];
-          const row = ((isEditMode ? liveRows(liveDetails, 'COMPONENTS') : [])[idx] || {}) as Record<string, unknown>;
+          const row = (isEditMode ? liveRows(liveDetails, 'COMPONENTS').find(row => String(pickByAliases(row, ['ITEMNO', 'POSNR']) ?? '').replace(/^0+/, '') === String(comp?.ItemNumber ?? '').replace(/^0+/, '')) : undefined) || {};
           const prefix = `components.${idx}.ext.`;
           const savedDrafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
-          const drafts = componentPopupDrafts(componentCellValue(idx, ['MATNR']).trim(), componentPopupFetches[idx], savedDrafts);
+          const material = componentCellValue(idx, ['MATNR']).trim();
+          const drafts = isDisplayMode ? componentPopupDrafts(material, componentPopupFetches[idx], savedDrafts) : { ...savedDrafts, ...componentPurchasingDrafts(material, componentPopupFetches[idx], savedDrafts) };
           const item = String(comp?.ItemNumber || pickByAliases(row, ['ITEMNO', 'POSNR']) || (idx + 1) * 10).padStart(4, '0');
-          // Presentation only: values stay in screen drafts (components.<idx>.ext.*), which no SAP payload builder reads.
+          // Only the nine supported purchasing fields are submitted; other popup values stay screen-only.
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalCompIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Component ${item}`}
             shortText={String(comp?.Description ?? '')} quantity="" unit="" sapRow={row} sapServices={[]} drafts={drafts} hideServices
             componentFetchValues={componentPopupFetches[idx] ? (componentPopupFetches[idx]?.material === componentCellValue(idx, ['MATNR']).trim() ? componentPopupFetches[idx]?.values : {}) : undefined}
-            onConfirm={(_text, values) => { setUiFields(previous => ({ ...previous, ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}${k}`, v])) })); setExternalCompIndex(null); }} />;
+            onConfirm={(_text, values) => { setUiFields(previous => ({ ...previous, [`${prefix}_MATERIAL`]: componentCellValue(idx, ['MATNR']).trim(), ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}${k}`, v])) })); setExternalCompIndex(null); }} />;
         })()}
         {externalOpIndex !== null && (() => {
           const idx = externalOpIndex;
