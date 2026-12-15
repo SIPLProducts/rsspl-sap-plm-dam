@@ -1,28 +1,25 @@
-# Restore API Descriptions in Both Confirmation Screens
+# Withdrawn Quantity in Change Work Order
 
-## Scope
-Ensure **Order Confirmation Display** and **Cancel Confirmation** show each confirmation’s returned `description` in the existing **Description** column before **Record Type**. Use the screenshots and previously supplied replies; no further upload is required.
+## Requested result
+Show **Withdrawn Quantity** in **Change Work Order → Components → Gen. Data**, beside **Reqmt Qty**, matching the supplied reference. Populate it from each loaded component’s **WITHD_QUAN** response value. Keep it read-only and out of the Change request payload.
 
-## Confirmed findings
-- Both screens currently render the mapped confirmation description.
-- The shared FETCH_DISPLAY parser reads `description` from confirmation rows.
-- Display chooses APIs from its browser cache; Cancel refreshes the saved configurations before choosing.
-- The earlier uploaded Cancel reply has nine confirmation rows with blank descriptions. The new Postman screenshot shows populated descriptions, so these are not equivalent response examples.
+## Confirmed current behavior
+- The existing Withdrawn Quantity column is enabled only for Display.
+- The shared Components table already renders read-only columns from loaded SAP component rows without an editable field binding.
+- Change Save builds its request separately from the table’s column definitions.
 
-The current live failure’s cause remains unconfirmed. Another cell-only change is not sufficient evidence of a fix.
+## Changes
+1. Enable the existing response-only column for Change as well as Display; leave Create unchanged.
+2. Reuse the existing scalar reader for `WITHD_QUAN`, preserving zero and returned decimal strings. Show the existing missing-value placeholder when SAP provides no quantity; do not use sample or template quantities.
+3. Keep the quantity out of editable component values, drafts, edit tracking and write mappings. Do not add it to the Change template or Save body.
+4. Update the existing architecture rule to reflect read-only availability in both Display and Change.
 
-## Work
-1. **Trace both lookups.** Check the active configuration and the actual response received for the same order in each screen. Compare returned description values with the parsed rows and visible cells. Establish whether the difference is connection/cache selection, response structure, or mapping.
-2. **Correct only the demonstrated mismatch.** If stale selection is reproduced, make Display refresh configurations using the existing bounded settings read, retaining cache fallback. If the supplied response is misread, correct the shared response-only extraction for the verified structure and reuse it in both screens. Preserve all other field mappings.
-3. **Keep descriptions record-specific.** Use each confirmation’s own `description`; never substitute operation text, Record Type Description, sample values or another confirmation’s text. Missing SAP descriptions remain blank.
-4. **Report any remaining live limitation honestly.** If live SAP cannot be reached, validate both screens with the available response structures and identify the unverified live boundary. Do not claim a fabricated mapping change resolves blank SAP data.
-
-## Technical safeguards
-Keep existing endpoints, methods, API selection criteria, environment isolation, request envelopes, CSRF handling and legacy Mass Fetch fallback. Display retains blank CANCEL; Cancel retains CANCEL=X. Do not change cancellation writes, retry writes, alter saved API configurations, or modify Work Order Components.
+## Safeguards
+Preserve all existing API selection, requests, mappings, action flags, component popups, validation and Save behavior. No additional SAP calls, configuration changes, or Production/Quality changes. The separate confirmation-description task is not included.
 
 ## Verification
-- Test distinct descriptions, missing descriptions, separate operation text, key casing and supported response structure without changing unrelated values.
-- Where configuration refresh changes, test stale-cache selection and read failure fallback.
-- Run focused Display, Cancel, FETCH_DISPLAY and cancellation regression tests.
-- Exercise both signed-in Order lookup flows and verify descriptions through the actual table cells, not just parser output. Check Display selection/Actual Data and Cancel selection, without performing live cancellation.
-- Verify desktop/mobile scrolling, unchanged request bodies and clean preview diagnostics.
+- Extend the existing quantity tests to cover Change availability, Create exclusion, `5.000`, zero, missing values and case-insensitive response keys.
+- Test both supported Change request shapes with loaded `WITHD_QUAN` and confirm the response-only value is not added to the outgoing payload or interpreted as an edit.
+- Run focused component-column and Change-payload regression tests.
+- Check a loaded Change order in the browser: correct per-row quantities, read-only cells, normal editing of adjacent fields and horizontal scrolling on desktop/mobile.
+- Inspect the final Save body in a controlled browser check without performing a live SAP write; report any live SAP verification limitation.
