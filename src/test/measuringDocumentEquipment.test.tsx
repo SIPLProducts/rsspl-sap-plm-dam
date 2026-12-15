@@ -60,6 +60,92 @@ describe('Measuring Document equipment context', () => {
     expect(screen.queryByText('SAP Pump')).not.toBeInTheDocument();
   });
 
+  it('clears the old point when equipment changes and populates the new equipment point', async () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByText('Bearing temperature'));
+    await screen.findByText('SAP Pump detail');
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Equipment' }), { target: { value: '00020077' } });
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    mocks.points.mockResolvedValueOnce([{ position: 'MOTOR', description: 'Motor temperature', category: 'M', point: '36' }]);
+    mocks.detail.mockResolvedValueOnce({ found: true, detail: { ...detail, equipment: '00020077', equipmentText: 'Motor detail', position: 'MOTOR' }, message: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Equipment')).toHaveValue('00020077');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(mocks.points).toHaveBeenLastCalledWith('00020077', ''));
+    fireEvent.click(await screen.findByText('Motor temperature'));
+    await screen.findByText('Motor detail');
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('36');
+    expect(mocks.detail).toHaveBeenLastCalledWith('36');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('keeps a selected point when reopening F4 with the same equipment', async () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByText('Bearing temperature'));
+    await screen.findByText('SAP Pump detail');
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+  });
+
+  it('shows an empty live point list and permits a fresh search after Back', async () => {
+    mocks.points.mockResolvedValueOnce([]);
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    await screen.findByText('No entries found');
+    expect(screen.getByRole('textbox', { name: 'Measuring point', hidden: true })).toHaveValue('');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByText('Bearing temperature'));
+    await screen.findByText('SAP Pump detail');
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+  });
+
+  it('retains the selected equipment and retries after a point search error', async () => {
+    mocks.points.mockRejectedValueOnce(new Error('Controlled search failure'));
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    await screen.findByText('Controlled search failure');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Equipment')).toHaveValue('00010066');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByText('Bearing temperature'));
+    await screen.findByText('SAP Pump detail');
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+  });
+
+  it('ignores a point-list response after the dialog closes and reopens', async () => {
+    let resolve: (value: unknown[]) => void = () => undefined;
+    mocks.points.mockReturnValueOnce(new Promise<unknown[]>(r => { resolve = r; }));
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Equipment' }), { target: { value: '00020077' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    await act(async () => resolve([{ position: 'OLD', description: 'Old equipment result', category: 'M', point: '16' }]));
+    expect(screen.queryByText('Old equipment result')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByLabelText('Equipment')).toHaveValue('00020077');
+  });
+
   it('keeps equipment optional and sends only existing document values to Save', async () => {
     mount();
     fireEvent.change(screen.getByRole('textbox', { name: 'Measuring point' }), { target: { value: '16' } });

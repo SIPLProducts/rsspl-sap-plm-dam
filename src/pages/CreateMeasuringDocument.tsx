@@ -80,6 +80,11 @@ const CreateMeasuringDocument = () => {
   const lastFetched = useRef('');
   const changeEquipment = (code: string, description = '') => {
     ++mpSeq.current; lastFetched.current = ''; setMpLoading(false); setMpMsg(''); setMp(null);
+    if (code.trim() !== equipment.code.trim()) {
+      setInit(prev => ({ ...prev, point: '' }));
+      setDoc(prev => ({ ...prev, point: '', position: '' }));
+      setPointError(false);
+    }
     setEquipment({ code, description });
   };
   const changePoint = (point: string) => {
