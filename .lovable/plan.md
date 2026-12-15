@@ -1,25 +1,22 @@
-# Order Confirmation Display — API Description
+# Cancel Confirmation — API Description
 
-## Scope
-Populate the **Description** column immediately before **Record Type** in Order Confirmation Display from each confirmation row’s API `description` value, as shown in the supplied screenshots. Do not change Work Order Components.
+## Requested change
+Populate the existing **Description** column before **Record Type** in the **Cancel Confirmation** table using each confirmation row’s API `description` value.
 
-## Confirmed current state
-- The FETCH_DISPLAY parser already assigns a confirmation row’s `description` to its display line.
-- The table already renders that line description before Record Type.
-- The existing FETCH_DISPLAY test fixtures do not include descriptions on confirmation rows.
+## Confirmed cause
+The shared FETCH_DISPLAY parser already maps each confirmation’s `description` into its line data. Cancel Confirmation renders an empty cell in that column instead of the mapped value. Operation descriptions are already rendered separately.
 
-The reason for the blank column is not yet confirmed; do not replace the mapping or invent values without reproducing the problem.
-
-## Work
-1. Exercise the normal Order lookup with the supplied response structure, including separate operation and confirmation descriptions. Compare the response, parsed lines and displayed cells to locate where the text is missing. Check the selected Display connection if the screen receives a different response; preserve connection selection rules.
-2. Make only the response-reading or display correction supported by that check. Bind confirmation descriptions to their own `description` key, not to operation text or Record Type Description. If no correction is needed for the supplied structure, report that clearly and identify the remaining evidence needed for the blank live result.
-3. Keep absent descriptions blank. Preserve existing operation descriptions, row grouping, record selection, Actual Data navigation, column positions and all other values.
+## Implementation
+- Replace only the empty confirmation Description cell with that line’s mapped description.
+- Keep missing descriptions blank; do not use operation text, Record Type descriptions or hardcoded sample text as substitutes.
+- Preserve column order, operation descriptions, row grouping, checkboxes and all cancellation behavior.
+- Leave Order Confirmation Display and Work Order Components unchanged.
 
 ## Technical safeguards
-Keep the API address, method, FETCH_DISPLAY payload, CANCEL value, CSRF handling and legacy Mass Fetch fallback unchanged. Do not add hardcoded descriptions or modify write payloads, Cancel Confirmation, or other screens.
+Reuse the existing response parser without changing API selection, requests, endpoints, CANCEL=X, CSRF handling, legacy fallback, cancellation payloads or response interpretation.
 
 ## Verification
-- Add focused tests with two distinct confirmation descriptions (including `Work pending yet to confirm` and `still 9 hour work` from the screenshot), a separate operation description, and a missing description.
-- Run the relevant Order Confirmation tests.
-- Verify the normal signed-in lookup shows each description beside its own Record Type, and selecting a row still enables Actual Data.
-- Check desktop and narrow-screen scrolling and confirm the outgoing request is unchanged. Distinguish controlled-response checks from any live SAP result that cannot be verified.
+- Extend focused response tests with distinct confirmation descriptions (`Work pending yet to confirm` and `still 9 hour work`), separate operation text and a missing description.
+- Run the relevant Cancel Confirmation and FETCH_DISPLAY tests.
+- Exercise a signed-in Cancel Confirmation lookup with controlled SAP replies; confirm each description appears beside its own Record Type and selection still works.
+- Check desktop and narrow-screen scrolling; verify the lookup request remains unchanged. Do not perform live cancellation writes.
