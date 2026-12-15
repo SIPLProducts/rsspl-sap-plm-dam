@@ -1,5 +1,5 @@
 # Project Architecture Rules
-- Work Order Display Withdrawn Quantity reads only WITHD_QUAN from loaded component rows in a Display-only read-only column; it never enters drafts or write builders, preserving Create and Change contracts.
+- Work Order Display and Change Withdrawn Quantity reads only WITHD_QUAN from loaded component rows in a read-only column; it never enters drafts or write builders, preserving Create and Change contracts.
 - Work Order Display Component Purchasing renders only loaded component scalars and response descriptions in an isolated read-only view; it performs no extra lookups and never adds fields to write payloads.
 - Scope Results Recording and Usage Decision table typography to `calibration-data-tables` in screen-only CSS so other modules and printed forms retain their existing presentation.
 - Calibration Split valuation symbols use SAP LOWER_LIMIT/UPPER_LIMIT inclusively as response-only unit metadata; never overwrite valuation codes or extend Save payloads, so visual tolerance feedback cannot alter SAP writes.

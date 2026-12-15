@@ -26,14 +26,14 @@ export const COMPONENT_SUB_TABS = ['Gen. Data', 'Purch.', 'List', 'Graphics', 'A
 export interface ComponentColumn { id: string; label: string; title: string; width: number; field?: WorkOrderConfiguredField; readOnly?: boolean; multiline?: boolean; aliases?: string[] }
 
 /** Orders configured component fields in SAP layout; unmatched SAP columns have no field (screen-only). */
-export function arrangeComponentColumns(fields: WorkOrderConfiguredField[], displayMode = false): ComponentColumn[] {
+export function arrangeComponentColumns(fields: WorkOrderConfiguredField[], includeWithdrawnQuantity = false): ComponentColumn[] {
   const used = new Set<WorkOrderConfiguredField>();
   const columns: ComponentColumn[] = COMPONENT_COLUMNS.map((col, i) => {
     const field = col.readOnly ? undefined : fields.find(f => !used.has(f) && col.aliases.includes(f.key.toUpperCase()));
     if (field) used.add(field);
     return { id: field?.path ?? `sap-component.${i}`, label: col.label, title: col.title, width: col.width, field, readOnly: col.readOnly, multiline: col.multiline, aliases: col.aliases };
   });
-  if (displayMode) {
+  if (includeWithdrawnQuantity) {
     const quantityIndex = columns.findIndex(col => col.aliases?.includes('REQUIREMENT_QUANTITY'));
     columns.splice(quantityIndex + 1, 0, {
       id: 'sap-component.withdrawn-quantity', label: 'Withdrawn Quantity', title: 'Withdrawn quantity',
