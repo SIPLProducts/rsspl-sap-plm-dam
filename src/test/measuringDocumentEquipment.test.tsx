@@ -25,125 +25,132 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const selectEquipment = () => fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+const pickPoint = async () => {
+  fireEvent.click(await screen.findByText('Bearing temperature'));
+  await screen.findByText('SAP Pump detail');
+};
+
 describe('Measuring Document equipment context', () => {
-  it('still requires a measuring point when equipment is selected', () => {
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+  it('automatically fetches once with the selected equipment and loads the chosen point details', async () => {
+    mount(); selectEquipment();
+    await waitFor(() => expect(mocks.points).toHaveBeenCalledTimes(1));
+    expect(mocks.points).toHaveBeenCalledWith('00010066', '');
+    expect(mocks.detail).not.toHaveBeenCalled();
+    await pickPoint();
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+    expect(mocks.detail).toHaveBeenCalledWith('16');
+    expect(mocks.points).toHaveBeenCalledTimes(1);
+  });
+
+  it('still requires a point when the automatic result list is dismissed', async () => {
+    mount(); selectEquipment();
+    await screen.findByText('Bearing temperature');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(mocks.detail).not.toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 
-  it('uses live F4 equipment and passes it to point help, then loads the selected point', async () => {
+  it('fetches typed equipment only on commit and does not repeat on Enter then blur', async () => {
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
-    expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('00010066');
-    expect(screen.getByText('SAP Pump')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByLabelText('Equipment')).toHaveValue('00010066');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(mocks.points).toHaveBeenCalledWith('00010066', ''));
-    fireEvent.click(await within(dialog).findByText('Bearing temperature'));
-    await waitFor(() => expect(mocks.detail).toHaveBeenCalledWith('16'));
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
-    await screen.findByText('SAP Pump detail');
-  });
-
-  it('synchronizes equipment typed inside point help and clears outdated description', () => {
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Equipment'), { target: { value: '00020077' } });
-    expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('00020077');
-    expect(screen.queryByText('SAP Pump')).not.toBeInTheDocument();
-  });
-
-  it('clears the old point when equipment changes and populates the new equipment point', async () => {
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(await screen.findByText('Bearing temperature'));
-    await screen.findByText('SAP Pump detail');
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
-
-    fireEvent.change(screen.getByRole('textbox', { name: 'Equipment' }), { target: { value: '00020077' } });
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const input = screen.getByRole('textbox', { name: 'Equipment' });
+    fireEvent.change(input, { target: { value: '00010066' } });
+    expect(mocks.points).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.blur(input);
+    await screen.findByText('Bearing temperature');
+    expect(mocks.points).toHaveBeenCalledTimes(1);
+    expect(mocks.points).toHaveBeenCalledWith('00010066', '');
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('does not fetch blank equipment on commit', () => {
+    mount();
+    const input = screen.getByRole('textbox', { name: 'Equipment' });
+    fireEvent.change(input, { target: { value: ' ' } });
+    fireEvent.blur(input); fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mocks.points).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('clears the old point and fetches a different equipment list on blur', async () => {
+    mount(); selectEquipment(); await pickPoint();
     mocks.points.mockResolvedValueOnce([{ position: 'MOTOR', description: 'Motor temperature', category: 'M', point: '36' }]);
     mocks.detail.mockResolvedValueOnce({ found: true, detail: { ...detail, equipment: '00020077', equipmentText: 'Motor detail', position: 'MOTOR' }, message: '' });
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByLabelText('Equipment')).toHaveValue('00020077');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(mocks.points).toHaveBeenLastCalledWith('00020077', ''));
+    const input = screen.getByRole('textbox', { name: 'Equipment' });
+    fireEvent.change(input, { target: { value: '00020077' } });
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('');
+    fireEvent.blur(input);
     fireEvent.click(await screen.findByText('Motor temperature'));
     await screen.findByText('Motor detail');
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('36');
+    expect(mocks.points).toHaveBeenLastCalledWith('00020077', '');
     expect(mocks.detail).toHaveBeenLastCalledWith('36');
+    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('36');
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 
-  it('keeps a selected point when reopening F4 with the same equipment', async () => {
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
+  it('reuses fetched results when reopening point F4 without another request', async () => {
+    mount(); selectEquipment(); await pickPoint();
     fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(await screen.findByText('Bearing temperature'));
-    await screen.findByText('SAP Pump detail');
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Select equipment' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await screen.findByText('Bearing temperature');
+    expect(mocks.points).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
   });
 
-  it('shows an empty live point list and permits a fresh search after Back', async () => {
-    mocks.points.mockResolvedValueOnce([]);
+  it('keeps restrictions and synchronizes equipment typed inside point help', async () => {
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
     fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Equipment'), { target: { value: '00020077' } });
+    expect(screen.getByLabelText('Equipment', { selector: 'input[aria-label]' })).toHaveValue('00020077');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    expect(mocks.points).toHaveBeenCalledWith('00020077', '');
+    await screen.findByText('Bearing temperature');
+  });
+
+  it('shows an empty automatic list and retries with the same equipment', async () => {
+    mocks.points.mockResolvedValueOnce([]);
+    mount(); selectEquipment();
     await screen.findByText('No entries found');
     expect(screen.getByRole('textbox', { name: 'Measuring point', hidden: true })).toHaveValue('');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(await screen.findByText('Bearing temperature'));
-    await screen.findByText('SAP Pump detail');
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry' }));
+    await pickPoint();
+    expect(mocks.points).toHaveBeenNthCalledWith(2, '00010066', '');
   });
 
-  it('retains the selected equipment and retries after a point search error', async () => {
+  it('retains equipment and retries after an automatic search failure', async () => {
     mocks.points.mockRejectedValueOnce(new Error('Controlled search failure'));
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    mount(); selectEquipment();
     await screen.findByText('Controlled search failure');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
-    expect(within(screen.getByRole('dialog')).getByLabelText('Equipment')).toHaveValue('00010066');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(await screen.findByText('Bearing temperature'));
-    await screen.findByText('SAP Pump detail');
-    expect(screen.getByRole('textbox', { name: 'Measuring point' })).toHaveValue('16');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry' }));
+    await pickPoint();
+    expect(mocks.points).toHaveBeenNthCalledWith(2, '00010066', '');
   });
 
-  it('ignores a point-list response after the dialog closes and reopens', async () => {
+  it('ignores late results after dismissing the automatic list and changing equipment', async () => {
     let resolve: (value: unknown[]) => void = () => undefined;
     mocks.points.mockReturnValueOnce(new Promise<unknown[]>(r => { resolve = r; }));
-    mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Select equipment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Equipment' }), { target: { value: '00020077' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
-    await act(async () => resolve([{ position: 'OLD', description: 'Old equipment result', category: 'M', point: '16' }]));
+    mount(); selectEquipment();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    const input = screen.getByRole('textbox', { name: 'Equipment' });
+    fireEvent.change(input, { target: { value: '00020077' } }); fireEvent.blur(input);
+    await screen.findByText('Bearing temperature');
+    await act(async () => resolve([{ position: 'OLD', description: 'Old equipment result', category: 'M', point: '99' }]));
     expect(screen.queryByText('Old equipment result')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getByLabelText('Equipment')).toHaveValue('00020077');
+    expect(mocks.points).toHaveBeenLastCalledWith('00020077', '');
+  });
+
+  it('does not reopen a dismissed dialog when its pending request finishes', async () => {
+    let resolve: (value: unknown[]) => void = () => undefined;
+    mocks.points.mockReturnValueOnce(new Promise<unknown[]>(r => { resolve = r; }));
+    mount(); selectEquipment();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await act(async () => resolve([{ position: 'OLD', description: 'Dismissed result', category: 'M', point: '16' }]));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dismissed result')).not.toBeInTheDocument();
   });
 
   it('keeps equipment optional and sends only existing document values to Save', async () => {
@@ -151,11 +158,12 @@ describe('Measuring Document equipment context', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Measuring point' }), { target: { value: '16' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByText('SAP Pump detail');
-    const counterReading = screen.getAllByPlaceholderText('0.00')[0];
-    if (!counterReading) throw new Error('Counter reading input missing');
-    fireEvent.change(counterReading, { target: { value: '70' } });
+    const input = screen.getAllByPlaceholderText('0.00')[0];
+    if (!input) throw new Error('Counter reading input missing');
+    fireEvent.change(input, { target: { value: '70' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ point: '16', position: 'BEARING', shortText: '', reading: '70', afterTask: false }));
+    expect(mocks.points).not.toHaveBeenCalled();
   });
 
   it('does not let an old point reply overwrite newly entered equipment', async () => {
@@ -163,20 +171,20 @@ describe('Measuring Document equipment context', () => {
     mocks.detail.mockReturnValueOnce(new Promise(r => { resolve = r; }));
     mount();
     const point = screen.getByRole('textbox', { name: 'Measuring point' });
-    fireEvent.change(point, { target: { value: '16' } });
-    fireEvent.blur(point);
+    fireEvent.change(point, { target: { value: '16' } }); fireEvent.blur(point);
     fireEvent.change(screen.getByRole('textbox', { name: 'Equipment' }), { target: { value: 'NEW-EQUIPMENT' } });
     await act(async () => resolve({ found: true, detail, message: '' }));
     expect(screen.getByRole('textbox', { name: 'Equipment' })).toHaveValue('NEW-EQUIPMENT');
     expect(screen.queryByText('SAP Pump detail')).not.toBeInTheDocument();
   });
 
-  it('ignores a point-list response after the equipment restriction changes', async () => {
+  it('invalidates an in-flight manual restriction search after Back', async () => {
     let resolve: (value: unknown[]) => void = () => undefined;
     const fetch = vi.fn().mockReturnValue(new Promise<unknown[]>(r => { resolve = r; }));
     render(<MeasuringPointF4Dialog initialEquipment="00010066" onEquipmentChange={() => undefined} onSelect={() => undefined} fetchPositions={fetch} />);
     fireEvent.click(screen.getByRole('button', { name: 'Search measuring point' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
     fireEvent.change(screen.getByLabelText('Equipment'), { target: { value: '00020077' } });
     await act(async () => resolve([{ position: 'OLD', description: 'Outdated result', category: 'M', point: '16' }]));
     expect(screen.queryByText('Outdated result')).not.toBeInTheDocument();

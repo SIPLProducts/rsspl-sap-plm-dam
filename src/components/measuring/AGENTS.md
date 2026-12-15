@@ -1,0 +1,2 @@
+# Measuring Point F4
+- Keep automatic Equipment searches and manual restrictions in the same dialog transport, with explicit current Equipment arguments, request-sequence guards and same-Equipment result reuse, so selection cannot use stale state or duplicate a list read; never extend document Save payloads.

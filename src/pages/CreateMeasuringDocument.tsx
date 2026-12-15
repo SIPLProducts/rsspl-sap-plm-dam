@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, X, FileText, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getCurrentRole } from '@/lib/roles';
 import Swal from 'sweetalert2';
-import { MeasuringPointF4Dialog } from '@/components/measuring/MeasuringPointF4Dialog';
+import { MeasuringPointF4Dialog, type MeasuringPointF4Handle } from '@/components/measuring/MeasuringPointF4Dialog';
 import { useRef } from 'react';
 import { fetchMeasuringEquipmentPoints } from '@/lib/sapMeasuringEquipmentPoints';
 import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
@@ -76,6 +76,8 @@ const CreateMeasuringDocument = () => {
   const [mpMsg, setMpMsg] = useState('');
   const [mpLoading, setMpLoading] = useState(false);
   const [equipment, setEquipment] = useState({ code: '', description: '' });
+  const pointHelp = useRef<MeasuringPointF4Handle>(null);
+  const committedEquipment = useRef('');
   const mpSeq = useRef(0);
   const lastFetched = useRef('');
   const changeEquipment = (code: string, description = '') => {
@@ -86,6 +88,19 @@ const CreateMeasuringDocument = () => {
       setPointError(false);
     }
     setEquipment({ code, description });
+  };
+  const editEquipment = (code: string) => {
+    committedEquipment.current = '';
+    pointHelp.current?.invalidate();
+    changeEquipment(code);
+  };
+  const selectEquipment = (code: string, description = equipment.description) => {
+    const selected = code.trim();
+    if (selected && selected === committedEquipment.current && selected === equipment.code.trim()) return;
+    changeEquipment(code, description);
+    if (!selected || selected === committedEquipment.current) return;
+    committedEquipment.current = selected;
+    pointHelp.current?.searchEquipment(selected, description);
   };
   const changePoint = (point: string) => {
     ++mpSeq.current; lastFetched.current = ''; setMpLoading(false); setMpMsg(''); setMp(null);
@@ -125,15 +140,15 @@ const CreateMeasuringDocument = () => {
         <Card className="glass-card px-4 py-2">
           <Row label="Equipment">
             <div className={`flex items-center gap-1 ${W_STD}`}>
-              <Input aria-label="Equipment" value={equipment.code} onChange={e => changeEquipment(e.target.value)} className={`${FIELD} min-w-0 flex-1`} />
-              <SapF4PickerButton field="equnr" label="Equipment" onSelect={(value, text) => changeEquipment(value, text ?? '')} />
+              <Input aria-label="Equipment" value={equipment.code} onChange={e => editEquipment(e.target.value)} onBlur={e => selectEquipment(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); selectEquipment(e.currentTarget.value); } }} className={`${FIELD} min-w-0 flex-1`} />
+              <SapF4PickerButton field="equnr" label="Equipment" onSelect={(value, text) => selectEquipment(value, text ?? '')} />
             </div>
             {equipment.description && <ReadText>{equipment.description}</ReadText>}
           </Row>
           <Row label="Measuring point *">
             <div className={`relative ${W_STD}`}>
               <Input aria-label="Measuring point" autoFocus value={init.point} onChange={(e) => changePoint(e.target.value)} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
-              <MeasuringPointF4Dialog initialEquipment={equipment.code} initialEquipmentDescription={equipment.description} onEquipmentChange={changeEquipment} fetchPositions={fetchMeasuringEquipmentPoints} onSelect={(point) => { changePoint(point); void loadPoint(point); }} />
+              <MeasuringPointF4Dialog ref={pointHelp} initialEquipment={equipment.code} initialEquipmentDescription={equipment.description} onEquipmentChange={changeEquipment} fetchPositions={fetchMeasuringEquipmentPoints} onSelect={(point) => { changePoint(point); void loadPoint(point); }} />
             </div>
             {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
             {mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}
