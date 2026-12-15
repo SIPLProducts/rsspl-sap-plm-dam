@@ -1,18 +1,16 @@
 import { orderConfirmationStatus } from '@/lib/orderConfirmationStatus';
 import { buildMassCreatePayload, parseMassCreateResponse, pickMassCreateConfig } from '@/lib/orderConfirmationMassCreate';
 import { callSapViaProxy } from '@/lib/sapConfig';
-import { buildMassCancelPayload, parseMassCancelResponse, pickMassCancelConfig } from '@/lib/orderConfirmationMassCancel';
 import { buildLineColumns, formatLineCell, READ_ONLY_LINE_KEYS, lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { groupOrderConfirmationFields, UNIT_PARTNER } from '@/lib/orderConfirmationLayout';
 import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
-import { Search, Save, X, Ban, FileText } from 'lucide-react';
+import { Search, Save, X, FileText } from 'lucide-react';
 import OrderConfirmationActualDataDialog from '@/components/order-confirmation/OrderConfirmationActualDataDialog';
 import { toast } from 'sonner';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -204,13 +202,14 @@ const OrderConfirmation = () => {
   };
   const tickedIndexes = [...selectedLines].sort((a, b) => a - b);
   const openActualData = () => { if (tickedIndexes.length === 0) { toast.error('Tick at least one line first'); return; } if (selectedIndex === null || !selectedLines.has(selectedIndex)) setSelectedIndex(tickedIndexes[0]); setActualDataOpen(true); };
+  /* Cancellation is disabled on Order Confirmation; the separate Cancel screen remains active.
   const cancellingRef = useRef(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const handleCancelConfirmations = async (confirmed = false) => {
     if (cancellingRef.current || savingRef.current) return;
     const cfg = pickMassCancelConfig(loadSapConfigs());
     if (!cfg) { toast.error('No active Cancel Confirmations API (POST with ACTION "MASS_CANCEL") configured in API Settings.'); return; }
-    const ops = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
+    const ops = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails.OPERATIONS as any[] : [];
     const lines = ops.filter((_, i) => selectedLines.has(i));
     const order = String(orderDetails?.AUFNR || form.AUFNRD || '');
     if (!order || !lines.length) { toast.error('Select at least one line to cancel'); return; }
@@ -231,6 +230,7 @@ const OrderConfirmation = () => {
       toast.error(err instanceof Error ? err.message : 'Failed to cancel confirmation');
     } finally { cancellingRef.current = false; setSaving(false); }
   };
+  */
 
   const handleConfirm = async () => {
     if (saving) return;
@@ -395,21 +395,8 @@ const OrderConfirmation = () => {
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
         {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving || selectedLines.size === 0}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
-        {stage === 'lines' && <Button variant="destructive" onClick={() => handleCancelConfirmations()} disabled={saving || selectedLines.size === 0}><Ban className="h-4 w-4 mr-1" /> Cancel Confirmation</Button>}
         <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel confirmation</AlertDialogTitle>
-            <AlertDialogDescription>Cancel {selectedLines.size} confirmation(s) for order {String(orderDetails?.AUFNR || form.AUFNRD || '')}?</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>No</AlertDialogCancel>
-            <AlertDialogAction onClick={() => handleCancelConfirmations(true)}>Yes, cancel</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {stage === 'start' ? (
         <div className="max-w-xl overflow-hidden rounded-lg border border-border bg-card shadow-sm">

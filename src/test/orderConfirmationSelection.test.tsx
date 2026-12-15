@@ -138,4 +138,18 @@ describe('Order Confirmation record selection', () => {
     expect(body.CONFIRMATIONS.map((line: any) => line.OPERATION)).toEqual(['0010', '0020', '0030']);
     expect(Object.keys(body)).toEqual(['ACTION', 'ORDER', 'CONFIRMATIONS']);
   });
+
+  it('sends only confirmation creation even when a cancellation API is configured', async () => {
+    const { loadSapConfigs } = await import('@/lib/sapConfig');
+    const table = await openTable();
+    vi.mocked(loadSapConfigs).mockReturnValueOnce([
+      fixture.createConfig,
+      { ...fixture.createConfig, id: 'mass-cancel', name: 'Cancel Confirmations', bodyTemplate: JSON.stringify({ ACTION: 'MASS_CANCEL', ORDER: '', CONFIRMATIONS: [] }) },
+    ] as ReturnType<typeof loadSapConfigs>);
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select all records' }));
+    expect(fixture.send).not.toHaveBeenCalled();
+    await saveBody();
+
+    expect(fixture.send.mock.calls.map(([, body]) => body.ACTION)).toEqual(['MASS_CREATE']);
+  });
 });
