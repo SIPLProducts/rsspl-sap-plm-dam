@@ -71,7 +71,7 @@ export const buildFetchDisplayOverview = (body: unknown): ConfirmationOverview |
   for (const r of rows) {
     const op = [s(pick(r, 'operation')), s(pick(r, 'suboperation', 'sub_operation'))].filter(Boolean).join(' / ');
     if (op) {
-      current = { op, description: s(pick(r, 'description', 'operationDescription', 'operation_short_text')),
+      current = { op, description: s(pick(r, 'description') ?? pick(r, 'operationDescription', 'operation_short_text')),
         execStart: displayDate(pick(r, 'executionStartDate')), execEnd: displayDate(pick(r, 'executionEndDate')),
         forecastWork: zeroBlank(pick(r, 'forecastWork')), work: zeroBlank(pick(r, 'work')),
         earliestStart: displayDate(pick(r, 'earliestStartDate')), latestStart: displayDate(pick(r, 'latestStartDate')),

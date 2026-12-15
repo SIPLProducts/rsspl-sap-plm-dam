@@ -16,6 +16,49 @@ beforeEach(() => { localStorage.clear(); call.mockReset(); });
 afterEach(cleanup);
 
 describe('CANCEL_CONFIRMATION PUT', () => {
+  it('prioritizes the highlighted description key regardless of response key order', () => {
+    const group = buildFetchDisplayOverview({ ...overview, confirmations: [
+      { operation: '0020', operationDescription: '', description: 'test for order confirmation 1512' },
+      { confirmationNo: '136141', confirmationCounter: '23', operationDescription: 'Unrelated operation text', description: '3hrs completed' },
+      { confirmationNo: '136141', confirmationCounter: '24', operationDescription: '', description: 'remaining 1hr' },
+    ] })?.operations[0];
+    expect(group?.description).toBe('test for order confirmation 1512');
+    expect(group?.lines.map(line => line.description)).toEqual(['3hrs completed', 'remaining 1hr']);
+  });
+  it('preserves the existing operation alias only when description is absent', () => {
+    const groups = buildFetchDisplayOverview({ ...overview, confirmations: [
+      { operation: '0010', operationDescription: 'Existing alias' },
+      { operation: '0020', operationDescription: 'Must not fill a blank', description: '' },
+    ] })?.operations;
+    expect(groups?.map(group => group.description)).toEqual(['Existing alias', '']);
+  });
+  it('reads each order descriptions from its matching response without changing lookup requests', async () => {
+    localStorage.setItem('sap_api_configs', JSON.stringify([read, write]));
+    call.mockImplementation(async (_config: SapApiConfig, payload: { ORDER: string }) => ({ status: 200, headers: {}, body: JSON.stringify({
+      order: payload.ORDER, confirmations: payload.ORDER === '210000000315' ? [
+        { operation: '0020', operationDescription: '', description: 'test for order confirmation 1512' },
+        { confirmationNo: '136141', confirmationCounter: '23', description: '3hrs completed' },
+        { confirmationNo: '136141', confirmationCounter: '24', description: 'remaining 1hr' },
+      ] : [
+        { operation: '0030', operationDescription: '', description: 'Second order operation' },
+        { confirmationNo: '136142', confirmationCounter: '1', description: 'Second order confirmation' },
+      ],
+    }) }));
+    render(<OrderConfirmationCancel />);
+    fireEvent.change(screen.getByLabelText('Order'), { target: { value: '210000000315' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByText('3hrs completed');
+    expect(screen.getByText('test for order confirmation 1512')).toBeInTheDocument();
+    expect(screen.getByText('remaining 1hr')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Order'), { target: { value: '210000000316' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByText('Second order confirmation');
+    expect(screen.queryByText('3hrs completed')).not.toBeInTheDocument();
+    expect(call.mock.calls.map(([config, payload]) => [config.id, payload])).toEqual([
+      [read.id, { ACTION: 'FETCH_DISPLAY', ORDER: '210000000315', CANCEL: 'X' }],
+      [read.id, { ACTION: 'FETCH_DISPLAY', ORDER: '210000000316', CANCEL: 'X' }],
+    ]);
+  });
   it('maps each confirmation description separately from operation and record type text', () => {
     const response = { ...overview, confirmations: [
       { operation: '0020', description: 'Operation Description test' },
