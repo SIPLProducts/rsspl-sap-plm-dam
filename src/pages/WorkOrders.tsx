@@ -27,6 +27,8 @@ import { matchesCreatedDateRange } from '@/lib/workOrderDateFilter';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
+import type { NotificationCompleteReference } from '@/lib/sapNotificationComplete';
+import { WorkOrderTechCompleteDialog } from '@/components/work-orders/WorkOrderTechCompleteDialog';
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
 import { techCancelWorkOrder, selectWorkOrderTechCancelConfig } from '@/lib/sapWorkOrderTechCancel';
@@ -67,6 +69,8 @@ const WorkOrders = () => {
   const [releasing, setReleasing] = useState(false);
   const [techCompleteAvailable, setTechCompleteAvailable] = useState(false);
   const [techCompleting, setTechCompleting] = useState(false);
+  const [techCompleteTarget, setTechCompleteTarget] = useState<{ orderNumber: string; notificationNumber: string } | null>(null);
+  const techSubmitting = useRef(false);
   const [businessCompleteAvailable, setBusinessCompleteAvailable] = useState(false);
   const [businessCompleting, setBusinessCompleting] = useState(false);
   const [cancelBusinessAvailable, setCancelBusinessAvailable] = useState(false);
@@ -141,34 +145,40 @@ const WorkOrders = () => {
     }
   }, [selectedOrder, releasing, fetchWorkOrders]);
 
-  const handleTechComplete = useCallback(async () => {
+  const openTechComplete = useCallback(() => {
     const order = selectedOrder?.trim();
-    if (!order || techCompleting) return;
-    const confirmation = await Swal.fire({
-      title: 'Technical Completion',
-      text: `Technically complete Work Order ${order} in SAP?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Technical Completion',
-      cancelButtonText: 'Cancel',
-    });
-    if (!confirmation.isConfirmed) return;
+    const selected = sapWorkOrders.find(row => row.OrderNumber === order);
+    if (!selected || techSubmitting.current) return;
+    const notificationNumber = String(selected.SapResponse ? workOrderValueAtPath(selected.SapResponse, 'QMNUM') ?? selected.NotificationNumber : selected.NotificationNumber).trim();
+    setTechCompleteTarget({ orderNumber: selected.OrderNumber, notificationNumber });
+  }, [selectedOrder, sapWorkOrders]);
+
+  const handleTechComplete = useCallback(async (reference: NotificationCompleteReference) => {
+    if (!techCompleteTarget || techSubmitting.current) return;
+    techSubmitting.current = true;
     setTechCompleting(true);
     try {
-      const business = await technicallyCompleteWorkOrder(order);
+      const business = await technicallyCompleteWorkOrder({ ...techCompleteTarget, reference });
       let refreshMessage: string | undefined;
       try {
         await fetchWorkOrders();
       } catch {
         refreshMessage = 'The action was sent, but refreshing the work order list failed. Use Refresh to reload.';
       }
+      setTechCompleteTarget(null);
+      // Let the Radix dialog and its focus trap finish before opening the SAP result.
+      await new Promise<void>(resolve => window.setTimeout(resolve, 220));
       await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business, refreshMessage });
     } catch (err) {
+      setTechCompleteTarget(null);
+      // Let the Radix dialog and its focus trap finish before opening the SAP result.
+      await new Promise<void>(resolve => window.setTimeout(resolve, 220));
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Technical Completion failed', data: {} });
     } finally {
+      techSubmitting.current = false;
       setTechCompleting(false);
     }
-  }, [selectedOrder, techCompleting, fetchWorkOrders]);
+  }, [techCompleteTarget, fetchWorkOrders]);
 
   const handleBusinessComplete = useCallback(async () => {
     const order = selectedOrder?.trim();
@@ -495,7 +505,7 @@ const WorkOrders = () => {
                   variant="teal"
                   size="sm"
                   aria-label="Technically complete selected work order"
-                  onClick={handleTechComplete}
+                  onClick={openTechComplete}
                 >
                   {techCompleting ? <RingSpinner className="h-3.5 w-3.5 mr-1 " /> : <CheckCircle className="h-3.5 w-3.5 mr-1" />} Technical Completion
                 </Button>
@@ -644,6 +654,14 @@ const WorkOrders = () => {
           </Table>
         </CardContent>
       </Card>
+      <WorkOrderTechCompleteDialog
+        open={Boolean(techCompleteTarget)}
+        orderNumber={techCompleteTarget?.orderNumber || ''}
+        notificationNumber={techCompleteTarget?.notificationNumber || ''}
+        busy={techCompleting}
+        onCancel={() => { if (!techSubmitting.current) setTechCompleteTarget(null); }}
+        onConfirm={reference => { void handleTechComplete(reference); }}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
+import { isValidCompleteReference, type NotificationCompleteReference } from '@/lib/sapNotificationComplete';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -26,16 +27,30 @@ export const selectWorkOrderTechCompleteConfig = (configs: SapApiConfig[], syste
   return candidates[0];
 };
 
-export const buildWorkOrderTechCompletePayload = (config: SapApiConfig, orderNumber: string) => {
-  const order = orderNumber.trim();
+export type WorkOrderTechCompleteInput = {
+  orderNumber: string;
+  notificationNumber: string;
+  reference: NotificationCompleteReference;
+};
+
+export const buildWorkOrderTechCompletePayload = (config: SapApiConfig, input: WorkOrderTechCompleteInput) => {
+  const order = input.orderNumber.trim();
+  const notification = input.notificationNumber.trim();
   if (!order) throw new Error('Select a Work Order first');
+  if (!notification) throw new Error('The selected Work Order has no Notification Number. No Technical Completion request was sent.');
+  if (!isValidCompleteReference(input.reference)) throw new Error('Enter a valid Reference Date and Reference Time. No Technical Completion request was sent.');
   const payload = buildRequestBody(config);
   const root = record(payload);
   const techKey = keyFor(root, 'TECHCOMPLETED');
   const tech = techKey ? record(root[techKey]) : {};
-  const orderKey = keyFor(tech, 'AUFNR');
-  if (!techKey || !orderKey) throw new Error('The Work Order Technical Completion API must configure TECHCOMPLETED.AUFNR in its request body');
-  tech[orderKey] = order;
+  if (!techKey) throw new Error('The Work Order Technical Completion API must configure TECHCOMPLETED.AUFNR in its request body');
+  const values = {
+    AUFNR: order,
+    TECO_REF_DATE: input.reference.refDate,
+    TECO_REF_TIME: input.reference.refTime,
+    QMNUM: notification,
+  };
+  for (const [name, value] of Object.entries(values)) tech[keyFor(tech, name) || name] = value;
   return { ...root, [techKey]: tech };
 };
 
@@ -78,11 +93,11 @@ export const getSapWorkOrderTechCompleteBusinessResult = (body: unknown): WorkOr
   };
 };
 
-export const technicallyCompleteWorkOrder = async (orderNumber: string) => {
+export const technicallyCompleteWorkOrder = async (input: WorkOrderTechCompleteInput) => {
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem());
   if (!config) throw new Error('No active Work Order Technical Completion PUT API is configured for this SAP system');
-  const result = await callSapViaProxy(config, buildWorkOrderTechCompletePayload(config, orderNumber));
+  const result = await callSapViaProxy(config, buildWorkOrderTechCompletePayload(config, input));
   if (result.status < 200 || result.status >= 300) {
     throw new Error(result.body || `Work Order Technical Completion failed (${result.status})`);
   }

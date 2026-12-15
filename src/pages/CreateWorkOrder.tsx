@@ -44,6 +44,7 @@ import Swal from 'sweetalert2';
 import { buildRequestBody, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, findActiveConfig, getActiveConfigs, getActiveSapSystem, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
+import { currentCompleteReference } from '@/lib/sapNotificationComplete';
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
 import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
@@ -307,7 +308,11 @@ const CreateWorkOrder = () => {
     if (!confirmation.isConfirmed) return;
     setTechCompleting(true);
     try {
-      const business = await technicallyCompleteWorkOrder(order);
+      const business = await technicallyCompleteWorkOrder({
+        orderNumber: order,
+        notificationNumber: form.NotificationNumber,
+        reference: currentCompleteReference(),
+      });
       await showNotificationActionAlert({ success: business.success && !business.failed, message: business.message, data: business });
     } catch (err) {
       await showNotificationActionAlert({ success: false, message: err instanceof Error ? err.message : 'Work Order Technical Completion failed', data: {} });
