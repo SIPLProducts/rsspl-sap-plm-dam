@@ -14,6 +14,7 @@ import { useRef } from 'react';
 import { fetchMeasuringEquipmentPoints } from '@/lib/sapMeasuringEquipmentPoints';
 import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
 import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
+import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
 
 const FIELD = '!h-8 !py-1 text-sm';
 const W_STD = 'w-full sm:w-[260px]';
@@ -74,8 +75,17 @@ const CreateMeasuringDocument = () => {
   const [mp, setMp] = useState<MeasuringPointDetail | null>(null);
   const [mpMsg, setMpMsg] = useState('');
   const [mpLoading, setMpLoading] = useState(false);
+  const [equipment, setEquipment] = useState({ code: '', description: '' });
   const mpSeq = useRef(0);
   const lastFetched = useRef('');
+  const changeEquipment = (code: string, description = '') => {
+    ++mpSeq.current; lastFetched.current = ''; setMpLoading(false); setMpMsg(''); setMp(null);
+    setEquipment({ code, description });
+  };
+  const changePoint = (point: string) => {
+    ++mpSeq.current; lastFetched.current = ''; setMpLoading(false); setMpMsg(''); setMp(null);
+    setInit(prev => ({ ...prev, point })); setPointError(false);
+  };
   const loadPoint = async (raw: string) => {
     const point = raw.trim();
     if (!point || point === lastFetched.current) return;
@@ -86,7 +96,11 @@ const CreateMeasuringDocument = () => {
       const r = await fetchMeasuringPoint(point);
       if (seq !== mpSeq.current) return;
       setMp(r.detail); setMpMsg(r.found ? '' : r.message);
-      if (r.detail?.position) setDoc(d => ({ ...d, position: r.detail!.position }));
+      const detail = r.detail;
+      if (detail) {
+        setEquipment({ code: detail.equipment, description: detail.equipmentText });
+        if (detail.position) setDoc(d => ({ ...d, position: detail.position }));
+      }
     } catch (e) {
       if (seq !== mpSeq.current) return;
       setMp(null); setMpMsg(e instanceof Error ? e.message : String(e)); lastFetched.current = '';
@@ -104,10 +118,17 @@ const CreateMeasuringDocument = () => {
       </PageHeader>
       <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); goNext(); }}>
         <Card className="glass-card px-4 py-2">
+          <Row label="Equipment">
+            <div className={`flex items-center gap-1 ${W_STD}`}>
+              <Input aria-label="Equipment" value={equipment.code} onChange={e => changeEquipment(e.target.value)} className={`${FIELD} min-w-0 flex-1`} />
+              <SapF4PickerButton field="equnr" label="Equipment" onSelect={(value, text) => changeEquipment(value, text ?? '')} />
+            </div>
+            {equipment.description && <ReadText>{equipment.description}</ReadText>}
+          </Row>
           <Row label="Measuring point *">
             <div className={`relative ${W_STD}`}>
-              <Input autoFocus value={init.point} onChange={(e) => { setInit({ ...init, point: e.target.value }); setPointError(false); }} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
-              <MeasuringPointF4Dialog fetchPositions={fetchMeasuringEquipmentPoints} onSelect={(point) => { setInit(prev => ({ ...prev, point })); setPointError(false); void loadPoint(point); }} />
+              <Input aria-label="Measuring point" autoFocus value={init.point} onChange={(e) => changePoint(e.target.value)} onBlur={(e) => void loadPoint(e.target.value)} className={`${FIELD} pr-8 ${pointError ? 'border-destructive' : ''}`} placeholder="Point ID" />
+              <MeasuringPointF4Dialog initialEquipment={equipment.code} initialEquipmentDescription={equipment.description} onEquipmentChange={changeEquipment} fetchPositions={fetchMeasuringEquipmentPoints} onSelect={(point) => { changePoint(point); void loadPoint(point); }} />
             </div>
             {pointError && <span className="text-xs text-destructive">Measuring point is required</span>}
             {mpLoading && <span className="text-xs text-muted-foreground">Fetching from SAP…</span>}
