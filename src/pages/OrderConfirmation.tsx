@@ -196,6 +196,12 @@ const OrderConfirmation = () => {
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [actualDataOpen, setActualDataOpen] = useState(false);
+  const operationCount = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails.OPERATIONS.length : 0;
+  const allLinesSelected = operationCount > 0 && selectedLines.size === operationCount;
+  const someLinesSelected = selectedLines.size > 0 && !allLinesSelected;
+  const toggleAllLines = (checked: boolean) => {
+    setSelectedLines(checked ? new Set(Array.from({ length: operationCount }, (_, index) => index)) : new Set());
+  };
   const tickedIndexes = [...selectedLines].sort((a, b) => a - b);
   const openActualData = () => { if (tickedIndexes.length === 0) { toast.error('Tick at least one line first'); return; } if (selectedIndex === null || !selectedLines.has(selectedIndex)) setSelectedIndex(tickedIndexes[0]); setActualDataOpen(true); };
   const cancellingRef = useRef(false);
@@ -427,13 +433,13 @@ const OrderConfirmation = () => {
           <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-1.5"><span className="text-sm font-semibold">Time confirmation</span><Button size="sm" variant="outline" onClick={openActualData} disabled={selectedLines.size === 0}><FileText className="h-4 w-4 mr-1" /> Actual Data</Button></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th ref={el => { headRefs.current[0] = el; }} style={frozenCell(0, true, false).style} className={`p-2 w-8 text-left ${frozenCell(0, true, false).className}`} />{lineColumns.map((c, i) => { const pos = i + 1; const fz = frozenCell(pos, true, false); return <Fragment key={c.key}><th ref={el => { headRefs.current[pos] = el; }} style={fz.style} className={`p-2 text-left ${fz.className}`}>{c.label}</th>{c.key === statusAfterKey && <th className="p-2 text-left">Status</th>}</Fragment>; })}</tr></thead>
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th ref={el => { headRefs.current[0] = el; }} style={frozenCell(0, true, false).style} className={`p-2 w-24 min-w-24 text-left ${frozenCell(0, true, false).className}`}><div className="flex items-center gap-2"><Checkbox aria-label="Select all records" checked={allLinesSelected ? true : someLinesSelected ? 'indeterminate' : false} onCheckedChange={value => toggleAllLines(value === true)} /><span className="font-medium">Select All</span></div></th>{lineColumns.map((c, i) => { const pos = i + 1; const fz = frozenCell(pos, true, false); return <Fragment key={c.key}><th ref={el => { headRefs.current[pos] = el; }} style={fz.style} className={`p-2 text-left ${fz.className}`}>{c.label}</th>{c.key === statusAfterKey && <th className="p-2 text-left">Status</th>}</Fragment>; })}</tr></thead>
               <tbody>{orderDetails.OPERATIONS.map((op: any, index: number) => {
                 const active = selectedLines.has(index);
                 const selectFz = frozenCell(0, false, active);
                 return (
                   <tr key={`${op.ACTIVITY}-${index}`} onClick={() => { setSelectedIndex(index); pickOperation(op); }} onDoubleClick={() => { setSelectedLines(prev => new Set(prev).add(index)); setSelectedIndex(index); pickOperation(op); setActualDataOpen(true); }} className={`group cursor-pointer border-t border-border hover:bg-muted/40 ${active ? 'bg-primary/10' : ''}`}>
-                    <td style={selectFz.style} className={`p-1.5 ${selectFz.className}`} onClick={e => e.stopPropagation()}><Checkbox aria-label="Select line" checked={selectedLines.has(index)} onCheckedChange={v => setSelectedLines(prev => { const n = new Set(prev); if (v === true) n.add(index); else n.delete(index); return n; })} /></td>
+                    <td style={selectFz.style} className={`p-1.5 ${selectFz.className}`} onClick={e => e.stopPropagation()}><Checkbox aria-label={`Select line ${index + 1}`} checked={selectedLines.has(index)} onCheckedChange={v => setSelectedLines(prev => { const n = new Set(prev); if (v === true) n.add(index); else n.delete(index); return n; })} /></td>
                     {lineColumns.map((c, i) => { const fz = frozenCell(i + 1, false, active); return <Fragment key={c.key}><td style={fz.style} className={`p-1.5 ${fz.className}`} onClick={e => { if (!READ_ONLY_LINE_KEYS.has(c.key)) e.stopPropagation(); }}>{
                       READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
                       : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />

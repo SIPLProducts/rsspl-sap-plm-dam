@@ -1,0 +1,141 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OrderConfirmation from '@/pages/OrderConfirmation';
+
+const fixture = vi.hoisted(() => ({
+  details: {
+    AUFNR: '250000000002',
+    KTEXT: 'Test',
+    MASS_FETCH: true,
+    OPERATIONS: [
+      { CONFIRMATION_NUMBER: '135629', OPERATION: '0010', OPERATION_SHORT_TEXT: 'Gearbox Oil', PLANT: '3750', ACTUAL_WORK: '1' },
+      { CONFIRMATION_NUMBER: '135630', OPERATION: '0020', OPERATION_SHORT_TEXT: 'Belt Check', PLANT: '3750', ACTUAL_WORK: '2' },
+      { CONFIRMATION_NUMBER: '135631', OPERATION: '0030', OPERATION_SHORT_TEXT: 'Bearings Check', PLANT: '3750', ACTUAL_WORK: '3' },
+    ],
+  },
+  createConfig: {
+    id: 'mass-create',
+    name: 'Mass Confirmations',
+    method: 'POST',
+    status: 'Active',
+    bodyTemplate: JSON.stringify({ ACTION: 'MASS_CREATE', ORDER: '', CONFIRMATIONS: [{ OPERATION: '', SUB_OPERATION: '', PLANT: '', CONFIRMATION_INPUT: { ACTUAL_WORK: '' } }] }),
+  },
+  fetchDetails: vi.fn(),
+  send: vi.fn(),
+}));
+
+vi.mock('@/lib/sapConfig', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/sapConfig')>()),
+  fetchSapConfigs: vi.fn().mockResolvedValue([]),
+  loadSapConfigs: vi.fn().mockReturnValue([]),
+  callSapViaProxy: fixture.send,
+}));
+
+vi.mock('@/lib/sapOrderConfirmation', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/sapOrderConfirmation')>()),
+  pickMassFetchConfig: vi.fn().mockReturnValue({ id: 'mass-fetch', name: 'Mass Fetch', method: 'POST', status: 'Active' }),
+  callOrderConfirmationMassFetch: fixture.fetchDetails,
+}));
+
+vi.mock('@/lib/orderConfirmationMassCreate', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/orderConfirmationMassCreate')>()),
+  pickMassCreateConfig: vi.fn().mockReturnValue(fixture.createConfig),
+}));
+
+beforeEach(() => {
+  fixture.fetchDetails.mockReset().mockImplementation(async () => ({
+    status: 200,
+    isHtml: false,
+    body: '',
+    orderDetails: structuredClone(fixture.details),
+  }));
+  fixture.send.mockReset().mockResolvedValue({
+    status: 200,
+    headers: {},
+    body: JSON.stringify([{ STATUS: 'TRUE', MSGTXT: 'Confirmation saved' }]),
+  });
+});
+
+afterEach(() => cleanup());
+
+const openTable = async () => {
+  const { container } = render(<MemoryRouter><OrderConfirmation /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Work Order Number'), { target: { value: '250000000002' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Fetch' }));
+  await screen.findByRole('columnheader', { name: 'Op. Text' });
+  return within(container.querySelector('table') as HTMLElement);
+};
+
+const saveBody = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(fixture.send).toHaveBeenCalledTimes(1));
+  const body = fixture.send.mock.calls[0][1];
+  await waitFor(() => expect(fixture.fetchDetails).toHaveBeenCalledTimes(2));
+  return body;
+};
+
+describe('Order Confirmation record selection', () => {
+  it('selects multiple individual records without sending a write', async () => {
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 3' }));
+
+    expect(table.getByRole('checkbox', { name: 'Select line 1' })).toBeChecked();
+    expect(table.getByRole('checkbox', { name: 'Select line 2' })).not.toBeChecked();
+    expect(table.getByRole('checkbox', { name: 'Select line 3' })).toBeChecked();
+    expect(table.getByRole('checkbox', { name: 'Select all records' })).toHaveAttribute('aria-checked', 'mixed');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(fixture.send).not.toHaveBeenCalled();
+  });
+
+  it('selects and clears every record from the header checkbox', async () => {
+    const table = await openTable();
+    const selectAll = table.getByRole('checkbox', { name: 'Select all records' });
+    fireEvent.click(selectAll);
+
+    for (let line = 1; line <= 3; line += 1) expect(table.getByRole('checkbox', { name: `Select line ${line}` })).toBeChecked();
+    expect(selectAll).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(selectAll);
+    for (let line = 1; line <= 3; line += 1) expect(table.getByRole('checkbox', { name: `Select line ${line}` })).not.toBeChecked();
+    expect(selectAll).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(fixture.send).not.toHaveBeenCalled();
+  });
+
+  it('updates Select All when one selected record is deselected', async () => {
+    const table = await openTable();
+    const selectAll = table.getByRole('checkbox', { name: 'Select all records' });
+    fireEvent.click(selectAll);
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 2' }));
+
+    expect(selectAll).toHaveAttribute('aria-checked', 'mixed');
+    expect(table.getByRole('checkbox', { name: 'Select line 1' })).toBeChecked();
+    expect(table.getByRole('checkbox', { name: 'Select line 2' })).not.toBeChecked();
+    expect(table.getByRole('checkbox', { name: 'Select line 3' })).toBeChecked();
+  });
+
+  it('saves only the individually selected records in the existing request structure', async () => {
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 3' }));
+    const body = await saveBody();
+
+    expect(body.ACTION).toBe('MASS_CREATE');
+    expect(body.ORDER).toBe('250000000002');
+    expect(body.CONFIRMATIONS.map((line: any) => line.OPERATION)).toEqual(['0010', '0030']);
+    expect(body.CONFIRMATIONS.map((line: any) => line.CONFIRMATION_INPUT.ACTUAL_WORK)).toEqual(['1', '3']);
+  });
+
+  it('saves every record after Select All without adding request fields', async () => {
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select all records' }));
+    const body = await saveBody();
+
+    expect(body.ACTION).toBe('MASS_CREATE');
+    expect(body.ORDER).toBe('250000000002');
+    expect(body.CONFIRMATIONS.map((line: any) => line.OPERATION)).toEqual(['0010', '0020', '0030']);
+    expect(Object.keys(body)).toEqual(['ACTION', 'ORDER', 'CONFIRMATIONS']);
+  });
+});
