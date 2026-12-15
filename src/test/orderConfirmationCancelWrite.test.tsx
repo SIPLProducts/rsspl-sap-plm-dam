@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { SapApiConfig } from '@/lib/sapConfig';
 import { buildCancelConfirmationPayload, parseCancelConfirmationResult, pickCancelConfirmationConfig, pickCancelDisplayConfig, pickConfirmationDetailConfig, pickFetchDisplayConfig } from '@/lib/sapOrderConfirmation';
 import OrderConfirmationCancel from '@/pages/OrderConfirmationCancel';
+import { buildFetchDisplayOverview } from '@/lib/orderConfirmationDisplay';
 
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock('@/lib/sapConfig', async original => ({ ...await original<object>(), callSapViaProxy: call, fetchSapConfigs: async () => [] }));
@@ -15,6 +16,24 @@ beforeEach(() => { localStorage.clear(); call.mockReset(); });
 afterEach(cleanup);
 
 describe('CANCEL_CONFIRMATION PUT', () => {
+  it('maps each confirmation description separately from operation and record type text', () => {
+    const response = { ...overview, confirmations: [
+      { operation: '0020', description: 'Operation Description test' },
+      { confirmationNo: '136141', confirmationCounter: '23', description: 'Work pending yet to confirm', recordType: 'I20', recordTypeDescription: 'Partial Confirmation' },
+      { confirmationNo: '136141', confirmationCounter: '24', description: 'still 9 hour work', recordType: 'I40', recordTypeDescription: 'Final Confirmation' },
+    ] };
+    const group = buildFetchDisplayOverview(response)?.operations[0];
+    expect(group?.description).toBe('Operation Description test');
+    expect(group?.lines.map(line => line.description)).toEqual(['Work pending yet to confirm', 'still 9 hour work']);
+    expect(group?.lines.map(line => line.typeText)).toEqual(['Partial Confirmation', 'Final Confirmation']);
+  });
+  it('keeps missing confirmation descriptions blank rather than using operation text', () => {
+    const group = buildFetchDisplayOverview({ ...overview, confirmations: [
+      { operation: '0020', description: 'Operation Description test' },
+      { confirmationNo: '136141', confirmationCounter: '23', recordType: 'I20' },
+    ] })?.operations[0];
+    expect(group?.lines[0].description).toBe('');
+  });
   it('sends the exact selected operation and counter with the entered reason', () => {
     expect(buildCancelConfirmationPayload(write, '210000000315', 'Incorrect confirmation posted', [{ operation: '0020', counter: '23' }])).toEqual({ ACTION: 'CANCEL_CONFIRMATION', ORDER: '210000000315', REASON: 'Incorrect confirmation posted', CONFIRMATIONS: [{ OPERATION: '0020', COUNTER: '23' }] });
   });

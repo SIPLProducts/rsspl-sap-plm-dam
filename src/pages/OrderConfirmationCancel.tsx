@@ -141,7 +141,7 @@ const OrderConfirmationCancel = () => {
                             <td className="border-r border-border/60 bg-muted px-2 text-center"><Checkbox aria-label={`Select confirmation ${g.op} line ${l.counter}`} checked={on} disabled={!can || cancelling} onCheckedChange={() => toggle(k)} /></td>
                             {blanks(1)}<td className={cell}>{l.counter}</td><td className={cell}>{tick(l.finalConf)}</td><td className={cell}>{tick(l.clearRes)}</td>
                             <td className={cell}>{l.postingDate}</td><td className={cell}>{l.workCenter}</td><td className={`${cell} text-right`}>{l.actualWork}</td>
-                            <td className={cell}>{l.unit}</td><td className={cell} /><td className={cell}>{l.type}</td><td className={cell}>{recordTypeText(l.type, l.typeText)}</td>
+                            <td className={cell}>{l.unit}</td><td className={cell}>{l.description}</td><td className={cell}>{l.type}</td><td className={cell}>{recordTypeText(l.type, l.typeText)}</td>
                           </tr>
                         );
                       })}
