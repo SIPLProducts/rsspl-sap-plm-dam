@@ -1058,7 +1058,7 @@ const CreateWorkOrder = () => {
   const hasPm03Operation = operations.some((_, idx) => operationControlKey(idx) === 'PM03');
   const baseOperationColumns = hasPm03Operation ? operationColumns : operationColumns.filter(c => !c.pm03Only);
   const visibleOperationColumns = isEditMode ? baseOperationColumns : baseOperationColumns.filter(c => !(c.aliases ?? []).some(isActivityTypeKey) && !(c.field && isActivityTypeKey(c.field.key)));
-  const componentColumns = arrangeComponentColumns(fieldsBySection('components'));
+  const componentColumns = arrangeComponentColumns(fieldsBySection('components'), isDisplayMode);
   // Operations tab shows only the fixed SAP layout columns; other keys stay in the payload.
   const extraOperationKeys: string[] = [];
   void HIDDEN_OPERATION_KEYS;
