@@ -177,3 +177,5 @@
 - [x] Update Requisition Letter HOD Reject to REJECTION_REMARKS; 22 focused tests and signed-in controlled-response checks verify RGP/NRGP payloads, required remarks, exact SAP message and refreshed REJECTED status. Approve/Revoke and Gate Pass unchanged; no live SAP writes.
 - [x] Add current WEB_USER to Requisition Letter GET list/detail requests for both types; 49 focused tests and signed-in controlled-response browser checks verify WEB_USER=2001, type isolation and loaded records. Gate Pass and report APIs unchanged; live SAP not verified.
 - [x] Hide the Gate Pass approval summary table (Level / Code / Description / Approver) on the Display screen for RGP and NRGP, in addition to Create and the three approval-level screens; Change keeps it. Focused tests cover both types on every tab.
+
+- [x] Add response-only Inspected next to Inspect in Result Recording; retain SAP zero/missing counts and existing post-Save GET refresh. 18 focused tests and signed-in test-user controlled sample checks verify two Saves, refreshed counts and unchanged writes; live SAP/QAS not tested.
