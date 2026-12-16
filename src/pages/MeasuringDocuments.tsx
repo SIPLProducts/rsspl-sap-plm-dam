@@ -186,7 +186,8 @@ const MeasuringDocuments = () => {
                 {tableColumns.map((heading, index) => {
                   const position = index + 1;
                   const frozen = frozenCell(position, true);
-                  return <TableHead key={heading} ref={cell => { headRefs.current[position] = cell; }} style={frozen.style} className={`text-[10px] uppercase whitespace-nowrap ${frozen.className}`}>{heading}</TableHead>;
+                  const headerGroup = position >= 4 && position <= 7 ? 'context' : position >= 8 && position <= 10 ? 'values' : 'identity';
+                  return <TableHead key={heading} data-header-group={headerGroup} ref={cell => { headRefs.current[position] = cell; }} style={frozen.style} className={`text-[10px] uppercase whitespace-nowrap ${frozen.className}`}>{heading}</TableHead>;
                 })}
               </TableRow>
             </TableHeader>

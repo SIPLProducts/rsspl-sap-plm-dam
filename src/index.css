@@ -15,6 +15,8 @@
     --spinner: 217 91% 55%;
     --primary-foreground: 0 0% 100%;
     --measuring-table-header: 162 70% 14%;
+    --measuring-table-header-context: 184 65% 23%;
+    --measuring-table-header-values: 207 45% 30%;
     --measuring-table-header-foreground: 150 30% 97%;
     --secondary: 152 30% 92%;
     --secondary-foreground: 160 40% 14%;
@@ -358,6 +360,12 @@ html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1
   table.measuring-documents-table thead th.sticky {
     background: hsl(var(--measuring-table-header)) !important;
     color: hsl(var(--measuring-table-header-foreground)) !important;
+  }
+  table.measuring-documents-table thead th[data-header-group='context'] {
+    background: hsl(var(--measuring-table-header-context)) !important;
+  }
+  table.measuring-documents-table thead th[data-header-group='values'] {
+    background: hsl(var(--measuring-table-header-values)) !important;
   }
   table.measuring-documents-table thead [role='checkbox'] {
     border-color: hsl(var(--measuring-table-header-foreground));
