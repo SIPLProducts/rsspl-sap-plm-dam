@@ -43,6 +43,14 @@ const openDocument = async (path: string) => {
   await waitFor(() => expect(screen.getByDisplayValue('100000219')).toBeInTheDocument());
 };
 
+/** Screens without a Gate Pass list (Change) load the document through the number box. */
+const openByLookup = async (path: string) => {
+  render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/gate-pass/:type/:tab" element={<GatePassScreen />} /></Routes></MemoryRouter>);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '4000000004' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(() => expect(screen.getByDisplayValue('100000219')).toBeInTheDocument());
+};
+
 describe('Gate Pass approval summary table visibility', () => {
   for (const [type, kind] of [['returnable', 'RGP'], ['non-returnable', 'NRGP']] as const) {
     it(`${type} ${kind} creator never shows the summary before or after generation`, async () => {
@@ -74,8 +82,13 @@ describe('Gate Pass approval summary table visibility', () => {
       });
     }
 
-    it(`${type} ${kind} display still shows the approval summary table`, async () => {
+    it(`${type} ${kind} display does not show the approval summary table`, async () => {
       await openDocument(`/gate-pass/${type}/display`);
+      expect(approvalSummaryHeaders()).toHaveLength(0);
+    });
+
+    it(`${type} ${kind} change still shows the approval summary table`, async () => {
+      await openByLookup(`/gate-pass/${type}/change`);
       expect(approvalSummaryHeaders().map(h => h.textContent)).toEqual(['Level', 'Code', 'Description', 'Approver']);
     });
   }
