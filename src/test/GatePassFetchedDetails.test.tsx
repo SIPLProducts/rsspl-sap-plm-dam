@@ -59,6 +59,19 @@ describe('Gate Pass complete detail lookup', () => {
     await screen.findByText('Gate Pass not found: 4000000099');
     expect(call).not.toHaveBeenCalled();
   });
+  for (const status of ['', 'REJECTED']) {
+    it(`retains explicit list decisions unless detail supplies status ${status}`, async () => {
+      const result = detail('RGP');
+      if (!result.ok) throw new Error(result.message);
+      call.mockResolvedValue({ ...result, header: { ...result.header, gpLevel: '1' },
+        approvals: [{ level: '1', code: 'S1', desc: 'Store Incharge', approver: '2000', approverName: '', date: '', status }] });
+      await open('returnable', 'store-incharge');
+      fireEvent.click(screen.getByRole('button', { name: 'View' }));
+      await screen.findByDisplayValue('Hyderabad');
+      expect(screen.getByText(status ? 'Rejected' : 'Approved')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Approve$/ })).toBeDisabled();
+    });
+  }
   for (const result of [{ ok: false, message: 'Not authorized' }, detail('RGP', '4000000099'), detail('NRGP')]) {
     it(`blocks failed or mismatched GP details ${JSON.stringify(result)}`, async () => {
       call.mockResolvedValue(result);

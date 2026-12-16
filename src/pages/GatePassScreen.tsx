@@ -158,8 +158,14 @@ const GatePassScreen = () => {
     if (r.header.gpNo !== hit.header.gpNo || r.header.gpType !== kind) {
       setError('SAP returned a different gate pass. Please fetch again.'); return;
     }
-    // Retain explicit user-list stage statuses when detail omits approvals.
-    apply({ ...r, approvals: r.approvals.length ? r.approvals : hit.approvals }); setStep(2);
+    // Detail may contain routing metadata without the explicit list decisions.
+    const approvals: GatePassApproval[] = r.approvals.map(a => {
+      const baseline = hit.approvals.find(b => Number(b.level) === Number(a.level));
+      return { ...a, status: a.status || baseline?.status || '' };
+    });
+    approvals.push(...hit.approvals.filter(a => !approvals.some(b => Number(a.level) === Number(b.level))));
+    apply({ ...r, header: { ...r.header, gpStatus: r.header.gpStatus || hit.header.gpStatus,
+      gpLevel: r.header.gpLevel || hit.header.gpLevel, status: r.header.status || hit.header.status }, approvals }); setStep(2);
   };
   const viewGp = async (hit: Ok) => {
     if (loading || listLoading) return;
