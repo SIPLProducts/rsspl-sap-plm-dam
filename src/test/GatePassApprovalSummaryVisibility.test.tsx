@@ -85,6 +85,11 @@ describe('Gate Pass approval summary table visibility', () => {
     it(`${type} ${kind} display does not show the approval summary table`, async () => {
       await openDocument(`/gate-pass/${type}/display`);
       expect(approvalSummaryHeaders()).toHaveLength(0);
+      for (const name of ['Store Incharge', 'Plant SCM Head', 'Plant Head']) {
+        expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+      }
+      expect(screen.getAllByRole('button', { name: 'Print' }).every(button => !(button as HTMLButtonElement).disabled)).toBe(true);
+      expect(call.mock.calls.map(args => args.slice(1, 4))).toEqual([[kind, 'FETCH_GP', '4000000004']]);
     });
 
     it(`${type} ${kind} change still shows the approval summary table`, async () => {
