@@ -52,15 +52,16 @@ for (const body of [{ user: '', password: 'valid' }, { user: 'a'.repeat(41), pas
     assert(response.status === 400, 'Validation changed');
   });
 }
-Deno.test('offline login reads settings and forwards exact SAP login then returns active user', async () => {
+for (const endpoint of ['/dam/login/login?sap-client=300', '/pr/login/login']) {
+Deno.test(`offline login forwards exact ${endpoint} then returns active user`, async () => {
   const calls = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
     const address = new URL(String(url));
     calls.push({ url: address, options });
     const json = (value) => Response.json(value);
-    if (address.origin === 'http://qas-test.invalid' && address.pathname === '/rest/v1/sap_api_configs') return json([{
-      status: 'Active', method: 'POST', endpoint_path: '/pr/login/login', body_template: '{"LOGIN":{}}',
+    if (address.origin === 'http://qas-test.invalid' && address.pathname === '/rest/v1/sap_api_configs') return json([{ status: 'Active', method: 'POST', endpoint_path: '/pr/login/login', body_template: '{"LOGIN":{}}', auth_type: 'Basic Auth' }, {
+      status: 'Active', method: 'POST', endpoint_path: endpoint, body_template: '{"LOGIN":{}}',
       auth_type: 'Basic Auth', timeout: '30000',
     }]);
     if (address.origin === 'http://qas-test.invalid' && address.pathname === '/rest/v1/sap_systems') return json([{
@@ -81,11 +82,12 @@ Deno.test('offline login reads settings and forwards exact SAP login then return
     assert(writes.length === 1, 'Login replayed');
     const sent = JSON.parse(writes[0].options.body);
     assert(JSON.stringify(sent.body) === JSON.stringify({ LOGIN: { USER: 'LOCALTEST', PASSWORD: 'test-only' } }), 'Login payload changed');
-    assert(sent.method === 'POST' && sent.url === 'http://sap-test.invalid/pr/login/login', 'SAP routing changed');
+    assert(sent.method === 'POST' && sent.url === `http://sap-test.invalid${endpoint}`, 'SAP routing changed');
     assert(writes[0].options.headers['x-proxy-secret'] === 'test-only', 'Proxy authentication lost');
     assert(calls.length === 4, 'Unexpected service calls');
   } finally { globalThis.fetch = originalFetch; }
 });
+}
 for (const name of ['demo-admin-session', 'sharvi-ai']) {
   Deno.test(`${name} bootstraps offline with its existing CORS preflight`, async () => {
     let callback;

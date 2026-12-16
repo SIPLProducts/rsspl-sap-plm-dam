@@ -6,7 +6,7 @@ import { z } from 'npm:zod@3'
 const Body = z.object({ user: z.string().trim().min(1).max(40), password: z.string().min(1).max(100) })
 const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy'
 const pick = (own?: string | null, global?: string | null) => (own && own.trim() ? own : global || '')
-const isLoginAddress = (r: any) => r.status === 'Active' && String(r.method).toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(r.endpoint_path || '')
+const isLoginAddress = (r: any) => r.status === 'Active' && String(r.method).toUpperCase() === 'POST' && /\/(?:dam|pr)\/login\/login(\?|$)/i.test(r.endpoint_path || '')
 const hasLoginKey = (r: any) => /"LOGIN"\s*:/i.test(String(r.body_template || ''))
 
 Deno.serve(async (req) => {
@@ -21,11 +21,12 @@ Deno.serve(async (req) => {
       db.from('sap_systems').select('*').order('created_at', { ascending: true }),
       db.from('sap_middleware_settings').select('*').order('created_at', { ascending: true }).limit(1),
     ])
-    const list = cfgs ?? []
-    const cfg = list.find((r: any) => isLoginAddress(r) && hasLoginKey(r))
-      ?? list.find((r: any) => isLoginAddress(r) && /login/i.test(r.name || '') && !/create|edit|delete|user/i.test(r.name || ''))
-    if (!cfg) return json({ error: 'No active Login API (POST /pr/login/login) is set up in API Settings.' }, 404)
-    const sys = (systems ?? []).find((s: any) => s.is_active) ?? ((systems ?? []).length === 1 ? systems![0] : undefined)
+    const cfg = ['dam', 'pr'].map(namespace => (cfgs ?? []).filter((r: any) => new RegExp(`/${namespace}/login/login(\\?|$)`, 'i').test(r.endpoint_path || '')))
+      .map(candidates => candidates.find((r: any) => isLoginAddress(r) && hasLoginKey(r))
+        ?? candidates.find((r: any) => isLoginAddress(r) && /login/i.test(r.name || '') && !/create|edit|delete|user/i.test(r.name || '')))
+      .find(Boolean)
+    if (!cfg) return json({ error: 'No active Login API (POST /dam/login/login) is set up in API Settings.' }, 404)
+    const sys = (systems ?? []).find((s: any) => s.is_active) ?? ((systems ?? []).length === 1 ? systems?.[0] : undefined)
     const mw: any = (mws ?? [])[0] ?? {}
     const baseUrl = pick(/^https?:\/\/sap-server:8000\/?$/i.test(cfg.base_url || '') ? '' : cfg.base_url, sys?.base_url)
     const username = pick(cfg.username, sys?.username), password = pick(cfg.password, sys?.password)

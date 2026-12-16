@@ -10,8 +10,8 @@
       "sha256": "4feca35a028728ad90fe247644d580db9d6beda5d04eb3b1d97b72358c99e975"
     },
     "sap-login/index.ts": {
-      "sha256": "a036336716cb3b85359f8e743d0b04eaacd44d3e913b94fbe016b0da71f06218",
-      "sourceSha256": "c480b805d9fc2d8fbd7df6a724a5d2ac6102bebcfc056e20df0751e65b2b8ecd"
+      "sha256": "fb958143d32a663e1eede55029f3f7deddc2d2ca495424e26471839840d8f42e",
+      "sourceSha256": "35ddb009051e47cea0233a87276366ae327daba0a6f4ad5a2ec29382eeafcde1"
     },
     "demo-admin-session/index.ts": {
       "sha256": "7c2b727a304f6536ec130446cb218559bc74838512c6c11c4fe84667b031bee4",

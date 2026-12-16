@@ -24726,7 +24726,7 @@ var import_npm_zod_3 = __toESM(require_zod(), 1);
 var Body = import_npm_zod_3.z.object({ user: import_npm_zod_3.z.string().trim().min(1).max(40), password: import_npm_zod_3.z.string().min(1).max(100) });
 var RENDER_PROXY_URL = "https://mb21sapapis.onrender.com/proxy";
 var pick = (own, global3) => own && own.trim() ? own : global3 || "";
-var isLoginAddress = (r) => r.status === "Active" && String(r.method).toUpperCase() === "POST" && /\/pr\/login\/login(\?|$)/i.test(r.endpoint_path || "");
+var isLoginAddress = (r) => r.status === "Active" && String(r.method).toUpperCase() === "POST" && /\/(?:dam|pr)\/login\/login(\?|$)/i.test(r.endpoint_path || "");
 var hasLoginKey = (r) => /"LOGIN"\s*:/i.test(String(r.body_template || ""));
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: import_cors.corsHeaders });
@@ -24740,10 +24740,9 @@ Deno.serve(async (req) => {
       db.from("sap_systems").select("*").order("created_at", { ascending: true }),
       db.from("sap_middleware_settings").select("*").order("created_at", { ascending: true }).limit(1)
     ]);
-    const list = cfgs ?? [];
-    const cfg = list.find((r) => isLoginAddress(r) && hasLoginKey(r)) ?? list.find((r) => isLoginAddress(r) && /login/i.test(r.name || "") && !/create|edit|delete|user/i.test(r.name || ""));
-    if (!cfg) return json({ error: "No active Login API (POST /pr/login/login) is set up in API Settings." }, 404);
-    const sys = (systems ?? []).find((s) => s.is_active) ?? ((systems ?? []).length === 1 ? systems[0] : void 0);
+    const cfg = ["dam", "pr"].map((namespace) => (cfgs ?? []).filter((r) => new RegExp(`/${namespace}/login/login(\\?|$)`, "i").test(r.endpoint_path || ""))).map((candidates) => candidates.find((r) => isLoginAddress(r) && hasLoginKey(r)) ?? candidates.find((r) => isLoginAddress(r) && /login/i.test(r.name || "") && !/create|edit|delete|user/i.test(r.name || ""))).find(Boolean);
+    if (!cfg) return json({ error: "No active Login API (POST /dam/login/login) is set up in API Settings." }, 404);
+    const sys = (systems ?? []).find((s) => s.is_active) ?? ((systems ?? []).length === 1 ? systems?.[0] : void 0);
     const mw = (mws ?? [])[0] ?? {};
     const baseUrl = pick(/^https?:\/\/sap-server:8000\/?$/i.test(cfg.base_url || "") ? "" : cfg.base_url, sys?.base_url);
     const username = pick(cfg.username, sys?.username), password = pick(cfg.password, sys?.password);

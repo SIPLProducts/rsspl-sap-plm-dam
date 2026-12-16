@@ -1,4 +1,4 @@
-/** SAP Login API (POST /pr/login/login with a LOGIN body) and the signed-in SAP session. */
+/** SAP Login API (POST /dam/login/login with a LOGIN body) and the signed-in SAP session. */
 import type { SapApiConfig } from './sapConfig';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -16,11 +16,13 @@ const hasLoginKey = (c: SapApiConfig) => {
   return typeof b === 'string' && /"LOGIN"\s*:/i.test(b);
 };
 const isLoginAddress = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && /\/(?:dam|pr)\/login\/login(\?|$)/i.test(c.endpointPath || '');
 
-/** Login API = active POST to /pr/login/login whose template has LOGIN; else one named like "Login". Never a Create/Edit/Delete User config. */
+/** Login API = active POST to /dam/login/login whose template has LOGIN; else one named like "Login". Never a Create/Edit/Delete User config. */
 export const pickLoginConfig = (configs: SapApiConfig[]) =>
-  configs.find(c => isLoginAddress(c) && hasLoginKey(c)) ?? configs.find(c => isLoginAddress(c) && /login/i.test(c.name || '') && !/create|edit|delete|user/i.test(c.name || ''));
+  ['dam', 'pr'].map(namespace => configs.filter(c => new RegExp(`/${namespace}/login/login(\\?|$)`, 'i').test(c.endpointPath || '')))
+    .map(candidates => candidates.find(c => isLoginAddress(c) && hasLoginKey(c)) ?? candidates.find(c => isLoginAddress(c) && /login/i.test(c.name || '') && !/create|edit|delete|user/i.test(c.name || '')))
+    .find(Boolean);
 
 export const buildLoginPayload = (user: string, password: string) => ({ LOGIN: { USER: user.trim().toUpperCase(), PASSWORD: password } });
 

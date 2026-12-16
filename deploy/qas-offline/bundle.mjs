@@ -10,6 +10,19 @@ const root = path.resolve(here, '../..');
 const require = createRequire(import.meta.url);
 const output = path.join(here, 'functions');
 const pins = JSON.parse(await readFile(path.join(here, 'package.json'), 'utf8')).dependencies;
+// Refuse shared parent dependencies when the isolated frozen install is missing.
+for (const [name, version] of Object.entries(pins)) {
+  let directory = path.dirname(require.resolve(name));
+  let resolvedVersion;
+  while (directory !== path.dirname(directory)) {
+    try {
+      const pkg = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
+      if (pkg.name === name) { resolvedVersion = pkg.version; break; }
+    } catch { /* continue to the package root */ }
+    directory = path.dirname(directory);
+  }
+  if (resolvedVersion !== version) throw new Error(`Pinned ${name}@${version} required; run bun install --cwd deploy/qas-offline --frozen-lockfile`);
+}
 const resolver = {
   name: 'pinned-deno-imports',
   setup(builder) {

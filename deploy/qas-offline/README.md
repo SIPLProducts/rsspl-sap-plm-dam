@@ -2,6 +2,14 @@
 
 This is **self-hosted QAS deployment material**, not a change to the running Lovable Cloud functions or the frontend. No Production settings, credentials, databases, or containers are modified.
 
+## Dedicated DAM login configuration
+
+SAP has confirmed `/dam/login/login`. The updated login and User Management selectors recognize this address and prefer it over configured legacy `/pr/login/login` candidates. Legacy compatibility is configuration selection only: failed DAM requests are never replayed against PR. Payloads and affirmative SAP success checks are unchanged; Plant F4 is unchanged because its DAM replacement has not been confirmed.
+
+On QAS, configure an **Active POST Login API** in API Settings with endpoint `/dam/login/login?sap-client=300` (use your actual SAP client) and body template `{"LOGIN":{"USER":"","PASSWORD":""}}`. Save the correct SAP host/technical credentials and middleware configuration separately. Merely deploying the bundle does not add this API to the QAS database or switch DEV to QAS; a 401 connection test still requires credential/proxy-secret diagnosis.
+
+After pulling this update, back up and replace **only `volumes/functions/sap-login/index.ts`** with `deploy/qas-offline/functions/sap-login/index.ts`, then restart the QAS `functions` service using the existing Compose directory. The already-installed router/jose/event worker need no changes for this endpoint correction. Update the QAS frontend through its existing deployment process to include the User Management selector change. No Cloud/Production function is deployed by this package.
+
 ## What is fixed locally
 
 The repository contains standalone bundles for `sap-login`, `demo-admin-session`, `sharvi-ai`, and the complete `jose` JWT library. They have **no external module imports**. The build pins library versions in `package.json` and `bun.lock`, includes their transitive dependencies and license notices, and records SHA-256 checksums in `manifest.json`.
@@ -27,7 +35,7 @@ The offline tests start Deno with an empty cache, `--no-remote`, `--no-npm`, `--
 
 `sharvi-ai` uses the built-in `Deno.serve` adapter only in its generated bundle; its current `serve(handler)` invocation retains port 8000. Its business AI request still needs access to the AI service. Likewise login needs access to QAS's database/API and internal SAP middleware. Offline dependency loading does not mean those services can be disconnected.
 
-Local results: 20 offline worker/router tests, three staging/orchestration checks and six existing login/access regressions passed. The real preview login screen was also tested against the bundled handler with controlled settings and SAP replies: invalid password was rejected, valid input reached the dashboard with the expected user/plant/role, with no page errors or live SAP writes. Independent code review found no retained defects. Neither QAS nor Production was deployed or modified.
+Local results: 21 offline worker/router tests, three staging/orchestration checks and 21 focused login/User Management regressions passed. The real preview login screen was also tested against the bundled handler with controlled settings and SAP replies: invalid password was rejected, valid input reached the dashboard with the expected user/plant/role, with no page errors or live SAP writes. Independent code review found no retained defects. Neither QAS nor Production was deployed or modified.
 
 ## Stage using your actual QAS router
 
