@@ -108,7 +108,7 @@ const GatePassScreen = () => {
   };
   useEffect(() => {
     const seq = ++listSeq.current;
-    setStep(1); setPasses(null); setError(''); setListError('');
+    setStep(1); setPasses(null); setError(''); setListError(''); setLoading(false);
     if (!kind || !userListScreen) return;
     setListLoading(true);
     void readPasses(kind).then(data => { if (seq === listSeq.current) setPasses(data); })
@@ -149,6 +149,25 @@ const GatePassScreen = () => {
     apply(r); setStep(2);
   };
   const loadLetter = () => doLookup('Fetch RL', 'FETCH_RL');
+  const openGp = async (hit: Ok, seq: number) => {
+    // Letter-only Display records have no GP to fetch. Preserve their print gate.
+    if (!hit.header.gpNo) { apply(hit); setStep(2); return; }
+    const r = await call('Display', 'FETCH_GP', hit.header.gpNo);
+    if (seq !== listSeq.current) return;
+    if (!r.ok) { setError(r.message); return; }
+    if (r.header.gpNo !== hit.header.gpNo || r.header.gpType !== kind) {
+      setError('SAP returned a different gate pass. Please fetch again.'); return;
+    }
+    // Retain explicit user-list stage statuses when detail omits approvals.
+    apply({ ...r, approvals: r.approvals.length ? r.approvals : hit.approvals }); setStep(2);
+  };
+  const viewGp = async (hit: Ok) => {
+    if (loading || listLoading) return;
+    setLookup(hit.header.gpNo || hit.header.rlNo); setLoading(true); setError('');
+    const seq = listSeq.current;
+    try { await openGp(hit, seq); }
+    finally { if (seq === listSeq.current) setLoading(false); }
+  };
   const loadGp = async () => {
     if (!userListScreen) return doLookup('Display', 'FETCH_GP');
     if (!lookup.trim() || loading || listLoading) return;
@@ -159,7 +178,7 @@ const GatePassScreen = () => {
       if (seq !== listSeq.current) return;
       setPasses(data);
       const hit = data.find(r => r.header.gpNo === lookup.trim() || (tab === 'display' && r.header.rlNo === lookup.trim()));
-      if (hit) { apply(hit); setStep(2); } else setError(`Gate Pass not found: ${lookup.trim()}`);
+      if (hit) await openGp(hit, seq); else setError(`Gate Pass not found: ${lookup.trim()}`);
     } catch (e) { if (seq === listSeq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (seq === listSeq.current) setLoading(false); }
   };
@@ -246,7 +265,7 @@ const GatePassScreen = () => {
           }}>Refresh</Button></div>
           {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
           <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
-            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => void viewGp(r)}>View</Button></td></tr>)}
               {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
             </tbody></table></div>
         </section>}

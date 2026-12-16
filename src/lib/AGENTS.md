@@ -33,3 +33,5 @@
 - Order Confirmation Display prefers the Display Order Confirmation API (active PUT on */dam/iw41/confirmation with ACTION=FETCH_DISPLAY; fallback by that name), grouping `confirmations` rows under the preceding operation row; Mass Fetch is used only when it is absent and never picks FETCH_DISPLAY.
 - Actual Data (Order Confirmation Display) reads via the Confirmation Detail API: active PUT on */dam/iw41/confirmation whose template action is FETCH_CONFIRMATION_DETAIL (fallback name 'actual data'), keeping template key casing; Display sends cancel blank.
 - Measuring Document Reverse API = active PUT to */mes_document/doc with a MEASDOC body; success only on TYPE=S, SAP MESSAGE shown as-is.
+
+- Gate Pass View/lookup requires user-list membership, then matching FETCH_GP details; retain letter-only Display and list approvals when detail omits them, but block failed/mismatched detail to prevent incomplete records enabling actions or Print.

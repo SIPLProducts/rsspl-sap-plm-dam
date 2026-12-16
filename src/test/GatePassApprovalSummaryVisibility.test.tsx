@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import GatePassScreen from '@/pages/GatePassScreen';
+import { parseGatePassReply } from '@/lib/sapGatePass';
 import { parseGatePassList } from '@/lib/sapGatePassList';
 
 const { confirm, call } = vi.hoisted(() => ({ confirm: vi.fn(), call: vi.fn() }));
@@ -22,7 +23,14 @@ vi.mock('@/lib/sapGatePassList', async original => ({
   }], kind),
 }));
 
-beforeEach(() => { vi.clearAllMocks(); confirm.mockResolvedValue({ isConfirmed: true }); });
+beforeEach(() => {
+  vi.clearAllMocks(); confirm.mockResolvedValue({ isConfirmed: true });
+  call.mockImplementation(async (_config, kind, _action, no) => parseGatePassReply({
+    success: true, header: { gpNo: no, gpType: kind, rlNo: '1000000020', plant: '3750' },
+    items: [{ itemNo: '20', matCode: '100000219', matDesc: 'Motor', uom: 'EA', qty: '2' }],
+    approvals: [{ relLevel: '1', relCode: 'S1', relDesc: 'Store Incharge', approver: '2000' }],
+  }, kind));
+});
 afterEach(cleanup);
 
 /** The SAP approval summary table (Level / Code / Description / Approver) rendered by GatePassForm. */

@@ -8,6 +8,7 @@ const reply = (h: Record<string, unknown>, success = 'true') => ({ success, mess
 
 describe('gate pass SAP', () => {
   it('builds each action body', () => {
+    expect(buildGatePassBody('FETCH_GP', '2000', '4000000008')).toEqual({ ACTION: 'FETCH_GP', USERID: '2000', GP_NO: '4000000008' });
     expect(buildGatePassBody('FETCH_RL', 'U', '1000000002')).toEqual({ ACTION: 'FETCH_RL', USERID: 'U', RL_NO: '1000000002' });
     expect(buildGatePassBody('APPROVE_GP', 'U', '4000000002')).toEqual({ ACTION: 'APPROVE_GP', USERID: 'U', GP_NO: '4000000002' });
     expect(buildGatePassBody('UPDATE_GP_REMARKS', 'U', '4', [{ itemNo: '1', remarks: 'x' }])).toEqual({ ACTION: 'UPDATE_GP_REMARKS', USERID: 'U', GP_NO: '4', ITEMS: [{ ITEM_NO: '1', REMARKS: 'x' }] });
@@ -53,6 +54,26 @@ describe('gate pass SAP', () => {
       if (!result.ok) throw new Error(result.message);
       expect(result.items[0]).toMatchObject({ code: 'M1', desc: 'Motor', uom: 'EA', qty: '2', equipmentNo: '10000136', materialType: 'DEFECTIVE' });
       expect(result.items[1]).toMatchObject({ equipmentNo: '10000137', materialType: 'REPAIRED' });
+    });
+  }
+  for (const kind of ['RGP', 'NRGP'] as const) {
+    for (const fields of [
+      { sendAddress: 'Hyderabad', returnDate: '2026-12-17' },
+      { SEND_ADDRESS: 'Hyderabad', RETURN_DATE: '20261217' },
+      { SEND_ADR: 'Hyderabad', RET_DATE: '2026-12-17T00:00:00' },
+      { TO_ADDRESS: 'Hyderabad', returnDate: '2026-12-17' },
+    ]) {
+      it(`maps ${kind} address/date keys ${Object.keys(fields).join(',')}`, () => {
+        const result = parseGatePassReply(reply({ gpType: kind, ...fields }), kind);
+        expect(result.ok && result.header.address).toBe('Hyderabad');
+        expect(result.ok && result.header.returnDate).toBe('2026-12-17');
+      });
+    }
+  }
+  for (const returnDate of ['00000000', '0000-00-00', '0000-00-00T00:00:00', '']) {
+    it(`treats SAP empty date ${returnDate} as blank`, () => {
+      const result = parseGatePassReply(reply({ gpType: 'RGP', returnDate }), 'RGP');
+      expect(result.ok && result.header.returnDate).toBe('');
     });
   }
   it('falls back only to the same type report connection', () => {
