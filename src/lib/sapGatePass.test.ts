@@ -45,6 +45,17 @@ describe('gate pass SAP', () => {
     expect(parseGatePassReply(reply({ gptype: 'NRGP' }), 'RGP').ok).toBe(false);
   });
   for (const kind of ['RGP', 'NRGP'] as const) {
+    for (const key of ['preparedBy', 'Preparedby', 'PREPARED_BY']) {
+      it(`maps ${kind} ${key} independently of requester ID`, () => {
+        const result = parseGatePassReply(reply({ gpType: kind, reqName: '2000', [key]: 'Engineer/Officer' }), kind);
+        expect(result.ok && result.header.preparedBy).toBe('Engineer/Officer');
+        expect(result.ok && result.header.reqName).toBe('2000');
+      });
+    }
+    it(`does not substitute ${kind} requester ID for missing Prepared By`, () => {
+      const result = parseGatePassReply(reply({ gpType: kind, reqName: '2000' }), kind);
+      expect(result.ok && result.header.preparedBy).toBe('');
+    });
     it(`retains ${kind} Equipment No. and Material Type for Display`, () => {
       const result = parseGatePassReply({ ...reply({ gpType: kind }), items: [
         { itemNo: '1', matCode: 'M1', matDesc: 'Motor', uom: 'EA', qty: '2', equipmentNo: '10000136', materialType: 'DEFECTIVE' },

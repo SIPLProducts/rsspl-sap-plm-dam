@@ -21,7 +21,7 @@ vi.mock('@/lib/sapGatePassList', async original => ({
 const detail = (kind: 'RGP' | 'NRGP', gpNo = '4000000008') => parseGatePassReply({
   success: true, message: 'Gate Pass fetched successfully',
   header: { gpNo, gpType: kind, rlNo: '1000000030', sendAddress: 'Hyderabad', returnDate: '2026-12-17',
-    gpStatus: 'PENDING', gpLevel: 2, plant: '3750', passDate: '2026-12-15' },
+    gpStatus: 'PENDING', gpLevel: 2, plant: '3750', passDate: '2026-12-15', reqName: '2000', preparedBy: 'Engineer/Officer' },
   items: [{ itemNo: 1, matCode: '100000016', matDesc: 'Steel Re-bar TMT 08 mm Gr. Fe 500', uom: 'TO', qty: 10 }], approvals: [],
 }, kind);
 
@@ -35,6 +35,17 @@ const open = async (type: string, tab: string) => {
 
 describe('Gate Pass complete detail lookup', () => {
   for (const [type, kind] of [['returnable', 'RGP'], ['non-returnable', 'NRGP']] as const) {
+    for (const tab of ['create', 'change']) {
+      it(`${kind} ${tab} maps Prepared By from SAP rather than requester ID`, async () => {
+        render(<MemoryRouter initialEntries={[`/gate-pass/${type}/${tab}`]}><Routes><Route path="/gate-pass/:type/:tab" element={<GatePassScreen />} /></Routes></MemoryRouter>);
+        fireEvent.change(screen.getByLabelText(/Gate Pass.*No\./), { target: { value: tab === 'create' ? '1000000030' : '4000000008' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+        expect(await screen.findByDisplayValue('Engineer/Officer')).toBeDisabled();
+        expect(screen.queryByDisplayValue('2000')).not.toBeInTheDocument();
+        if (tab === 'create') expect(screen.getByText('Prepared By: Engineer/Officer')).toBeInTheDocument();
+        expect(call).toHaveBeenCalledExactlyOnceWith({ id: 'test' }, kind, tab === 'create' ? 'FETCH_RL' : 'FETCH_GP', tab === 'create' ? '1000000030' : '4000000008', undefined, undefined);
+      });
+    }
     for (const tab of ['display', 'store-incharge', 'plant-scm-head', 'plant-head']) {
       for (const action of ['View', 'Continue']) {
         it(`${kind} ${tab} ${action} fetches complete details, not the blank list header`, async () => {
@@ -42,6 +53,8 @@ describe('Gate Pass complete detail lookup', () => {
           if (action === 'Continue') fireEvent.change(screen.getByLabelText(/Gate Pass No\./), { target: { value: '4000000008' } });
           fireEvent.click(screen.getByRole('button', { name: action }));
           expect(await screen.findByDisplayValue('Hyderabad')).toBeDisabled();
+          expect(screen.getByDisplayValue('Engineer/Officer')).toBeDisabled();
+          expect(screen.queryByDisplayValue('2000')).not.toBeInTheDocument();
           expect(screen.getByDisplayValue('100000016')).toBeDisabled();
           const date = document.querySelector('input[value="2026-12-17"]');
           if (kind === 'RGP') expect(date).toHaveValue('2026-12-17');

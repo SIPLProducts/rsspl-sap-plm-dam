@@ -128,7 +128,7 @@ const GatePassScreen = () => {
 
   const apply = (r: Ok) => {
     const h = r.header;
-    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.reqName });
+    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.preparedBy || '' });
     const items = r.items;
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks, equipmentNo: x.equipmentNo, materialType: x.materialType }));

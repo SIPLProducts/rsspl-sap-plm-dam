@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Map RGP/NRGP Prepared By to SAP preparedBy rather than requester ID; verify supplied response and unchanged requests.
 - [x] Populate Gate Pass Sending To and RGP Return Date from matching FETCH_GP details; normalize response aliases/dates, preserve user-scoped lists, letter-only Display, stage status and write contracts. 74 focused tests and signed-in supplied-response View/Continue checks pass for both types; no live SAP write or QAS deployment.
 - [x] Hide only the approval summary table from both Gate Pass Create screens, including after generation; preserve status line, stage cards, Display/Change and SAP actions. Fourteen focused tests and signed-in controlled-response browser checks pass for RGP and NRGP; no live SAP write or deployment.
 - [x] Fix calibration recorded UNITS/RESVAL mapping, GET-only lot body, post-Save reload, valuation symbols/zero-limit skip, and Usage Decision NUMBER/MSG plus read errors. Focused tests and signed-in supplied-response browser checks verify lot 140000000024, one simulated recording Save with readback, UD view and 200/006 popups, and LIST 101 INFO; no live SAP write or deployment.

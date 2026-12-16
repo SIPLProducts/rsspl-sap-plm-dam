@@ -37,7 +37,7 @@ export const gatePassUserId = (cfg: SapApiConfig) => getSapSession()?.user || re
 export interface GatePassHeader {
   rlNo: string; gpNo: string; gpType: string; gpStatus: string; gpLevel: string; plant: string; plantName: string; department: string;
   passDate: string; order: string; po: string; purpose: string; address: string; returnDate: string; vehicle: string;
-  reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
+  reqName: string; preparedBy?: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
 }
 export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string; equipmentNo?: string; materialType?: string }
 export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string; status?: string }
@@ -64,7 +64,7 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
     gpStatus: pick(h, 'gpStatus'), gpLevel: pick(h, 'gpLevel'), plant: pick(h, 'plant'), plantName: pick(h, 'plantName'),
     department: pick(h, 'department'), passDate: pick(h, 'passDate'), order: pick(h, 'mntnceOrder', 'maintenanceOrder'),
     po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress', 'sendAdr', 'toAddress', 'address'), returnDate: displayDate(pick(h, 'returnDate', 'retDate')),
-    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), reqDate: pick(h, 'reqDate'), hodName: pick(h, 'hodName'),
+    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), preparedBy: pick(h, 'preparedBy'), reqDate: pick(h, 'reqDate'), hodName: pick(h, 'hodName'),
     hodDate: pick(h, 'hodDate'), hodRemarks: pick(h, 'hodRemarks'), status: pick(h, 'status'),
   };
   if (header.gpType && header.gpType !== kind) return { ok: false, message: `This document is a ${header.gpType} gate pass, not ${kind}.` };
