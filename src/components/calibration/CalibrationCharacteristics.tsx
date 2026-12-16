@@ -9,7 +9,10 @@ import { inspectionToleranceResult } from './calibrationRecordingData';
 
 function Valuation({ value }: { value: InspectionValue }) {
   const withinTolerance = inspectionToleranceResult(value);
-  const recorded = value.originalValue.trim() ? value.valuation : '';
+  const original = value.originalValue.trim();
+  const measured = value.measuredValue.trim();
+  const unchanged = original && measured && (original === measured || (Number.isFinite(Number(original)) && Number.isFinite(Number(measured)) && Number(original) === Number(measured)));
+  const recorded = unchanged ? value.valuation : '';
   const result = recorded === 'A' ? true : recorded === 'R' ? false : withinTolerance;
   if (result === null) return <span>{value.valuation || '—'}</span>;
   const label = result ? 'Within tolerance' : 'Outside tolerance';
