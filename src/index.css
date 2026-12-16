@@ -14,10 +14,6 @@
     --primary: 161 94% 30%;
     --spinner: 217 91% 55%;
     --primary-foreground: 0 0% 100%;
-    --measuring-table-header: 162 70% 14%;
-    --measuring-table-header-context: 184 65% 23%;
-    --measuring-table-header-values: 207 45% 30%;
-    --measuring-table-header-foreground: 150 30% 97%;
     --secondary: 152 30% 92%;
     --secondary-foreground: 160 40% 14%;
     --muted: 150 20% 94%;
@@ -354,28 +350,6 @@ html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1
      a scrolled column slides visibly under the pinned headers. */
   table thead th.sticky {
     background: linear-gradient(hsl(var(--muted) / .6), hsl(var(--muted) / .6)), hsl(var(--background)) !important;
-  }
-  /* This table keeps an opaque, contrasting header across its frozen boundary in both themes. */
-  table.measuring-documents-table thead th,
-  table.measuring-documents-table thead th.sticky {
-    background: hsl(var(--measuring-table-header)) !important;
-    color: hsl(var(--measuring-table-header-foreground)) !important;
-  }
-  table.measuring-documents-table thead th[data-header-group='context'] {
-    background: hsl(var(--measuring-table-header-context)) !important;
-  }
-  table.measuring-documents-table thead th[data-header-group='values'] {
-    background: hsl(var(--measuring-table-header-values)) !important;
-  }
-  table.measuring-documents-table thead [role='checkbox'] {
-    border-color: hsl(var(--measuring-table-header-foreground));
-    --ring: var(--measuring-table-header-foreground);
-    --background: var(--measuring-table-header);
-  }
-  table.measuring-documents-table thead [role='checkbox'][data-state='checked'],
-  table.measuring-documents-table thead [role='checkbox'][data-state='indeterminate'] {
-    background: hsl(var(--measuring-table-header-foreground));
-    color: hsl(var(--measuring-table-header));
   }
   table tbody td { padding: .375rem .75rem !important; font-size: 13px; color: hsl(var(--foreground)); }
   table tbody tr { border-bottom: 1px solid hsl(var(--border) / .7); }

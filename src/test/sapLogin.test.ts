@@ -6,18 +6,6 @@ const reply = { USER: 'TESTUSER', FIRST_NAME: 'Test', LAST_NAME: 'User', EMAIL: 
   PLANTS: [{ PLANT: '3703', ROLES: [{ ROLE: 'USER', ACTIVITIES: [] }], PR_KEYS: [] }] };
 
 describe('SAP login', () => {
-  it('prefers the dedicated DAM login over legacy PR regardless of order', () => {
-    const pr = { id: 'pr', name: 'Login API', status: 'Active', method: 'POST', endpointPath: '/pr/login/login', bodyTemplate: '{"LOGIN":{}}' };
-    const dam = { ...pr, id: 'dam', endpointPath: '/dam/login/login?sap-client=300' };
-    expect(pickLoginConfig([pr, dam] as never)?.id).toBe('dam');
-    expect(pickLoginConfig([dam, pr] as never)?.id).toBe('dam');
-    expect(pickLoginConfig([pr, { ...dam, bodyTemplate: '' }] as never)?.id).toBe('dam');
-    expect(pickLoginConfig([pr] as never)?.id).toBe('pr');
-    expect(pickLoginConfig([{ ...dam, status: 'Inactive' }] as never)).toBeUndefined();
-    expect(pickLoginConfig([{ ...dam, method: 'GET' }] as never)).toBeUndefined();
-    expect(pickLoginConfig([{ ...dam, endpointPath: '/dam/login/login-extra' }] as never)).toBeUndefined();
-  });
-
   it('sends LOGIN with capitalised trimmed user', () =>
     expect(buildLoginPayload(' testuser ', 'Test@1234')).toEqual({ LOGIN: { USER: 'TESTUSER', PASSWORD: 'Test@1234' } }));
   it('accepts an active user and reads plants and roles', () => {

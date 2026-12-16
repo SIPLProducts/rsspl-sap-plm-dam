@@ -18,7 +18,6 @@ export function inspectionToleranceResult(value: InspectionValue): boolean | nul
   const measured = numeric(value.measuredValue);
   const lower = numeric(value.lowerLimit);
   const upper = numeric(value.upperLimit);
-  if (lower === 0 && upper === 0) return null;
   if (measured === null || (lower === null && upper === null) || (lower !== null && upper !== null && lower > upper)) return null;
   return (lower === null || measured >= lower) && (upper === null || measured <= upper);
 }
@@ -27,7 +26,6 @@ export interface InspectionCharacteristic {
   characteristics: string;
   specifications: string;
   inspect: string;
-  inspected?: string;
   values: InspectionValue[];
 }
 export interface CalibrationLot {

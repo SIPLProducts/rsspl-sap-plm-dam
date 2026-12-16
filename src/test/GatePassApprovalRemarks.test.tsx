@@ -28,11 +28,11 @@ describe('Gate Pass approval item remarks', () => {
         call.mockImplementation(async (_config, passKind, _action, no, items) => parseGatePassReply({
           success: 'true', message: 'Remarks saved',
           header: { gpNo: no, gpType: passKind, rlNo: '1000000020', plant: '3750' },
-          items: [{ itemNo: items?.[0]?.itemNo ?? '20', matCode: '100000219', matDesc: 'Motor', uom: 'EA', qty: '2', remarks: items?.[0]?.remarks ?? 'Original' }], approvals: [],
+          items: [{ itemNo: items[0].itemNo, matCode: '100000219', matDesc: 'Motor', uom: 'EA', qty: '2', remarks: items[0].remarks }], approvals: [],
         }, passKind));
         render(<MemoryRouter initialEntries={[`/gate-pass/${type}/${stage}`]}><Routes><Route path="/gate-pass/:type/:tab" element={<GatePassScreen />} /></Routes></MemoryRouter>);
         fireEvent.click(await screen.findByRole('button', { name: 'View' }));
-        expect(await screen.findByDisplayValue('100000219')).toBeDisabled();
+        expect(screen.getByDisplayValue('100000219')).toBeDisabled();
         expect(screen.getByDisplayValue('Motor')).toBeDisabled();
         expect(screen.getByDisplayValue('3750')).toBeDisabled();
         expect(screen.getByDisplayValue('2')).toBeDisabled();
@@ -40,7 +40,7 @@ describe('Gate Pass approval item remarks', () => {
         expect(remarks).toBeEnabled();
         fireEvent.change(remarks, { target: { value: 'Checked by approver' } });
         fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
-        await waitFor(() => expect(call).toHaveBeenLastCalledWith(
+        await waitFor(() => expect(call).toHaveBeenCalledExactlyOnceWith(
           { id: 'test' }, kind, 'UPDATE_GP_REMARKS', '4000000004', [{ itemNo: '20', remarks: 'Checked by approver' }], undefined,
         ));
         await waitFor(() => expect(screen.getByDisplayValue('Checked by approver')).toBeEnabled());

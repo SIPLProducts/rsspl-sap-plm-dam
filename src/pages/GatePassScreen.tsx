@@ -108,7 +108,7 @@ const GatePassScreen = () => {
   };
   useEffect(() => {
     const seq = ++listSeq.current;
-    setStep(1); setPasses(null); setError(''); setListError(''); setLoading(false);
+    setStep(1); setPasses(null); setError(''); setListError('');
     if (!kind || !userListScreen) return;
     setListLoading(true);
     void readPasses(kind).then(data => { if (seq === listSeq.current) setPasses(data); })
@@ -128,7 +128,7 @@ const GatePassScreen = () => {
 
   const apply = (r: Ok) => {
     const h = r.header;
-    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.preparedBy || '' });
+    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.reqName });
     const items = r.items;
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks, equipmentNo: x.equipmentNo, materialType: x.materialType }));
@@ -149,31 +149,6 @@ const GatePassScreen = () => {
     apply(r); setStep(2);
   };
   const loadLetter = () => doLookup('Fetch RL', 'FETCH_RL');
-  const openGp = async (hit: Ok, seq: number) => {
-    // Letter-only Display records have no GP to fetch. Preserve their print gate.
-    if (!hit.header.gpNo) { apply(hit); setStep(2); return; }
-    const r = await call('Display', 'FETCH_GP', hit.header.gpNo);
-    if (seq !== listSeq.current) return;
-    if (!r.ok) { setError(r.message); return; }
-    if (r.header.gpNo !== hit.header.gpNo || r.header.gpType !== kind) {
-      setError('SAP returned a different gate pass. Please fetch again.'); return;
-    }
-    // Detail may contain routing metadata without the explicit list decisions.
-    const approvals: GatePassApproval[] = r.approvals.map(a => {
-      const baseline = hit.approvals.find(b => Number(b.level) === Number(a.level));
-      return { ...a, status: a.status || baseline?.status || '' };
-    });
-    approvals.push(...hit.approvals.filter(a => !approvals.some(b => Number(a.level) === Number(b.level))));
-    apply({ ...r, header: { ...r.header, gpStatus: r.header.gpStatus || hit.header.gpStatus,
-      gpLevel: r.header.gpLevel || hit.header.gpLevel, status: r.header.status || hit.header.status }, approvals }); setStep(2);
-  };
-  const viewGp = async (hit: Ok) => {
-    if (loading || listLoading) return;
-    setLookup(hit.header.gpNo || hit.header.rlNo); setLoading(true); setError('');
-    const seq = listSeq.current;
-    try { await openGp(hit, seq); }
-    finally { if (seq === listSeq.current) setLoading(false); }
-  };
   const loadGp = async () => {
     if (!userListScreen) return doLookup('Display', 'FETCH_GP');
     if (!lookup.trim() || loading || listLoading) return;
@@ -184,7 +159,7 @@ const GatePassScreen = () => {
       if (seq !== listSeq.current) return;
       setPasses(data);
       const hit = data.find(r => r.header.gpNo === lookup.trim() || (tab === 'display' && r.header.rlNo === lookup.trim()));
-      if (hit) await openGp(hit, seq); else setError(`Gate Pass not found: ${lookup.trim()}`);
+      if (hit) { apply(hit); setStep(2); } else setError(`Gate Pass not found: ${lookup.trim()}`);
     } catch (e) { if (seq === listSeq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (seq === listSeq.current) setLoading(false); }
   };
@@ -240,7 +215,7 @@ const GatePassScreen = () => {
   const errorList = errors.length > 0 && <Alert variant="destructive"><AlertDescription><ul className="list-disc pl-4">{errors.map(e => <li key={e}>{e}</li>)}</ul></AlertDescription></Alert>;
   const stage = STAGES.find(s => s.key === tab)?.key as GatePassStage | undefined;
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
-  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={stage || tab === 'create' || tab === 'display' ? [] : approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
+  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={stage ? [] : approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
   const canPrint = step === 2 && !loading && !!(tab === 'create' ? form.rlNo : form.gpNo);
   const printButton = <Button variant="outline" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-1 h-4 w-4" />Print</Button>;
   const reset = () => { setStep(1); setErrors([]); setError(''); };
@@ -271,7 +246,7 @@ const GatePassScreen = () => {
           }}>Refresh</Button></div>
           {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
           <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
-            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => void viewGp(r)}>View</Button></td></tr>)}
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
               {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
             </tbody></table></div>
         </section>}

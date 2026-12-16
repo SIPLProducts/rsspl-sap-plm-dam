@@ -42,8 +42,6 @@ const parse = (body: unknown): unknown => {
   }
   for (let i = 0; i < 3; i++) {
     const r = rec(p);
-    const statusCode = get(r, 'STATUS_CODE');
-    if (statusCode && statusCode !== '200') throw new Error(get(r, 'INFO', 'MSG', 'MESSAGE', 'MSGTXT') || 'SAP could not load Calibration data.');
     const status = get(r, 'SUCCESS', 'STATUS').toUpperCase();
     if (['FALSE', 'ERROR', 'FAILURE', 'FAILED'].includes(status) || value(r, 'ERROR')) {
       throw new Error(get(r, 'MESSAGE', 'MSGTXT') || 'SAP could not load Calibration data.');
@@ -96,20 +94,7 @@ export const parseCharacteristics = (body: unknown): InspectionCharacteristic[] 
   const root = detailRecord(body);
   const chars = value(root, 'CHAR');
   if (!Array.isArray(chars)) throw new Error('SAP did not return inspection characteristics.');
-  const results = value(root, 'RESVAL');
-  const recorded = (Array.isArray(results) ? results : []).map(rec);
-  const identity = (v: string) => v.replace(/^0+/, '') || '0';
-  return chars.map(rec).map(c => {
-    const number = get(c, 'CHARNO');
-    const units = value(c, 'UNITS');
-    const matching = recorded.filter(r => identity(get(r, 'INSPCHAR')) === identity(number));
-    const values = Array.isArray(units) && units.length ? units.map(rec).map(u => ({
-      number: get(u, 'NO'), measuredValue: get(u, 'MEASURED_VALUE'), originalValue: get(u, 'ORIGINAL_VALUE'),
-      valuation: get(u, 'VALUATION'), unit: get(u, 'INSP_UNIT_NO'), description: get(u, 'INSP_DESCRIPTION'),
-    })) : matching.map(r => ({ number: get(r, 'RES_NO'), measuredValue: get(r, 'RES_VALUE'),
-      originalValue: get(r, 'ORIGINAL_INPUT'), valuation: get(r, 'RES_VALUAT'), unit: '', description: '' }));
-    return { number, characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), inspected: get(c, 'INSPECTED'), values };
-  });
+  return chars.map(rec).map(c => ({ number: get(c, 'CHARNO'), characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), values: [] }));
 };
 export interface UdCode { code: string; text: string; valuation: string }
 export const parseUdDetail = (body: unknown) => {
@@ -137,9 +122,11 @@ export const fetchRecordingLots = async (f: { plant: string; fromDate: string; t
 };
 export const fetchLotCharacteristics = async (lot: string, oper = '0010') => {
   if (!lot.trim() || !oper.trim()) throw new Error('Inspection Lot and Inspection Operation are required.');
-  const response = await call(RR_ENDPOINT, { GET: { INSPLOT: lot.trim() } });
+  const response = await call(RR_ENDPOINT, { GET: { INSPLOT: lot.trim(), INSPOPER: oper.trim() } });
   const root = detailRecord(response);
   if (get(root, 'INSPLOT') !== lot.trim() || get(root, 'INSPOPER') !== oper.trim()) throw new Error('SAP returned details for a different inspection lot or operation.');
+  const values = value(root, 'RESVAL');
+  if (Array.isArray(values) && values.length) throw new Error('SAP returned recorded values, but their field mapping was not supplied. Provide a populated result-values response to display them safely.');
   return parseCharacteristics(response);
 };
 export const fetchUsageDecisionDetail = async (lot: string) => {
@@ -188,10 +175,10 @@ export const buildRecordingSavePayload = (lot: string, operation: string, chars:
     RES_VALUAT: v.valuation, EXT_NO: v.unit, REMARK: v.description,
   }))),
 });
-const writeResult = async (payload: Rec, fallback: string, endpoint = RR_ENDPOINT, usageSave = false) => {
+const writeResult = async (payload: Rec, fallback: string, endpoint = RR_ENDPOINT) => {
   const root = rec(await call(endpoint, payload));
-  const code = usageSave ? get(root, 'NUMBER') : get(root, 'STATUS_CODE');
-  const msg = usageSave ? get(root, 'MSG', 'INFO', 'MESSAGE', 'MSGTXT') : get(root, 'MESSAGE', 'MSGTXT', 'INFO');
+  const code = get(root, 'STATUS_CODE');
+  const msg = get(root, 'MESSAGE', 'MSGTXT', 'INFO');
   if (code !== '200') throw new Error(msg || fallback);
   return msg;
 };
@@ -214,7 +201,7 @@ export const buildUsageDecisionSavePayload = (lot: string, udCode: string, compl
 export const saveUsageDecision = async (lot: string, udCode: string, completionDate: string) => {
   if (!lot.trim()) throw new Error('Select an inspection lot first.');
   if (!udCode.trim()) throw new Error('Select a UD Code before saving.');
-  return (await writeResult(buildUsageDecisionSavePayload(lot, udCode, completionDate), 'SAP did not confirm the usage decision was saved.', UD_ENDPOINT, true)) || 'Usage decision saved';
+  return (await writeResult(buildUsageDecisionSavePayload(lot, udCode, completionDate), 'SAP did not confirm the usage decision was saved.', UD_ENDPOINT)) || 'Usage decision saved';
 };
 export const submitUsageDecision = async (lot: string) => {
   if (!lot.trim()) throw new Error('Select an inspection lot first.');

@@ -9,18 +9,11 @@ import { getSapSession } from '@/lib/sapLogin';
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v).trim());
-/** SAP mixes camelCase and uppercase underscore keys. */
+/** Case-insensitive key lookup with aliases (SAP mixes rlNo / rlno / rINo, gpLevel / gplevel). */
 const pick = (o: Rec, ...keys: string[]) => {
-  const normalize = (k: string) => k.replace(/_/g, '').toLowerCase();
-  const lower = Object.fromEntries(Object.entries(o).map(([k, v]) => [normalize(k), v]));
-  for (const k of keys) { const v = lower[normalize(k)]; if (v !== undefined && v !== null && s(v) !== '') return s(v); }
+  const lower = Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), v]));
+  for (const k of keys) { const v = lower[k.toLowerCase()]; if (v !== undefined && v !== null && s(v) !== '') return s(v); }
   return '';
-};
-
-const displayDate = (value: string) => {
-  if (!value || /^0{8}$|^0000-00-00/.test(value)) return '';
-  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
-  return compact ? `${compact[1]}-${compact[2]}-${compact[3]}` : value.slice(0, 10);
 };
 
 export type GatePassSapAction = 'FETCH_RL' | 'GENERATE_GP' | 'FETCH_GP' | 'UPDATE_GP_REMARKS' | 'APPROVE_GP' | 'REJECT_GP' | 'REVOKE_GP';
@@ -37,7 +30,7 @@ export const gatePassUserId = (cfg: SapApiConfig) => getSapSession()?.user || re
 export interface GatePassHeader {
   rlNo: string; gpNo: string; gpType: string; gpStatus: string; gpLevel: string; plant: string; plantName: string; department: string;
   passDate: string; order: string; po: string; purpose: string; address: string; returnDate: string; vehicle: string;
-  reqName: string; preparedBy?: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
+  reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
 }
 export interface GatePassItem { itemNo: string; code: string; desc: string; uom: string; qty: string; remarks: string; equipmentNo?: string; materialType?: string }
 export interface GatePassApproval { level: string; code: string; desc: string; approver: string; approverName: string; date: string; status?: string }
@@ -63,8 +56,8 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
     rlNo: pick(h, 'rlNo', 'rlno', 'rINo', 'rIno'), gpNo: pick(h, 'gpNo'), gpType: pick(h, 'gpType').toUpperCase(),
     gpStatus: pick(h, 'gpStatus'), gpLevel: pick(h, 'gpLevel'), plant: pick(h, 'plant'), plantName: pick(h, 'plantName'),
     department: pick(h, 'department'), passDate: pick(h, 'passDate'), order: pick(h, 'mntnceOrder', 'maintenanceOrder'),
-    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress', 'sendAdr', 'toAddress', 'address'), returnDate: displayDate(pick(h, 'returnDate', 'retDate')),
-    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), preparedBy: pick(h, 'preparedBy'), reqDate: pick(h, 'reqDate'), hodName: pick(h, 'hodName'),
+    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress'), returnDate: pick(h, 'returnDate'),
+    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), reqDate: pick(h, 'reqDate'), hodName: pick(h, 'hodName'),
     hodDate: pick(h, 'hodDate'), hodRemarks: pick(h, 'hodRemarks'), status: pick(h, 'status'),
   };
   if (header.gpType && header.gpType !== kind) return { ok: false, message: `This document is a ${header.gpType} gate pass, not ${kind}.` };

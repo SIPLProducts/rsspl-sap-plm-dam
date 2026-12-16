@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,9 +26,6 @@ const sapFilterFields: Array<{ key: keyof MdListFilters; label: string; type?: s
   { key: 'catlog', label: 'Catalog Type' }, { key: 'codgr', label: 'Code Group' }, { key: 'vlcod', label: 'Valuation Code' },
 ];
 
-const tableColumns = ['Measuring Document', 'Measuring Point', 'Mea. Point Description', 'Measuring position', 'Equipment', 'Date', 'Time', 'Reading', 'Difference', 'Annual Estimate', 'Created By', 'Created On', 'Cancelled'] as const;
-const frozenLastPosition = 3; // Select, Measuring Document, Measuring Point, Mea. Point Description.
-
 const uniq = (v: string[]) => [...new Set(v.filter(Boolean))];
 
 const MeasuringDocuments = () => {
@@ -43,41 +40,6 @@ const MeasuringDocuments = () => {
   const [equipmentFilter, setEquipmentFilter] = useState<string>('all');
   const [pointFilter, setPointFilter] = useState<string>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-
-  const headRefs = useRef<(HTMLTableCellElement | null)[]>([]);
-  const [frozenLefts, setFrozenLefts] = useState<number[]>([]);
-  useLayoutEffect(() => {
-    const measure = () => {
-      const lefts: number[] = [];
-      let accumulated = 0;
-      for (let position = 0; position <= frozenLastPosition; position += 1) {
-        lefts.push(accumulated);
-        accumulated += headRefs.current[position]?.offsetWidth || 0;
-      }
-      setFrozenLefts(previous => previous.length === lefts.length && previous.every((value, index) => value === lefts[index]) ? previous : lefts);
-    };
-    measure();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    headRefs.current.slice(0, frozenLastPosition + 1).forEach(cell => cell && observer?.observe(cell));
-    return () => observer?.disconnect();
-  });
-
-  // Position 0 is Select; positions 1–13 follow tableColumns. Only 0–3 are frozen.
-  const frozenCell = (position: number, head: boolean, active = false) => {
-    if (position > frozenLastPosition) return { className: '', style: undefined as CSSProperties | undefined };
-    const last = position === frozenLastPosition;
-    const shadow = head
-      ? (last ? 'shadow-[inset_-1px_0_0_hsl(var(--border))]' : '')
-      : (last ? 'shadow-[inset_0_1px_0_hsl(var(--border)),inset_-1px_0_0_hsl(var(--border))]' : 'shadow-[inset_0_1px_0_hsl(var(--border))]');
-    // Sticky headers use the opaque app-wide header rule; body cells paint their own base and state tint.
-    const tint = !head && active ? 'linear-gradient(hsl(var(--primary)/0.1),hsl(var(--primary)/0.1))' : '';
-    return {
-      className: `sticky ${head ? 'z-20' : 'z-10'} ${head || active ? '' : 'group-hover:bg-[linear-gradient(hsl(var(--primary)/0.05),hsl(var(--primary)/0.05))]'} ${shadow}`.trim(),
-      style: (head
-        ? { left: frozenLefts[position] ?? 0 }
-        : { left: frozenLefts[position] ?? 0, backgroundColor: 'hsl(var(--card))', ...(tint ? { backgroundImage: tint } : {}) }) as CSSProperties,
-    };
-  };
 
   const runSearch = async () => {
     if (loading) return;
@@ -146,7 +108,7 @@ const MeasuringDocuments = () => {
             </div>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
-                <RotateCcw className="h-4 w-4 mr-1" /> Reset
+                <RotateCcw className="h-3 w-3 mr-1" /> Reset
               </Button>
             )}
           </div>
@@ -179,16 +141,11 @@ const MeasuringDocuments = () => {
       {/* Table */}
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="measuring-documents-table">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableHead ref={cell => { headRefs.current[0] = cell; }} style={frozenCell(0, true).style} className={`w-10 ${frozenCell(0, true).className}`}><Checkbox aria-label="Select all documents" checked={allShownSelected} onCheckedChange={v => toggleAll(v === true)} disabled={!filtered.length} /></TableHead>
-                {tableColumns.map((heading, index) => {
-                  const position = index + 1;
-                  const frozen = frozenCell(position, true);
-                  const headerGroup = position >= 4 && position <= 7 ? 'context' : position >= 8 && position <= 10 ? 'values' : 'identity';
-                  return <TableHead key={heading} data-header-group={headerGroup} ref={cell => { headRefs.current[position] = cell; }} style={frozen.style} className={`text-[10px] uppercase whitespace-nowrap ${frozen.className}`}>{heading}</TableHead>;
-                })}
+                <TableHead className="w-10"><Checkbox aria-label="Select all documents" checked={allShownSelected} onCheckedChange={v => toggleAll(v === true)} disabled={!filtered.length} /></TableHead>
+                {['Measuring Document', 'Measuring Point', 'Mea. Point Description', 'Measuring position', 'Equipment', 'Date', 'Time', 'Reading', 'Difference', 'Annual Estimate', 'Created By', 'Created On', 'Cancelled'].map(h => <TableHead key={h} className="text-[10px] uppercase whitespace-nowrap">{h}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -197,18 +154,12 @@ const MeasuringDocuments = () => {
                   <TableCell colSpan={14} className={`text-center text-sm py-8 ${error ? 'text-destructive' : 'text-muted-foreground'}`}>{emptyText}</TableCell>
                 </TableRow>
               ) : (
-                filtered.map((md, i) => {
-                  const active = selected.has(md.measDoc);
-                  const selectFrozen = frozenCell(0, false, active);
-                  const documentFrozen = frozenCell(1, false, active);
-                  const pointFrozen = frozenCell(2, false, active);
-                  const descriptionFrozen = frozenCell(3, false, active);
-                  return (
-                  <TableRow key={`${md.measDoc}-${i}`} className="group hover:bg-muted/50" data-state={active ? 'selected' : undefined}>
-                    <TableCell style={selectFrozen.style} className={selectFrozen.className}><Checkbox aria-label={`Select document ${md.measDoc}`} checked={active} onCheckedChange={v => toggleRow(md.measDoc, v === true)} /></TableCell>
-                    <TableCell style={documentFrozen.style} className={`font-mono text-xs font-medium text-primary ${documentFrozen.className}`}>{md.measDoc}</TableCell>
-                    <TableCell style={pointFrozen.style} className={`font-mono text-xs ${pointFrozen.className}`}>{md.point}</TableCell>
-                    <TableCell style={descriptionFrozen.style} className={`text-xs ${descriptionFrozen.className}`}>{md.pointText}</TableCell>
+                filtered.map((md, i) => (
+                  <TableRow key={`${md.measDoc}-${i}`} className="hover:bg-muted/50" data-state={selected.has(md.measDoc) ? 'selected' : undefined}>
+                    <TableCell><Checkbox aria-label={`Select document ${md.measDoc}`} checked={selected.has(md.measDoc)} onCheckedChange={v => toggleRow(md.measDoc, v === true)} /></TableCell>
+                    <TableCell className="font-mono text-xs font-medium text-primary">{md.measDoc}</TableCell>
+                    <TableCell className="font-mono text-xs">{md.point}</TableCell>
+                    <TableCell className="text-xs">{md.pointText}</TableCell>
                     <TableCell className="font-mono text-xs">{md.position}</TableCell>
                     <TableCell className="text-xs">{md.equipment}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap">{md.date}</TableCell>
@@ -220,8 +171,7 @@ const MeasuringDocuments = () => {
                     <TableCell className="text-xs whitespace-nowrap">{[md.createdOn, md.createdAt].filter(Boolean).join(' ')}</TableCell>
                     <TableCell>{md.cancelled ? <Badge variant="outline" className="text-[11px]">Cancelled</Badge> : null}</TableCell>
                   </TableRow>
-                  );
-                })
+                ))
               )}
             </TableBody>
           </Table>
