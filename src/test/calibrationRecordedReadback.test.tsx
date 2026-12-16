@@ -6,6 +6,7 @@ vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: mocks.call, fetchSapConfigs
 vi.mock('@/lib/userManagementService', () => ({ fetchPlants: async () => ({ ok: true, plants: [] }) }));
 vi.mock('sweetalert2', () => ({ default: { fire: mocks.popup } }));
 import { CalibrationRecordingWorkspace } from '@/components/calibration/CalibrationRecordingWorkspace';
+import { parseCharacteristics } from '@/lib/sapCalibrationRecording';
 const lot = '140000000024';
 const unit = { NO: '1', MEASURED_VALUE: '3.96', ORIGINAL_VALUE: '3.96', VALUATION: 'A', INSP_UNIT_NO: 'UP', INSP_DESCRIPTION: 'Upwards' };
 const results = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2', UNITS: [unit] }] };
@@ -62,4 +63,34 @@ it('edited saved measurements use tolerance without mutating saved valuation', a
   expect(unit.VALUATION).toBe('A');
   fireEvent.change(input, { target: { value: '4.04' } });
   expect(screen.getByRole('img', { name: 'Within tolerance' })).toBeInTheDocument();
+});
+
+it.each(['0', '1', '2'])('maps saved INSPECTED %s independently of planned INSPECT', inspected => {
+  const [characteristic] = parseCharacteristics({ INSPLOT: '140000000023', CHAR: [{ CHARNO: '10', INSPECT: '2', INSPECTED: inspected }] });
+  expect(characteristic.inspect).toBe('2');
+  expect(characteristic.inspected).toBe(inspected);
+});
+
+it('leaves Inspected blank when older SAP replies omit it', () => {
+  expect(parseCharacteristics(results)[0].inspected).toBe('');
+});
+
+it('reloads SAP Inspected after each Save without sending the count in writes', async () => {
+  let saves = 0;
+  mocks.call.mockImplementation(async (_config, body) => {
+    if (body.RESVAL) { saves++; return { status: 200, body: { STATUS_CODE: 200, INFO: 'Recorded' } }; }
+    return { status: 200, body: body.LIST ? [{ INSPLOT: lot, WERKS: '3750' }] : { ...results, CHAR: results.CHAR.map(c => ({ ...c, INSPECTED: String(saves) })) } };
+  });
+  await open();
+  const savedCount = () => within(screen.getByRole('row', { name: /Pressure_4 MA/ })).getAllByRole('cell')[4];
+  await waitFor(() => expect(savedCount()).toHaveTextContent(/^0$/));
+  for (const count of [1, 2]) {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedCount()).toHaveTextContent(new RegExp(`^${count}$`)));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled());
+  }
+  expect(mocks.call.mock.calls.filter(([, body]) => body.GET).map(([, body]) => body)).toEqual(Array.from({ length: 3 }, () => ({ GET: { INSPLOT: lot } })));
+  const writes = mocks.call.mock.calls.filter(([, body]) => body.RESVAL).map(([, body]) => body);
+  expect(writes).toHaveLength(2);
+  for (const body of writes) expect(Object.keys(body).sort()).toEqual(['INSPLOT', 'INSPOPER', 'RESVAL']);
 });

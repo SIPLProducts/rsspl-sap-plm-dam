@@ -27,6 +27,7 @@ export interface InspectionCharacteristic {
   characteristics: string;
   specifications: string;
   inspect: string;
+  inspected?: string;
   values: InspectionValue[];
 }
 export interface CalibrationLot {

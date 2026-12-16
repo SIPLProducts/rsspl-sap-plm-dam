@@ -108,7 +108,7 @@ export const parseCharacteristics = (body: unknown): InspectionCharacteristic[] 
       valuation: get(u, 'VALUATION'), unit: get(u, 'INSP_UNIT_NO'), description: get(u, 'INSP_DESCRIPTION'),
     })) : matching.map(r => ({ number: get(r, 'RES_NO'), measuredValue: get(r, 'RES_VALUE'),
       originalValue: get(r, 'ORIGINAL_INPUT'), valuation: get(r, 'RES_VALUAT'), unit: '', description: '' }));
-    return { number, characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), values };
+    return { number, characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), inspected: get(c, 'INSPECTED'), values };
   });
 };
 export interface UdCode { code: string; text: string; valuation: string }
