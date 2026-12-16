@@ -179,7 +179,7 @@ const MeasuringDocuments = () => {
       {/* Table */}
       <Card className="glass-card">
         <CardContent className="p-0 overflow-x-auto">
-          <Table>
+          <Table className="measuring-documents-table">
             <TableHeader>
               <TableRow>
                 <TableHead ref={cell => { headRefs.current[0] = cell; }} style={frozenCell(0, true).style} className={`w-10 ${frozenCell(0, true).className}`}><Checkbox aria-label="Select all documents" checked={allShownSelected} onCheckedChange={v => toggleAll(v === true)} disabled={!filtered.length} /></TableHead>
