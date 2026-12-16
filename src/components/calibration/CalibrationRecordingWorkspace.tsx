@@ -43,12 +43,27 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
   const [udDone, setUdDone] = useState('');
   const [codes, setCodes] = useState<UdCode[]>([]);
   const [writing, setWriting] = useState(false);
-  const write = async (action: () => Promise<string>) => {
-    if (writing) return;
+  const writeBusy = useRef(false);
+  const write = async (action: () => Promise<string>, reloadRecording = false) => {
+    if (writeBusy.current) return;
+    writeBusy.current = true;
+    const lot = selected?.inspectionLot;
+    const sequence = detailSequence.current;
     setWriting(true);
-    try { await Swal.fire({ icon: 'success', text: await action() }); }
+    try {
+      const message = await action();
+      if (reloadRecording && lot && sequence === detailSequence.current) {
+        try {
+          const characteristics = await loadCharacteristics(lot, operation);
+          if (sequence === detailSequence.current) setSelected(row => row?.inspectionLot === lot ? { ...row, characteristics } : row);
+        } catch (e) {
+          if (sequence === detailSequence.current) setError(`Saved, but recorded values could not be reloaded: ${e instanceof Error ? e.message : 'SAP read failed.'}`);
+        }
+      }
+      await Swal.fire({ icon: 'success', text: message });
+    }
     catch (e) { await Swal.fire({ icon: 'error', text: e instanceof Error ? e.message : 'SAP request failed.' }); }
-    finally { setWriting(false); }
+    finally { writeBusy.current = false; setWriting(false); }
   };
   const listSequence = useRef(0);
   const detailSequence = useRef(0);
@@ -134,7 +149,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
       <div className="space-y-1.5"><Label htmlFor="ud-code">UD Code</Label><select id="ud-code" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={!selected || detailLoading || !codes.length} value={selected?.udCode || ''} onChange={e => { const code = codes.find(c => c.code === e.target.value); setSelected(row => row ? { ...row, udCode: e.target.value, valuation: code?.valuation || '' } : row); }}><option value="">Select</option>{selected?.udCode && !codes.some(c => c.code === selected.udCode) && <option value={selected.udCode}>{selected.udCode}</option>}{codes.map((code, index) => <option key={`${code.code}-${index}`} value={code.code}>{code.text ? `${code.code} — ${code.text}` : code.code}</option>)}</select></div>
       <div className="flex items-end"><Button variant="outline" disabled={!selected || detailLoading || resultsLoading} onClick={() => void openResults()}><Eye className="mr-2 h-4 w-4" />{resultsLoading ? 'Loading…' : 'Result Recording View'}</Button></div>
       {field('Valuation', selected?.valuation || '')}{field('Usage Decision Completed', udDone === 'X' ? 'Yes' : udDone ? udDone : '')}
-    </div><CalibrationRecordingActions decision busy={writing || !selected || detailLoading} onSave={() => selected && void write(() => saveUsageDecision(selected.inspectionLot, selected.udCode || '', selected.completionDate || ''))} onSubmit={() => selected && void write(() => submitUsageDecision(selected.inspectionLot))} /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} lot={selected?.inspectionLot} loadSplit={loadSplit} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions busy={writing || !selected || detailLoading} onSave={() => selected && void write(() => saveRecordingResults(selected.inspectionLot, operation, selected.characteristics))} onSubmit={() => selected && void write(() => submitRecordingLot(selected.inspectionLot, operation))} /></section>}
+    </div><CalibrationRecordingActions decision busy={writing || !selected || detailLoading} onSave={() => selected && void write(() => saveUsageDecision(selected.inspectionLot, selected.udCode || '', selected.completionDate || ''))} onSubmit={() => selected && void write(() => submitUsageDecision(selected.inspectionLot))} /></section> : <section aria-label="Characteristic details" className="space-y-4 border-t border-border pt-5"><h2 className="text-base font-semibold">Characteristics{selected ? ` — ${selected.inspectionLot}` : ''}{detailLoading ? ' (Loading…)' : ''}</h2><CalibrationCharacteristics key={selected?.inspectionLot || 'empty'} rows={selected?.characteristics || []} lot={selected?.inspectionLot} loadSplit={loadSplit} onChange={characteristics => setSelected(row => row ? { ...row, characteristics } : row)} /><CalibrationRecordingActions busy={writing || !selected || detailLoading} onSave={() => selected && void write(() => saveRecordingResults(selected.inspectionLot, operation, selected.characteristics), true)} onSubmit={() => selected && void write(() => submitRecordingLot(selected.inspectionLot, operation))} /></section>}
     <Dialog open={viewResults} onOpenChange={setViewResults}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Result Recording — {selected?.inspectionLot}</DialogTitle></DialogHeader><CalibrationCharacteristics rows={selected?.characteristics || []} lot={selected?.inspectionLot} loadSplit={loadSplit} readOnly /></DialogContent></Dialog>
     <Dialog open={!!testEquipment} onOpenChange={open => { if (!open) setTestEquipment(null); }}><DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>Test Equipment — {testEquipment?.inspectionLot}</DialogTitle></DialogHeader>{testEquipment && <CalibrationTestEquipment key={`${testEquipment.plant}-${testEquipment.inspectionLot}`} lot={testEquipment.inspectionLot} operation={operation} />}</DialogContent></Dialog>
   </div>;

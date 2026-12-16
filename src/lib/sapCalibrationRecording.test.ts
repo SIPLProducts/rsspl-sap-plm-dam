@@ -80,16 +80,24 @@ describe('QA32 documented SAP contracts', () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, INSPOPER: '0020' }) });
     await fetchLotCharacteristics(lot, '0020');
     expect(sap.call).toHaveBeenCalledTimes(1);
-    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', endpointPath: RR_ENDPOINT }), { GET: { INSPLOT: lot, INSPOPER: '0020' } });
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', endpointPath: RR_ENDPOINT }), { GET: { INSPLOT: lot } });
   });
   it('uses DETAIL only and rejects a mismatched returned lot', async () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ INSPLOT: '140000000006' }) });
     await expect(fetchUsageDecisionDetail(lot)).rejects.toThrow('different inspection lot');
     expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: UD_ENDPOINT }), { DETAIL: { INSPLOT: lot } });
   });
-  it('does not discard populated undocumented result values silently', async () => {
-    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, RESVAL: [{ unknown: '4.0' }] }) });
-    await expect(fetchLotCharacteristics(lot)).rejects.toThrow('field mapping was not supplied');
+  it('maps recorded UNITS for the supplied lot and prefers them over RESVAL', async () => {
+    sap.call.mockResolvedValue({ status: 200, body: { ...rr, INSPLOT: '140000000024', CHAR: [{ ...rr.CHAR[0], UNITS: [{ NO: '1', MEASURED_VALUE: '3.96', ORIGINAL_VALUE: '3.96', VALUATION: 'A', INSP_UNIT_NO: 'UP', INSP_DESCRIPTION: 'Upwards' }] }], RESVAL: [{ INSPCHAR: '0010', RES_NO: '0001', ORIGINAL_INPUT: '9', RES_VALUE: '9', RES_VALUAT: 'R' }] } });
+    expect((await fetchLotCharacteristics('140000000024'))[0].values).toEqual([{ number: '1', measuredValue: '3.96', originalValue: '3.96', valuation: 'A', unit: 'UP', description: 'Upwards' }]);
+    expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: RR_ENDPOINT, method: 'POST' }), { GET: { INSPLOT: '140000000024' } });
+  });
+  it('maps RESVAL fallback by padded characteristic identity', () => {
+    expect(parseCharacteristics({ ...rr, RESVAL: [{ INSPCHAR: '0010', RES_NO: '0002', ORIGINAL_INPUT: '4.04', RES_VALUE: '4.040', RES_VALUAT: 'R' }, { INSPCHAR: '0020', RES_NO: '0002', RES_VALUE: '8' }] })[0].values).toEqual([{ number: '0002', measuredValue: '4.040', originalValue: '4.04', valuation: 'R', unit: '', description: '' }]);
+  });
+  it.each(['LIST', 'DETAIL'])('surfaces STATUS_CODE 101 INFO for %s', async action => {
+    sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: 101, INFO: 'Inspection lot not found' } });
+    await expect(action === 'LIST' ? fetchInspectionLots({ plant: '3750', fromDate: '', toDate: '' }) : fetchUsageDecisionDetail('140000000024')).rejects.toThrow('Inspection lot not found');
   });
   it('Results Recording LIST posts DD-MM-YYYY dates to its endpoint and maps the supplied reply', async () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify([{ WERKS: '3750', PRUEFLOS: 140000000017, LOT_CREATED: '2026-12-07', AUFNR: '240000000025', ORDER_DESC: 'Cal PT', EQUNR: '100000136', EQKTX: 'PT', STATUS: 'REL CALC' }]) });

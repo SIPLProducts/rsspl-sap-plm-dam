@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Save, Send, ChevronDown, ChevronUp, Loader2, AlertCircle, Check, X } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,12 @@ import { inspectionToleranceResult } from './calibrationRecordingData';
 
 function Valuation({ value }: { value: InspectionValue }) {
   const withinTolerance = inspectionToleranceResult(value);
-  if (withinTolerance === null) return <span>{value.valuation || '—'}</span>;
-  const label = withinTolerance ? 'Within tolerance' : 'Outside tolerance';
+  const recorded = value.originalValue.trim() ? value.valuation : '';
+  const result = recorded === 'A' ? true : recorded === 'R' ? false : withinTolerance;
+  if (result === null) return <span>{value.valuation || '—'}</span>;
+  const label = result ? 'Within tolerance' : 'Outside tolerance';
   return <span role="img" aria-label={label} title={label}>
-    {withinTolerance ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}
+    {result ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}
   </span>;
 }
 
@@ -28,11 +30,12 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
   const [splitError, setSplitError] = useState('');
   const [splitValues, setSplitValues] = useState<Record<string, InspectionValue[]>>({});
   const seq = useRef(0);
+  useEffect(() => { setSplitValues({}); }, [rows]);
   const valuesOf = (row: InspectionCharacteristic) => splitValues[row.number] ?? row.values;
   const toggle = async (row: InspectionCharacteristic) => {
     if (expanded === row.number) { seq.current++; setSplitLoading(null); setExpanded(null); return; }
     setSplitError('');
-    if (!loadSplit || !lot) { setExpanded(row.number); return; }
+    if ((readOnly && row.values.length) || !loadSplit || !lot) { setExpanded(row.number); return; }
     const s = ++seq.current; setSplitLoading(row.number);
     try {
       const values = await loadSplit(lot, row.number);
