@@ -1,5 +1,4 @@
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
-import { useWorkOrderLabelWidths } from '@/hooks/useWorkOrderLabelWidths';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { WorkOrderComponentPurchasing } from '@/components/work-orders/WorkOrderComponentPurchasing';
 import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
@@ -242,7 +241,6 @@ const CreateWorkOrder = () => {
   const { orderNumber } = useParams();
   const isEditMode = Boolean(orderNumber);
   const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
-  const labelWidthsRef = useWorkOrderLabelWidths(!isEditMode);
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const closeTarget = (location.state as { returnTo?: string } | null)?.returnTo === '/notifications' ? '/notifications' : '/work-orders';
   const notificationPrefill = isEditMode ? null : (location.state as { fromNotification?: WorkOrderPrefill } | null)?.fromNotification ?? null;
@@ -1264,7 +1262,7 @@ const CreateWorkOrder = () => {
   };
 
   return (
-    <div ref={labelWidthsRef} className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
+    <div className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
       <div>
       <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
