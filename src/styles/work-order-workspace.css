@@ -403,3 +403,25 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
 
 .work-order-screen .work-order-subcards { display: grid; grid-template-columns: 1fr; gap: .875rem; }
 @media (min-width: 1024px) { .work-order-screen .work-order-subcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Create retains its selectors but uses Change's standard header input width. */
+.work-order-mode-create .work-order-central-fields .work-order-field:not(.work-order-description) > :is(input, [role='combobox']) {
+  width: 10.3125rem;
+  flex: 0 0 10.3125rem;
+}
+@media (max-width: 1023px) {
+  .work-order-mode-create .work-order-central-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-order-mode-create .work-order-central-fields .work-order-description { grid-column: 1 / -1; }
+  .work-order-mode-create .work-order-central-fields .work-order-field:not(.work-order-description) > :is(input, [role='combobox']) {
+    width: min(10.3125rem, 100%);
+    flex: 0 1 10.3125rem;
+  }
+}
+@media (max-width: 640px) {
+  .work-order-mode-create .work-order-central-fields { grid-template-columns: minmax(0, 1fr); }
+  .work-order-mode-create .work-order-central-header .work-order-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr); }
+  .work-order-mode-create .work-order-central-fields .work-order-description > textarea { width: 100%; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .work-order-mode-create section.work-order-sap-box.work-order-cols-2[aria-label='Person responsible'] .work-order-section-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
