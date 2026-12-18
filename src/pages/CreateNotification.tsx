@@ -1426,7 +1426,7 @@ const CreateNotification = () => {
                           ) : section === 'TASK' && normalizedSapKey(column.key) === normalizedSapKey('TASK_SORT_NO') ? (
                             <Input aria-label={`Task ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-task-sort-no h-8 font-mono text-sm" value="1" readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
-                            <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}
+                            <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}
                               placeholder={String(displayIndex + 1)} inputMode="numeric" maxLength={4} readOnly={section === 'CAUSE' || isDisplayMode}
                               onChange={section === 'CAUSE' || isDisplayMode ? undefined : event => { const value = event.target.value.replace(/\D/g, '').slice(0, 4); setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, serialKey)]: value } : item)); }} />
                           ) : section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey('CAUSE_SORT_NO') ? (
@@ -1460,7 +1460,7 @@ const CreateNotification = () => {
                           })() : section === 'TASK' && isTaskStatusKey(column.key) ? (
                             <Input readOnly aria-label={`Task Status ${displayIndex + 1}`} className="h-8 min-w-32 text-sm" value={taskStatusText(row)} />
                           ) : (
-                            <Input readOnly={!column.writable} className="h-8 min-w-32 text-sm" value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, column.key)]: event.target.value } : item))} />
+                            <Input readOnly={!column.writable} className={normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO') ? 'notification-item-sort-number h-8 text-sm' : 'h-8 min-w-32 text-sm'} value={String(row[matchingRowKey(row, column.key)] ?? '')} onChange={event => setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, column.key)]: event.target.value } : item))} />
                           )}
                         </TableCell>
                       ))}

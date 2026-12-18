@@ -270,3 +270,9 @@
   text-align: center;
   background-color: hsl(var(--muted) / 0.6);
 }
+
+.notification-screen table input.notification-item-sort-number {
+  width: 4rem;
+  min-width: 4rem;
+  max-width: 4rem;
+}
