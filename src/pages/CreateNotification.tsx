@@ -1901,6 +1901,7 @@ const CreateNotification = () => {
                 {itemsSubTab === 'object' ? <>
                 <TableHead className="w-24">Object Part Grp</TableHead>
                 <TableHead className="w-24">Object Part Code</TableHead>
+                {!isEditMode && <TableHead className="min-w-48">Object Part Description</TableHead>}
                 <TableHead className="min-w-48">Item Text</TableHead>
                 </> : <>
                 <TableHead className="w-24">Damage Grp</TableHead>
@@ -1912,13 +1913,14 @@ const CreateNotification = () => {
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={itemsSubTab === 'object' && !isEditMode ? 6 : 5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
                 <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
                   {itemsSubTab === 'object' ? <>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
+                  {!isEditMode && <TableCell><Input aria-label={`Object Part Description ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('OBJECT_PART').codeTextField), e.target.value)} /></TableCell>}
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
                   </> : <>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>

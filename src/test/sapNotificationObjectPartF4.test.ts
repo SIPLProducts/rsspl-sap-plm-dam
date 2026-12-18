@@ -58,4 +58,19 @@ describe('Notification Object Part F4', () => {
     expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"ITEMS":[{"OTGRP":"","OTEIL":""}]}' }, [{ ...blank, otgrp: 'entered' }])).toBe('');
     expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"CHANGE":{"ITEMS":[{"QLFDPOS":"","OTGRP":"","FEGRP":"","FECOD":""}]}}' }, [{ ...blank, otgrp: 'entered' }])).toContain('OTEIL');
   });
+  it.each(['ITEM_CODE_TEXT', 'CUSTOM_TEXT'])('preserves edited and cleared descriptions through the configured Create key %s', textKey => {
+    const targets = { groupField: 'OTGRP', codeField: 'OTEIL', codeTextField: textKey };
+    const customLookup = { ...lookup, targetFields: targets };
+    const template = { OTGRP: '', OTEIL: '', [textKey]: '', FETXT: 'Independent item text' };
+    const group = lookup.groups[0];
+    const selected = updateNotificationF4Row({ ...template, OTGRP: group.value }, customLookup, 'code', group.codes[0].code);
+    expect(selected[textKey]).toBe(group.codes[0].text);
+    const edited = { ...selected, [textKey]: 'User description' };
+    const config = { bodyRootKey: '', bodyTemplate: JSON.stringify({ ITEMS: [template] }) };
+    expect(buildCreateNotificationPayload(config, { ITEMS: [edited] })).toEqual({ ITEMS: [edited] });
+    const cleared = updateNotificationF4Row(edited, customLookup, 'group', lookup.groups[1].value);
+    expect(cleared[textKey]).toBe('');
+    expect(cleared.FETXT).toBe('Independent item text');
+    expect(buildCreateNotificationPayload(config, { ITEMS: [cleared] })).toEqual({ ITEMS: [cleared] });
+  });
 });

@@ -33,6 +33,20 @@ beforeEach(() => {
 });
 
 describe('Notification Create / Edit / Display modes', () => {
+  it('Create allows an independent Object Part Description without changing Item Text', async () => {
+    open('/notifications/create');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('button', { name: /^Add Item$/ }));
+    const description = await screen.findByLabelText('Object Part Description 1');
+    expect(description).toHaveValue('');
+    fireEvent.change(description, { target: { value: 'Manual object description' } });
+    expect(description).toHaveValue('Manual object description');
+    expect(screen.getByPlaceholderText('Description')).toHaveValue('');
+    fireEvent.change(description, { target: { value: '' } });
+    expect(description).toHaveValue('');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Damage Parts$/ }), { button: 0, ctrlKey: false });
+    expect(screen.queryByLabelText('Object Part Description 1')).not.toBeInTheDocument();
+  });
   it('Create starts with a blank Required End Date and allows selection and clearing', async () => {
     open('/notifications/create');
     const endDate = screen.getByLabelText('Required End Date');
