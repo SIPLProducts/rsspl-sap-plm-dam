@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { CONFIRMATION_SLOTS, TOTAL_SLOTS, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
+import OrderConfirmationTimeInput from './OrderConfirmationTimeInput';
 
 type Row = Record<string, unknown>;
 interface Props {
@@ -31,7 +32,9 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
       <div key={s.id} className={`grid items-center gap-2 ${s.kind === 'flag' ? 'grid-cols-[1rem_1fr]' : 'grid-cols-[9rem_1fr]'}`}>
         {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className="text-xs">{s.label}</span></> : <>
           <span className="text-xs text-muted-foreground">{s.label}</span>
-          <div className="flex gap-1.5">{box(resolveKey(row, s.keys), ro, s.kind)}{time && <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
+          <div className={`flex gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'min-w-0 flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind)}{time && (['start', 'finish', 'fcend'].includes(s.id)
+            ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} />
+            : <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />)}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
         </>}
       </div>
     );

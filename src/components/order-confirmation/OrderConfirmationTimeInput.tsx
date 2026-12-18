@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Clock } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+// Presentation adapters only: retain each field's existing compact or colon format.
+export const showConfirmationTime = (value: string) => /^\d{6}$/.test(value)
+  ? `${value.slice(0, 2)}:${value.slice(2, 4)}:${value.slice(4, 6)}` : value;
+export const storeConfirmationTime = (value: string, original: string) =>
+  /^\d{6}$/.test(original) && /^\d{2}:\d{2}:\d{2}$/.test(value) ? value.replace(/:/g, '') : value;
+
+export const EDITABLE_CONFIRMATION_TIME_KEYS = new Set(['WORK_START_TIME', 'ISDZ', 'WORK_FINISH_TIME', 'IEDZ', 'FORECAST_END_TIME', 'PEDZ']);
+
+export default function OrderConfirmationTimeInput({ value, onChange, label, disabled, className = '' }: {
+  value: string; onChange: (value: string) => void; label: string; disabled?: boolean; className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const shown = showConfirmationTime(value);
+  const parts = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(shown);
+  const selected = parts ? [parts[1], parts[2], parts[3] || '00'] : ['00', '00', '00'];
+  const changePart = (index: number, next: string) => {
+    const updated = [...selected]; updated[index] = next;
+    onChange(storeConfirmationTime(updated.join(':'), value));
+  };
+  return <div className={`flex items-center gap-1 ${className}`}>
+    <Input aria-label={label} disabled={disabled} className="h-8 w-28 text-sm" value={shown}
+      onChange={e => onChange(storeConfirmationTime(e.target.value, value))} />
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild><Button type="button" variant="outline" disabled={disabled} className="h-8 w-8 shrink-0 p-0" aria-label={`Choose ${label}`}><Clock className="h-4 w-4" /></Button></PopoverTrigger>
+      <PopoverContent className="pointer-events-auto w-auto p-3" align="end" collisionPadding={8} aria-label={`${label} picker`}>
+        <div className="flex gap-2">
+          {['Hours', 'Minutes', 'Seconds'].map((part, index) => {
+            const options = Array.from({ length: index === 0 ? 24 : 60 }, (_, n) => String(n).padStart(2, '0'));
+            if (!options.includes(selected[index])) options.push(selected[index]);
+            return <label key={part} className="flex flex-col gap-1 text-xs">{part}
+              <select aria-label={`${label} ${part.toLowerCase()}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={selected[index]} onChange={e => changePart(index, e.target.value)}>
+                {options.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>;
+          })}
+        </div>
+        <div className="mt-3 flex justify-end"><Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button></div>
+      </PopoverContent>
+    </Popover>
+  </div>;
+}

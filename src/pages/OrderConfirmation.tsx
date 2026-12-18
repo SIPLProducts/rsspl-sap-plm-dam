@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Search, Save, X, FileText } from 'lucide-react';
 import OrderConfirmationActualDataDialog from '@/components/order-confirmation/OrderConfirmationActualDataDialog';
+import OrderConfirmationTimeInput, { EDITABLE_CONFIRMATION_TIME_KEYS } from '@/components/order-confirmation/OrderConfirmationTimeInput';
 import { toast } from 'sonner';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -431,6 +432,7 @@ const OrderConfirmation = () => {
                       READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
                       : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />
                       : c.kind === 'date' ? <Input type="date" className="h-8 w-40 text-sm" aria-label={c.label} value={lineDateToInput(op[c.key])} onChange={e => updateLine(index, c.key, inputToLineDate(e.target.value, op[c.key]))} />
+                      : EDITABLE_CONFIRMATION_TIME_KEYS.has(c.key) ? <OrderConfirmationTimeInput label={c.label} value={String(op[c.key] ?? '')} onChange={v => updateLine(index, c.key, v)} />
                       : <Input className={`h-8 text-sm ${c.key === 'OPERATION_SHORT_TEXT' || c.key === 'LTXA1' ? 'w-[24rem] min-w-[24rem]' : 'min-w-24'}`} aria-label={c.label} value={String(op[c.key] ?? '')} onChange={e => updateLine(index, c.key, e.target.value)} />
                     }</td>{c.key === statusAfterKey && <td className="p-1.5">{lineStatusCell(op)}</td>}</Fragment>; })}
                   </tr>
