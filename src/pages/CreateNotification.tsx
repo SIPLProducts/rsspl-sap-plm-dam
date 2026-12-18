@@ -548,7 +548,6 @@ const CreateNotification = () => {
 
   const f4Targets = (section: F4Section) => f4Lookup[section]?.targetFields || notificationF4Targets(section);
   const objectPartDescriptionKey = f4Targets('OBJECT_PART').codeTextField;
-  const objectPartDescriptionEditable = !isLocked && (!isEditMode || Boolean(configuredChangeItemDescriptionKey(parseConfiguredCreatePayload(createConfig), objectPartDescriptionKey)));
 
   const updateF4Selection = (section: F4Section, rowIndex: number, selection: 'group' | 'code', value: string) => {
     const lookup = f4Lookup[section] || { groups: [], targetFields: f4Targets(section), message: '' };
@@ -1896,7 +1895,6 @@ const CreateNotification = () => {
                 {itemsSubTab === 'object' ? <>
                 <TableHead className="w-24">Object Part Grp</TableHead>
                 <TableHead className="w-24">Object Part Code</TableHead>
-                <TableHead className="min-w-48">Object Part Description</TableHead>
                 <TableHead className="min-w-48">Item Text</TableHead>
                 </> : <>
                 <TableHead className="w-24">Damage Grp</TableHead>
@@ -1908,14 +1906,13 @@ const CreateNotification = () => {
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={itemsSubTab === 'object' ? 6 : 5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
                 <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
                   {itemsSubTab === 'object' ? <>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
-                  <TableCell><Input aria-label={`Object Part Description ${idx + 1}`} className="h-8 min-w-48 text-sm" readOnly={!objectPartDescriptionEditable} value={String(item[matchingRowKey(item, objectPartDescriptionKey)] ?? '')} onChange={objectPartDescriptionEditable ? e => updateItem(idx, matchingRowKey(item, objectPartDescriptionKey), e.target.value) : undefined} /></TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
                   </> : <>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>

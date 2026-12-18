@@ -49,26 +49,22 @@ describe('Manual-only Notification Item Text', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     if (path.endsWith('/create')) fireEvent.click(screen.getByRole('button', { name: /^Add Item$/ }));
     const text = screen.getByPlaceholderText('Description');
-    const description = screen.getByLabelText('Object Part Description 1');
+    expect(screen.queryByLabelText('Object Part Description 1')).not.toBeInTheDocument();
     const group = screen.getByLabelText('Object Part group 1');
     const code = screen.getByLabelText('Object Part code 1');
     await waitFor(() => expect(group).not.toBeDisabled());
     expect(text).toHaveValue('');
     fireEvent.change(group, { target: { value: 'COMPRESR' } });
     fireEvent.change(code, { target: { value: '0004' } });
-    expect(description).toHaveValue('Motor');
     expect(text).toHaveValue('');
     for (const value of ['Free text / 123 & notes', 'Motor', '']) {
       fireEvent.change(text, { target: { value } });
       fireEvent.change(group, { target: { value: 'PM01' } });
-      expect(description).toHaveValue('');
       expect(text).toHaveValue(value);
       fireEvent.change(group, { target: { value: 'COMPRESR' } });
       fireEvent.change(code, { target: { value: '0004' } });
-      expect(description).toHaveValue('Motor');
       expect(text).toHaveValue(value);
       fireEvent.change(code, { target: { value: '0005' } });
-      expect(description).toHaveValue('Coupling');
       expect(text).toHaveValue(value);
     }
   });
