@@ -82,6 +82,29 @@ describe('Notification Create / Edit / Display modes', () => {
       expect(screen.queryByLabelText('Cause Sort No 2')).not.toBeInTheDocument();
     }
   });
+  it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('shows display-only read-only Task Sort No 1 on every row on %s', async path => {
+    const bodyTemplate = JSON.stringify({ TASK: [{ ITEM_SORT_NO: '', TASK_SORT_NO: '', TASK_TEXT: '' }] });
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate }] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(getNotificationConfig).mockResolvedValue({ id: 'get', method: 'GET', bodyTemplate, fields: [] } as Awaited<ReturnType<typeof getNotificationConfig>>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', TASK: [{ ITEM_SORT_NO: '2', TASK_SORT_NO: '0007', TASK_TEXT: 'First task' }, { ITEM_SORT_NO: '1', TASK_SORT_NO: '', TASK_TEXT: 'Second task' }] }]) });
+    open(path);
+    if (!path.endsWith('/create')) await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
+    if (path.endsWith('/create')) {
+      fireEvent.click(screen.getByRole('button', { name: /^Add Task$/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add Task$/ }));
+    }
+    for (const number of [1, 2]) {
+      expect(screen.getByLabelText(`Task Task Sort Number ${number}`)).toHaveValue('1');
+      expect(screen.getByLabelText(`Task Task Sort Number ${number}`)).toHaveAttribute('readonly');
+    }
+    if (!path.endsWith('/display')) {
+      fireEvent.click(screen.getByRole('button', { name: /^Remove task 1$/ }));
+      expect(screen.getByLabelText('Task Task Sort Number 1')).toHaveValue('1');
+      expect(screen.queryByLabelText('Task Task Sort Number 2')).not.toBeInTheDocument();
+    }
+  });
   it('Create starts with a blank Required End Date and allows selection and clearing', async () => {
     open('/notifications/create');
     const endDate = screen.getByLabelText('Required End Date');
