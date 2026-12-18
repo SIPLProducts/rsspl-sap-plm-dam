@@ -8,6 +8,7 @@ import { CONFIRMATION_SLOTS, TOTAL_SLOTS, presentSlots, resolveKey, slotText, ty
 import OrderConfirmationTimeInput from './OrderConfirmationTimeInput';
 
 type Row = Record<string, unknown>;
+const fieldLabelClass = 'rounded-sm bg-primary/5 px-1 py-0.5 text-foreground';
 interface Props {
   open: boolean; onOpenChange: (v: boolean) => void;
   lines: Row[]; index: number; onIndexChange: (i: number) => void;
@@ -30,8 +31,8 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
     const unit = resolveKey(row, s.unitKeys); const time = resolveKey(row, s.timeKeys);
     return (
       <div key={s.id} className={`grid items-center gap-2 ${s.kind === 'flag' ? 'grid-cols-[1rem_1fr]' : 'grid-cols-[9rem_1fr]'}`}>
-        {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className="text-xs">{s.label}</span></> : <>
-          <span className="text-xs text-muted-foreground">{s.label}</span>
+        {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className={`text-xs ${fieldLabelClass}`}>{s.label}</span></> : <>
+          <span className={`text-xs ${fieldLabelClass}`}>{s.label}</span>
           <div className={`flex gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'min-w-0 flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind)}{time && (['start', 'finish', 'fcend'].includes(s.id)
             ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} />
             : <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />)}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
@@ -61,9 +62,9 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
             <span className="ml-2 text-xs text-muted-foreground">Line {index + 1} of {lines.length}</span>
           </div>
           <div className="grid grid-cols-[9rem_1fr] gap-y-1 text-sm">
-            <span className="text-muted-foreground">Order</span><span><span className="font-mono font-semibold">{order}</span>{orderText ? <span className="ml-2">{orderText}</span> : null}</span>
-            <span className="text-muted-foreground">Oper./Act.</span><span><span className="font-mono">{op}</span>{opText ? <span className="ml-2">{opText}</span> : null}</span>
-            <span className="text-muted-foreground">System Status</span><span>{systemStatus || slotText(row, 'SYSTEM_STATUS')}</span>
+            <span className={fieldLabelClass}>Order</span><span><span className="font-mono font-semibold">{order}</span>{orderText ? <span className="ml-2">{orderText}</span> : null}</span>
+            <span className={fieldLabelClass}>Oper./Act.</span><span><span className="font-mono">{op}</span>{opText ? <span className="ml-2">{opText}</span> : null}</span>
+            <span className={fieldLabelClass}>System Status</span><span>{systemStatus || slotText(row, 'SYSTEM_STATUS')}</span>
           </div>
           {section('Confirmation Data', presentSlots(row, CONFIRMATION_SLOTS).filter(s => s.id !== 'acct' && s.id !== 'reason').map(renderSlot))}
           {presentSlots(row, TOTAL_SLOTS).length > 0 && section('Total Confirmation Data', presentSlots(row, TOTAL_SLOTS).map(renderSlot))}
