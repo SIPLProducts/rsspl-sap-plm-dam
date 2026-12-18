@@ -68,10 +68,9 @@ const ActualDataView = ({ order, orderText, op, opText, line, onBack, cancel = '
             <Row label="Work Start"><Box v={d?.workStartDate} /><Box v={d?.workStartTime} w="w-20" /></Row>
             <Row label="Work Finish"><Box v={d?.workFinishDate} /><Box v={d?.workFinishTime} w="w-20" /></Row>
             <Row label="Forecast End"><Box v={d?.forecastEndDate} /><Box v={d?.forecastEndTime} w="w-20" /></Row>
-            <Row label="Reason"><Box v={d?.reason} w="w-16" /></Row>
           </Grid>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="w-36 text-xs">Confirm. text</span><Box v={d?.confirmationText} w="flex-1 min-w-48" /><Tick label="Long Text Exists" />
+            <span className="w-36 text-xs">Confirm. text</span><Box v={d?.confirmationText} w="flex-1 min-w-48" />
           </div>
         </Panel>
         <Panel title="Total Confirmation Data">
