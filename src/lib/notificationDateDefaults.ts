@@ -7,7 +7,7 @@ export const currentDateTimeDefaults = (now: Date = new Date()): DateTimeDefault
   time: format(now, 'HH:mm:ss'),
 });
 
-const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN']);
+const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'AUSVN']);
 const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'DESSENDTM', 'STRMLFNTIME', 'AUZTV']);
 
 /** Fill empty start/required date-time keys once each; End of Malfunction keys stay untouched. */

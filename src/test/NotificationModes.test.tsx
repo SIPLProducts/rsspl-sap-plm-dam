@@ -33,6 +33,16 @@ beforeEach(() => {
 });
 
 describe('Notification Create / Edit / Display modes', () => {
+  it('Create starts with a blank Required End Date and allows selection and clearing', async () => {
+    open('/notifications/create');
+    const endDate = screen.getByLabelText('Required End Date');
+    await waitFor(() => expect(endDate).toHaveValue(''));
+    expect(endDate).not.toBeDisabled();
+    fireEvent.change(endDate, { target: { value: '2026-12-23' } });
+    expect(endDate).toHaveValue('2026-12-23');
+    fireEvent.change(endDate, { target: { value: '' } });
+    await waitFor(() => expect(endDate).toHaveValue(''));
+  });
   it('Display loads live data with locked fields and no Save', async () => {
     open('/notifications/456/display');
     await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));

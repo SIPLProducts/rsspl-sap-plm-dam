@@ -411,7 +411,7 @@ const CreateNotification = () => {
   const [notifDate, setNotifDate] = useFormState(createDefaults?.date ?? '');
   const [notifTime, setNotifTime] = useFormState(createDefaults?.time ?? '');
   const [reqStartDate, setReqStartDate] = useFormState(createDefaults?.date ?? '');
-  const [reqEndDate, setReqEndDate] = useFormState(createDefaults?.date ?? '');
+  const [reqEndDate, setReqEndDate] = useFormState('');
   const [malfuncStartDate, setMalfuncStartDate] = useFormState(createDefaults?.date ?? '');
   const [malfuncStartTime, setMalfuncStartTime] = useFormState(createDefaults?.time ?? '');
   const defaultedApiKeys = useRef(new Set<string>());
