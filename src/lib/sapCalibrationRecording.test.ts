@@ -48,7 +48,11 @@ describe('QA32 documented SAP contracts', () => {
     expect(parseLotList('')).toEqual([]);
   });
   it('maps the supplied characteristics exactly', () => {
-    expect(parseCharacteristics(rr)).toEqual([{ number: '10', characteristics: 'Pressure_4 MA', specifications: '3.96 .. 4.04 mA', inspect: '2', values: [] }]);
+    expect(parseCharacteristics(rr)).toEqual([{ number: '10', characteristics: 'Pressure_4 MA', specifications: '3.96 .. 4.04 mA', inspect: '2', inspected: '', values: [] }]);
+  });
+  it('maps INSPECTED as response-only text, including zero', () => {
+    const result = parseCharacteristics({ ...rr, CHAR: rr.CHAR.map(c => ({ ...c, INSPECTED: 0 })) });
+    expect(result[0]).toMatchObject({ inspect: '2', inspected: '0', values: [] });
   });
   it('maps SAP detail dates, completion indicator and available codes without choosing one', () => {
     expect(parseUdDetail({ INSPLOT: lot, COMPLETION_DATE: '2026-12-07', SYSTEM_DATE: '2026-12-08', UD_DONE: 'X', UD_CODES: [{ CODE: 'A', TEXT: 'Accepted', VALUATION: 'A' }] })).toMatchObject({ completionDate: '2026-12-07', systemDate: '2026-12-08', udDone: 'X', udCode: '', codes: [{ code: 'A', text: 'Accepted', valuation: 'A' }] });

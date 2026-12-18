@@ -94,7 +94,7 @@ export const parseCharacteristics = (body: unknown): InspectionCharacteristic[] 
   const root = detailRecord(body);
   const chars = value(root, 'CHAR');
   if (!Array.isArray(chars)) throw new Error('SAP did not return inspection characteristics.');
-  return chars.map(rec).map(c => ({ number: get(c, 'CHARNO'), characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), values: [] }));
+  return chars.map(rec).map(c => ({ number: get(c, 'CHARNO'), characteristics: get(c, 'CHARACTERISTICS'), specifications: get(c, 'SPECIFICATIONS'), inspect: get(c, 'INSPECT'), inspected: get(c, 'INSPECTED'), values: [] }));
 };
 export interface UdCode { code: string; text: string; valuation: string }
 export const parseUdDetail = (body: unknown) => {
