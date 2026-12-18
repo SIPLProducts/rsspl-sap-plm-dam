@@ -245,11 +245,16 @@ const damageItemSort = (own: unknown, qlfdpos: unknown, index: number) => {
 };
 const pad4 = (value: unknown) => { const v = String(value ?? '').trim(); return /^\d+$/.test(v) ? v.padStart(4, '0') : v; };
 
-/**
- * Projects a built Change payload onto the required CHANGE structure. Extra
- * scalar keys present in the configured template are kept; anything else is dropped.
- */
-export const shapeChangeNotificationPayload = (built: unknown, configuredChange: Record<string, unknown> = {}) => {
+/** Only explicit scalar description keys in the Change item template authorize writes. */
+export const configuredChangeItemDescriptionKey = (configuredChange: Record<string, unknown>, descriptionKey = 'ITEM_CODE_TEXT') => {
+  const items = configuredChange[matchingKey(configuredChange, 'ITEMS') || 'ITEMS'];
+  const row = asRecord(Array.isArray(items) ? items[0] : undefined);
+  const key = matchingKey(row, descriptionKey);
+  return key && (row[key] === null || typeof row[key] !== 'object') ? key : undefined;
+};
+
+/** Projects onto the required Change structure plus the explicitly configured description key. */
+export const shapeChangeNotificationPayload = (built: unknown, configuredChange: Record<string, unknown> = {}, descriptionKey = 'ITEM_CODE_TEXT') => {
   const root = asRecord(built);
   const rootKey = Object.keys(root).find(k => k.toLowerCase() === 'change') || 'CHANGE';
   const src = asRecord(root[rootKey]);
@@ -281,7 +286,8 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
     out[key] = formatLeaf(key, pickValue(src, key));
   });
   const rows = (key: string) => (Array.isArray(src[matchingKey(src, key) || key]) ? src[matchingKey(src, key) || key] as unknown[] : []).map(asRecord);
-  out.ITEMS = rows('ITEMS').map((r, i) => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), DAMAGE_ITEM_SORT: damageItemSort(pickValue(r, 'DAMAGE_ITEM_SORT'), pickValue(r, 'QLFDPOS'), i), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD') }));
+  const configuredDescriptionKey = configuredChangeItemDescriptionKey(configuredChange, descriptionKey);
+  out.ITEMS = rows('ITEMS').map((r, i) => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), DAMAGE_ITEM_SORT: damageItemSort(pickValue(r, 'DAMAGE_ITEM_SORT'), pickValue(r, 'QLFDPOS'), i), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD'), ...(configuredDescriptionKey ? { [configuredDescriptionKey]: pickValue(r, configuredDescriptionKey) } : {}) }));
   out.TASK = rows('TASK').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO') || pickValue(r, 'QLFDPOS')), TASK_SORT_NO: pad4(pickValue(r, 'TASK_SORT_NO')), TASK_CODEGRP: pickValue(r, 'TASK_CODEGRP'), TASK_CODE: pickValue(r, 'TASK_CODE') }));
   out.CAUSE = rows('CAUSE').map((r, i) => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), CAUSE_SORT_NO: pad4(pickValue(r, 'CAUSE_SORT_NO') || i + 1), CAUSE_CODEGRP: pickValue(r, 'CAUSE_CODEGRP'), CAUSE_CODE: pickValue(r, 'CAUSE_CODE') }));
   out.ACTIVITY = rows('ACTIVITY').map(r => {

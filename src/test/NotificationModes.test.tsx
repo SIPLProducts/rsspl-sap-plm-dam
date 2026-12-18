@@ -33,6 +33,33 @@ beforeEach(() => {
 });
 
 describe('Notification Create / Edit / Display modes', () => {
+  it.each(['/notifications/456', '/notifications/456/display'])('shows returned and blank Object Part descriptions read-only on %s without write support', async path => {
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', ITEMS: [{ QLFDPOS: '1', OTEIL: 'C', ITEM_CODE_TEXT: 'Live description', FETXT: 'Independent' }, { QLFDPOS: '2', OTEIL: 'D' }] }]) });
+    open(path);
+    await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    expect(await screen.findByLabelText('Object Part Description 1')).toHaveValue('Live description');
+    expect(screen.getByLabelText('Object Part Description 1')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Object Part Description 2')).toHaveValue('');
+    if (path.endsWith('/display')) {
+      await waitFor(() => expect(screen.getByLabelText('Object Part Description 1')).toBeDisabled());
+      expect(screen.queryByRole('button', { name: /^Save$/ })).not.toBeInTheDocument();
+    }
+  });
+  it('allows Change description editing and clearing only with an explicitly supported item key', async () => {
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate: JSON.stringify({ CHANGE: { ITEMS: [{ OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '' }] } }) }] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', ITEMS: [{ QLFDPOS: '1', OTEIL: 'C', ITEM_CODE_TEXT: 'Live description', FETXT: 'Independent' }] }]) });
+    open('/notifications/456');
+    await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    const input = await screen.findByLabelText('Object Part Description 1');
+    expect(input).not.toHaveAttribute('readonly');
+    fireEvent.change(input, { target: { value: 'Edited description' } });
+    expect(input).toHaveValue('Edited description');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input).toHaveValue('');
+    expect(screen.getByPlaceholderText('Description')).toHaveValue('Independent');
+  });
   it('Create allows an independent Object Part Description without changing Item Text', async () => {
     open('/notifications/create');
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
