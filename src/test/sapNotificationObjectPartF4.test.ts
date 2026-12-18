@@ -58,6 +58,19 @@ describe('Notification Object Part F4', () => {
     expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"ITEMS":[{"OTGRP":"","OTEIL":""}]}' }, [{ ...blank, otgrp: 'entered' }])).toBe('');
     expect(validateNotificationObjectPartContract({ ...config, bodyTemplate: '{"CHANGE":{"ITEMS":[{"QLFDPOS":"","OTGRP":"","FEGRP":"","FECOD":""}]}}' }, [{ ...blank, otgrp: 'entered' }])).toContain('OTEIL');
   });
+  it.each(['', 'Free text / 123 & notes', 'Motor'])('preserves manual Item Text %j through selection and the existing Create payload key', text => {
+    const template = { OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '', FETXT: '' };
+    const item = { ...template, FETXT: text };
+    const grouped = updateNotificationF4Row(item, lookup, 'group', lookup.groups[0].value);
+    const selected = updateNotificationF4Row(grouped, lookup, 'code', lookup.groups[0].codes[0].code);
+    expect(selected.FETXT).toBe(text);
+    expect(selected.ITEM_CODE_TEXT).toBe(lookup.groups[0].codes[0].text);
+    const config = { bodyRootKey: '', bodyTemplate: JSON.stringify({ ITEMS: [template] }) };
+    expect(buildCreateNotificationPayload(config, { ITEMS: [selected] })).toEqual({ ITEMS: [selected] });
+    const changed = updateNotificationF4Row(selected, lookup, 'group', lookup.groups[1].value);
+    expect(changed.FETXT).toBe(text);
+    expect(changed.ITEM_CODE_TEXT).toBe('');
+  });
   it.each(['ITEM_CODE_TEXT', 'CUSTOM_TEXT'])('preserves edited and cleared descriptions through the configured Create key %s', textKey => {
     const targets = { groupField: 'OTGRP', codeField: 'OTEIL', codeTextField: textKey };
     const customLookup = { ...lookup, targetFields: targets };

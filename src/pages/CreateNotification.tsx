@@ -61,7 +61,7 @@ import { NOTIFICATION_TYPE_OPTIONS } from '@/lib/notificationTypes';
 import { selectDowntimeConfig, fetchDowntime, downtimeInputsComplete, type DowntimeInputs } from '@/lib/sapNotificationDowntime';
 import { selectPriorityTimingConfig, fetchPriorityTiming, applyPriorityTimes } from '@/lib/sapNotificationPriority';
 import { fetchNotificationTechnicalObject } from '@/lib/sapNotificationTechnicalObjectFetch';
-import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, f4CodeText, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
+import { fetchNotificationCauseF4, validateNotificationObjectPartContract, validateNotificationActivityContract, notificationF4Targets, updateNotificationF4Row, type NotificationCauseF4Result } from '@/lib/sapNotificationCauseF4';
 import { notificationEditRows, selectedNotificationEditRows } from '@/lib/sapNotificationEdit';
 import { screenValues, isHiddenHeaderField, malfunctionEndValues } from '@/lib/notificationFieldGroups';
 
@@ -555,15 +555,7 @@ const CreateNotification = () => {
     if (section === 'DAMAGE' || section === 'OBJECT_PART') {
       setItems(current => current.map((row, index) => {
         if (index !== rowIndex) return row;
-        const next = updateNotificationF4Row(row, lookup, selection, value);
-        if (section !== 'OBJECT_PART') return next;
-        const targets = f4Targets(section);
-        const textKey = matchingRowKey(row, 'FETXT');
-        const prevGroup = String(row[matchingRowKey(row, targets.groupField)] ?? '');
-        const prevAuto = f4CodeText(lookup, prevGroup, String(row[matchingRowKey(row, targets.codeField)] ?? ''));
-        const current = String(row[textKey] ?? '');
-        if (selection === 'code') return { ...next, [textKey]: f4CodeText(lookup, prevGroup, value) || current };
-        return prevAuto && current === prevAuto ? { ...next, [textKey]: '' } : next;
+        return updateNotificationF4Row(row, lookup, selection, value);
       }));
       return;
     }
