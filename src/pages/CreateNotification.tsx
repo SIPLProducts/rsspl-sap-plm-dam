@@ -1421,7 +1421,9 @@ const CreateNotification = () => {
                         onChange={() => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows([rowIndex]); }} /></TableCell>}
                       {columns.map(column => (
                         <TableCell key={column.key}>
-                          {section === 'TASK' && normalizedSapKey(column.key) === normalizedSapKey('TASK_SORT_NO') ? (
+                          {section === 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey('ACT_SORT_NO') ? (
+                            <Input aria-label={`Act Sort No ${displayIndex + 1}`} className="notification-activity-sort-no h-8 font-mono text-sm" value="1" readOnly />
+                          ) : section === 'TASK' && normalizedSapKey(column.key) === normalizedSapKey('TASK_SORT_NO') ? (
                             <Input aria-label={`Task ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-task-sort-no h-8 font-mono text-sm" value="1" readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
                             <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="h-8 min-w-32 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}

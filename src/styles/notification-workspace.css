@@ -263,3 +263,10 @@
   text-align: center;
   background-color: hsl(var(--muted) / 0.6);
 }
+
+.notification-screen table input.notification-activity-sort-no {
+  width: 4rem;
+  min-width: 4rem;
+  text-align: center;
+  background-color: hsl(var(--muted) / 0.6);
+}
