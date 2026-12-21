@@ -1,4 +1,5 @@
 import { confirmDialog } from '@/components/shared/ConfirmDialog';
+import { createUuid } from '@/lib/uuid';
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { swalTarget } from '@/lib/swalTarget';
@@ -64,7 +65,7 @@ const UserRoleManagement = () => {
 
   const create = (v: UserFormValues) => {
     const { password: _p, confirmPassword: _c, ...rest } = v;
-    setUsers(u => [...u, { ...rest, id: crypto.randomUUID(), userId: rest.userId.trim().toUpperCase(), createdAt: new Date().toISOString() }]);
+    setUsers(u => [...u, { ...rest, id: createUuid(), userId: rest.userId.trim().toUpperCase(), createdAt: new Date().toISOString() }]);
     log('Add User', v.userId.trim().toUpperCase()); setFormKey(k => k + 1); setTab('users'); done('User created');
   };
   const createFromWizard = async (v: CreateUserWizardValues) => {
@@ -76,7 +77,7 @@ const UserRoleManagement = () => {
       return;
     }
     setUsers(u => [...u, {
-      id: crypto.randomUUID(), userId: id, username: id, sapUserId: id, name: displayNameOf(v),
+      id: createUuid(), userId: id, username: id, sapUserId: id, name: displayNameOf(v),
       firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), phone: v.phone.trim(),
       plantRoles: v.plantRoles, plants: [...new Set(v.plantRoles.map(r => r.plant))], roleIds: [...new Set(v.plantRoles.map(r => r.roleId))],
       department: '', designation: '', status: 'Active', createdAt: new Date().toISOString(),

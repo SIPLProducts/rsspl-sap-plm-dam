@@ -1,4 +1,5 @@
 import type { PermissionAction, UmRole, UmUser } from './userManagement';
+import { createUuid } from './uuid';
 
 export interface RoleValues { name: string; code: string; description: string }
 
@@ -25,7 +26,7 @@ export const validateRole = (values: RoleValues, roles: UmRole[], editingId?: st
 };
 
 export const makeRole = (values: RoleValues, existing?: UmRole): UmRole => ({
-  id: existing?.id ?? crypto.randomUUID(),
+  id: existing?.id ?? createUuid(),
   name: values.name.trim(),
   code: existing?.code ? existing.code : values.code.trim() || values.name.trim(),
   description: values.description.trim(),

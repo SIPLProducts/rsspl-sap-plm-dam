@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createUuid } from '@/lib/uuid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,7 @@ export const MasterList = ({ title, icon, items, onChange, onDelete }: { title: 
   const add = () => {
     if (!name.trim()) return setErr('Name is required');
     if (dup(name)) return setErr(`${title.slice(0, -1)} already exists`);
-    onChange([...items, { id: crypto.randomUUID(), name: name.trim(), description: desc.trim() }]); setName(''); setDesc(''); setErr('');
+    onChange([...items, { id: createUuid(), name: name.trim(), description: desc.trim() }]); setName(''); setDesc(''); setErr('');
   };
   const save = () => { if (!edit || !edit.name.trim() || dup(edit.name, edit.id)) return; onChange(items.map(i => i.id === edit.id ? edit : i)); setEdit(null); };
   return (

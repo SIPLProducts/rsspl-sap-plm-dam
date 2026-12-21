@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { withDemoAdmin } from '@/lib/demoAdminSession';
 import type { SapReadDiagnostic } from '@/lib/sapReadDiagnostics';
 import { trackSapRequest } from '@/lib/sapActivity';
+import { createUuid } from '@/lib/uuid';
 
 /** Default internal middleware address (DEV). The browser never calls it; the DAM server-side gateway does. */
 export const DEFAULT_MIDDLEWARE_URL = 'http://127.0.0.1:3009';
@@ -687,14 +688,7 @@ const configToRow = (c: any): Omit<DbRow, 'id'> & { id: string } => ({
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ensureUuid = (id: string): string => {
   if (id && UUID_RE.test(id)) return id;
-  // crypto.randomUUID is available in modern browsers
-  return (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
-    ? (crypto as any).randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
-        const rnd = Math.floor(Math.random() * 16);
-        const value = ch === 'x' ? rnd : (rnd & 0x3) | 0x8;
-        return value.toString(16);
-      });
+  return createUuid();
 };
 
 /** Fetch all configs from cloud, hydrate localStorage cache, and return them. */
@@ -915,7 +909,7 @@ const sendSapViaProxy = async (
   const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
   const started = performance.now();
   const diagnostic: SapReadDiagnostic | undefined = config.method.toUpperCase() === 'GET' && options.onReadDiagnostic ? {
-    requestId: crypto.randomUUID(), configId: config.id, method: 'GET',
+    requestId: createUuid(), configId: config.id, method: 'GET',
     sapTimeoutMs: parseInt(config.timeout) || 30000, browserDeadlineMs: requestTimeout,
     elapsedMs: 0, stage: 'waiting-for-headers', outcome: 'network-error',
   } : undefined;
