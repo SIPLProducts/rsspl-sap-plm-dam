@@ -1,5 +1,6 @@
-/** SAP Login API (POST /pr/login/login with a LOGIN body) and the signed-in SAP session. */
+/** SAP Login API (POST /dam/login/login or /pr/login/login with a LOGIN body) and the signed-in SAP session. */
 import type { SapApiConfig } from './sapConfig';
+import { isSapLoginEndpoint, preferDamConfig } from './sapLoginEndpoint';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface SapSession { user: string; firstName: string; lastName: string; email: string; plants: string[]; roles: string[]; activities: string[]; plantRoles?: { werks: string; role: string }[]; roleActivities?: { werks: string; role: string; activities: string[] }[] }
@@ -16,11 +17,11 @@ const hasLoginKey = (c: SapApiConfig) => {
   return typeof b === 'string' && /"LOGIN"\s*:/i.test(b);
 };
 const isLoginAddress = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && isSapLoginEndpoint(c.endpointPath || '');
 
-/** Login API = active POST to /pr/login/login whose template has LOGIN; else one named like "Login". Never a Create/Edit/Delete User config. */
+/** Login API = active POST to /dam/login/login or /pr/login/login whose template has LOGIN; else one named like "Login". Never a Create/Edit/Delete User config. */
 export const pickLoginConfig = (configs: SapApiConfig[]) =>
-  configs.find(c => isLoginAddress(c) && hasLoginKey(c)) ?? configs.find(c => isLoginAddress(c) && /login/i.test(c.name || '') && !/create|edit|delete|user/i.test(c.name || ''));
+  preferDamConfig(configs, c => isLoginAddress(c) && hasLoginKey(c)) ?? preferDamConfig(configs, c => isLoginAddress(c) && /login/i.test(c.name || '') && !/create|edit|delete|user/i.test(c.name || ''));
 
 export const buildLoginPayload = (user: string, password: string) => ({ LOGIN: { USER: user.trim().toUpperCase(), PASSWORD: password } });
 

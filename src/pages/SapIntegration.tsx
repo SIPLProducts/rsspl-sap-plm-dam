@@ -690,6 +690,7 @@ import {
   getActiveSapSystem, setActiveSapSystem, listSapSystems, resolveConfig, reconcileFieldsWithBodyTemplate,
   fetchSapSystems, fetchMiddlewareSettings, callSapViaProxy,
 } from '@/lib/sapConfig';
+import { USER_MANAGEMENT_CONFIGS, missingUserManagementConfigs } from '@/lib/sapUserManagementConfigs';
 import { REQUISITION_LETTER_CONFIGS, missingRequisitionLetterConfigs } from '@/lib/sapRequisitionLetterConfigs';
 import { MATERIAL_SLIP_CONFIGS, missingMaterialSlipConfigs } from '@/lib/sapMaterialSlip';
 import { MEASURING_DOCUMENT_CONFIGS, missingMeasuringDocumentConfigs } from '@/lib/sapMeasuringDocumentCreate';
@@ -798,7 +799,7 @@ export default function SapIntegration() {
         if (fromCloud.length === 0) {
           // Seed defaults to cloud on first run
           try {
-            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS, ...MEASURING_DOCUMENT_CONFIGS, ...MEASURING_DOCUMENT_DISPLAY_CONFIGS, ...MEASURING_POINT_FETCH_CONFIGS, ...GATE_PASS_CONFIGS, ...CALIBRATION_RECORDING_CONFIGS, RECORDING_DISPLAY_CONFIG] as unknown as ApiConfig[]);
+            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...USER_MANAGEMENT_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS, ...MEASURING_DOCUMENT_CONFIGS, ...MEASURING_DOCUMENT_DISPLAY_CONFIGS, ...MEASURING_POINT_FETCH_CONFIGS, ...GATE_PASS_CONFIGS, ...CALIBRATION_RECORDING_CONFIGS, RECORDING_DISPLAY_CONFIG] as unknown as ApiConfig[]);
             const seeded = await fetchSapConfigs();
             if (!cancelled) setConfigs(seeded as unknown as ApiConfig[]);
           } catch (e) {
@@ -819,6 +820,7 @@ export default function SapIntegration() {
             (cfg.name === 'Create Task List' && !fromCloud.some(existing => isCreateTaskListConfig(existing as unknown as ApiConfig))) ||
             (cfg.name === 'Change Functional Location' && !fromCloud.some(existing => isChangeFunctionalLocationConfig(existing as unknown as ApiConfig)))
           );
+          missingConfigs.push(...(missingUserManagementConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingRequisitionLetterConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingMaterialSlipConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingMeasuringDocumentConfigs(fromCloud) as unknown as ApiConfig[]));

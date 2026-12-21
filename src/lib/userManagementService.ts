@@ -2,11 +2,13 @@
 import type { CreateUserPayload } from './userManagement';
 import { callSapViaProxy, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, loadSapConfigs, type SapApiConfig } from './sapConfig';
 
+import { isSapLoginEndpoint, preferDamConfig, selectLoginWriteConfig } from './sapLoginEndpoint';
+
 export interface ServiceResult { ok: boolean; connected: boolean; message: string }
 
-/** Create User API = active POST to a /pr/login/login address (identified by address, not name). */
+/** Create User API = active POST to a /dam/login/login or /pr/login/login address (identified by address, not name). */
 export const isCreateUserConfig = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && isSapLoginEndpoint(c.endpointPath || '');
 
 export function parseCreateUserReply(body: string): ServiceResult {
   let parsed: unknown;
@@ -21,8 +23,9 @@ export function parseCreateUserReply(body: string): ServiceResult {
 export async function createUser(payload: CreateUserPayload): Promise<ServiceResult> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-    const config = loadSapConfigs().find(isCreateUserConfig);
-    if (!config) return { ok: false, connected: false, message: 'No active Create User API (POST /pr/login/login) is set up in API Settings.' };
+    const action = Object.keys(payload).map(k => k.toUpperCase()).find(k => ['CREATE', 'EDIT', 'DELETE'].includes(k)) || 'CREATE';
+    const config = selectLoginWriteConfig(loadSapConfigs(), 'POST', action);
+    if (!config) return { ok: false, connected: false, message: 'No active Create User API (POST /dam/login/login or /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'POST', bodyRootKey: '' }, payload);
     const reply = parseCreateUserReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
@@ -46,9 +49,9 @@ export async function deleteUser(userId: string): Promise<ServiceResult> {
   return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was deleted.' : r.message };
 }
 
-/** Display Users API = active GET to a /pr/login/login address (identified by address, not name). */
+/** Display Users API = active GET to a /dam/login/login or /pr/login/login address (identified by address, not name). */
 export const isDisplayUserConfig = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && isSapLoginEndpoint(c.endpointPath || '');
 
 export interface SapUserRow { userId: string; firstName: string; lastName: string; email: string; contact: string; status: string; plantRoles: { plant: string; role: string }[] }
 
@@ -87,8 +90,8 @@ export function parseDisplayUsersReply(body: string): { ok: boolean; message: st
 export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; message: string; users: SapUserRow[] }> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-    const config = loadSapConfigs().find(isDisplayUserConfig);
-    if (!config) return { ok: false, connected: false, message: 'No active Display Users API (GET /pr/login/login) is set up in API Settings.', users: [] };
+    const config = preferDamConfig(loadSapConfigs(), isDisplayUserConfig);
+    if (!config) return { ok: false, connected: false, message: 'No active Display Users API (GET /dam/login/login or /pr/login/login) is set up in API Settings.', users: [] };
     const result = await callSapViaProxy({ ...config, method: 'GET' });
     const reply = parseDisplayUsersReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).`, users: [] };
@@ -98,9 +101,9 @@ export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; m
   }
 }
 
-/** Create Role API = active PUT to a /pr/login/login address (identified by method + address, not name). */
+/** Create Role API = active PUT to a /dam/login/login or /pr/login/login address (identified by method + address, not name). */
 export const isCreateRoleConfig = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'PUT' && /\/pr\/login\/login(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'PUT' && isSapLoginEndpoint(c.endpointPath || '');
 
 /** Screen address -> SAP activity code, e.g. /notifications/create -> NOTIFICATIONS_CREATE. */
 export const screenActivityCode = (screen: string) =>
@@ -126,8 +129,9 @@ export function parseCreateRoleReply(body: string): ServiceResult {
 export async function createRole(payload: ReturnType<typeof buildCreateRolePayload>): Promise<ServiceResult> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-    const config = loadSapConfigs().find(isCreateRoleConfig);
-    if (!config) return { ok: false, connected: false, message: 'No active Create Role API (PUT /pr/login/login) is set up in API Settings.' };
+    const action = Object.keys(payload).map(k => k.toUpperCase()).find(k => ['CREATE', 'EDIT', 'DELETE'].includes(k)) || 'CREATE';
+    const config = selectLoginWriteConfig(loadSapConfigs(), 'PUT', action);
+    if (!config) return { ok: false, connected: false, message: 'No active Create Role API (PUT /dam/login/login or /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, payload);
     const reply = parseCreateRoleReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
@@ -161,8 +165,8 @@ export function parseDeleteRoleReply(body: string): ServiceResult {
 export async function deleteRole(code: string): Promise<ServiceResult> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-    const config = loadSapConfigs().find(isCreateRoleConfig);
-    if (!config) return { ok: false, connected: false, message: 'No active Role API (PUT /pr/login/login) is set up in API Settings.' };
+    const config = selectLoginWriteConfig(loadSapConfigs(), 'PUT', 'DELETE');
+    if (!config) return { ok: false, connected: false, message: 'No active Role API (PUT /dam/login/login or /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, buildDeleteRolePayload(code));
     const reply = parseDeleteRoleReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
@@ -174,7 +178,7 @@ export async function deleteRole(code: string): Promise<ServiceResult> {
 
 /** Plant F4 API = active GET to a /pr/pr_attachments/approval address (identified by address, not name). */
 export const isPlantF4Config = (c: SapApiConfig) =>
-  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/pr\/pr_attachments\/approval(\?|$)/i.test(c.endpointPath || '');
+  c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && /\/(?:dam|pr)\/pr_attachments\/approval\/?(?:\?|$)/i.test((c.endpointPath || '').trim());
 
 export interface SapPlant { code: string; name: string }
 export function parsePlantsReply(body: string): { ok: boolean; message: string; plants: SapPlant[] } {
