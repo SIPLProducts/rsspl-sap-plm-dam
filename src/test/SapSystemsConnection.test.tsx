@@ -19,8 +19,8 @@ vi.mock('@/lib/sapConfig', () => {
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-async function testConnection(status: number) {
-  mocks.call.mockResolvedValue({ status, headers: {}, body: '' });
+async function testConnection(status: number, body = '', headers: Record<string, string> = {}) {
+  mocks.call.mockResolvedValue({ status, headers, body });
   render(<SapSystemsTab />);
   await waitFor(() => expect(screen.getByDisplayValue('https://sap.example.test')).toBeInTheDocument());
   fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
@@ -38,7 +38,27 @@ describe('SAP Systems connection test', () => {
   it('does not treat a 401 as a successful connection', async () => {
     await testConnection(401);
     expect(mocks.error).toHaveBeenCalledOnce();
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('does not identify whether middleware or SAP rejected it'));
     expect(mocks.success).not.toHaveBeenCalled();
+  });
+  it.each(['{"error":"Invalid or missing x-proxy-secret"}', 'Invalid or missing x-proxy-secret'])('identifies middleware authentication without claiming SAP was reached: %s', async (body) => {
+    await testConnection(401, body);
+    expect(mocks.error).toHaveBeenCalledWith('Middleware authentication failed: Proxy Secret mismatch. Check Middleware Configuration. SAP login was not tested.');
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it('identifies an SAP authentication challenge', async () => {
+    await testConnection(401, '', { 'WWW-Authenticate': 'Basic realm="SAP NetWeaver Application Server"' });
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('SAP rejected authentication'));
+  });
+  it('identifies an SAP logon error page', async () => {
+    await testConnection(401, '<html><title>SAP NetWeaver</title><body>Logon failed</body></html>');
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('SAP rejected authentication'));
+  });
+  it('handles malformed JSON without claiming SAP was reached or displaying raw content', async () => {
+    await testConnection(401, '{private-response');
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('does not identify whether middleware or SAP rejected it'));
+    expect(mocks.error.mock.calls[0][0]).not.toContain('private-response');
   });
   it.each([403, 404])('warns without claiming verified login on HTTP %i', async (status) => {
     await testConnection(status);

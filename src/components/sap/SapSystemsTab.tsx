@@ -143,7 +143,21 @@ export function SapSystemsTab({ onChanged }: { onChanged?: () => void }) {
       if (res.status === 200) {
         toast.success('Connected — login OK');
       } else if (res.status === 401) {
-        toast.error('SAP reached, but username/password rejected (HTTP 401). If the middleware rejected the request, check the proxy secret.');
+        // A middleware rejection happens before SAP; never infer SAP access from 401 alone.
+        let middlewareError = '';
+        try {
+          const body = JSON.parse(res.body);
+          if (typeof body?.error === 'string') middlewareError = body.error;
+        } catch { /* SAP may return HTML or plain text instead of JSON. */ }
+        if (middlewareError === 'Invalid or missing x-proxy-secret' || res.body.trim() === 'Invalid or missing x-proxy-secret') {
+          toast.error('Middleware authentication failed: Proxy Secret mismatch. Check Middleware Configuration. SAP login was not tested.');
+        } else if (Object.entries(res.headers || {}).some(([key, value]) =>
+          key.toLowerCase() === 'www-authenticate' && /\bSAP\b/i.test(String(value))) ||
+          /SAP (?:NetWeaver|Web Application Server|logon)|Logon failed/i.test(res.body)) {
+          toast.error('SAP rejected authentication (HTTP 401). Check SAP Username, Password, Client and account status.');
+        } else {
+          toast.error('Authentication failed (HTTP 401). The response does not identify whether middleware or SAP rejected it. Check the proxy response and Middleware Configuration.');
+        }
       } else if (res.status === 403 || res.status === 404) {
         toast.warning(`Ping check returned HTTP ${res.status} — login not verified. The ping service may be disabled or access denied; ask SAP Basis to check /sap/bc/ping in SICF. If this response is from the middleware, check its access settings.`);
       } else {
