@@ -57,7 +57,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const openTable = async () => {
   const { container } = render(<MemoryRouter><OrderConfirmation /></MemoryRouter>);
@@ -76,6 +76,32 @@ const saveBody = async () => {
 };
 
 describe('Order Confirmation record selection', () => {
+  it('Now synchronizes paired dates and times between the table and Actual Data for the selected row only', async () => {
+    fixture.fetchDetails.mockResolvedValue({ status: 200, isHtml: false, body: '', orderDetails: {
+      ...fixture.details, OPERATIONS: fixture.details.OPERATIONS.map(row => ({ ...row, WORK_START_DATE: '2026-12-18', WORK_START_TIME: '08:00:00' })),
+    } });
+    const table = await openTable();
+    const rows = table.getAllByRole('row').slice(1);
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 21, 16, 30, 7));
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Choose Start Time' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }));
+    expect(within(rows[1]).getByLabelText('Start Date')).toHaveValue('2026-12-21');
+    expect(within(rows[1]).getByLabelText('Start Time')).toHaveValue('16:30:07');
+    expect(within(rows[0]).getByLabelText('Start Time')).toHaveValue('08:00:00');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actual Data' }));
+    expect(screen.getByLabelText('Work Start Time')).toHaveValue('16:30:07');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Work Start Time' }));
+    vi.setSystemTime(new Date(2026, 11, 22, 1, 2, 3));
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByText('Close', { selector: 'button', exact: true }));
+    expect(within(rows[1]).getByLabelText('Start Date')).toHaveValue('2026-12-22');
+    expect(within(rows[1]).getByLabelText('Start Time')).toHaveValue('01:02:03');
+    expect(within(rows[0]).getByLabelText('Start Date')).toHaveValue('2026-12-18');
+    expect(fixture.send).not.toHaveBeenCalled();
+  });
   it('selects multiple individual records without sending a write', async () => {
     const table = await openTable();
     fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));

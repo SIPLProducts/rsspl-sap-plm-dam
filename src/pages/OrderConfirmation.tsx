@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/shared/StatusBadges';
 import { useNavigate } from 'react-router-dom';
 import { Search, Save, X, FileText } from 'lucide-react';
 import OrderConfirmationActualDataDialog from '@/components/order-confirmation/OrderConfirmationActualDataDialog';
-import OrderConfirmationTimeInput, { EDITABLE_CONFIRMATION_TIME_KEYS } from '@/components/order-confirmation/OrderConfirmationTimeInput';
+import OrderConfirmationTimeInput, { EDITABLE_CONFIRMATION_TIME_KEYS, confirmationStampValues } from '@/components/order-confirmation/OrderConfirmationTimeInput';
 import { toast } from 'sonner';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
@@ -322,13 +322,14 @@ const OrderConfirmation = () => {
     return 'CONFIRMATION_NUMBER' in (op || {}) || 'OPERATION' in (op || {}) ? mapMassFetchRowToForm(next, op) : next;
   });
 
-  const updateLine = (index: number, key: string, value: string) => {
+  const updateLineFields = (index: number, values: Record<string, string>) => {
     const ops = Array.isArray(orderDetails?.OPERATIONS) ? orderDetails!.OPERATIONS as any[] : [];
     if (!ops[index]) return;
-    const row = { ...ops[index], [key]: value };
+    const row = { ...ops[index], ...values };
     setOrderDetails(prev => prev ? { ...prev, OPERATIONS: ops.map((r, i) => (i === index ? row : r)) } as any : prev);
     pickOperation(row);
   };
+  const updateLine = (index: number, key: string, value: string) => updateLineFields(index, { [key]: value });
 
   const renderConfiguredField = (field: SapFieldMapping) => {
     const parameter = String(field.sapParameter || '').trim();
@@ -432,7 +433,7 @@ const OrderConfirmation = () => {
                       READ_ONLY_LINE_KEYS.has(c.key) ? <span className="px-1">{formatLineCell(op[c.key], c.kind)}</span>
                       : c.kind === 'flag' ? <Checkbox checked={String(op[c.key] ?? '').toUpperCase() === 'X'} aria-label={c.label} onCheckedChange={v => updateLine(index, c.key, v === true ? 'X' : '')} />
                       : c.kind === 'date' ? <Input type="date" className="h-8 w-40 text-sm" aria-label={c.label} value={lineDateToInput(op[c.key])} onChange={e => updateLine(index, c.key, inputToLineDate(e.target.value, op[c.key]))} />
-                      : EDITABLE_CONFIRMATION_TIME_KEYS.has(c.key) ? <OrderConfirmationTimeInput label={c.label} value={String(op[c.key] ?? '')} onChange={v => updateLine(index, c.key, v)} />
+                      : EDITABLE_CONFIRMATION_TIME_KEYS.has(c.key) ? <OrderConfirmationTimeInput label={c.label} value={String(op[c.key] ?? '')} onChange={v => updateLine(index, c.key, v)} onNow={now => updateLineFields(index, confirmationStampValues(op, c.key, now))} />
                       : <Input className={`h-8 text-sm ${c.key === 'OPERATION_SHORT_TEXT' || c.key === 'LTXA1' ? 'w-[24rem] min-w-[24rem]' : 'min-w-24'}`} aria-label={c.label} value={String(op[c.key] ?? '')} onChange={e => updateLine(index, c.key, e.target.value)} />
                     }</td>{c.key === statusAfterKey && <td className="p-1.5">{lineStatusCell(op)}</td>}</Fragment>; })}
                   </tr>
@@ -449,7 +450,8 @@ const OrderConfirmation = () => {
           onIndexChange={pos => { const i = tickedIndexes[pos]; if (i === undefined) return; setSelectedIndex(i); pickOperation((orderDetails.OPERATIONS as any[])[i]); }}
           order={String(orderDetails.AUFNR || form.AUFNRD || '')} orderText={orderDetails.KTEXT ? String(orderDetails.KTEXT) : undefined}
           systemStatus={orderDetails.SYSTEM_STATUS ? String(orderDetails.SYSTEM_STATUS) : undefined}
-          onChange={(pos: number, key: string, value: any) => { const i = tickedIndexes[pos]; if (i !== undefined) (updateLine as any)(i, key, value); }} />
+          onChange={(pos: number, key: string, value: any) => { const i = tickedIndexes[pos]; if (i !== undefined) (updateLine as any)(i, key, value); }}
+          onStampChange={(pos, values) => { const i = tickedIndexes[pos]; if (i !== undefined) updateLineFields(i, values); }} />
       )}
 
       {groups.additional.length > 0 && (

@@ -3,6 +3,8 @@ import { Clock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CONFIRMATION_SLOTS, resolveKey } from '@/lib/orderConfirmationDetailLayout';
+import { inputToLineDate } from '@/lib/orderConfirmationLines';
 
 // Presentation adapters only: retain each field's existing compact or colon format.
 export const showConfirmationTime = (value: string) => /^\d{6}$/.test(value)
@@ -12,8 +14,19 @@ export const storeConfirmationTime = (value: string, original: string) =>
 
 export const EDITABLE_CONFIRMATION_TIME_KEYS = new Set(['WORK_START_TIME', 'ISDZ', 'WORK_FINISH_TIME', 'IEDZ', 'FORECAST_END_TIME', 'PEDZ']);
 
-export default function OrderConfirmationTimeInput({ value, onChange, label, disabled, className = '' }: {
-  value: string; onChange: (value: string) => void; label: string; disabled?: boolean; className?: string;
+const pad = (n: number) => String(n).padStart(2, '0');
+export const confirmationStampValues = (row: Record<string, unknown>, timeKey: string, now: Date): Record<string, string> => {
+  if (!EDITABLE_CONFIRMATION_TIME_KEYS.has(timeKey) || !(timeKey in row)) return {};
+  const time = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const values = { [timeKey]: storeConfirmationTime(time, String(row[timeKey] ?? '')) };
+  const slot = CONFIRMATION_SLOTS.find(s => s.timeKeys?.includes(timeKey));
+  const dateKey = resolveKey(row, slot?.keys);
+  if (dateKey) values[dateKey] = inputToLineDate(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, row[dateKey]);
+  return values;
+};
+
+export default function OrderConfirmationTimeInput({ value, onChange, onNow, label, disabled, className = '' }: {
+  value: string; onChange: (value: string) => void; onNow?: (now: Date) => void; label: string; disabled?: boolean; className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const shown = showConfirmationTime(value);
@@ -40,7 +53,14 @@ export default function OrderConfirmationTimeInput({ value, onChange, label, dis
             </label>;
           })}
         </div>
-        <div className="mt-3 flex justify-end"><Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button></div>
+        <div className="mt-3 flex justify-end gap-2">
+          <Button type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => {
+            const now = new Date();
+            if (onNow) onNow(now);
+            else onChange(storeConfirmationTime(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`, value));
+          }}>Now</Button>
+          <Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button>
+        </div>
       </PopoverContent>
     </Popover>
   </div>;

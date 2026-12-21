@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { CONFIRMATION_SLOTS, TOTAL_SLOTS, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
-import OrderConfirmationTimeInput from './OrderConfirmationTimeInput';
+import OrderConfirmationTimeInput, { confirmationStampValues } from './OrderConfirmationTimeInput';
 
 type Row = Record<string, unknown>;
 const fieldLabelClass = 'rounded-sm bg-primary/5 px-1 py-0.5 text-foreground';
@@ -14,9 +14,10 @@ interface Props {
   lines: Row[]; index: number; onIndexChange: (i: number) => void;
   order: string; orderText?: string; systemStatus?: string;
   onChange: (index: number, key: string, value: string) => void;
+  onStampChange?: (index: number, values: Record<string, string>) => void;
 }
 
-export default function OrderConfirmationActualDataDialog({ open, onOpenChange, lines, index, onIndexChange, order, orderText, systemStatus, onChange }: Props) {
+export default function OrderConfirmationActualDataDialog({ open, onOpenChange, lines, index, onIndexChange, order, orderText, systemStatus, onChange, onStampChange }: Props) {
   const row = lines[index];
   const set = (key: string, v: string) => onChange(index, key, v);
   const box = (key: string | undefined, ro: boolean, kind: DetailSlot['kind'] = 'text', cls = '') => {
@@ -34,7 +35,11 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
         {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className={`text-xs ${fieldLabelClass}`}>{s.label}</span></> : <>
           <span className={`text-xs ${fieldLabelClass}`}>{s.label}</span>
           <div className={`flex gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'min-w-0 flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind)}{time && (['start', 'finish', 'fcend'].includes(s.id)
-            ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} />
+            ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} onNow={now => {
+              const values = confirmationStampValues(row, time, now);
+              if (onStampChange) onStampChange(index, values);
+              else Object.entries(values).forEach(([key, value]) => set(key, value));
+            }} />
             : <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />)}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
         </>}
       </div>
