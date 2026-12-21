@@ -1904,7 +1904,6 @@ const CreateNotification = () => {
                 </> : <>
                 <TableHead className="w-24">Damage Grp</TableHead>
                 <TableHead className="w-24">Damage Code</TableHead>
-                <TableHead>Damage Code Text</TableHead>
                 <TableHead className="min-w-48">Item Text</TableHead>
                 </>}
                 <TableHead className="w-12"></TableHead>
@@ -1912,7 +1911,7 @@ const CreateNotification = () => {
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={itemsSubTab === 'object' ? 4 : 6} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={itemsSubTab === 'object' ? 4 : 5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
                 <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
@@ -1922,7 +1921,6 @@ const CreateNotification = () => {
                   </> : <>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
-                  <TableCell><Input aria-label={`Damage code text ${idx + 1}`} className="h-8 min-w-48 text-sm" value={String(item[matchingRowKey(item, f4Targets('DAMAGE').codeTextField)] ?? '')} onChange={e => updateItem(idx, matchingRowKey(item, f4Targets('DAMAGE').codeTextField), e.target.value)} /></TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
                   </>}
                   <TableCell><Button title={`Remove item ${displayIndex + 1}`} aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button></TableCell>

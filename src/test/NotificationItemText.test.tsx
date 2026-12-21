@@ -56,8 +56,6 @@ describe('Manual-only Notification Item Text', () => {
     fireEvent.change(screen.getByLabelText('Object Part code 1'), { target: { value: '0004' } });
     tab('Damage Parts');
     expect(screen.getByPlaceholderText('Description')).toHaveValue('');
-    const damageText = screen.getByLabelText('Damage code text 1');
-    fireEvent.change(damageText, { target: { value: 'Separate damage description' } });
     for (const value of ['Free text / 123 & notes', 'Motor', '']) {
       fireEvent.change(screen.getByPlaceholderText('Description'), { target: { value } });
       tab('Object Parts');
@@ -67,7 +65,6 @@ describe('Manual-only Notification Item Text', () => {
       fireEvent.change(screen.getByLabelText('Object Part code 1'), { target: { value: '0005' } });
       tab('Damage Parts');
       expect(screen.getByPlaceholderText('Description')).toHaveValue(value);
-      expect(screen.getByLabelText('Damage code text 1')).toHaveValue('Separate damage description');
     }
   });
 });

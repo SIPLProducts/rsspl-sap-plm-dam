@@ -46,7 +46,6 @@ describe('Notification Create / Edit / Display modes', () => {
     expect(screen.queryByRole('columnheader', { name: /^Item Text$/ })).not.toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Damage Parts$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByRole('columnheader', { name: /^Item Text$/ })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /^Damage Code Text$/ })).toBeInTheDocument();
     const text = screen.getByPlaceholderText('Description');
     expect(text).toHaveValue(path.endsWith('/create') ? '' : 'Independent');
     if (path.endsWith('/display')) {
