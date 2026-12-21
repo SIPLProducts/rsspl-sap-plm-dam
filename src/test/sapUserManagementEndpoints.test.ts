@@ -39,12 +39,18 @@ describe('missing-only defaults', () => {
     expect(missingUserManagementConfigs([])).toHaveLength(9);
     for (const c of USER_MANAGEMENT_CONFIGS) {
       expect(c.baseUrl).toBe(''); expect(c.username).toBe(''); expect(c.password).toBe(''); expect(c.connectionModePassword).toBe('');
-      if (c.name !== 'Plant F4 In User Creation') expect(c.endpointPath).toBe('/dam/login/login?sap-client=300');
+      if (c.name !== 'Plant F4 In User Creation') expect(c.endpointPath).toBe('/pr/login/login?sap-client=300');
     }
   });
   it('does not seed over existing legacy renamed or inactive configurations', () => {
     const existing = USER_MANAGEMENT_CONFIGS.map(c => ({ ...c, name: `Custom ${c.name}`, endpointPath: c.endpointPath.replace('/dam/', '/pr/'), status: 'Inactive' as const }));
     expect(missingUserManagementConfigs(existing)).toEqual([]);
+  });
+  it('preserves saved DAM configurations without changing their templates, status or addresses', () => {
+    const existing = USER_MANAGEMENT_CONFIGS.map(c => ({ ...c, endpointPath: c.endpointPath.replace('/pr/login/', '/dam/login/'), status: 'Inactive' as const }));
+    const before = structuredClone(existing);
+    expect(missingUserManagementConfigs(existing)).toEqual([]);
+    expect(existing).toEqual(before);
   });
   it('adds exactly the missing role edit entry, without confusing shared addresses', () => {
     const existing = USER_MANAGEMENT_CONFIGS.filter(c => c.name !== 'Edit Role In User Management');

@@ -3,7 +3,8 @@ import { isSapLoginEndpoint, loginTemplateAction } from './sapLoginEndpoint';
 
 const user = { user: '', first_name: '', last_name: '', plants: [{ werks: '' }], roles: [{ werks: '', role: '' }], email: '', contact: '', password: '', zconfpswd: '', status: 'ACTIVE' };
 const role = { ROLE: '', ROLE_DES: '', ACTIVITY: [{ ACTIVITY: '' }] };
-const make = (name: string, method: string, body?: unknown, endpointPath = '/dam/login/login?sap-client=300'): SapApiConfig => ({
+// SAP ABAP confirmed this shared endpoint for Login and User Management.
+const make = (name: string, method: string, body?: unknown, endpointPath = '/pr/login/login?sap-client=300'): SapApiConfig => ({
   id: `um-${name.toLowerCase().replace(/\W+/g, '-')}`, name, module: 'User Management',
   endpointPath, method, status: 'Active', baseUrl: '', authType: 'Basic Auth', sapClient: '',
   username: '', password: '', connectionMode: '', connectionModeUrl: '', connectionModePassword: '',
