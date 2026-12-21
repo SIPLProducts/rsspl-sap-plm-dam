@@ -1361,6 +1361,10 @@ const CreateNotification = () => {
           if (itemIdx > taskIdx && taskIdx >= 0) { const [item] = columns.splice(itemIdx, 1); columns.splice(taskIdx, 0, item); }
         }
         const selectableTasks = section === 'TASK' && isEditMode;
+        // Presentation only: retain the complete schema and rows for Add and SAP writes.
+        const visibleColumns = section === 'CAUSE' ? columns.filter(column =>
+          ![normalizedSapKey('CAUSE_CODE_TEXT'), normalizedSapKey(f4Targets('CAUSE').codeTextField)].includes(normalizedSapKey(column.key))
+          && normalizedSapKey(column.label) !== normalizedSapKey('Cause Code Text')) : columns;
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
@@ -1408,17 +1412,17 @@ const CreateNotification = () => {
                   const some = selectableRows.some(i => selectedTaskRows.includes(i));
                   void all; void some;
                   return <TableHead className="w-12">Select</TableHead>;
-                })()}{columns.map(column => <TableHead key={column.key}>{displayFieldLabel(column.label)}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
+                })()}{visibleColumns.map(column => <TableHead key={column.key}>{displayFieldLabel(column.label)}</TableHead>)}<TableHead className="w-12" /></TableRow></TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
-                    <TableRow><TableCell colSpan={columns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={visibleColumns.length + 1 + (selectableTasks ? 1 : 0)} className="text-center text-sm text-muted-foreground py-8">No rows added.</TableCell></TableRow>
                   ) : displayedRows.map(({ row, originalIndex: rowIndex }, displayIndex) => (
                     <TableRow key={rowIndex} data-state={selectableTasks && selectedTaskRows.includes(rowIndex) ? 'selected' : undefined}>
                       {selectableTasks && <TableCell><input type="radio" name="notification-task-select" aria-label={`Select task ${notificationTaskSortNumber(row) || `row ${displayIndex + 1}`}`}
                         className="notification-task-radio h-4 w-4 accent-primary" checked={selectedTaskRows.includes(rowIndex)}
                         disabled={taskActionsDisabled || !taskExistsOnce(tasks, notificationTaskKey(row)) || !taskExistsOnce(verifiedTasks.current, notificationTaskKey(row))}
                         onChange={() => { if (!notificationTaskSortNumber(row)) return; setSelectedTaskRows([rowIndex]); }} /></TableCell>}
-                      {columns.map(column => (
+                      {visibleColumns.map(column => (
                         <TableCell key={column.key}>
                           {section === 'ACTIVITY' && normalizedSapKey(column.key) === normalizedSapKey('ACT_SORT_NO') ? (
                             <Input aria-label={`Act Sort No ${displayIndex + 1}`} className="notification-activity-sort-no h-8 font-mono text-sm" value="1" readOnly />
