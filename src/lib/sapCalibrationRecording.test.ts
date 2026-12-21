@@ -4,7 +4,7 @@ vi.mock('@/lib/sapConfig', () => ({
   callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}),
   getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs,
 }));
-import { buildCalibrationListPayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchTestEquipment, fetchCharacteristicSplit, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
+import { buildCalibrationListPayload, buildRecordingSavePayload, CALIBRATION_RECORDING_CONFIGS, fetchInspectionLots, fetchRecordingLots, fetchLotCharacteristics, fetchUsageDecisionDetail, fetchTestEquipment, fetchCharacteristicSplit, missingCalibrationRecordingConfigs, parseLotList, parseCharacteristics, parseUdDetail, selectCalibrationRecordingConfig, RR_ENDPOINT, UD_ENDPOINT } from './sapCalibrationRecording';
 const lot = '140000000017';
 const rr = { INSPLOT: lot, INSPOPER: '0010', CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure_4 MA', SPECIFICATIONS: '3.96 .. 4.04 mA', INSPECT: '2' }], RESVAL: [] };
 beforeEach(() => { sap.configs = []; sap.system = 'QAS'; sap.call.mockReset(); sap.hydrate.mockReset(); });
@@ -91,9 +91,11 @@ describe('QA32 documented SAP contracts', () => {
     await expect(fetchUsageDecisionDetail(lot)).rejects.toThrow('different inspection lot');
     expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: UD_ENDPOINT }), { DETAIL: { INSPLOT: lot } });
   });
-  it('does not discard populated undocumented result values silently', async () => {
-    sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ ...rr, RESVAL: [{ unknown: '4.0' }] }) });
-    await expect(fetchLotCharacteristics(lot)).rejects.toThrow('field mapping was not supplied');
+  it('loads recorded values using characteristic-specific SAP units, not undocumented RESVAL fields', async () => {
+    sap.call.mockResolvedValueOnce({ status: 200, body: { ...rr, RESVAL: [{ unknown: '4.0' }] } });
+    sap.call.mockResolvedValueOnce({ status: 200, body: { INSPLOT: lot, CHARNO: '0010', UNITS: [{ NO: '1', MEASURED_VALUE: '4.02', ORIGINAL_VALUE: '4.02', VALUATION: 'A', INSP_UNIT_NO: 'UP' }] } });
+    expect((await fetchLotCharacteristics(lot))[0].values[0]).toMatchObject({ number: '1', measuredValue: '4.02', unit: 'UP' });
+    expect(sap.call.mock.calls[1][1]).toEqual({ SPLIT: { INSPLOT: lot, CHARNO: '10' } });
   });
   it('Results Recording LIST posts DD-MM-YYYY dates to its endpoint and maps the supplied reply', async () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify([{ WERKS: '3750', PRUEFLOS: 140000000017, LOT_CREATED: '2026-12-07', AUFNR: '240000000025', ORDER_DESC: 'Cal PT', EQUNR: '100000136', EQKTX: 'PT', STATUS: 'REL CALC' }]) });
@@ -101,4 +103,47 @@ describe('QA32 documented SAP contracts', () => {
     expect(sap.call).toHaveBeenCalledWith(expect.objectContaining({ endpointPath: RR_ENDPOINT }), { LIST: { PLANT: '3750', FROM_DATE: '01-12-2026', TO_DATE: '09-12-2026' } });
     expect(l[0]).toMatchObject({ inspectionLot: '140000000017', lotCreatedDate: '2026-12-07', orderDescription: 'Cal PT', lotStatus: 'REL CALC' });
   });
+});
+
+it('automatically associates reordered characteristic units and retains IDs in an edited Save', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: { ...rr, CHAR: [
+    { CHARNO: '20', INSPECTED: '2' }, { CHARNO: '10', INSPECTED: '2' },
+  ] } });
+  sap.call.mockResolvedValueOnce({ status: 200, body: { INSPLOT: lot, CHARNO: '0020', UNITS: [
+    { NO: '2', ORIGINAL_VALUE: '3.97', INSP_UNIT_NO: 'DOWN', VALUATION: 'A' },
+    { NO: '1', MEASURED_VALUE: '0', INSP_UNIT_NO: 'UP', VALUATION: 'R' },
+  ] } });
+  sap.call.mockResolvedValueOnce({ status: 200, body: { INSPLOT: lot, CHARNO: '10', UNITS: [{ NO: '1', MEASURED_VALUE: '4.02', INSP_UNIT_NO: 'UP', VALUATION: 'A' }] } });
+  const loaded = await fetchLotCharacteristics(lot);
+  expect(loaded.map(c => [c.number, c.values.map(v => v.measuredValue)])).toEqual([['20', ['3.97', '0']], ['10', ['4.02']]]);
+  loaded[1].values[0].measuredValue = '4.03';
+  expect(buildRecordingSavePayload(lot, '0010', loaded).RESVAL).toEqual([
+    { INSPCHAR: '0020', RES_NO: '0002', ORIGINAL_INPUT: '3.97', RES_VALUAT: 'A', EXT_NO: 'DOWN', REMARK: '' },
+    { INSPCHAR: '0020', RES_NO: '0001', ORIGINAL_INPUT: '0', RES_VALUAT: 'R', EXT_NO: 'UP', REMARK: '' },
+    { INSPCHAR: '0010', RES_NO: '0001', ORIGINAL_INPUT: '4.03', RES_VALUAT: 'A', EXT_NO: 'UP', REMARK: '' },
+  ]);
+});
+
+it('new lots retain deferred Split and empty editable values', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: rr });
+  expect((await fetchLotCharacteristics(lot))[0].values).toEqual([]);
+  expect(sap.call).toHaveBeenCalledTimes(1);
+});
+
+it('rejects a recorded unit read belonging to a different characteristic', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: { ...rr, RESVAL: [{}] } });
+  sap.call.mockResolvedValueOnce({ status: 200, body: { INSPLOT: lot, CHARNO: '20', UNITS: [{ NO: '1', MEASURED_VALUE: '4.02' }] } });
+  await expect(fetchLotCharacteristics(lot)).rejects.toThrow('different characteristic');
+});
+
+it('blocks recorded units without numeric result IDs rather than sending incorrect updates', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: { ...rr, RESVAL: [{}] } });
+  sap.call.mockResolvedValueOnce({ status: 200, body: { INSPLOT: lot, CHARNO: '10', UNITS: [{ INSP_UNIT_NO: 'UP', MEASURED_VALUE: '4.02' }] } });
+  await expect(fetchLotCharacteristics(lot)).rejects.toThrow('result numbers');
+});
+
+it('does not silently open recorded lots when automatic unit loading fails', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: { ...rr, RESVAL: [{}] } });
+  sap.call.mockResolvedValueOnce({ status: 500, body: 'Unavailable' });
+  await expect(fetchLotCharacteristics(lot)).rejects.toThrow('HTTP 500');
 });

@@ -32,12 +32,14 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
   const toggle = async (row: InspectionCharacteristic) => {
     if (expanded === row.number) { seq.current++; setSplitLoading(null); setExpanded(null); return; }
     setSplitError('');
-    if (!loadSplit || !lot) { setExpanded(row.number); return; }
+    if (splitValues[row.number] || row.values.length || !loadSplit || !lot) { setExpanded(row.number); return; }
     const s = ++seq.current; setSplitLoading(row.number);
     try {
       const values = await loadSplit(lot, row.number);
       if (s !== seq.current) return;
-      setSplitValues(v => ({ ...v, [row.number]: values })); setExpanded(row.number);
+      setSplitValues(v => ({ ...v, [row.number]: values }));
+      onChange?.(rows.map(current => current === row ? { ...current, values } : current));
+      setExpanded(row.number);
     } catch (e) { if (s === seq.current) setSplitError(e instanceof Error ? e.message : 'Unable to load inspection units.'); }
     finally { if (s === seq.current) setSplitLoading(null); }
   };

@@ -16,3 +16,9 @@ describe('Results Recording writes', () => {
     expect(sap.call.mock.calls[0][1]).toEqual({ INSPLOT: '140000000018', INSPOPER: '0010', INSPSTAT: 'C' });
   });
 });
+
+it('SAP rejection of an edited recorded value is surfaced without retrying', async () => {
+  sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: 101, INFO: 'Completed inspection lot cannot be changed' } });
+  await expect(saveRecordingResults('140000000027', '0010', chars)).rejects.toThrow('Completed inspection lot cannot be changed');
+  expect(sap.call).toHaveBeenCalledTimes(1);
+});

@@ -85,10 +85,24 @@ it('fetches result recording only when its view button is used', async () => {
 
 it('Split calls SAP with the selected lot and the row Char No and shows the returned units', async () => {
   const split = vi.fn().mockResolvedValue([{ number: '1', measuredValue: '', originalValue: '', valuation: '', unit: 'UP', description: 'Upwards' }, { number: '2', measuredValue: '', originalValue: '', valuation: '', unit: 'DOWN', description: 'Downwards' }]);
-  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={split} loadLots={async () => [lotFixture]} loadCharacteristics={loadCharacteristics} /></MemoryRouter>);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={split} loadLots={async () => [lotFixture]} loadCharacteristics={async () => lotFixture.characteristics.map(c => ({ ...c, values: [] }))} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
   fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
   expect(await screen.findByText('Downwards')).toBeInTheDocument();
   expect(split).toHaveBeenCalledWith('140000000014', '10');
+});
+
+it('reuses automatically loaded recorded measurements and retains edits across Close and Split', async () => {
+  const split = vi.fn(loadSplit);
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={split} loadLots={async () => [lotFixture]} loadCharacteristics={loadCharacteristics} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  expect(await screen.findByLabelText('Measured Value 10 1')).toHaveValue('4.02');
+  fireEvent.change(screen.getByLabelText('Measured Value 10 1'), { target: { value: '4.03' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+  expect(screen.getByLabelText('Measured Value 10 1')).toHaveValue('4.03');
+  expect(split).not.toHaveBeenCalled();
 });

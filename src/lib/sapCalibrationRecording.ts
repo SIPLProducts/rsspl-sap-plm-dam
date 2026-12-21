@@ -126,8 +126,21 @@ export const fetchLotCharacteristics = async (lot: string, oper = '0010') => {
   const root = detailRecord(response);
   if (get(root, 'INSPLOT') !== lot.trim() || get(root, 'INSPOPER') !== oper.trim()) throw new Error('SAP returned details for a different inspection lot or operation.');
   const values = value(root, 'RESVAL');
-  if (Array.isArray(values) && values.length) throw new Error('SAP returned recorded values, but their field mapping was not supplied. Provide a populated result-values response to display them safely.');
-  return parseCharacteristics(response);
+  const characteristics = parseCharacteristics(response);
+  const recorded = (Array.isArray(values) && values.length > 0) || characteristics.some(c => Number(c.inspected) > 0);
+  if (!recorded) return characteristics;
+  // RESVAL's response layout is not the Save layout. Read each characteristic's
+  // documented UNITS instead, retaining SAP's numeric result IDs for updates.
+  const loaded: InspectionCharacteristic[] = [];
+  for (const characteristic of characteristics) {
+    const units = await fetchCharacteristicSplit(lot.trim(), characteristic.number);
+    if (units.some(u => !/^\d+$/.test(u.number)) || new Set(units.map(u => Number(u.number))).size !== units.length) {
+      throw new Error(`SAP returned missing or duplicate result numbers for characteristic ${characteristic.number}. Existing measurements cannot be edited safely.`);
+    }
+    loaded.push({ ...characteristic, values: units.map(u => ({ ...u, measuredValue: u.measuredValue || u.originalValue })) });
+  }
+  if (!loaded.some(c => c.values.length)) throw new Error('SAP returned recorded results but no inspection units. Existing measurements could not be loaded.');
+  return loaded;
 };
 export const fetchUsageDecisionDetail = async (lot: string) => {
   const d = parseUdDetail(await call(UD_ENDPOINT, { DETAIL: { INSPLOT: lot.trim() } }));
