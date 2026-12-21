@@ -81,6 +81,35 @@ describe('Notification Create / Edit / Display modes', () => {
       expect(screen.getByText('No rows added.')).toHaveAttribute('colspan', '6');
     }
   });
+  it.each(['TASK', 'ACTIVITY'] as const)('removes only %s code text in all modes, preserving manual text and rows', async section => {
+    // Each mode has its own render so loaded state and read-only restrictions are exercised.
+    for (const path of ['/notifications/create', '/notifications/456', '/notifications/456/display']) {
+      const activity = section === 'ACTIVITY';
+      const prefix = activity ? 'ACT' : 'TASK';
+      const textKey = activity ? 'ACTTEXT' : 'TASK_TEXT';
+      const row = { ITEM_SORT_NO: '1', [activity ? 'ACT_SORT_NO' : 'TASK_SORT_NO']: '0007', [`${prefix}_CODEGRP`]: 'G', [`${prefix}_CODE`]: 'C', [`${prefix.toLowerCase()}_code_text`]: 'Internal SAP text', [textKey]: 'Manual text', CUSTOM_DESCRIPTION: 'Mapped internal text' };
+      const bodyTemplate = JSON.stringify({ [section]: [Object.fromEntries(Object.keys(row).map(key => [key, '']))] });
+      const fields = [{ id: 'text', sapParameter: `${section}[].CUSTOM_DESCRIPTION`, uiFieldName: `${activity ? 'Activity' : 'Task'} Code Text` }];
+      vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', fields, endpointPath: '/dam/notification/notification', bodyTemplate }] as ReturnType<typeof loadSapConfigs>);
+      vi.mocked(getNotificationConfig).mockResolvedValue({ id: 'get', method: 'GET', bodyTemplate, fields } as Awaited<ReturnType<typeof getNotificationConfig>>);
+      vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', [section]: [row] }]) });
+      const view = open(path);
+      if (!path.endsWith('/create')) await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+      fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+      fireEvent.mouseDown(screen.getByRole('tab', { name: activity ? /^Activities$/ : /^Tasks$/ }), { button: 0, ctrlKey: false });
+      if (path.endsWith('/create')) fireEvent.click(screen.getByRole('button', { name: activity ? /^Add Activity$/ : /^Add Task$/ }));
+      expect(screen.queryByRole('columnheader', { name: /code.?text/i })).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue('Internal SAP text')).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue('Mapped internal text')).not.toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: activity ? 'Activity Text' : 'Task Text' })).toBeInTheDocument();
+      if (path.endsWith('/display')) await waitFor(() => expect(screen.getByDisplayValue('Manual text')).toBeDisabled());
+      else {
+        fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Remove ${section.toLowerCase()} 1$`) }));
+        expect(screen.getByText('No rows added.')).toHaveAttribute('colspan', String(6 + (section === 'TASK' && !path.endsWith('/create') ? 1 : 0)));
+      }
+      view.unmount();
+    }
+  });
   it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('shows display-only read-only Cause Sort No 1 on every row on %s', async path => {
     const bodyTemplate = JSON.stringify({ CAUSE: [{ ITEM_SORT_NO: '', CAUSE_SORT_NO: '', CAUSE_CODEGRP: '', CAUSE_CODE: '' }] });
     vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate }] as ReturnType<typeof loadSapConfigs>);

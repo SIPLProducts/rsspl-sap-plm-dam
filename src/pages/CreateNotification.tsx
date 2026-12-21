@@ -1362,9 +1362,11 @@ const CreateNotification = () => {
         }
         const selectableTasks = section === 'TASK' && isEditMode;
         // Presentation only: retain the complete schema and rows for Add and SAP writes.
-        const visibleColumns = section === 'CAUSE' ? columns.filter(column =>
-          ![normalizedSapKey('CAUSE_CODE_TEXT'), normalizedSapKey(f4Targets('CAUSE').codeTextField)].includes(normalizedSapKey(column.key))
-          && normalizedSapKey(column.label) !== normalizedSapKey('Cause Code Text')) : columns;
+        const codeTextKey = section === 'ACTIVITY' ? 'ACT_CODE_TEXT' : `${section}_CODE_TEXT`;
+        const codeTextLabels = section === 'ACTIVITY' ? ['Activity Code Text', 'Act Code Text'] : [`${section} Code Text`];
+        const visibleColumns = columns.filter(column =>
+          ![normalizedSapKey(codeTextKey), normalizedSapKey(f4Targets(section).codeTextField)].includes(normalizedSapKey(column.key))
+          && !codeTextLabels.some(label => normalizedSapKey(column.label) === normalizedSapKey(label)));
         const displayedRows = section === 'CAUSE' ? notificationItemOrder(rows, 'ITEM_SORT_NO') : rows.map((row, originalIndex) => ({ row, originalIndex }));
         return (
           <section key={section} className="min-w-0">
