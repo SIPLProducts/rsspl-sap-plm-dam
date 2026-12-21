@@ -1,4 +1,5 @@
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
+import { WORK_ORDER_MALFUNCTION_FIELDS } from '@/lib/workOrderMalfunctionPayload';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { WorkOrderComponentPurchasing } from '@/components/work-orders/WorkOrderComponentPurchasing';
 import { liveRowCellValue, liveRows } from '@/components/work-orders/workOrderLiveRowValue';
@@ -769,6 +770,7 @@ const CreateWorkOrder = () => {
     const latestForm = formRef.current;
     const latestOperations = operationsRef.current;
     const latestComponents = componentsRef.current;
+    const malfunction = Object.fromEntries(WORK_ORDER_MALFUNCTION_FIELDS.map(({ key, aliases }) => [key, slotIO(aliases).value]));
     const componentExternals = latestComponents.map((component, idx) => {
       const prefix = `components.${idx}.ext.`;
       const saved = Object.fromEntries(Object.entries(uiFields).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), String(value ?? '')]));
@@ -803,6 +805,7 @@ const CreateWorkOrder = () => {
       const payload = buildCreateWorkOrderPayload(createConfig, {
         ...latestForm,
         ConfiguredPayload: configuredPayload,
+        Malfunction: malfunction,
         Operations: latestOperations,
         Components: latestComponents,
         ComponentExternals: componentExternals,
@@ -849,6 +852,7 @@ const CreateWorkOrder = () => {
       // Compare against the order as SAP returned it, so lines added on screen are CREATE.
       SapResponse: Object.keys(liveDetails || {}).length ? liveDetails : configuredPayload,
       Edits: edits,
+      Malfunction: malfunction,
       Operations: latestOperations,
       Components: latestComponents,
       ComponentExternals: componentExternals,
@@ -1118,7 +1122,11 @@ const CreateWorkOrder = () => {
     const binding = headerBindings[field.key];
     const uiOnly = field.path.startsWith('ui.');
     const draftKey = field.key.toUpperCase();
-    const raw = uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) : binding?.value ?? headerValue(field.key);
+    let raw = uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) : binding?.value ?? headerValue(field.key);
+    const malfunctionSlot = WORK_ORDER_MALFUNCTION_FIELDS.some(({ aliases }) => aliases.some(alias => list.includes(alias)));
+    if (malfunctionSlot && isEditMode && !(field.key in hydrationOverlays.current) && !(draftKey in uiFields) && (raw === undefined || raw === null || String(raw).trim() === '')) {
+      raw = list.map(alias => pickByAliases(liveDetails, [alias])).find(value => value !== undefined && value !== null && String(value).trim() !== '' && typeof value !== 'object') ?? raw;
+    }
     const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);
     return { value, set: (next: string) => uiOnly ? changeUiField(draftKey, next) : binding ? binding.update(next) : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next)) };
   };
@@ -1177,6 +1185,14 @@ const CreateWorkOrder = () => {
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       const field = fieldForAliases(slot.aliases);
+      if (section.key === 'sap-malfunction' && WORK_ORDER_MALFUNCTION_FIELDS.some(({ aliases }) => aliases.some(alias => slot.aliases.includes(alias)))) {
+        const control = slotIO(slot.aliases);
+        const id = `work-order-sap-${section.key}-${index}`;
+        return <div key={id} className="work-order-field">
+          <Label htmlFor={id} className="text-xs">{slot.label}{field?.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, slot.aliases[0])) ? ' *' : ''}</Label>
+          <WorkOrderDraftInput id={id} label={slot.label} value={control.value} onChange={control.set} />
+        </div>;
+      }
       // Description boxes are filled by lookups/SAP only; locked so users cannot type in them (values and payloads unchanged).
       const lockedText = slot.aliases.some(a => ['PLTXT', 'TPLNR_DESCRIPTION', 'EQKTX', 'EQUNR_DESCRIPTION'].includes(a.toUpperCase()));
       if (lockedText) return <fieldset key={`${section.key}-${index}`} disabled className="m-0 min-w-0 border-0 p-0 [&_input]:bg-muted [&_input]:opacity-100 [&_input]:cursor-not-allowed">{field ? renderHeaderField(field, `${section.key}-${index}`) : <div className="work-order-field"><Label htmlFor={`work-order-sap-${section.key}-${index}`} className="text-xs">{slot.label}</Label><WorkOrderDraftInput id={`work-order-sap-${section.key}-${index}`} label={slot.label} value={uiFields[slot.aliases[0].toUpperCase()] ?? (() => { const r = pickByAliases(liveSource, slot.aliases); return r === undefined || typeof r === 'object' ? '' : String(r); })()} onChange={() => undefined} /></div>}</fieldset>;

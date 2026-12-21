@@ -1,4 +1,5 @@
 import { collectSapReplyMessages, sapNoReasonMessage } from './sapReplyMessages';
+import { applyWorkOrderMalfunction, verifyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
 import { COMPONENT_PURCHASING_FIELDS, componentPurchasingValues } from './workOrderComponentPurchasing';
 import { applyWorkOrderComponentOperNos } from './workOrderComponentOperNo';
 import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
@@ -15,6 +16,7 @@ export type ChangeWorkOrderEdits = Partial<Record<'header' | 'operations' | 'com
 type ChangeScreenValues = Partial<WorkOrder> & {
   MaintenanceActivityType?: unknown;
   ConfiguredPayload?: unknown;
+  Malfunction?: WorkOrderMalfunctionValues;
   SapResponse?: unknown;
   Operations?: Operation[];
   Components?: Component[];
@@ -225,6 +227,7 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
     if (value !== undefined && value !== null && typeof value !== 'object') setConfiguredKey(payload, [key], value);
   });
   Object.keys(payload).forEach(key => { if (DATE_KEYS.test(key)) payload[key] = sapDate(payload[key]); });
+  applyWorkOrderMalfunction(payload, screen.Malfunction);
 
   const liveRows = (key: string) => {
     const fromSap = readCaseInsensitive(sap, key);
@@ -424,6 +427,7 @@ export const buildChangeWorkOrderPayload = (
     if (key !== undefined) row[key] = purchasing[field.sap];
   });
 
+  applyWorkOrderMalfunction(row, screen.Malfunction);
   const shaped = isArray ? [row] : row;
   if (!rootKey) return shaped;
   return { ...asRecord(template), [rootKey]: shaped };
@@ -516,6 +520,7 @@ export const verifyChangeWorkOrderApplied = (
 ): { applied: boolean; mismatched: string[] } => {
   const sent = asRecord(Array.isArray(payload) ? payload[0] : payload);
   const liveRow = asRecord(Array.isArray(live) ? live[0] : live);
+  const malfunctionMismatches = verifyWorkOrderMalfunction(edits?.header || {}, sent, liveRow);
   const liveValue = (key: string) => {
     const match = Object.keys(liveRow).find(k => k.toLowerCase() === key.toLowerCase());
     return match ? liveRow[match] : undefined;
@@ -529,7 +534,8 @@ export const verifyChangeWorkOrderApplied = (
       .map(key => key.toUpperCase())
       .filter(key => Object.values(CHANGE_WORK_ORDER_READBACK_KEYS).includes(key))
       .filter(key => comparableValue(sentValue(key)) !== comparableValue(liveValue(key)));
-    return { applied: mismatchedSap.length === 0, mismatched: mismatchedSap };
+    const mismatched = [...mismatchedSap, ...malfunctionMismatches];
+    return { applied: mismatched.length === 0, mismatched };
   }
   const checked = new Set<string>();
   Object.keys(edits?.header || {}).forEach(editKey => {
@@ -539,7 +545,8 @@ export const verifyChangeWorkOrderApplied = (
   const mismatched = [...checked].filter(target =>
     comparableValue(sentValue(target)) !== comparableValue(liveValue(CHANGE_WORK_ORDER_READBACK_KEYS[target])))
     .map(target => CHANGE_WORK_ORDER_READBACK_KEYS[target]);
-  return { applied: mismatched.length === 0, mismatched };
+  const allMismatched = [...mismatched, ...malfunctionMismatches];
+  return { applied: allMismatched.length === 0, mismatched: allMismatched };
 };
 
 /** SAP system status contains TECO (technically completed). */

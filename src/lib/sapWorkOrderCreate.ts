@@ -1,4 +1,5 @@
 import { collectSapReplyMessages } from './sapReplyMessages';
+import { applyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
 import { componentPurchasingValues } from './workOrderComponentPurchasing';
 import { workOrderFieldLabel } from '@/lib/sapFieldLabels';
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
@@ -195,6 +196,7 @@ export interface CreateWorkOrderScreenValues {
   EndDate?: unknown;
   MaintenanceActivityType?: unknown;
   ConfiguredPayload?: unknown;
+  Malfunction?: WorkOrderMalfunctionValues;
   Operations?: unknown[];
   Components?: unknown[];
   /** External Processing popup values per operation row (includes SERVICES as a JSON string). */
@@ -359,6 +361,7 @@ export const buildCreateWorkOrderPayload = (
   });
   if (services.length || externals.length) configured.SERVICES = services;
 
+  applyWorkOrderMalfunction(configured, screen.Malfunction);
   const normalized = normalizeCreateWorkOrderPayload(configured);
   return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;
 };
