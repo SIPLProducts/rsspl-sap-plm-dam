@@ -23,7 +23,6 @@ type Props = {
   revisionEditable?: boolean;
   revisionValue?: string;
   onRevisionChange?: (value: string) => void;
-  onItemsSubTabChange?: (tab: 'object' | 'damage') => void;
   requiredTimes?: { start?: string; end?: string; seq: number };
   /** Change/Display only: shows the SAP-style Dates tab after Items. */
   showDatesTab?: boolean;
@@ -44,9 +43,8 @@ function Section({ title, icon: Icon, wide, children }: { title: string; icon?: 
   </section>;
 }
 
-export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, onItemsSubTabChange, requiredTimes, showDatesTab, completionDates, inspectionEditable, onInspectionChange }: Props) {
-  const [innerTab, setInnerTabState] = useState('object');
-  const setInnerTab = (tab: string) => { setInnerTabState(tab); if ((tab === 'object' || tab === 'damage') && onItemsSubTabChange) onItemsSubTabChange(tab); };
+export function NotificationWorkspace({ fields, dynamicFields, items, causes, tasks, activities, activeTab, onTabChange, durationUnit, durationUnitControl, revisionEditable, revisionValue, onRevisionChange, requiredTimes, showDatesTab, completionDates, inspectionEditable, onInspectionChange }: Props) {
+  const [innerTab, setInnerTabState] = useState('parts');
   useEffect(() => { if (activeTab === 'Tasks') setInnerTabState('tasks'); else if (activeTab === 'Activities') setInnerTabState('activities'); }, [activeTab]);
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
   const effectFields = visibleFields(dynamicFields, 'effect');
@@ -109,7 +107,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
         </div>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">
-        <Tabs value={innerTab} onValueChange={setInnerTab} className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="object" className="min-w-24 rounded-sm text-xs">Object Parts</TabsTrigger><TabsTrigger value="damage" className="min-w-24 rounded-sm text-xs">Damage Parts</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger><TabsTrigger value="tasks" className="min-w-24 rounded-sm text-xs">Tasks</TabsTrigger><TabsTrigger value="activities" className="min-w-24 rounded-sm text-xs">Activities</TabsTrigger></TabsList></div><TabsContent value="object">{innerTab === 'object' ? items : null}</TabsContent><TabsContent value="damage">{innerTab === 'damage' ? items : null}</TabsContent><TabsContent value="causes">{causes}</TabsContent><TabsContent value="tasks">{tasks}</TabsContent><TabsContent value="activities">{activities}</TabsContent></Tabs>
+        <Tabs value={innerTab} onValueChange={setInnerTabState} className="min-w-0"><div className="mb-6 overflow-x-auto"><TabsList className="h-10 w-max gap-1 rounded-md bg-muted/70 p-1"><TabsTrigger value="parts" className="min-w-24 rounded-sm text-xs">Object &amp; Damage Parts</TabsTrigger><TabsTrigger value="causes" className="min-w-24 rounded-sm text-xs">Causes</TabsTrigger><TabsTrigger value="tasks" className="min-w-24 rounded-sm text-xs">Tasks</TabsTrigger><TabsTrigger value="activities" className="min-w-24 rounded-sm text-xs">Activities</TabsTrigger></TabsList></div><TabsContent value="parts">{items}</TabsContent><TabsContent value="causes">{causes}</TabsContent><TabsContent value="tasks">{tasks}</TabsContent><TabsContent value="activities">{activities}</TabsContent></Tabs>
       </TabsContent>
       {showDatesTab && <TabsContent value="Dates" className="mt-0">
         <div className="notification-panel-grid grid grid-cols-1 gap-5 xl:grid-cols-2">

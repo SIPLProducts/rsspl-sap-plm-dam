@@ -48,22 +48,17 @@ describe('Manual-only Notification Item Text', () => {
     await waitFor(() => expect(fetchNotificationCauseF4).toHaveBeenCalledWith('M1', 'OBJECT_PART'));
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
     if (path.endsWith('/create')) fireEvent.click(screen.getByRole('button', { name: /^Add Item$/ }));
-    const tab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name: new RegExp(`^${name}$`) }), { button: 0, ctrlKey: false });
-    expect(screen.queryByPlaceholderText('Description')).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Description')).toHaveValue('');
     expect(screen.queryByLabelText('Object Part Description 1')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Object Part group 1')).not.toBeDisabled());
     fireEvent.change(screen.getByLabelText('Object Part group 1'), { target: { value: 'COMPRESR' } });
     fireEvent.change(screen.getByLabelText('Object Part code 1'), { target: { value: '0004' } });
-    tab('Damage Parts');
     expect(screen.getByPlaceholderText('Description')).toHaveValue('');
     for (const value of ['Free text / 123 & notes', 'Motor', '']) {
       fireEvent.change(screen.getByPlaceholderText('Description'), { target: { value } });
-      tab('Object Parts');
-      expect(screen.queryByPlaceholderText('Description')).not.toBeInTheDocument();
       fireEvent.change(screen.getByLabelText('Object Part group 1'), { target: { value: 'PM01' } });
       fireEvent.change(screen.getByLabelText('Object Part group 1'), { target: { value: 'COMPRESR' } });
       fireEvent.change(screen.getByLabelText('Object Part code 1'), { target: { value: '0005' } });
-      tab('Damage Parts');
       expect(screen.getByPlaceholderText('Description')).toHaveValue(value);
     }
   });

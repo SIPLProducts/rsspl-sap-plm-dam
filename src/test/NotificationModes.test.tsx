@@ -43,8 +43,9 @@ describe('Notification Create / Edit / Display modes', () => {
     expect(screen.queryByRole('columnheader', { name: 'Object Part Description' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Object Part Description 1')).not.toBeInTheDocument();
     for (const name of ['Item', 'Object Part Grp', 'Object Part Code']) expect(screen.getByRole('columnheader', { name: new RegExp(`^${name}$`) })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: /^Item Text$/ })).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Damage Parts$/ }), { button: 0, ctrlKey: false });
+    expect(screen.getByRole('tab', { name: 'Object & Damage Parts' })).toHaveAttribute('data-state', 'active');
+    for (const name of ['Damage Grp', 'Damage Code']) expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Damage Code Text' })).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Item Text$/ })).toBeInTheDocument();
     const text = screen.getByPlaceholderText('Description');
     expect(text).toHaveValue(path.endsWith('/create') ? '' : 'Independent');

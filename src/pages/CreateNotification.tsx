@@ -229,7 +229,6 @@ const CreateNotification = () => {
   }
 
   const [activeTab, setActiveTab] = useState('Notification');
-  const [itemsSubTab, setItemsSubTab] = useState<'object' | 'damage'>('object');
   const [formError, setFormError] = useState('');
   const [items, setItems] = useFormState<SapNotificationItem[]>([]);
   const [breakdown, setBreakdown] = useFormState(false);
@@ -1872,7 +1871,7 @@ const CreateNotification = () => {
       {!isEditMode && creationResult && <NotificationCreateResult result={creationResult} />}
       <div ref={displayRegion} className="min-w-0">
       <NotificationWorkspace fields={workspaceFields} dynamicFields={dynamicWorkspaceFields} activeTab={activeTab} onTabChange={setActiveTab}
-        revisionEditable={!isLocked} revisionValue={screenRevision} onRevisionChange={setScreenRevision} onItemsSubTabChange={setItemsSubTab}
+        revisionEditable={!isLocked} revisionValue={screenRevision} onRevisionChange={setScreenRevision}
         requiredTimes={priorityTimes}
         showDatesTab={isEditMode}
         completionDates={isEditMode ? {
@@ -1887,42 +1886,36 @@ const CreateNotification = () => {
         items={(<section className="min-w-0">
         <div className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-sm font-bold leading-6">{itemsSubTab === 'object' ? 'Items – Object Parts' : 'Items – Damage Parts'}</CardTitle>
+            <CardTitle className="text-sm font-bold leading-6">Items – Object &amp; Damage Parts</CardTitle>
             <Button variant="success" size="sm" onClick={addItem}><Plus className="h-3 w-3 mr-1" /> Add Item</Button>
           </div>
-          {itemsSubTab === 'object' && f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
-          {itemsSubTab === 'damage' && f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
+          {f4Error.OBJECT_PART && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.OBJECT_PART}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('OBJECT_PART', notifType, true)}>Retry</Button></div>}
+          {f4Error.DAMAGE && <div className="flex items-center gap-2 text-xs text-destructive"><span>{f4Error.DAMAGE}</span><Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void loadF4Lookup('DAMAGE', notifType, true)}>Retry</Button></div>}
         </div>
         <div className="notification-table-scroll">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-16">Item</TableHead>
-                {itemsSubTab === 'object' ? <>
                 <TableHead className="min-w-[20rem]">Object Part Grp</TableHead>
                 <TableHead className="min-w-[20rem]">Object Part Code</TableHead>
-                </> : <>
-                <TableHead className="w-24">Damage Grp</TableHead>
-                <TableHead className="w-24">Damage Code</TableHead>
+                <TableHead className="min-w-48">Damage Grp</TableHead>
+                <TableHead className="min-w-48">Damage Code</TableHead>
                 <TableHead className="min-w-48">Item Text</TableHead>
-                </>}
                 <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <TableRow><TableCell colSpan={itemsSubTab === 'object' ? 4 : 5} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">No items added.</TableCell></TableRow>
               ) : notificationItemOrder(items, 'QLFDPOS').map(({ row: item, originalIndex: idx }, displayIndex) => (
                 <TableRow key={idx}>
                   <TableCell><Input aria-label={`Item Sort Number ${displayIndex + 1}`} className="h-8 w-20 font-mono text-xs" value={String(displayIndex + 1)} readOnly /></TableCell>
-                  {itemsSubTab === 'object' ? <>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('OBJECT_PART', item, idx, 'code')}</TableCell>
-                  </> : <>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'group')}</TableCell>
                   <TableCell>{renderItemSelector('DAMAGE', item, idx, 'code')}</TableCell>
                   <TableCell><Input className="h-8 min-w-48 text-sm" placeholder="Description" value={item.FETXT} onChange={e => updateItem(idx, 'FETXT', e.target.value)} /></TableCell>
-                  </>}
                   <TableCell><Button title={`Remove item ${displayIndex + 1}`} aria-label={`Remove item ${displayIndex + 1}`} variant="ghost" size="icon" className="notification-remove h-9 w-9" onClick={() => setItems(current => current.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               ))}
