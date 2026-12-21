@@ -664,7 +664,7 @@ const CreateWorkOrder = () => {
     const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
     componentFetchSeq.current[idx] = seq;
     try {
-      const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
+      const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), MENGE: componentCellValue(idx, ['MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
       if (componentFetchSeq.current[idx] !== seq || (picked === undefined && componentCellValue(idx, ['MATNR']).trim() !== matnr)) return;
       if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
       setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: { ...Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])), ...result.popupValues } } }));
