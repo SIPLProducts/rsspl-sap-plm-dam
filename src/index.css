@@ -166,31 +166,138 @@ html.dark [data-sidebar="menu-button"][data-active="true"] { background: #4965b0
 html.dark [data-sidebar="menu-button"]:hover { background: hsl(0 0% 100% / 0.12) !important; }
 html.dark [data-sidebar="menu-button"] > svg { padding: 4px; box-sizing: content-box; border-radius: 6px; background: #2a3a9e; border: 1px solid hsl(0 0% 100% / 0.18); }
 
-/* Glass: warm frosted cream panels over a blurred living-room photo. */
+/* Glass: deep teal shell, gold highlights, and pale frosted work surfaces. */
 html.glass {
-  --background: 34 30% 92%; --foreground: 30 27% 13%;
-  --card: 36 40% 92% / 0.35; --card-foreground: 30 27% 13%;
-  --popover: 36 40% 94% / 0.85; --popover-foreground: 30 27% 13%;
-  --primary: 0 0% 10%; --primary-foreground: 0 0% 100%;
-  --spinner: 217 91% 55%;
-  --secondary: 36 40% 96% / 0.45; --secondary-foreground: 30 27% 13%;
-  --muted: 36 30% 96% / 0.35; --muted-foreground: 30 21% 35%;
-  --accent: 36 40% 98% / 0.5; --accent-foreground: 30 27% 13%;
-  --border: 0 0% 100% / 0.55; --input: 0 0% 100% / 0.6; --ring: 0 0% 10%;
-  --sidebar-background: 36 40% 92% / 0.35; --sidebar-foreground: 30 27% 13%;
-  --sidebar-primary: 0 0% 10%; --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 36 40% 98% / 0.5; --sidebar-accent-foreground: 30 27% 13%;
-  --sidebar-border: 0 0% 100% / 0.5; --sidebar-surface: 36 40% 96% / 0.4; --sidebar-highlight: 0 0% 10%;
-  --glass-blur: 24px;
+  color-scheme: light;
+  --background: 195 24% 96%; --foreground: 187 65% 14%;
+  --card: 0 0% 100% / 0.86; --card-foreground: 187 65% 14%;
+  --popover: 0 0% 100% / 0.96; --popover-foreground: 187 65% 14%;
+  --primary: 188 100% 17%; --primary-foreground: 0 0% 100%;
+  --spinner: 45 100% 50%;
+  --secondary: 185 28% 92%; --secondary-foreground: 188 80% 17%;
+  --muted: 185 24% 93%; --muted-foreground: 187 20% 36%;
+  --accent: 45 100% 50%; --accent-foreground: 188 85% 13%;
+  --border: 187 20% 80% / 0.9; --input: 187 20% 76%; --ring: 45 100% 50%;
+  --sidebar-background: 188 90% 14%; --sidebar-foreground: 0 0% 100%;
+  --sidebar-primary: 45 100% 50%; --sidebar-primary-foreground: 188 85% 13%;
+  --sidebar-accent: 188 72% 20%; --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-border: 0 0% 100% / 0.16; --sidebar-ring: 45 100% 50%;
+  --sidebar-surface: 188 72% 20%; --sidebar-highlight: 45 100% 50%;
+  --gradient-start: 188 100% 15%; --gradient-mid: 189 85% 21%; --gradient-end: 185 65% 29%;
+  --gradient-accent: 45 100% 50%;
+  --glass-panel: 0 0% 100% / 0.86; --glass-shell: 188 90% 14%; --glass-blur: 22px;
 }
-html.glass body { background: url('./assets/glass-bg.jpg') center / cover fixed no-repeat, #d2c2ac; color: hsl(var(--foreground)); }
+html.glass body {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(circle at 100% 0%, hsl(var(--accent) / 0.07), transparent 28rem),
+    radial-gradient(circle at 0% 100%, hsl(var(--primary) / 0.05), transparent 32rem),
+    linear-gradient(135deg, hsl(195 30% 98%), hsl(195 22% 94%));
+  background-attachment: fixed;
+  color: hsl(var(--foreground));
+}
 html.glass #root > *, html.glass .bg-background { background-color: transparent; }
-html.glass .bg-card, html.glass .glass-card { background-color: rgb(243 236 226 / 0.35) !important; border-color: rgb(255 255 255 / 0.55); border-radius: 1rem; box-shadow: 0 8px 32px -12px rgb(60 40 20 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.5); }
-html.glass [data-sidebar="sidebar"], html.glass .app-sidebar { background: rgb(243 236 226 / 0.35) !important; border: 1px solid rgb(255 255 255 / 0.55); }
-html.glass header, html.glass header > div { background: rgb(243 236 226 / 0.3) !important; }
-html.glass [data-sidebar="menu-button"] { border-radius: 9999px; color: #2a2118; }
-html.glass [data-sidebar="menu-button"]:hover { background: rgb(255 255 255 / 0.45) !important; }
-html.glass [data-sidebar="menu-button"][data-active="true"] { background: #1a1a1a !important; color: #fff !important; }
+html.glass main { color: hsl(var(--foreground)); }
+html.glass main .bg-card, html.glass .glass-card {
+  background: hsl(var(--glass-panel)) !important;
+  border-color: hsl(0 0% 100% / 0.9);
+  box-shadow: 0 14px 36px -22px hsl(var(--primary) / 0.38), inset 0 1px 0 hsl(0 0% 100% / 0.85);
+}
+html.glass [role="dialog"], html.glass [role="menu"], html.glass [data-radix-popper-content-wrapper] > *, html.glass .swal2-popup {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--popover-foreground));
+  border-color: hsl(0 0% 100% / 0.9);
+  box-shadow: 0 20px 50px -20px hsl(var(--primary) / 0.4), inset 0 1px 0 hsl(0 0% 100% / 0.9);
+}
+html.glass header {
+  position: sticky;
+  overflow: hidden;
+  background: linear-gradient(110deg, hsl(190 100% 15%), hsl(var(--glass-shell)) 68%, hsl(187 82% 19%)) !important;
+  border-bottom: 1px solid hsl(var(--accent) / 0.32);
+}
+html.glass header::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -6.5rem;
+  right: -5rem;
+  width: 34rem;
+  height: 10rem;
+  pointer-events: none;
+  background: hsl(var(--accent));
+  border-radius: 0 0 0 65%;
+  box-shadow: -1rem 0.8rem 0 hsl(39 100% 43% / 0.82);
+  transform: rotate(-9deg);
+}
+html.glass header > div { position: relative; z-index: 1; background: transparent !important; border-color: hsl(var(--accent) / 0.24); }
+html.glass header button { color: hsl(0 0% 100% / 0.9); }
+html.glass header button:hover { color: hsl(0 0% 100%); background-color: hsl(0 0% 100% / 0.1); }
+html.glass header button svg { color: currentColor; }
+html.glass header .text-muted-foreground { color: hsl(0 0% 100% / 0.76); }
+html.glass header button.text-muted-foreground { color: hsl(var(--primary)); }
+html.glass header [aria-label="Change look"] {
+  color: hsl(var(--primary));
+  background: hsl(0 0% 100% / 0.92);
+  border: 1px solid hsl(0 0% 100% / 0.72);
+  border-radius: 0.5rem;
+}
+html.glass header [aria-label="Plant"], html.glass header [aria-label="Role"] {
+  color: hsl(var(--primary));
+  background: hsl(0 0% 100% / 0.94);
+  border-color: hsl(0 0% 100% / 0.75);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100%);
+}
+html.glass header [aria-label="Plant"]:hover, html.glass header [aria-label="Role"]:hover { color: hsl(var(--primary)); background: hsl(0 0% 100%); }
+html.glass header [aria-label="Plant"] svg, html.glass header [aria-label="Role"] svg { color: hsl(var(--primary) / 0.7); }
+
+html.glass .app-sidebar, html.glass [data-sidebar="sidebar"] {
+  background: linear-gradient(155deg, hsl(190 95% 16%), hsl(var(--sidebar-background)) 58%, hsl(187 88% 12%)) !important;
+  border-color: hsl(var(--sidebar-border));
+}
+html.glass [data-sidebar="sidebar"] { position: relative; isolation: isolate; overflow: hidden; }
+html.glass [data-sidebar="sidebar"]::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: -35%;
+  bottom: -9rem;
+  width: 155%;
+  height: 10rem;
+  pointer-events: none;
+  background: hsl(var(--accent));
+  border-radius: 55% 0 0 0;
+  box-shadow: 0 -0.4rem 0 hsl(39 100% 43% / 0.85);
+  transform: rotate(13deg);
+}
+html.glass [data-sidebar="sidebar"] > * { position: relative; z-index: 1; }
+html.glass [data-sidebar="header"] { border-color: hsl(var(--sidebar-border)); }
+html.glass [data-sidebar="header"] .bg-card {
+  background: hsl(0 0% 100% / 0.94);
+  border: 1px solid hsl(0 0% 100% / 0.72);
+  box-shadow: 0 8px 22px -16px hsl(0 0% 0% / 0.7);
+}
+html.glass .app-sidebar-heading { color: hsl(var(--sidebar-primary)) !important; }
+html.glass [data-sidebar="menu-button"], html.glass [data-sidebar="menu-sub-button"] { color: hsl(0 0% 100% / 0.86); border-radius: 0.65rem; }
+html.glass [data-sidebar="menu-button"]:hover, html.glass [data-sidebar="menu-sub-button"]:hover { color: hsl(0 0% 100%); background: hsl(0 0% 100% / 0.11) !important; }
+html.glass [data-sidebar="menu-button"][data-active="true"], html.glass [data-sidebar="menu-sub-button"][data-active="true"] {
+  background: linear-gradient(105deg, hsl(var(--sidebar-primary)), hsl(43 100% 56%)) !important;
+  color: hsl(var(--sidebar-primary-foreground)) !important;
+  box-shadow: 0 8px 18px -12px hsl(0 0% 0% / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.36);
+}
+html.glass [data-sidebar="menu-button"][data-active="true"] svg, html.glass [data-sidebar="menu-sub-button"][data-active="true"] svg { color: hsl(var(--sidebar-primary-foreground)); }
+html.glass [data-sidebar="menu-button"][data-active="true"]::before { background: hsl(0 0% 100% / 0.75); }
+
+html.glass input, html.glass textarea, html.glass [role="combobox"] {
+  background-color: hsl(0 0% 100% / 0.72);
+  border-color: hsl(var(--input) / 0.9);
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 1px 2px hsl(var(--primary) / 0.04);
+}
+html.glass input:focus-visible, html.glass textarea:focus-visible, html.glass [role="combobox"]:focus-visible { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--accent) / 0.22); }
+html.glass input:disabled, html.glass textarea:disabled, html.glass [role="combobox"][disabled] { background-color: hsl(var(--muted) / 0.68); }
+html.glass table thead th { background-color: hsl(185 30% 93% / 0.86) !important; color: hsl(var(--foreground)) !important; }
+html.glass table tbody tr:hover { background-color: hsl(var(--primary) / 0.045); }
+html.glass ::selection { background: hsl(var(--accent) / 0.38); color: hsl(var(--accent-foreground)); }
 
 @media print {
   html.dark, html.glass { color-scheme: light; }

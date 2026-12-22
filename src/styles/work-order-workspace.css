@@ -313,9 +313,9 @@ html.dark .work-order-screen, html.dark .work-order-screen * {
   --primary: 160 84% 42%; --ring: 160 84% 42%; --sap-title: 160 32% 11%; --sap-active: 160 25% 16%;
 }
 html.glass .work-order-screen, html.glass .work-order-screen * {
-  --background: 0 0% 0% / 0; --card: 36 40% 92% / 0.35; --foreground: 30 27% 13%; --muted: 36 30% 96% / 0.35;
-  --muted-foreground: 30 21% 35%; --border: 0 0% 100% / 0.55; --primary: 0 0% 10%; --ring: 0 0% 10%;
-  --sap-title: 36 40% 96% / 0.4; --sap-active: 36 40% 98% / 0.55;
+  --background: 0 0% 0% / 0; --card: 0 0% 100% / 0.86; --foreground: 187 65% 14%; --muted: 185 24% 93% / 0.78;
+  --muted-foreground: 187 20% 36%; --border: 187 20% 80% / 0.9; --primary: 188 100% 17%; --ring: 45 100% 50%;
+  --sap-title: 188 100% 17%; --sap-active: 0 0% 100% / 0.86;
 }
 
 /* Header Data: one row split in two halves — tabbed malfunction box | first operation + other fields */
@@ -425,3 +425,63 @@ html.glass .work-order-screen, html.glass .work-order-screen * {
 @media (min-width: 641px) and (max-width: 1023px) {
   .work-order-mode-create section.work-order-sap-box.work-order-cols-2[aria-label='Person responsible'] .work-order-section-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* Glass Mode: reference teal section bars with a restrained gold corner accent. */
+html.glass .work-order-screen .work-order-page-heading,
+html.glass .work-order-screen .work-order-central-header,
+html.glass .work-order-screen .work-order-section,
+html.glass .work-order-screen .work-order-tabs-scroll,
+html.glass .work-order-screen .work-order-table-scroll {
+  background: hsl(var(--card));
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+  border-color: hsl(0 0% 100% / 0.9);
+  box-shadow: 0 14px 36px -22px hsl(var(--primary) / 0.38), inset 0 1px 0 hsl(0 0% 100% / 0.85);
+}
+html.glass .work-order-screen .work-order-page-heading { background: linear-gradient(110deg, hsl(var(--card)) 58%, hsl(45 100% 50% / 0.14)); }
+html.glass .work-order-screen .work-order-section,
+html.glass .work-order-screen .work-order-sap-box { padding: 0; overflow: hidden; }
+html.glass .work-order-screen .work-order-section-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  color: hsl(0 0% 100%);
+  background: linear-gradient(105deg, hsl(var(--primary)) 0%, hsl(var(--primary)) calc(100% - 3.5rem), hsl(45 100% 50%) calc(100% - 3.35rem), hsl(45 100% 50%) 100%);
+  border: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html.glass .work-order-screen .work-order-section-title::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: 0 0 auto;
+  border-radius: 0.125rem;
+  background: hsl(45 100% 50%);
+  box-shadow: 0 0 0 2px hsl(0 0% 100% / 0.12);
+}
+html.glass .work-order-screen .work-order-section > .work-order-section-grid { padding: 0.75rem 0.875rem 0.875rem; }
+html.glass .work-order-screen .work-order-central-header .work-order-section { padding: 0; }
+html.glass .work-order-screen .work-order-central-header .work-order-section-grid { padding: 0; }
+html.glass .work-order-screen .work-order-section > .mb-4 {
+  margin: 0;
+  padding: 0 0.5rem 0 0;
+  background: linear-gradient(105deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 90%, hsl(45 100% 50%) 90.3%, hsl(45 100% 50%) 100%);
+}
+html.glass .work-order-screen .work-order-section > .mb-4 > div { flex: 1; }
+html.glass .work-order-screen .work-order-section > .mb-4 .work-order-section-title { flex: 1; background: transparent; }
+html.glass .work-order-screen .work-order-section > .mb-4 + .work-order-table-scroll { margin: 0.75rem; }
+html.glass .work-order-screen .work-order-tabs-scroll { padding: 0.25rem 0.5rem 0; border-radius: 0.85rem 0.85rem 0 0; }
+html.glass .work-order-screen .work-order-tab[data-state='active'] {
+  color: hsl(0 0% 100%);
+  background: hsl(var(--primary));
+  border-bottom-color: hsl(45 100% 50%);
+}
+html.glass .work-order-screen .work-order-tab[data-state='active'] svg { color: hsl(45 100% 50%); }
+html.glass .work-order-screen input:not([type='checkbox']),
+html.glass .work-order-screen textarea,
+html.glass .work-order-screen [role='combobox'] { background-color: hsl(0 0% 100% / 0.76); }
