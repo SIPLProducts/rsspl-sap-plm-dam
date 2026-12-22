@@ -2,11 +2,11 @@
 import type { CreateUserPayload } from './userManagement';
 import { callSapViaProxy, fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, loadSapConfigs, type SapApiConfig } from './sapConfig';
 
-import { isSapLoginEndpoint, preferDamConfig, selectLoginWriteConfig } from './sapLoginEndpoint';
+import { isSapLoginEndpoint, preferConfirmedConfig, selectLoginWriteConfig } from './sapLoginEndpoint';
 
 export interface ServiceResult { ok: boolean; connected: boolean; message: string }
 
-/** Create User API = active POST to a /dam/login/login or /pr/login/login address (identified by address, not name). */
+/** Create User API = active POST to a /pr/login/login address (identified by address, not name). */
 export const isCreateUserConfig = (c: SapApiConfig) =>
   c.status === 'Active' && (c.method || '').toUpperCase() === 'POST' && isSapLoginEndpoint(c.endpointPath || '');
 
@@ -25,7 +25,7 @@ export async function createUser(payload: CreateUserPayload): Promise<ServiceRes
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
     const action = Object.keys(payload).map(k => k.toUpperCase()).find(k => ['CREATE', 'EDIT', 'DELETE'].includes(k)) || 'CREATE';
     const config = selectLoginWriteConfig(loadSapConfigs(), 'POST', action);
-    if (!config) return { ok: false, connected: false, message: 'No active Create User API (POST /dam/login/login or /pr/login/login) is set up in API Settings.' };
+    if (!config) return { ok: false, connected: false, message: 'No active Create User API (POST /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'POST', bodyRootKey: '' }, payload);
     const reply = parseCreateUserReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
@@ -49,7 +49,7 @@ export async function deleteUser(userId: string): Promise<ServiceResult> {
   return { ...r, message: r.message === 'SAP did not confirm the user was created.' ? 'SAP did not confirm the user was deleted.' : r.message };
 }
 
-/** Display Users API = active GET to a /dam/login/login or /pr/login/login address (identified by address, not name). */
+/** Display Users API = active GET to a /pr/login/login address (identified by address, not name). */
 export const isDisplayUserConfig = (c: SapApiConfig) =>
   c.status === 'Active' && (c.method || '').toUpperCase() === 'GET' && isSapLoginEndpoint(c.endpointPath || '');
 
@@ -90,8 +90,8 @@ export function parseDisplayUsersReply(body: string): { ok: boolean; message: st
 export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; message: string; users: SapUserRow[] }> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
-    const config = preferDamConfig(loadSapConfigs(), isDisplayUserConfig);
-    if (!config) return { ok: false, connected: false, message: 'No active Display Users API (GET /dam/login/login or /pr/login/login) is set up in API Settings.', users: [] };
+    const config = preferConfirmedConfig(loadSapConfigs(), isDisplayUserConfig);
+    if (!config) return { ok: false, connected: false, message: 'No active Display Users API (GET /pr/login/login) is set up in API Settings.', users: [] };
     const result = await callSapViaProxy({ ...config, method: 'GET' });
     const reply = parseDisplayUsersReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).`, users: [] };
@@ -101,7 +101,7 @@ export async function fetchUsers(): Promise<{ ok: boolean; connected: boolean; m
   }
 }
 
-/** Create Role API = active PUT to a /dam/login/login or /pr/login/login address (identified by method + address, not name). */
+/** Create Role API = active PUT to a /pr/login/login address (identified by method + address, not name). */
 export const isCreateRoleConfig = (c: SapApiConfig) =>
   c.status === 'Active' && (c.method || '').toUpperCase() === 'PUT' && isSapLoginEndpoint(c.endpointPath || '');
 
@@ -131,7 +131,7 @@ export async function createRole(payload: ReturnType<typeof buildCreateRolePaylo
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
     const action = Object.keys(payload).map(k => k.toUpperCase()).find(k => ['CREATE', 'EDIT', 'DELETE'].includes(k)) || 'CREATE';
     const config = selectLoginWriteConfig(loadSapConfigs(), 'PUT', action);
-    if (!config) return { ok: false, connected: false, message: 'No active Create Role API (PUT /dam/login/login or /pr/login/login) is set up in API Settings.' };
+    if (!config) return { ok: false, connected: false, message: 'No active Create Role API (PUT /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, payload);
     const reply = parseCreateRoleReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };
@@ -166,7 +166,7 @@ export async function deleteRole(code: string): Promise<ServiceResult> {
   try {
     await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
     const config = selectLoginWriteConfig(loadSapConfigs(), 'PUT', 'DELETE');
-    if (!config) return { ok: false, connected: false, message: 'No active Role API (PUT /dam/login/login or /pr/login/login) is set up in API Settings.' };
+    if (!config) return { ok: false, connected: false, message: 'No active Role API (PUT /pr/login/login) is set up in API Settings.' };
     const result = await callSapViaProxy({ ...config, method: 'PUT', bodyRootKey: '' }, buildDeleteRolePayload(code));
     const reply = parseDeleteRoleReply(result.body);
     if (result.status < 200 || result.status >= 300) return { ok: false, connected: true, message: reply.message || `SAP request failed (${result.status}).` };

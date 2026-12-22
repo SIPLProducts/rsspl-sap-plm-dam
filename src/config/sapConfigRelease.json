@@ -1,0 +1,5894 @@
+{
+ "format": 1,
+ "releaseId": "2026-12-22-6557a41b",
+ "generatedAt": "2026-12-22T07:15:07.360Z",
+ "source": {
+  "id": "6b42af79a2dba5c1",
+  "label": "DEV"
+ },
+ "sourceClient": "300",
+ "apis": [
+  {
+   "name": "ACTUAL DATA DISPLAY In Order Confirmation",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"action\": \"FETCH_CONFIRMATION_DETAIL\", \n    \"order\": \"210000000341\", \n    \"operation\": \"0010\", \n    \"counter\": \"1\", \n    \"cancel\": \"\"  \n} ",
+   "fields": []
+  },
+  {
+   "name": "Business Complete",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"BUSINESSCOMPLETED\": { \n    \"AUFNR\": \"210000000201\" \n  } \n}",
+   "fields": []
+  },
+  {
+   "name": "CALCULATE_DOWNTIME In Notification",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "        {\n          \"ACTION\": \"FETCH\",\n          \"FETCH_TYPE\": \"CALCULATE_DOWNTIME\",\n          \"MSAUS\": \"X\",\n          \"AUSVN\": \"20261012\",\n          \"STRMLFNTIME\": \"100000\",\n          \"ENDMLFNDATE\": \"20261015\",\n          \"ENDMLFNTIME\": \"123000\"\n        }",
+   "fields": []
+  },
+  {
+   "name": "Cancel Business Complete ",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"CANCELBUSINESSCOMPLETED\": { \n        \"AUFNR\": \"210000000201\" \n    } \n} ",
+   "fields": []
+  },
+  {
+   "name": "CANCEL CONFIRMATION  In Order Confirmation",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"CANCEL_CONFIRMATION\", \n  \"ORDER\": \"210000000315\", \n  \"REASON\": \"Incorrect confirmation posted\", \n  \"CONFIRMATIONS\": [ \n    { \n      \"OPERATION\": \"0020\", \n      \"COUNTER\": \"23\" \n    } \n  ] \n} ",
+   "fields": [
+    {
+     "id": "oc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNRD"
+    },
+    {
+     "id": "oc-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Number",
+     "sapParameter": "RUECK"
+    },
+    {
+     "id": "oc-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation",
+     "sapParameter": "VORNR"
+    },
+    {
+     "id": "oc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Plant",
+     "sapParameter": "PLANT"
+    },
+    {
+     "id": "oc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Work Center",
+     "sapParameter": "WORK_CNTR"
+    },
+    {
+     "id": "oc-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Personnel Number",
+     "sapParameter": "PERS_NO"
+    },
+    {
+     "id": "oc-7",
+     "dataType": "Date",
+     "required": true,
+     "uiFieldName": "Posting Date",
+     "sapParameter": "POSTG_DATE"
+    },
+    {
+     "id": "oc-8",
+     "dataType": "Decimal",
+     "required": true,
+     "uiFieldName": "Actual Work",
+     "sapParameter": "ACT_WORK"
+    },
+    {
+     "id": "oc-9",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Actual Work Unit",
+     "sapParameter": "UN_WORK"
+    },
+    {
+     "id": "oc-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Final Confirmation",
+     "sapParameter": "AUERU"
+    },
+    {
+     "id": "oc-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Indicator",
+     "sapParameter": "LEKNW"
+    },
+    {
+     "id": "oc-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Reason",
+     "sapParameter": "BEMOT"
+    },
+    {
+     "id": "oc-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Automatic Final Confirmation",
+     "sapParameter": "AUSOR"
+    },
+    {
+     "id": "oc-14",
+     "dataType": "Decimal",
+     "required": false,
+     "uiFieldName": "Remaining Work",
+     "sapParameter": "OFMNW_2"
+    },
+    {
+     "id": "oc-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Unit",
+     "sapParameter": "OFMNU"
+    },
+    {
+     "id": "oc-16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Start Date",
+     "sapParameter": "ISDD"
+    },
+    {
+     "id": "oc-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Start Time",
+     "sapParameter": "ISDZ"
+    },
+    {
+     "id": "oc-18",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Finish Date",
+     "sapParameter": "IEDD"
+    },
+    {
+     "id": "oc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Finish Time",
+     "sapParameter": "IEDZ"
+    },
+    {
+     "id": "oc-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reason for Variance",
+     "sapParameter": "GRUND"
+    },
+    {
+     "id": "oc-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Text",
+     "sapParameter": "LTXA1"
+    }
+   ]
+  },
+  {
+   "name": "CANCEL DISPLAY  In Order Confirmation",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": " { \n    \"ACTION\": \"FETCH_DISPLAY\", \n    \"ORDER\": \"210000000341\", \n    \"CANCEL\": \"X\" \n    } ",
+   "fields": []
+  },
+  {
+   "name": "Change Class Master",
+   "method": "PUT",
+   "module": "",
+   "description": "Update class master data and characteristics in SAP (DAM)",
+   "endpointPath": "/dam/class/class?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "change",
+   "bodyTemplate": "{\"change\":{\"KLASSE_D\":\"ZUP3\",\"KLASSENART\":\"002\",\"KLSTATUS\":\"1\",\"KLASSENGR\":\"\",\"VALID_FROM\":\"2022-09-22\",\"VALID_TO\":\"9999-12-31\",\"DESC\":\"testing5\",\"CHAR\":[{\"NAME_CHAR\":\"MVLMVTW\"}]}}",
+   "fields": [
+    {
+     "id": "class-master-change-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class number",
+     "sapParameter": "KLASSE_D"
+    },
+    {
+     "id": "class-master-change-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class type",
+     "sapParameter": "KLASSENART"
+    },
+    {
+     "id": "class-master-change-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class status",
+     "sapParameter": "KLSTATUS"
+    },
+    {
+     "id": "class-master-change-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class group",
+     "sapParameter": "KLASSENGR"
+    },
+    {
+     "id": "class-master-change-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "VALID FROM",
+     "sapParameter": "VALID_FROM"
+    },
+    {
+     "id": "class-master-change-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "VALID TO",
+     "sapParameter": "VALID_TO"
+    },
+    {
+     "id": "class-master-change-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Description",
+     "sapParameter": "DESC"
+    },
+    {
+     "id": "class-master-change-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Characteristics",
+     "sapParameter": "CHAR[].NAME_CHAR"
+    }
+   ]
+  },
+  {
+   "name": "Change Equipment",
+   "method": "PUT",
+   "module": "Plant Maintenance",
+   "description": "Change equipment master data in SAP (DAM)",
+   "endpointPath": "/dam/ie01/create?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "CHANGE",
+   "bodyTemplate": "{\n  \"CHANGE\": {\n    \"EQUNR\": \"20000646\",\n    \"EQTYP\": \"0\",\n    \"KTX01\": \"pump-1\",\n    \"EQART\": \"\",\n    \"START_FROM\": \"20260825\",\n    \"ACQDATE\": \"\",\n    \"ACQUISVAL\": \"\",\n    \"HERST\": \"\",\n    \"MANMODEL\": \"\",\n    \"MANSERNO\": \"\",\n    \"BAUJJ\": \"\",\n    \"BAUMM\": \"\",\n    \"WARRANTY_START\": \"20260825\",\n    \"WARRANTY_END\": \"99991231\",\n    \"SWERK\": \"1083\",\n    \"STORT\": \"\",\n    \"ABCINDIC\": \"\",\n    \"SORTFIELD\": \"\",\n    \"COMP_CODE\": \"3140\",\n    \"ASSET_NO\": \"\",\n    \"LGWID\": \"\",\n    \"KOSTL\": \"\",\n    \"IWERK\": \"\",\n    \"TPLNR\": \"\",\n    \"PLANGROUP\": \"\",\n    \"CATPROFILE\": \"\",\n    \"READ_SUPEQ\": \"\",\n    \"TECHID\": \"\",\n    \"INST_POS\": \"\"\n  }\n}",
+   "fields": [
+    {
+     "id": "che-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "che-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Category",
+     "sapParameter": "EQTYP"
+    },
+    {
+     "id": "che-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Description",
+     "sapParameter": "KTX01"
+    },
+    {
+     "id": "che-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Object Type",
+     "sapParameter": "EQART"
+    },
+    {
+     "id": "che-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start-up Date",
+     "sapParameter": "START_FROM"
+    },
+    {
+     "id": "che-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Date",
+     "sapParameter": "ACQDATE"
+    },
+    {
+     "id": "che-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Value",
+     "sapParameter": "ACQUISVAL"
+    },
+    {
+     "id": "che-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Manufacturer",
+     "sapParameter": "HERST"
+    },
+    {
+     "id": "che-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Model Number",
+     "sapParameter": "MANMODEL"
+    },
+    {
+     "id": "che-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Manufact. Serial Number",
+     "sapParameter": "MANSERNO"
+    },
+    {
+     "id": "che-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Year",
+     "sapParameter": "BAUJJ"
+    },
+    {
+     "id": "che-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Month",
+     "sapParameter": "BAUMM"
+    },
+    {
+     "id": "che-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Warranty Start",
+     "sapParameter": "WARRANTY_START"
+    },
+    {
+     "id": "che-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Warranty End",
+     "sapParameter": "WARRANTY_END"
+    },
+    {
+     "id": "che-15",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "che-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Location",
+     "sapParameter": "STORT"
+    },
+    {
+     "id": "che-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ABC Indicator",
+     "sapParameter": "ABCINDIC"
+    },
+    {
+     "id": "che-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Sort Field",
+     "sapParameter": "SORTFIELD"
+    },
+    {
+     "id": "che-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "COMP_CODE"
+    },
+    {
+     "id": "che-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Asset",
+     "sapParameter": "ASSET_NO"
+    },
+    {
+     "id": "che-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Main Work Center",
+     "sapParameter": "LGWID"
+    },
+    {
+     "id": "che-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "che-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "che-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "che-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "PLANGROUP"
+    },
+    {
+     "id": "che-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Catalog Profile",
+     "sapParameter": "CATPROFILE"
+    },
+    {
+     "id": "che-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Superior Equipment",
+     "sapParameter": "READ_SUPEQ"
+    },
+    {
+     "id": "che-28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Technical Ident. Number",
+     "sapParameter": "TECHID"
+    },
+    {
+     "id": "che-29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Position",
+     "sapParameter": "INST_POS"
+    }
+   ]
+  },
+  {
+   "name": "Change Functional Location",
+   "method": "PUT",
+   "module": "",
+   "description": "Update/change an existing functional location in SAP",
+   "endpointPath": "/dam/func_location/funloc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"CHANGE\": {\n    \"TPLNR\": \"1100-RDFPIT\",\n    \"EQART\": \"\",\n    \"START_FROM\": \"\",\n    \"IWERK\": \"3750\",\n    \"KTX01\": \"Test1\",\n    \"SWERK\": \"3750\",\n    \"STORT\": \"\",\n    \"BEBER\": \"\",\n    \"LGWID\": \"\",\n    \"KOSTL\": \"\",\n    \"BUKRS\": \"\",\n    \"TPLKZ\": \"RSPL\",\n    \"FLTYP\": \"M\",\n    \"TPLMA\": \"\",\n    \"ACQUISVAL\": \"\",\n    \"CURRENCY\": \"\",\n    \"CONSTYEAR\": \"\",\n    \"CONSTMONTH\": \"\",\n    \"ABCINDIC\": \"\",\n    \"SORTFIELD\": \"\",\n    \"PLANGROUP\": \"\",\n    \"CATPROFILE\": \"\",\n    \"READ_CRNAM\": \"\",\n    \"READ_CRDAT\": \"\",\n    \"POSNR\": \"\",\n    \"EQINSTALL\": \"\",\n    \"EQUIPMENT\": \"\"\n  }\n}",
+   "fields": [
+    {
+     "id": "flc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Function Location Number",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "flc-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Object Type",
+     "sapParameter": "EQART"
+    },
+    {
+     "id": "flc-3",
+     "dataType": "Date",
+     "required": true,
+     "uiFieldName": "Start From",
+     "sapParameter": "START_FROM"
+    },
+    {
+     "id": "flc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "flc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Description",
+     "sapParameter": "KTX01"
+    },
+    {
+     "id": "flc-6",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Planning Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "flc-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Storage Location",
+     "sapParameter": "STORT"
+    },
+    {
+     "id": "flc-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant Section",
+     "sapParameter": "BEBER"
+    },
+    {
+     "id": "flc-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Location/Address ID",
+     "sapParameter": "LGWID"
+    },
+    {
+     "id": "flc-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "flc-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "BUKRS"
+    },
+    {
+     "id": "flc-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Structure Indicator",
+     "sapParameter": "TPLKZ"
+    },
+    {
+     "id": "flc-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Category",
+     "sapParameter": "FLTYP"
+    },
+    {
+     "id": "flc-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Parent Functional Location",
+     "sapParameter": "TPLMA"
+    },
+    {
+     "id": "flc-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Value",
+     "sapParameter": "ACQUISVAL"
+    },
+    {
+     "id": "flc-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Currency",
+     "sapParameter": "CURRENCY"
+    },
+    {
+     "id": "flc-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Year",
+     "sapParameter": "CONSTYEAR"
+    },
+    {
+     "id": "flc-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Month",
+     "sapParameter": "CONSTMONTH"
+    },
+    {
+     "id": "flc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ABC Indicator",
+     "sapParameter": "ABCINDIC"
+    },
+    {
+     "id": "flc-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Sort Field",
+     "sapParameter": "SORTFIELD"
+    },
+    {
+     "id": "flc-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "PLANGROUP"
+    },
+    {
+     "id": "flc-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Catalog Profile",
+     "sapParameter": "CATPROFILE"
+    },
+    {
+     "id": "flc-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Created By",
+     "sapParameter": "READ_CRNAM"
+    },
+    {
+     "id": "flc-24",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Created On",
+     "sapParameter": "READ_CRDAT"
+    },
+    {
+     "id": "flc-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Position in Superior Functional Location",
+     "sapParameter": "POSNR"
+    },
+    {
+     "id": "flc-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Installation Allowed",
+     "sapParameter": "EQINSTALL"
+    },
+    {
+     "id": "flc-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Installed",
+     "sapParameter": "EQUIPMENT"
+    }
+   ]
+  },
+  {
+   "name": "Change Notification",
+   "method": "PUT",
+   "module": "",
+   "description": "Update/change an existing maintenance notification (DAM)",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"CHANGE\": {\n        \"QMNUM\": \"110000000633\",\n        \"EQUNR\": \"100000004\",\n        \"QMTXT\": \"Update compressor issue\",\n        \"qmnam\":\"vinayakumar\",\n        \"PRIOK\": \"2\",\n        \"MSAUS\": \"X\",\n        \"STRMN\": \"20261004\",\n        \"DESSTTIME\": \"103000\",\n        \"LTRMN\": \"20261005\",\n        \"DESENDTM\": \"170000\",\n        \"AUSVN\": \"20261004\",\n        \"ENDMLFNDATE\": \"20261004\",\n        \"inspk\": \"TECHNICAL INSPECTOR\",\n        \"datan\": \"20261203\",\n        \"AUZTV\": \"103000\",\n        \"ENDMLFNTIME\": \"120000\",\n        \"LONG_TEXT\": \"Compressor Issue Too Long\",\n        \"REVISION\": \"\",\n        \"BUKRS\": \"\",\n        \"MALFUNCTION_TPLNR\": \"\",\n        \"MALFUNCTION_EQUIPMENT\": \"\",\n        \"EFFECT\": \"1\",\n        \"USER_RESPONSIBLE\": \"\",\n        \"ITEMS\": [\n            {\n                \"QLFDPOS\": \"0001\",\n                \"DAMAGE_ITEM_SORT\": \"1\",\n                \"OTGRP\": \"COMPRESR\",\n                \"OTEIL\": \"0002\",\n                \"ITEM_CODE_TEXT\": \"\",\n                \"FEGRP\": \"COMPRESR\",\n                \"FECOD\": \"0002\",\n                \"DAMAGE_CODE_TEXT\": \"\",\n                \"FETXT\": \"\"\n            }\n           \n        ],\n        \"CAUSE\": [\n            {\n                \"ITEM_SORT_NO\": \"1\",\n                \"CAUSE_SORT_NO\": \"0002\",\n                \"CAUSE_CODEGRP\": \"COMPRESR\",\n                \"CAUSE_CODE\": \"0002\",\n                \"CAUSE_CODE_TEXT\": \"\"\n            },\n            {\n                \"ITEM_SORT_NO\": \"0002\",\n                \"CAUSE_SORT_NO\": \"0001\",\n                \"CAUSE_CODEGRP\": \"COMPRESR\",\n                \"CAUSE_CODE\": \"0001\",\n                \"CAUSE_CODE_TEXT\": \"\"\n            }\n        ],\n        \"TASK\": [\n            {\n                \"TASK_SORT_NO\": \"0001\",\n                \"ITEM_SORT_NO\": \"0001\",\n                \"TASK_CODEGRP\": \"COMPRESR\",\n                \"TASK_CODE\": \"0002\",\n                \"TASK_CODE_TEXT\": \"\",\n                \"TASK_STATUS\": \"\"\n            },\n            {\n                \"TASK_SORT_NO\": \"0002\",\n                \"ITEM_SORT_NO\": \"0001\",\n                \"TASK_CODEGRP\": \"COMPRESR\",\n                \"TASK_CODE\": \"0003\",\n                \"TASK_CODE_TEXT\": \"\",\n                \"TASK_STATUS\": \"\"\n            },\n            {\n                \"TASK_SORT_NO\": \"0002\",\n                \"ITEM_SORT_NO\": \"0002\",\n                \"TASK_CODEGRP\": \"COMPRESR\",\n                \"TASK_CODE\": \"0004\",\n                \"TASK_CODE_TEXT\": \"\",\n                \"TASK_STATUS\": \"\"\n            },\n            {\n                \"TASK_SORT_NO\": \"0003\",\n                \"ITEM_SORT_NO\": \"\",\n                \"TASK_CODEGRP\": \"COMPRESR\",\n                \"TASK_CODE\": \"0004\",\n                \"TASK_CODE_TEXT\": \"\",\n                \"TASK_STATUS\": \"\"\n            }\n        ],\n        \"ACTIVITY\": [\n            {\n                \"ITEM_SORT_NO\": \"0001\",\n                \"ACT_SORT_NO\": \"0002\",\n                \"ACT_CODEGRP\": \"COMPRESR\",\n                \"ACT_CODE\": \"0002\",\n                \"ACT_CODE_TEXT\": \"\"\n            },\n            {\n                \"ITEM_SORT_NO\": \"0002\",\n                \"ACT_SORT_NO\": \"0002\",\n                \"ACT_CODEGRP\": \"COMPRESR\",\n                \"ACT_CODE\": \"0002\",\n                \"ACT_CODE_TEXT\": \"\"\n            },\n            {\n                \"ITEM_SORT_NO\": \"\",\n                \"ACT_SORT_NO\": \"0003\",\n                \"ACT_CODEGRP\": \"COMPRESR\",\n                \"ACT_CODE\": \"0003\",\n                \"ACT_CODE_TEXT\": \"\"\n            }\n        ]\n    }\n}",
+   "fields": [
+    {
+     "id": "payload-1-CHANGE.QMNUM",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.QMNUM",
+     "sapParameter": "CHANGE.QMNUM"
+    },
+    {
+     "id": "payload-5-CHANGE.EQUNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.EQUNR",
+     "sapParameter": "CHANGE.EQUNR"
+    },
+    {
+     "id": "payload-3-CHANGE.QMTXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.QMTXT",
+     "sapParameter": "CHANGE.QMTXT"
+    },
+    {
+     "id": "payload-13-CHANGE.PRIOK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.PRIOK",
+     "sapParameter": "CHANGE.PRIOK"
+    },
+    {
+     "id": "payload-10-CHANGE.MSAUS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.MSAUS",
+     "sapParameter": "CHANGE.MSAUS"
+    },
+    {
+     "id": "payload-16-CHANGE.STRMN",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.STRMN",
+     "sapParameter": "CHANGE.STRMN"
+    },
+    {
+     "id": "payload-18-CHANGE.DESSTTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.DESSTTIME",
+     "sapParameter": "CHANGE.DESSTTIME"
+    },
+    {
+     "id": "payload-17-CHANGE.LTRMN",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.LTRMN",
+     "sapParameter": "CHANGE.LTRMN"
+    },
+    {
+     "id": "payload-19-CHANGE.DESENDTM",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.DESENDTM",
+     "sapParameter": "CHANGE.DESENDTM"
+    },
+    {
+     "id": "payload-20-CHANGE.AUSVN",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.AUSVN",
+     "sapParameter": "CHANGE.AUSVN"
+    },
+    {
+     "id": "payload-21-CHANGE.ENDMLFNDATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ENDMLFNDATE",
+     "sapParameter": "CHANGE.ENDMLFNDATE"
+    },
+    {
+     "id": "payload-12-CHANGE.AUZTV",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.AUZTV",
+     "sapParameter": "CHANGE.AUZTV"
+    },
+    {
+     "id": "payload-23-CHANGE.ENDMLFNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ENDMLFNTIME",
+     "sapParameter": "CHANGE.ENDMLFNTIME"
+    },
+    {
+     "id": "payload-14-CHANGE.LONG_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.LONG_TEXT",
+     "sapParameter": "CHANGE.LONG_TEXT"
+    },
+    {
+     "id": "payload-2-CHANGE.QMART",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.QMART",
+     "sapParameter": "CHANGE.QMART"
+    },
+    {
+     "id": "payload-4-CHANGE.TPLNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.TPLNR",
+     "sapParameter": "CHANGE.TPLNR"
+    },
+    {
+     "id": "payload-6-CHANGE.INGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.INGRP",
+     "sapParameter": "CHANGE.INGRP"
+    },
+    {
+     "id": "payload-7-CHANGE.IWERK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.IWERK",
+     "sapParameter": "CHANGE.IWERK"
+    },
+    {
+     "id": "payload-8-CHANGE.GEWRK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.GEWRK",
+     "sapParameter": "CHANGE.GEWRK"
+    },
+    {
+     "id": "payload-9-CHANGE.SWERK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.SWERK",
+     "sapParameter": "CHANGE.SWERK"
+    },
+    {
+     "id": "payload-11-CHANGE.DOWNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.DOWNTIME",
+     "sapParameter": "CHANGE.DOWNTIME"
+    },
+    {
+     "id": "payload-12-CHANGE.QMNAM",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.QMNAM",
+     "sapParameter": "CHANGE.QMNAM"
+    },
+    {
+     "id": "payload-14-CHANGE.QMDAT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.QMDAT",
+     "sapParameter": "CHANGE.QMDAT"
+    },
+    {
+     "id": "payload-15-CHANGE.MZEIT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.MZEIT",
+     "sapParameter": "CHANGE.MZEIT"
+    },
+    {
+     "id": "payload-22-CHANGE.STRMLFNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.STRMLFNTIME",
+     "sapParameter": "CHANGE.STRMLFNTIME"
+    },
+    {
+     "id": "payload-24-CHANGE.ITEMS[].QLFDPOS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].QLFDPOS",
+     "sapParameter": "CHANGE.ITEMS[].QLFDPOS"
+    },
+    {
+     "id": "payload-25-CHANGE.ITEMS[].FETXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].FETXT",
+     "sapParameter": "CHANGE.ITEMS[].FETXT"
+    },
+    {
+     "id": "payload-26-CHANGE.ITEMS[].OTGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].OTGRP",
+     "sapParameter": "CHANGE.ITEMS[].OTGRP"
+    },
+    {
+     "id": "payload-27-CHANGE.ITEMS[].OTEIL",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].OTEIL",
+     "sapParameter": "CHANGE.ITEMS[].OTEIL"
+    },
+    {
+     "id": "payload-28-CHANGE.ITEMS[].FEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].FEGRP",
+     "sapParameter": "CHANGE.ITEMS[].FEGRP"
+    },
+    {
+     "id": "payload-29-CHANGE.ITEMS[].FECOD",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ITEMS[].FECOD",
+     "sapParameter": "CHANGE.ITEMS[].FECOD"
+    },
+    {
+     "id": "payload-30-CHANGE.CAUSE[].CAUSETEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.CAUSE[].CAUSETEXT",
+     "sapParameter": "CHANGE.CAUSE[].CAUSETEXT"
+    },
+    {
+     "id": "payload-31-CHANGE.CAUSE[].CAUSE_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.CAUSE[].CAUSE_CODEGRP",
+     "sapParameter": "CHANGE.CAUSE[].CAUSE_CODEGRP"
+    },
+    {
+     "id": "payload-32-CHANGE.CAUSE[].CAUSE_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.CAUSE[].CAUSE_CODE",
+     "sapParameter": "CHANGE.CAUSE[].CAUSE_CODE"
+    },
+    {
+     "id": "payload-33-CHANGE.CAUSE[].ITEM_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.CAUSE[].ITEM_SORT_NO",
+     "sapParameter": "CHANGE.CAUSE[].ITEM_SORT_NO"
+    },
+    {
+     "id": "payload-34-CHANGE.TASK[].TASK_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.TASK[].TASK_SORT_NO",
+     "sapParameter": "CHANGE.TASK[].TASK_SORT_NO"
+    },
+    {
+     "id": "payload-35-CHANGE.TASK[].TASK_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.TASK[].TASK_TEXT",
+     "sapParameter": "CHANGE.TASK[].TASK_TEXT"
+    },
+    {
+     "id": "payload-36-CHANGE.TASK[].TASK_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.TASK[].TASK_CODEGRP",
+     "sapParameter": "CHANGE.TASK[].TASK_CODEGRP"
+    },
+    {
+     "id": "payload-37-CHANGE.TASK[].TASK_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.TASK[].TASK_CODE",
+     "sapParameter": "CHANGE.TASK[].TASK_CODE"
+    },
+    {
+     "id": "payload-38-CHANGE.ACTIVITY[].ITEM_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ACTIVITY[].ITEM_SORT_NO",
+     "sapParameter": "CHANGE.ACTIVITY[].ITEM_SORT_NO"
+    },
+    {
+     "id": "payload-39-CHANGE.ACTIVITY[].ACTTEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ACTIVITY[].ACTTEXT",
+     "sapParameter": "CHANGE.ACTIVITY[].ACTTEXT"
+    },
+    {
+     "id": "payload-40-CHANGE.ACTIVITY[].ACT_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ACTIVITY[].ACT_CODEGRP",
+     "sapParameter": "CHANGE.ACTIVITY[].ACT_CODEGRP"
+    },
+    {
+     "id": "payload-41-CHANGE.ACTIVITY[].ACT_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CHANGE.ACTIVITY[].ACT_CODE",
+     "sapParameter": "CHANGE.ACTIVITY[].ACT_CODE"
+    },
+    {
+     "id": "1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Notification No",
+     "sapParameter": "QMNUM"
+    },
+    {
+     "id": "2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Type",
+     "sapParameter": "QMART"
+    },
+    {
+     "id": "3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Short Text",
+     "sapParameter": "QMTXT"
+    },
+    {
+     "id": "4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "INGRP"
+    },
+    {
+     "id": "7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "GEWRK"
+    },
+    {
+     "id": "9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Breakdown Indicator",
+     "sapParameter": "MSAUS"
+    },
+    {
+     "id": "11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reported By",
+     "sapParameter": "QMNAM"
+    },
+    {
+     "id": "12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Priority",
+     "sapParameter": "PRIOK"
+    },
+    {
+     "id": "13",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Date of Notification",
+     "sapParameter": "QMDAT"
+    },
+    {
+     "id": "14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Time of Notification",
+     "sapParameter": "MZEIT"
+    },
+    {
+     "id": "15",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required Start Date",
+     "sapParameter": "STRMN"
+    },
+    {
+     "id": "16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required End Date",
+     "sapParameter": "LTRMN"
+    },
+    {
+     "id": "17",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Date)",
+     "sapParameter": "AUSVN"
+    },
+    {
+     "id": "18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Time)",
+     "sapParameter": "AUZTV"
+    },
+    {
+     "id": "19",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "Sort Number for Item",
+     "sapParameter": "QLFDPOS"
+    },
+    {
+     "id": "20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Item Short Text",
+     "sapParameter": "FETXT"
+    },
+    {
+     "id": "21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Code Group - Object Parts",
+     "sapParameter": "OTGRP"
+    },
+    {
+     "id": "22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Part of Object",
+     "sapParameter": "OTEIL"
+    },
+    {
+     "id": "23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Code Group - Problem",
+     "sapParameter": "FEGRP"
+    },
+    {
+     "id": "24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Problem or Damage Code",
+     "sapParameter": "FECOD"
+    },
+    {
+     "id": "25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status Code",
+     "sapParameter": "TXT04"
+    },
+    {
+     "id": "26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status Text",
+     "sapParameter": "TXT30"
+    },
+    {
+     "id": "27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNR"
+    },
+    {
+     "id": "28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Message Text",
+     "sapParameter": "MSGTXT"
+    },
+    {
+     "id": "29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Message Number",
+     "sapParameter": "NUMBER"
+    },
+    {
+     "id": "30",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status",
+     "sapParameter": "STATUS"
+    }
+   ]
+  },
+  {
+   "name": "Change Work Center",
+   "method": "PUT",
+   "module": "SAP PM",
+   "description": "Change an existing SAP work center (DAM)",
+   "endpointPath": "/dam/work_center/center?sap-client=300",
+   "authType": "Basic",
+   "status": "Active",
+   "bodyRootKey": "CHANGE",
+   "bodyTemplate": "{\"CHANGE\":{\"arbpl\":\"3750EL21\",\"werks\":\"3750\",\"verwe\":\"0005\", \"MSAUS\": \"\",\n  \"STRMLFNDATE\": \"\",\n  \"ENDMLFNDATE\": \"\",\n  \"STRMLFNTIME\": \"\",\n  \"ENDMLFNTIME\": \"\",\n  \"DOWNTIME\": \"\",\"ktext\":\"Electrical Depart\",\"veran\":\"100\",\"planv\":\"004\",\"vgwts\":\"SAP1\",\"steus\":\"\",\"items\":[{\"kapart\":\"002\",\"werks\":\"3750\",\"ktext\":\"Test\",\"planr\":\"001\",\"meins\":\"D\",\"ngrad\":\"100\",\"aznor\":\"1\",\"KAPTER\":\"X\",\"fork1\":\"\",\"fork2\":\"\",\"fork3\":\"\",\"forkn\":\"SAP008\",\"KAPNAME\":\"\",\"KALID\":\"\",\"VERSA\":\"\",\"FORML1\":\"\",\"KOKRS\":\"\",\"kostl\":\"3750302010\",\"begda\":\"20260922\",\"endda\":\"99991208\",\"begzt\":\"010\",\"endzt\":\"23:59:59\",\"lstar\":\"\",\"pause\":\"1:30:00\"}]}}",
+   "fields": [
+    {
+     "id": "work-center-change-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "arbpl"
+    },
+    {
+     "id": "work-center-change-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant",
+     "sapParameter": "werks"
+    },
+    {
+     "id": "work-center-change-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Usage",
+     "sapParameter": "verwe"
+    },
+    {
+     "id": "work-center-change-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center Description",
+     "sapParameter": "ktext"
+    },
+    {
+     "id": "work-center-change-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Person Responsible",
+     "sapParameter": "veran"
+    },
+    {
+     "id": "work-center-change-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant Assignment / Usage",
+     "sapParameter": "planv"
+    },
+    {
+     "id": "work-center-change-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Standard Value Key",
+     "sapParameter": "vgwts"
+    },
+    {
+     "id": "work-center-change-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Control Key",
+     "sapParameter": "steus"
+    },
+    {
+     "id": "work-center-change-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Category",
+     "sapParameter": "items[].kapart"
+    },
+    {
+     "id": "work-center-change-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Plant",
+     "sapParameter": "items[].werks"
+    },
+    {
+     "id": "work-center-change-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Description",
+     "sapParameter": "items[].ktext"
+    },
+    {
+     "id": "work-center-change-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Planning Version",
+     "sapParameter": "items[].planr"
+    },
+    {
+     "id": "work-center-change-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Base Unit of Measurement",
+     "sapParameter": "items[].meins"
+    },
+    {
+     "id": "work-center-change-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Utilization / Operating Rate",
+     "sapParameter": "items[].ngrad"
+    },
+    {
+     "id": "work-center-change-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Number of Individual Capacities",
+     "sapParameter": "items[].aznor"
+    },
+    {
+     "id": "work-center-change-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Relevant Indicator",
+     "sapParameter": "items[].KAPTER"
+    },
+    {
+     "id": "work-center-change-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 1",
+     "sapParameter": "items[].fork1"
+    },
+    {
+     "id": "work-center-change-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 2",
+     "sapParameter": "items[].fork2"
+    },
+    {
+     "id": "work-center-change-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 3",
+     "sapParameter": "items[].fork3"
+    },
+    {
+     "id": "work-center-change-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula N",
+     "sapParameter": "items[].forkn"
+    },
+    {
+     "id": "work-center-change-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Name",
+     "sapParameter": "items[].KAPNAME"
+    },
+    {
+     "id": "work-center-change-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Factory Calendar ID",
+     "sapParameter": "items[].KALID"
+    },
+    {
+     "id": "work-center-change-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Version",
+     "sapParameter": "items[].VERSA"
+    },
+    {
+     "id": "work-center-change-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula for Duration",
+     "sapParameter": "items[].FORML1"
+    },
+    {
+     "id": "work-center-change-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Controlling Area",
+     "sapParameter": "items[].KOKRS"
+    },
+    {
+     "id": "work-center-change-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "items[].kostl"
+    },
+    {
+     "id": "work-center-change-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Valid From Date",
+     "sapParameter": "items[].begda"
+    },
+    {
+     "id": "work-center-change-28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Valid To Date",
+     "sapParameter": "items[].endda"
+    },
+    {
+     "id": "work-center-change-29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start Time",
+     "sapParameter": "items[].begzt"
+    },
+    {
+     "id": "work-center-change-30",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "End Time",
+     "sapParameter": "items[].endzt"
+    },
+    {
+     "id": "work-center-change-31",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Activity Type",
+     "sapParameter": "items[].lstar"
+    },
+    {
+     "id": "work-center-change-32",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Break / Pause Time",
+     "sapParameter": "items[].pause"
+    }
+   ]
+  },
+  {
+   "name": "Change Work Order",
+   "method": "POST",
+   "module": "",
+   "description": "Update/change an existing PM work order",
+   "endpointPath": "/sap/opu/odata/sap/API_MAINTORDER/MaintenanceOrder?sap-client=100",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "wo-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "NUMBER"
+    },
+    {
+     "id": "wo-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Text",
+     "sapParameter": "TEXT"
+    },
+    {
+     "id": "wo-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "PLNGRP"
+    },
+    {
+     "id": "wo-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Main Work Center",
+     "sapParameter": "MWRK_CENT"
+    },
+    {
+     "id": "wo-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant",
+     "sapParameter": "PLANT"
+    },
+    {
+     "id": "wo-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment",
+     "sapParameter": "EQUIPMET"
+    },
+    {
+     "id": "wo-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "WEK_CENTR"
+    },
+    {
+     "id": "wo-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Operation Text",
+     "sapParameter": "OPRTTEXT"
+    },
+    {
+     "id": "wo-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Required Quantity",
+     "sapParameter": "REQ_QUAN"
+    },
+    {
+     "id": "wo-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Storage Location",
+     "sapParameter": "STR_LOC"
+    }
+   ]
+  },
+  {
+   "name": "Change Work Order",
+   "method": "PUT",
+   "module": "",
+   "description": "Update/change an existing PM work order",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"AUFNR\": \"210000000346\", \"AUART\": \"ZM01\", \"KTEXT\": \"Maintenance Test\", \"PRIOK\": \"1\", \"VTEXT\": \"\", \"QMNUM\": \"\",\n    \"TPLNR\": \"3750-BOILR1\", \"EQUNR\": \"100000100\", \"INGPR\": \"OPR\", \"IWERK\": \"3750\", \"ANLZU\": \"\", \"GEWRK\": \"3750\",\n    \"VAPLZ\": \"3750EL\", \"VAWRK\": \"3750\", \"ILART\": \"001\", \"SWERK\": \"3750\", \"BUKRS\": \"3116\", \"GSTRP\": \"20261201\",\n    \"GLTRP\": \"20261205\", \"GSUZP\": \"\", \"REVNR\": \"PM2026\",\n    \"OPERATIONS\": [\n        { \"OP_ACT\": \"CHANGE\", \"LARNT\": \"\", \"ARBPL\": \"3750EL\", \"WERKS\": \"3750\", \"STEUS\": \"PM01\", \"LTXA1\": \"ISOLATE AND REPLACE BEARING\",\n          \"ANZZL\": 2, \"ARBEH\": \"H\", \"ACTIVITY\": \"0010\", \"WORKHOURS\": 10, \"VSTTXT\": \"\", \"RUECK\": \"\", \"OFMNW\": 0, \"DAUNO\": 8,\n          \"DAUNORE\": \"H\", \"CALC_KEY\": \"\", \"MATKL\": \"S_PM_HIRE\", \"EKGRP\": \"362\", \"MENGE\": 10, \"MEINS\": \"\", \"PREIS\": 100,\n          \"WAERS\": \"INR\", \"PEINH\": 1, \"KONNR\": \"\", \"KTPNR\": \"\" }\n    ],\n    \"COMPONENTS\": [\n        { \"COM_ACT\": \"CHANGE\", \"ITEMNO\": \"0010\", \"ACTIVITY\": \"0010\", \"MATNR\": \"400000123\", \"LGORT\": \"GNST\", \"MENGE\": 2,\n          \"PRODUCTTYPE\": \"\", \"ITEM_CAT\": \"L\", \"MATXT\": \"Shackle D-Type Cap:5 Ton\", \"EINHEIT\": \"NOS\", \"BDTER\": \"20261129\",\n          \"PLANT\": \"3750\", \"EKGRP\": \"362\", \"RSNUM\": \"\", \"RSPOS\": \"\", \"BANFN\": \"\", \"BNFPO\": \"\" },\n        { \"COM_ACT\": \"CREATE\", \"ITEMNO\": \"0020\", \"ACTIVITY\": \"0010\", \"MATNR\": \"500000450\", \"LGORT\": \"\", \"MENGE\": 1,\n          \"PRODUCTTYPE\": \"\", \"ITEM_CAT\": \"L\", \"MATXT\": \"Cuplock Verticle 2.5Mtr Cuplock 123\", \"EINHEIT\": \"NOS\", \"BDTER\": \"20261129\",\n          \"PLANT\": \"3750\", \"EKGRP\": \"362\", \"RSNUM\": \"\", \"RSPOS\": \"\", \"BANFN\": \"\", \"BNFPO\": \"\" }\n    ],\n    \"SERVICES\": [\n        { \"SER_ACT\": \"CHANGE\", \"ACTIVITY\": \"0010\", \"SERVICE_NO\": \"5102626\", \"QUANTITY\": 20, \"GROSS_PRICE\": 100,\n          \"CURRENCY\": \"INR\", \"NET_VALUE\": 1000 }\n    ]\n}",
+   "fields": [
+    {
+     "id": "woc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "number"
+    },
+    {
+     "id": "woc-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Text",
+     "sapParameter": "text"
+    },
+    {
+     "id": "woc-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "plngrp"
+    },
+    {
+     "id": "woc-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Main Work Center",
+     "sapParameter": "mwrk_cent"
+    },
+    {
+     "id": "woc-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant",
+     "sapParameter": "plant"
+    },
+    {
+     "id": "woc-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Priority",
+     "sapParameter": "priok"
+    },
+    {
+     "id": "woc-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment",
+     "sapParameter": "equipmet"
+    },
+    {
+     "id": "woc-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "funct_loc"
+    },
+    {
+     "id": "woc-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Activity Type",
+     "sapParameter": "ilart"
+    },
+    {
+     "id": "woc-10",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Start Date",
+     "sapParameter": "gstrp"
+    },
+    {
+     "id": "woc-11",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "End Date",
+     "sapParameter": "gltrp"
+    },
+    {
+     "id": "woc-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "kostl"
+    },
+    {
+     "id": "woc-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "bukrs"
+    },
+    {
+     "id": "woc-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Operation Work Center",
+     "sapParameter": "wek_centr"
+    },
+    {
+     "id": "woc-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Operation Text",
+     "sapParameter": "oprttext"
+    },
+    {
+     "id": "woc-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Number of Persons",
+     "sapParameter": "nmbrper"
+    },
+    {
+     "id": "woc-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Unit",
+     "sapParameter": "unit_work"
+    },
+    {
+     "id": "woc-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work",
+     "sapParameter": "arbei"
+    },
+    {
+     "id": "woc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Unit Code",
+     "sapParameter": "arbeh"
+    },
+    {
+     "id": "woc-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Requirement",
+     "sapParameter": "anzzl"
+    },
+    {
+     "id": "woc-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Indicator",
+     "sapParameter": "indet"
+    },
+    {
+     "id": "woc-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Duration",
+     "sapParameter": "dauno"
+    },
+    {
+     "id": "woc-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Duration Unit",
+     "sapParameter": "daune"
+    },
+    {
+     "id": "woc-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Activity Type",
+     "sapParameter": "larnt"
+    },
+    {
+     "id": "woc-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Control Key",
+     "sapParameter": "steus"
+    },
+    {
+     "id": "woc-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Activity",
+     "sapParameter": "activity"
+    },
+    {
+     "id": "woc-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Operation Plant",
+     "sapParameter": "op_werks"
+    },
+    {
+     "id": "woc-28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "System Condition",
+     "sapParameter": "vsttxt"
+    },
+    {
+     "id": "woc-29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Number",
+     "sapParameter": "rueck"
+    },
+    {
+     "id": "woc-30",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmed Work",
+     "sapParameter": "ofmnw"
+    },
+    {
+     "id": "woc-31",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Item Number",
+     "sapParameter": "itemno"
+    },
+    {
+     "id": "woc-32",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Material",
+     "sapParameter": "material"
+    },
+    {
+     "id": "woc-33",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Required Quantity",
+     "sapParameter": "req_quan"
+    },
+    {
+     "id": "woc-34",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Storage Location",
+     "sapParameter": "str_loc"
+    },
+    {
+     "id": "woc-35",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Component Plant",
+     "sapParameter": "comp_werks"
+    },
+    {
+     "id": "woc-36",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Item Category",
+     "sapParameter": "item_cat"
+    },
+    {
+     "id": "woc-37",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Material Text",
+     "sapParameter": "matxt"
+    },
+    {
+     "id": "woc-38",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Unit",
+     "sapParameter": "einheit"
+    },
+    {
+     "id": "woc-39",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Product Type",
+     "sapParameter": "producttype"
+    },
+    {
+     "id": "woc-40",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Requirement Date",
+     "sapParameter": "bdter"
+    },
+    {
+     "id": "woc-41",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reservation Relevance",
+     "sapParameter": "audisp"
+    }
+   ]
+  },
+  {
+   "name": "Class Master Display",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/class/class?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\"klasse_d\":\"ZUP3\",\"klassenart\":\"002\"}",
+   "fields": [
+    {
+     "id": "class-master-display-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class Number",
+     "sapParameter": "KLASSE_D"
+    },
+    {
+     "id": "class-master-display-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class Type",
+     "sapParameter": "KLASSENART"
+    },
+    {
+     "id": "class-master-display-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class Status",
+     "sapParameter": "KLSTATUS"
+    },
+    {
+     "id": "class-master-display-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class Group",
+     "sapParameter": "KLASSENGR"
+    },
+    {
+     "id": "class-master-display-5",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Valid From",
+     "sapParameter": "VALID_FROM"
+    },
+    {
+     "id": "class-master-display-6",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Valid To",
+     "sapParameter": "VALID_TO"
+    },
+    {
+     "id": "class-master-display-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Description",
+     "sapParameter": "DESC"
+    },
+    {
+     "id": "class-master-display-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Characteristic Name",
+     "sapParameter": "CHAR[].NAME_CHAR"
+    }
+   ]
+  },
+  {
+   "name": "COMPONENT FETCH",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"ACTION\": \"COMPONENT_FETCH\",\n    \"MATNR\": \"300007129\",\n    \"ITEM_CAT\": \"\",\n    \"MENGE\": \"10\",\n    \"PLANT\": \"3704\",\n    \"ACTIVITY\": \"0010\",\n    \"ITEMNO\": \"0010\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Control Key Get  In Work Order",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"KEY\": { \n    \"ARBPL\": \"3750OP\" \n  } \n }",
+   "fields": []
+  },
+  {
+   "name": "Create Class Master",
+   "method": "POST",
+   "module": "",
+   "description": "Create class master data and characteristics in SAP (DAM)",
+   "endpointPath": "/dam/class/class?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\"KLASSE_D\":\"zup5\",\"KLASSENART\":\"002\",\"KLSTATUS\":\"1\",\"KLASSENGR\":\"PM\",\"VALID_FROM\":\"\",\"VALID_TO\":\"\",\"DESC\":\"testing\",\"char\":[{\"NAME_CHAR\":\"PRESSURE\"}]}",
+   "fields": [
+    {
+     "id": "class-master-create-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class number",
+     "sapParameter": "KLASSE_D"
+    },
+    {
+     "id": "class-master-create-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class type",
+     "sapParameter": "KLASSENART"
+    },
+    {
+     "id": "class-master-create-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class status",
+     "sapParameter": "KLSTATUS"
+    },
+    {
+     "id": "class-master-create-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Class group",
+     "sapParameter": "KLASSENGR"
+    },
+    {
+     "id": "class-master-create-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "VALID FROM",
+     "sapParameter": "VALID_FROM"
+    },
+    {
+     "id": "class-master-create-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "VALID TO",
+     "sapParameter": "VALID_TO"
+    },
+    {
+     "id": "class-master-create-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Description",
+     "sapParameter": "DESC"
+    },
+    {
+     "id": "class-master-create-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Characteristics",
+     "sapParameter": "char[].NAME_CHAR"
+    }
+   ]
+  },
+  {
+   "name": "Create Equipment",
+   "method": "POST",
+   "module": "",
+   "description": "Create equipment master data in SAP (DAM)",
+   "endpointPath": "/dam/ie01/create?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"EQART\": \"CRANE\",\n  \"KTX01\": \"TEST\",\n  \"EQTYP\": \"0\",\n  \"START_FROM\": \"20260515\",\n  \"WARRANTY_START\": \"20260826\",\n  \"WARRANTY_END\": \"99990626\",\n  \"ACQDATE\": \"20240501\",\n  \"ACQUISVAL\": \"\",\n  \"HERST\": \"\",\n  \"MANMODEL\": \"\",\n  \"MANSERNO\": \"\",\n  \"BAUJJ\": \"2024\",\n  \"BAUMM\": \"03\",\n  \"SWERK\": \"1083\",\n  \"STORT\": \"\",\n  \"ABCINDIC\": \"A\",\n  \"SORTFIELD\": \"PUMP-GROUP-1\",\n  \"COMP_CODE\": \"3140\",\n  \"KOSTL\": \"\",\n  \"IWERK\": \"\",\n  \"PLANGROUP\": \"\",\n  \"CATPROFILE\": \"\",\n  \"ASSET_NO\": \"\",\n  \"TPLNR\": \"\",\n  \"READ_SUPEQ\": \"\",\n  \"INST_POS\": \"\"\n}",
+   "fields": [
+    {
+     "id": "ce-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Object Type",
+     "sapParameter": "EQART"
+    },
+    {
+     "id": "ce-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Description",
+     "sapParameter": "KTX01"
+    },
+    {
+     "id": "ce-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Equipment Category",
+     "sapParameter": "EQTYP"
+    },
+    {
+     "id": "ce-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start-up Date",
+     "sapParameter": "START_FROM"
+    },
+    {
+     "id": "ce-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Warranty Start",
+     "sapParameter": "WARRANTY_START"
+    },
+    {
+     "id": "ce-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Warranty End",
+     "sapParameter": "WARRANTY_END"
+    },
+    {
+     "id": "ce-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Date",
+     "sapParameter": "ACQDATE"
+    },
+    {
+     "id": "ce-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Value",
+     "sapParameter": "ACQUISVAL"
+    },
+    {
+     "id": "ce-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Manufacturer",
+     "sapParameter": "HERST"
+    },
+    {
+     "id": "ce-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Model Number",
+     "sapParameter": "MANMODEL"
+    },
+    {
+     "id": "ce-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Manufact. Serial Number",
+     "sapParameter": "MANSERNO"
+    },
+    {
+     "id": "ce-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Year",
+     "sapParameter": "BAUJJ"
+    },
+    {
+     "id": "ce-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Month",
+     "sapParameter": "BAUMM"
+    },
+    {
+     "id": "ce-14",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "ce-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Location",
+     "sapParameter": "STORT"
+    },
+    {
+     "id": "ce-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ABC Indicator",
+     "sapParameter": "ABCINDIC"
+    },
+    {
+     "id": "ce-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Sort Field",
+     "sapParameter": "SORTFIELD"
+    },
+    {
+     "id": "ce-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "COMP_CODE"
+    },
+    {
+     "id": "ce-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "ce-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "ce-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "PLANGROUP"
+    },
+    {
+     "id": "ce-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Catalog Profile",
+     "sapParameter": "CATPROFILE"
+    },
+    {
+     "id": "ce-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Asset",
+     "sapParameter": "ASSET_NO"
+    },
+    {
+     "id": "ce-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "ce-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Superior Equipment",
+     "sapParameter": "READ_SUPEQ"
+    },
+    {
+     "id": "ce-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Position",
+     "sapParameter": "INST_POS"
+    }
+   ]
+  },
+  {
+   "name": "Create Functional Location",
+   "method": "POST",
+   "module": "",
+   "description": "Create a functional location in SAP",
+   "endpointPath": "/dam/func_location/funloc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"CREATE\",\n  \"TPLNR\": \"\",\n  \"EQART\": \"\",\n  \"START_FROM\": \"\",\n  \"IWERK\": \"\",\n  \"KTX01\": \"\",\n  \"SWERK\": \"\",\n  \"STORT\": \"\",\n  \"BEBER\": \"\",\n  \"LGWID\": \"\",\n  \"KOSTL\": \"\",\n  \"BUKRS\": \"\",\n  \"TPLKZ\": \"\",\n  \"FLTYP\": \"\",\n  \"TPLMA\": \"\",\n  \"ACQUISVAL\": \"\",\n  \"CURRENCY\": \"\",\n  \"CONSTYEAR\": \"\",\n  \"CONSTMONTH\": \"\",\n  \"ABCINDIC\": \"\",\n  \"SORTFIELD\": \"\",\n  \"PLANGROUP\": \"\",\n  \"CATPROFILE\": \"\",\n  \"READ_CRNAM\": \"\",\n  \"READ_CRDAT\": \"\",\n  \"POSNR\": \"\",\n  \"EQINSTALL\": \"\",\n  \"EQUIPMENT\": \"\"\n}",
+   "fields": [
+    {
+     "id": "fl-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Function Location Number",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "fl-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Object Type",
+     "sapParameter": "EQART"
+    },
+    {
+     "id": "fl-3",
+     "dataType": "Date",
+     "required": true,
+     "uiFieldName": "Start From",
+     "sapParameter": "START_FROM"
+    },
+    {
+     "id": "fl-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "fl-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Description",
+     "sapParameter": "KTX01"
+    },
+    {
+     "id": "fl-6",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Planning Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "fl-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Location",
+     "sapParameter": "STORT"
+    },
+    {
+     "id": "fl-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant Section",
+     "sapParameter": "BEBER"
+    },
+    {
+     "id": "fl-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Location/Address ID",
+     "sapParameter": "LGWID"
+    },
+    {
+     "id": "fl-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "fl-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "BUKRS"
+    },
+    {
+     "id": "fl-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Structure Indicator",
+     "sapParameter": "TPLKZ"
+    },
+    {
+     "id": "fl-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Category",
+     "sapParameter": "FLTYP"
+    },
+    {
+     "id": "fl-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Parent Functional Location",
+     "sapParameter": "TPLMA"
+    },
+    {
+     "id": "fl-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Value",
+     "sapParameter": "ACQUISVAL"
+    },
+    {
+     "id": "fl-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Currency",
+     "sapParameter": "CURRENCY"
+    },
+    {
+     "id": "fl-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Year",
+     "sapParameter": "CONSTYEAR"
+    },
+    {
+     "id": "fl-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Construction Month",
+     "sapParameter": "CONSTMONTH"
+    },
+    {
+     "id": "fl-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ABC Indicator",
+     "sapParameter": "ABCINDIC"
+    },
+    {
+     "id": "fl-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Sort Field",
+     "sapParameter": "SORTFIELD"
+    },
+    {
+     "id": "fl-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "PLANGROUP"
+    },
+    {
+     "id": "fl-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Catalog Profile",
+     "sapParameter": "CATPROFILE"
+    },
+    {
+     "id": "fl-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Created By",
+     "sapParameter": "READ_CRNAM"
+    },
+    {
+     "id": "fl-24",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Created On",
+     "sapParameter": "READ_CRDAT"
+    },
+    {
+     "id": "fl-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Position in Superior Functional Location",
+     "sapParameter": "POSNR"
+    },
+    {
+     "id": "fl-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Installation Allowed",
+     "sapParameter": "EQINSTALL"
+    },
+    {
+     "id": "fl-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Installed",
+     "sapParameter": "EQUIPMENT"
+    }
+   ]
+  },
+  {
+   "name": "Create Measurement Document",
+   "method": "POST",
+   "module": "Measuring Document",
+   "description": "Create a Measurement Document (IK11)",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"POINT\": \"\",\n  \"PSORT\": \"\",\n  \"SHORT_TEXT\": \"\",\n  \"RECDC\": \"\",\n  \"READING_AFTER_ACTION\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Create Notification",
+   "method": "POST",
+   "module": "",
+   "description": "Create a maintenance notification (DAM)",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"ACTION\": \"CREATE\", \n    \"QMART\": \"R1\", \n    \"QMTXT\": \"Testing notification creation\", \n    \"TPLNR\": \"\", \n    \"EQUNR\": \"100000004\", \n    \"INGRP\": \"\", \n    \"IWERK\": \"\", \n    \"GEWRK\": \"\", \n    \"SWERK\": \"\", \n    \"MSAUS\": \"X\", \n    \"BUKRS\": \"\", \n    \"QMNAM\": \"\", \n    \"PRIOK\": \"2\", \n    \"USER_RESPONSIBLE\": \"\", \n    \"QMDAT\": \"20261016\", \n    \"MZEIT\": \"121112\", \n    \"STRMN\": \"20261016\", \n    \"LTRMN\": \"20261016\", \n    \"DESSTTIME\": \"123321\", \n    \"DESENDTM\": \"124321\", \n    \"AUSVN\": \"20261016\", \n    \"STRMLFNTIME\": \"104020\", \n    \"ENDMLFNDATE\": \"20261016\", \n    \"ENDMLFNTIME\": \"120000\", \n    \"LONG_TEXT\": \"update\", \n    \"EFFECT\": \"2\", \n    \"REVISION\": \"PM2026\", \n    \"ITEMS\": [ \n        { \n            \"QLFDPOS\": \"0001\", \n            \"DAMAGE_ITEM_SORT\": \"1\", \n            \"OTGRP\": \"COMPRESR\", \n            \"OTEIL\": \"0001\", \n            \"ITEM_CODE_TEXT\": \"\", \n            \"FEGRP\": \"COMPRESR\", \n            \"FECOD\": \"0001\", \n            \"DAMAGE_CODE_TEXT\": \"\", \n            \"FETXT\": \"\" \n        }, \n        { \n            \"QLFDPOS\": \"0002\", \n            \"DAMAGE_ITEM_SORT\": \"2\", \n            \"OTGRP\": \"COMPRESR\", \n            \"OTEIL\": \"0001\", \n            \"ITEM_CODE_TEXT\": \"\", \n            \"FEGRP\": \"COMPRESR\", \n            \"FECOD\": \"0001\", \n            \"DAMAGE_CODE_TEXT\": \"\", \n            \"FETXT\": \"\" \n        } \n    ], \n    \"CAUSE\": [ \n        { \n            \"ITEM_SORT_NO\": \"1\", \n            \"CAUSE_SORT_NO\": \"0001\", \n            \"CAUSE_CODEGRP\": \"COMPRESR\", \n            \"CAUSE_CODE\": \"0001\", \n            \"CAUSE_CODE_TEXT\": \"\" \n        }, \n        { \n            \"ITEM_SORT_NO\": \"1\", \n            \"CAUSE_SORT_NO\": \"0002\", \n            \"CAUSE_CODEGRP\": \"COMPRESR\", \n            \"CAUSE_CODE\": \"0002\", \n            \"CAUSE_CODE_TEXT\": \"\" \n        }, \n        { \n            \"ITEM_SORT_NO\": \"2\", \n            \"CAUSE_SORT_NO\": \"0001\", \n            \"CAUSE_CODEGRP\": \"COMPRESR\", \n            \"CAUSE_CODE\": \"0003\", \n            \"CAUSE_CODE_TEXT\": \"\" \n        } \n    ], \n    \"TASK\": [ \n        { \n            \"TASK_SORT_NO\": \"0001\", \n            \"ITEM_SORT_NO\": \"0001\", \n            \"TASK_CODEGRP\": \"COMPRESR\", \n            \"TASK_CODE\": \"0001\", \n            \"TASK_CODE_TEXT\": \"\", \n            \"TASK_STATUS\": \"\" \n        }, \n        { \n            \"TASK_SORT_NO\": \"0002\", \n            \"ITEM_SORT_NO\": \"0002\", \n            \"TASK_CODEGRP\": \"COMPRESR\", \n            \"TASK_CODE\": \"0002\", \n            \"TASK_CODE_TEXT\": \"\", \n            \"TASK_STATUS\": \"\" \n        }, \n        { \n            \"TASK_SORT_NO\": \"0003\", \n            \"ITEM_SORT_NO\": \"\", \n            \"TASK_CODEGRP\": \"COMPRESR\", \n            \"TASK_CODE\": \"0003\", \n            \"TASK_CODE_TEXT\": \"\", \n            \"TASK_STATUS\": \"\" \n        } \n    ], \n    \"ACTIVITY\": [ \n        { \n            \"ITEM_SORT_NO\": \"0001\", \n            \"ACT_SORT_NO\": \"0001\", \n            \"ACT_CODEGRP\": \"COMPRESR\", \n            \"ACT_CODE\": \"0001\", \n            \"ACT_CODE_TEXT\": \"\" \n        }, \n        { \n            \"ITEM_SORT_NO\": \"0002\", \n            \"ACT_SORT_NO\": \"0002\", \n            \"ACT_CODEGRP\": \"COMPRESR\", \n            \"ACT_CODE\": \"0002\", \n            \"ACT_CODE_TEXT\": \"\" \n        }, \n        { \n            \"ITEM_SORT_NO\": \"\", \n            \"ACT_SORT_NO\": \"0002\", \n            \"ACT_CODEGRP\": \"COMPRESR\", \n            \"ACT_CODE\": \"0002\", \n            \"ACT_CODE_TEXT\": \"\" \n        } \n    ] \n} ",
+   "fields": [
+    {
+     "id": "payload-1-ACTION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTION",
+     "sapParameter": "ACTION"
+    },
+    {
+     "id": "2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Type",
+     "sapParameter": "QMART"
+    },
+    {
+     "id": "3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Short Text",
+     "sapParameter": "QMTXT"
+    },
+    {
+     "id": "4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "INGRP"
+    },
+    {
+     "id": "7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "GEWRK"
+    },
+    {
+     "id": "9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Breakdown Indicator",
+     "sapParameter": "MSAUS"
+    },
+    {
+     "id": "11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reported By",
+     "sapParameter": "QMNAM"
+    },
+    {
+     "id": "12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Priority",
+     "sapParameter": "PRIOK"
+    },
+    {
+     "id": "payload-13-USER_RESPONSIBLE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "USER_RESPONSIBLE",
+     "sapParameter": "USER_RESPONSIBLE"
+    },
+    {
+     "id": "13",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Date of Notification",
+     "sapParameter": "QMDAT"
+    },
+    {
+     "id": "14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Time of Notification",
+     "sapParameter": "MZEIT"
+    },
+    {
+     "id": "15",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required Start Date",
+     "sapParameter": "STRMN"
+    },
+    {
+     "id": "16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required End Date",
+     "sapParameter": "LTRMN"
+    },
+    {
+     "id": "payload-17-DESSTTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "DESSTTIME",
+     "sapParameter": "DESSTTIME"
+    },
+    {
+     "id": "payload-18-DESENDTM",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "DESENDTM",
+     "sapParameter": "DESENDTM"
+    },
+    {
+     "id": "17",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Date)",
+     "sapParameter": "AUSVN"
+    },
+    {
+     "id": "payload-21-ENDMLFENDATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ENDMLFENDATE",
+     "sapParameter": "ENDMLFENDATE"
+    },
+    {
+     "id": "payload-21-STRMLFNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "STRMLFNTIME",
+     "sapParameter": "STRMLFNTIME"
+    },
+    {
+     "id": "payload-23-LONG_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "LONG_TEXT",
+     "sapParameter": "LONG_TEXT"
+    },
+    {
+     "id": "payload-22-ENDMLFNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ENDMLFNTIME",
+     "sapParameter": "ENDMLFNTIME"
+    },
+    {
+     "id": "payload-25-EFFECT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "EFFECT",
+     "sapParameter": "EFFECT"
+    },
+    {
+     "id": "payload-23-ITEMS[].QLFDPOS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].QLFDPOS",
+     "sapParameter": "ITEMS[].QLFDPOS"
+    },
+    {
+     "id": "payload-25-ITEMS[].OTGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].OTGRP",
+     "sapParameter": "ITEMS[].OTGRP"
+    },
+    {
+     "id": "payload-26-ITEMS[].OTEIL",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].OTEIL",
+     "sapParameter": "ITEMS[].OTEIL"
+    },
+    {
+     "id": "payload-29-ITEMS[].ITEM_CODE_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].ITEM_CODE_TEXT",
+     "sapParameter": "ITEMS[].ITEM_CODE_TEXT"
+    },
+    {
+     "id": "payload-27-ITEMS[].FEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].FEGRP",
+     "sapParameter": "ITEMS[].FEGRP"
+    },
+    {
+     "id": "payload-28-ITEMS[].FECOD",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].FECOD",
+     "sapParameter": "ITEMS[].FECOD"
+    },
+    {
+     "id": "payload-32-ITEMS[].DAMAGE_CODE_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].DAMAGE_CODE_TEXT",
+     "sapParameter": "ITEMS[].DAMAGE_CODE_TEXT"
+    },
+    {
+     "id": "payload-24-ITEMS[].FETXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ITEMS[].FETXT",
+     "sapParameter": "ITEMS[].FETXT"
+    },
+    {
+     "id": "payload-32-CAUSE[].ITEM_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CAUSE[].ITEM_SORT_NO",
+     "sapParameter": "CAUSE[].ITEM_SORT_NO"
+    },
+    {
+     "id": "payload-30-CAUSE[].CAUSE_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CAUSE[].CAUSE_CODEGRP",
+     "sapParameter": "CAUSE[].CAUSE_CODEGRP"
+    },
+    {
+     "id": "payload-31-CAUSE[].CAUSE_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CAUSE[].CAUSE_CODE",
+     "sapParameter": "CAUSE[].CAUSE_CODE"
+    },
+    {
+     "id": "payload-37-CAUSE[].CAUSE_CODE_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CAUSE[].CAUSE_CODE_TEXT",
+     "sapParameter": "CAUSE[].CAUSE_CODE_TEXT"
+    },
+    {
+     "id": "payload-33-TASK[].TASK_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_SORT_NO",
+     "sapParameter": "TASK[].TASK_SORT_NO"
+    },
+    {
+     "id": "payload-35-TASK[].TASK_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_CODEGRP",
+     "sapParameter": "TASK[].TASK_CODEGRP"
+    },
+    {
+     "id": "payload-36-TASK[].TASK_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_CODE",
+     "sapParameter": "TASK[].TASK_CODE"
+    },
+    {
+     "id": "payload-41-TASK[].TASK_CODE_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_CODE_TEXT",
+     "sapParameter": "TASK[].TASK_CODE_TEXT"
+    },
+    {
+     "id": "payload-42-TASK[].TASK_STATUS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_STATUS",
+     "sapParameter": "TASK[].TASK_STATUS"
+    },
+    {
+     "id": "payload-37-ACTIVITY[].ITEM_SORT_NO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTIVITY[].ITEM_SORT_NO",
+     "sapParameter": "ACTIVITY[].ITEM_SORT_NO"
+    },
+    {
+     "id": "payload-39-ACTIVITY[].ACT_CODEGRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTIVITY[].ACT_CODEGRP",
+     "sapParameter": "ACTIVITY[].ACT_CODEGRP"
+    },
+    {
+     "id": "payload-40-ACTIVITY[].ACT_CODE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTIVITY[].ACT_CODE",
+     "sapParameter": "ACTIVITY[].ACT_CODE"
+    },
+    {
+     "id": "payload-46-ACTIVITY[].ACT_CODE_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTIVITY[].ACT_CODE_TEXT",
+     "sapParameter": "ACTIVITY[].ACT_CODE_TEXT"
+    },
+    {
+     "id": "payload-10-DOWNTIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "DOWNTIME",
+     "sapParameter": "DOWNTIME"
+    },
+    {
+     "id": "payload-20-ENDMLFNDATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ENDMLFNDATE",
+     "sapParameter": "ENDMLFNDATE"
+    },
+    {
+     "id": "payload-29-CAUSE[].CAUSETEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CAUSE[].CAUSETEXT",
+     "sapParameter": "CAUSE[].CAUSETEXT"
+    },
+    {
+     "id": "payload-34-TASK[].TASK_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TASK[].TASK_TEXT",
+     "sapParameter": "TASK[].TASK_TEXT"
+    },
+    {
+     "id": "payload-38-ACTIVITY[].ACTTEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTIVITY[].ACTTEXT",
+     "sapParameter": "ACTIVITY[].ACTTEXT"
+    },
+    {
+     "id": "1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Notification No",
+     "sapParameter": "QMNUM"
+    },
+    {
+     "id": "18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Time)",
+     "sapParameter": "AUZTV"
+    },
+    {
+     "id": "19",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "Sort Number for Item",
+     "sapParameter": "QLFDPOS"
+    },
+    {
+     "id": "20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Item Short Text",
+     "sapParameter": "FETXT"
+    },
+    {
+     "id": "21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Code Group - Object Parts",
+     "sapParameter": "OTGRP"
+    },
+    {
+     "id": "22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Part of Object",
+     "sapParameter": "OTEIL"
+    },
+    {
+     "id": "23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Code Group - Problem",
+     "sapParameter": "FEGRP"
+    },
+    {
+     "id": "24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Problem or Damage Code",
+     "sapParameter": "FECOD"
+    },
+    {
+     "id": "25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status Code",
+     "sapParameter": "TXT04"
+    },
+    {
+     "id": "26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status Text",
+     "sapParameter": "TXT30"
+    },
+    {
+     "id": "27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNR"
+    },
+    {
+     "id": "28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Message Text",
+     "sapParameter": "MSGTXT"
+    },
+    {
+     "id": "29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Message Number",
+     "sapParameter": "NUMBER"
+    },
+    {
+     "id": "30",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Status",
+     "sapParameter": "STATUS"
+    }
+   ]
+  },
+  {
+   "name": "Create Order Confirmation",
+   "method": "POST",
+   "module": "",
+   "description": "Create/save a work order confirmation",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"AUFNRD\": \"250000000002\", \n    \"RUECK\": \"\", \n    \"VORNR\": \"0030\", \n    \"PLANT\": \"3750\", \n    \"WORK_CNTR\": \"3750OP\", \n    \"PERS_NO\": \"\", \n    \"POSTG_DATE\": \"20260927\", \n    \"ACT_WORK\": 1.0, \n    \"UN_WORK\": \"HR\", \n    \"AUERU\": \"X\", \n    \"LEKNW\": \"X\", \n    \"BEMOT\": \"\", \n    \"AUSOR\": \"\", \n    \"OFMNW_2\": \"\", \n    \"OFMNU\": \"HR\", \n    \"ISDD\": \"\", \n    \"ISDZ\": \"\", \n    \"IEDD\": \"\", \n    \"IEDZ\": \"\", \n    \"GRUND\": \"\", \n    \"LTXA1\": \"Gearbox Oil Level Check\" \n} ",
+   "fields": [
+    {
+     "id": "oc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNRD"
+    },
+    {
+     "id": "oc-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Number",
+     "sapParameter": "RUECK"
+    },
+    {
+     "id": "oc-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation",
+     "sapParameter": "VORNR"
+    },
+    {
+     "id": "oc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Plant",
+     "sapParameter": "PLANT"
+    },
+    {
+     "id": "oc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Work Center",
+     "sapParameter": "WORK_CNTR"
+    },
+    {
+     "id": "oc-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Personnel Number",
+     "sapParameter": "PERS_NO"
+    },
+    {
+     "id": "oc-7",
+     "dataType": "Date",
+     "required": true,
+     "uiFieldName": "Posting Date",
+     "sapParameter": "POSTG_DATE"
+    },
+    {
+     "id": "oc-8",
+     "dataType": "Decimal",
+     "required": true,
+     "uiFieldName": "Actual Work",
+     "sapParameter": "ACT_WORK"
+    },
+    {
+     "id": "oc-9",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Actual Work Unit",
+     "sapParameter": "UN_WORK"
+    },
+    {
+     "id": "oc-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Final Confirmation",
+     "sapParameter": "AUERU"
+    },
+    {
+     "id": "oc-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Indicator",
+     "sapParameter": "LEKNW"
+    },
+    {
+     "id": "oc-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Reason",
+     "sapParameter": "BEMOT"
+    },
+    {
+     "id": "oc-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Automatic Final Confirmation",
+     "sapParameter": "AUSOR"
+    },
+    {
+     "id": "oc-14",
+     "dataType": "Decimal",
+     "required": false,
+     "uiFieldName": "Remaining Work",
+     "sapParameter": "OFMNW_2"
+    },
+    {
+     "id": "oc-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Unit",
+     "sapParameter": "OFMNU"
+    },
+    {
+     "id": "oc-16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Start Date",
+     "sapParameter": "ISDD"
+    },
+    {
+     "id": "oc-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Start Time",
+     "sapParameter": "ISDZ"
+    },
+    {
+     "id": "oc-18",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Finish Date",
+     "sapParameter": "IEDD"
+    },
+    {
+     "id": "oc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Finish Time",
+     "sapParameter": "IEDZ"
+    },
+    {
+     "id": "oc-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reason for Variance",
+     "sapParameter": "GRUND"
+    },
+    {
+     "id": "oc-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Text",
+     "sapParameter": "LTXA1"
+    }
+   ]
+  },
+  {
+   "name": "Create Roles In User Management",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"CREATE\": { \n    \"ROLE\": \"ADMIN\", \n    \"ROLE_DES\": \"Administrator\", \n    \"ACTIVITY\": [ \n      { \n        \"ACTIVITY\": \"PR_CREATE\", \n        \"RELEASE_CODE\": \"01\" \n      } \n    ] \n  } \n} ",
+   "fields": []
+  },
+  {
+   "name": "Create Task List",
+   "method": "POST",
+   "module": "",
+   "description": "Create a general task list in SAP",
+   "endpointPath": "/sap/opu/odata/sap/API_TASKLIST/TaskList?sap-client=100",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "tlc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Task List Type",
+     "sapParameter": "PLNTY"
+    },
+    {
+     "id": "tlc-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Group Counter",
+     "sapParameter": "PLNAL"
+    },
+    {
+     "id": "tlc-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Task List Usage",
+     "sapParameter": "VERWE"
+    },
+    {
+     "id": "tlc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Plant",
+     "sapParameter": "WERKS"
+    },
+    {
+     "id": "tlc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Status",
+     "sapParameter": "STATU"
+    },
+    {
+     "id": "tlc-6",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Routing Description",
+     "sapParameter": "KTEXT"
+    },
+    {
+     "id": "tlc-7",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Strategy",
+     "sapParameter": "STRAT"
+    },
+    {
+     "id": "tlc-8",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Inspection Point Field Combination",
+     "sapParameter": "SLWBEZ"
+    },
+    {
+     "id": "tlc-9",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Work Center",
+     "sapParameter": "ARBPL"
+    }
+   ]
+  },
+  {
+   "name": "Create User",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"create\": {\n    \"user\": \"TESTUSER\",\n    \"first_name\": \"Test\",\n    \"last_name\": \"User\",\n    \"plants\": [\n      {\n        \"werks\": \"3210\"\n      },\n      {\n        \"werks\": \"3703\"\n      }\n    ],\n    \"roles\": [\n      {\n        \"werks\": \"3210\",\n        \"role\": \"ADMIN\"\n      },\n      {\n        \"werks\": \"3703\",\n        \"role\": \"USER\"\n      }\n    ],\n    \"email\": \"abc@gmail.com\",\n    \"contact\": \"\",\n    \"password\": \"\",\n    \"zconfpswd\": \"\",\n    \"status\": \"ACTIVE\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Create Work Order",
+   "method": "POST",
+   "module": "",
+   "description": "Create a new PM work order",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"AUFNR\": \"\",\n    \"AUART\": \"ZM01\",\n    \"KTEXT\": \"Maintenance Test\",\n    \"PRIOK\": \"1\",\n    \"VTEXT\": \"\",\n    \"QMNUM\": \"\",\n    \"TPLNR\": \"3750-BOILR1\",\n    \"EQUNR\": \"100000100\",\n    \"INGPR\": \"OPR\",\n \"MSAUS\": \"\",\n  \"STRMLFNDATE\": \"\",\n  \"ENDMLFNDATE\": \"\",\n  \"STRMLFNTIME\": \"\",\n  \"ENDMLFNTIME\": \"\",\n  \"DOWNTIME\": \"\",\n    \"IWERK\": \"3750\",\n    \"ANLZU\": \"\",\n    \"GEWRK\": \"3750\",\n    \"VAPLZ\": \"3750EL\",\n    \"VAWRK\": \"3750\",\n    \"ILART\": \"001\",\n    \"SWERK\": \"3750\",\n    \"BUKRS\": \"3116\",\n    \"GSTRP\": \"20261128\",\n    \"GLTRP\": \"20261129\",\n    \"GSUZP\": \"\",\n    \"REVNR\": \"PM2026\",\n    \"OPERATIONS\": [\n        {\n            \"OP_ACT\": \"CREATE\",\n            \"LARNT\": \"\",\n            \"ARBPL\": \"3750EL\",\n            \"WERKS\": \"3750\",\n            \"STEUS\": \"PM03\",\n            \"LTXA1\": \"ISOLATE AND REPLACE BEARING\",\n            \"ANZZL\": 2,\n            \"ARBEH\": \"H\",\n            \"ACTIVITY\": \"0010\",\n            \"WORKHOURS\": 8,\n            \"VSTTXT\": \"\",\n            \"RUECK\": \"\",\n            \"OFMNW\": 0,\n            \"DAUNO\": 8,\n            \"DAUNORE\": \"H\",\n            \"CALC_KEY\": \"\",\n            \"MATKL\": \"S_PM_HIRE\",\n            \"EKGRP\": \"362\",\n            \"MENGE\": 10,\n            \"MEINS\": \"\",\n            \"PREIS\": 100,\n            \"WAERS\": \"INR\",\n            \"PEINH\": 1,\n            \"KONNR\": \"\",\n            \"KTPNR\": \"\"\n        }\n    ],\n    \"COMPONENTS\": [\n        {\n            \"COM_ACT\": \"CREATE\",\n            \"ITEMNO\": \"0010\",\n            \"ACTIVITY\": \"0010\",\n            \"MATNR\": \"500000450\",\n            \"LGORT\": \"\",\n            \"MENGE\": 1,\n            \"PRODUCTTYPE\": \"\",\n            \"ITEM_CAT\": \"L\",\n            \"MATXT\": \"Cuplock Verticle 2.5Mtr Cuplock\",\n            \"EINHEIT\": \"NOS\",\n            \"BDTER\": \"20261129\",\n            \"SPECIAL_STOCK\": \"\",\n            \"PLANT\": \"3750\",\n            \"EKGRP\": \"362\",                \"GL_ACCOUNT\": \"0400003195\",\n                \"PRICE\": 74.00,      \n                \"CURRENCY\": \"INR\", \n                \"PRICE_UNIT\": 1,     \n                \"MATL_GROUP\": \"ELEC_FABR\",\n                \"PURCH_ORG\": \"\",\n                \"PREQ_NAME\": \"\",\n                \"TRACKINGNO\": \"\",\n            \"RSNUM\": \"\",\n            \"RSPOS\": \"\",\n            \"BANFN\": \"\",\n            \"BNFPO\": \"\"\n        },\n        {\n            \"COM_ACT\": \"CREATE\",\n            \"ITEMNO\": \"0020\",\n            \"ACTIVITY\": \"0010\",\n            \"MATNR\": \"500000450\",\n            \"LGORT\": \"\",\n            \"MENGE\": 1,\n            \"PRODUCTTYPE\": \"\",\n            \"ITEM_CAT\": \"L\",\n            \"MATXT\": \"Cuplock Verticle 2.5Mtr Cuplock\",\n            \"EINHEIT\": \"NOS\",\n            \"BDTER\": \"20261129\",\n            \"SPECIAL_STOCK\": \"\",\n            \"PLANT\": \"3750\",\n            \"EKGRP\": \"362\",\n            \"RSNUM\": \"\",\n            \"RSPOS\": \"\",\n            \"BANFN\": \"\",\n            \"BNFPO\": \"\"\n        }\n    ],\n    \"SERVICES\": [\n        {\n            \"SER_ACT\": \"CREATE\",\n            \"ACTIVITY\": \"0010\",\n            \"SERVICE_NO\": \"5102626\",\n            \"QUANTITY\": 10,\n            \"GROSS_PRICE\": 100,\n            \"CURRENCY\": \"INR\",\n            \"NET_VALUE\": 1000,\n\"GL_ACCOUNT\": \"\",\n  \"PREQ_NAME\": \"\",\n                \"TRACKINGNO\": \"\"\n        }\n    ]\n}",
+   "fields": [
+    {
+     "id": "woc-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNR"
+    },
+    {
+     "id": "woc-2",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Type",
+     "sapParameter": "AUART"
+    },
+    {
+     "id": "woc-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Description",
+     "sapParameter": "KTEXT"
+    },
+    {
+     "id": "woc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Priority",
+     "sapParameter": "PRIOK"
+    },
+    {
+     "id": "woc-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification",
+     "sapParameter": "QMNUM"
+    },
+    {
+     "id": "woc-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "woc-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "woc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "INGPR"
+    },
+    {
+     "id": "woc-6",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "payload-10-ANLZU",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ANLZU",
+     "sapParameter": "ANLZU"
+    },
+    {
+     "id": "payload-11-GEWRK",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "GEWRK",
+     "sapParameter": "GEWRK"
+    },
+    {
+     "id": "woc-10",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Work Center",
+     "sapParameter": "VAPLZ"
+    },
+    {
+     "id": "woc-11",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Plant",
+     "sapParameter": "VAWRK"
+    },
+    {
+     "id": "woc-12",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Maintenance Activity Type",
+     "sapParameter": "ILART"
+    },
+    {
+     "id": "payload-15-SWERK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "SWERK",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "payload-16-GSTRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "GSTRP",
+     "sapParameter": "GSTRP"
+    },
+    {
+     "id": "payload-17-GLTRP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "GLTRP",
+     "sapParameter": "GLTRP"
+    },
+    {
+     "id": "payload-18-KOSTL",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "KOSTL",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "payload-19-BUKRS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "BUKRS",
+     "sapParameter": "BUKRS"
+    },
+    {
+     "id": "payload-20-GSUZP",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "GSUZP",
+     "sapParameter": "GSUZP"
+    },
+    {
+     "id": "woc-13",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation Activity Type",
+     "sapParameter": "OPERATIONS[].LARNT"
+    },
+    {
+     "id": "woc-14",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation Work Center",
+     "sapParameter": "OPERATIONS[].ARBPL"
+    },
+    {
+     "id": "woc-15",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation Plant",
+     "sapParameter": "OPERATIONS[].WERKS"
+    },
+    {
+     "id": "woc-16",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Control Key",
+     "sapParameter": "OPERATIONS[].STEUS"
+    },
+    {
+     "id": "woc-17",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation Text",
+     "sapParameter": "OPERATIONS[].LTXA1"
+    },
+    {
+     "id": "payload-26-OPERATIONS[].ANZZL",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].ANZZL",
+     "sapParameter": "OPERATIONS[].ANZZL"
+    },
+    {
+     "id": "payload-27-OPERATIONS[].ARBEH",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].ARBEH",
+     "sapParameter": "OPERATIONS[].ARBEH"
+    },
+    {
+     "id": "payload-28-OPERATIONS[].ACTIVITY",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].ACTIVITY",
+     "sapParameter": "OPERATIONS[].ACTIVITY"
+    },
+    {
+     "id": "payload-29-OPERATIONS[].WORKHOURS",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].WORKHOURS",
+     "sapParameter": "OPERATIONS[].WORKHOURS"
+    },
+    {
+     "id": "payload-30-OPERATIONS[].DAUNO",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].DAUNO",
+     "sapParameter": "OPERATIONS[].DAUNO"
+    },
+    {
+     "id": "payload-31-OPERATIONS[].VSTTXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].VSTTXT",
+     "sapParameter": "OPERATIONS[].VSTTXT"
+    },
+    {
+     "id": "payload-32-OPERATIONS[].RUECK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].RUECK",
+     "sapParameter": "OPERATIONS[].RUECK"
+    },
+    {
+     "id": "payload-33-OPERATIONS[].OFMNW",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "OPERATIONS[].OFMNW",
+     "sapParameter": "OPERATIONS[].OFMNW"
+    },
+    {
+     "id": "payload-34-COMPONENTS[].ITEMNO",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].ITEMNO",
+     "sapParameter": "COMPONENTS[].ITEMNO"
+    },
+    {
+     "id": "woc-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Component Material",
+     "sapParameter": "COMPONENTS[].MATNR"
+    },
+    {
+     "id": "woc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Storage Location",
+     "sapParameter": "COMPONENTS[].LGORT"
+    },
+    {
+     "id": "payload-37-COMPONENTS[].MENGE",
+     "dataType": "Integer",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].MENGE",
+     "sapParameter": "COMPONENTS[].MENGE"
+    },
+    {
+     "id": "payload-38-COMPONENTS[].PRODUCTTYPE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].PRODUCTTYPE",
+     "sapParameter": "COMPONENTS[].PRODUCTTYPE"
+    },
+    {
+     "id": "payload-39-COMPONENTS[].ITEM_CAT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].ITEM_CAT",
+     "sapParameter": "COMPONENTS[].ITEM_CAT"
+    },
+    {
+     "id": "payload-40-COMPONENTS[].MATXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].MATXT",
+     "sapParameter": "COMPONENTS[].MATXT"
+    },
+    {
+     "id": "payload-41-COMPONENTS[].EINHEIT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].EINHEIT",
+     "sapParameter": "COMPONENTS[].EINHEIT"
+    },
+    {
+     "id": "payload-42-COMPONENTS[].BDTER",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "COMPONENTS[].BDTER",
+     "sapParameter": "COMPONENTS[].BDTER"
+    }
+   ]
+  },
+  {
+   "name": "Create WorkCenter",
+   "method": "POST",
+   "module": "SAP PM",
+   "description": "Create work center in SAP (DAM)",
+   "endpointPath": "/dam/work_center/center?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"arbpl\": \"3750EL22\",\n  \"werks\": \"3750\",\n  \"verwe\": \"\",\n  \"ktext\": \"Electrical Department\",\n  \"veran\": \"100\",\n  \"planv\": \"004\",\n  \"vgwts\": \"SAP0\",\n  \"steus\": \"\",\n  \"items\": [\n    {\n      \"kapart\": \"002\",\n      \"werks\": \"3750\",\n      \"ktext\": \"TEST1\",\n      \"planr\": \"001\",\n      \"meins\": \"H\",\n      \"ngrad\": \"100\",\n      \"aznor\": \"1\",\n      \"KAPTER\": \"X\",\n      \"fork1\": \"\",\n      \"fork2\": \"\",\n      \"fork3\": \"\",\n      \"forkn\": \"SAP008\",\n      \"KAPNAME\": \"\",\n      \"KALID\": \"\",\n      \"VERSA\": \"\",\n      \"FORML1\": \"\",\n      \"KOKRS\": \"\",\n      \"kostl\": \"3750302010\",\n      \"begda\": \"20260827\",\n      \"endda\": \"99991208\",\n      \"begzt\": \"010\",\n      \"endzt\": \"23:59:59\",\n      \"lstar\": \"\",\n      \"pause\": \"1:30:00\"\n    }\n  ]\n}",
+   "fields": [
+    {
+     "id": "work-center-create-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "arbpl",
+     "sapParameter": "arbpl"
+    },
+    {
+     "id": "work-center-create-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "werks",
+     "sapParameter": "werks"
+    },
+    {
+     "id": "work-center-create-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "verwe",
+     "sapParameter": "verwe"
+    },
+    {
+     "id": "work-center-create-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ktext",
+     "sapParameter": "ktext"
+    },
+    {
+     "id": "work-center-create-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "veran",
+     "sapParameter": "veran"
+    },
+    {
+     "id": "work-center-create-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "planv",
+     "sapParameter": "planv"
+    },
+    {
+     "id": "work-center-create-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "vgwts",
+     "sapParameter": "vgwts"
+    },
+    {
+     "id": "work-center-create-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "steus",
+     "sapParameter": "steus"
+    },
+    {
+     "id": "work-center-create-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].kapart",
+     "sapParameter": "items[].kapart"
+    },
+    {
+     "id": "work-center-create-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].werks",
+     "sapParameter": "items[].werks"
+    },
+    {
+     "id": "work-center-create-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].ktext",
+     "sapParameter": "items[].ktext"
+    },
+    {
+     "id": "work-center-create-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].planr",
+     "sapParameter": "items[].planr"
+    },
+    {
+     "id": "work-center-create-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].meins",
+     "sapParameter": "items[].meins"
+    },
+    {
+     "id": "work-center-create-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].ngrad",
+     "sapParameter": "items[].ngrad"
+    },
+    {
+     "id": "work-center-create-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].aznor",
+     "sapParameter": "items[].aznor"
+    },
+    {
+     "id": "work-center-create-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].KAPTER",
+     "sapParameter": "items[].KAPTER"
+    },
+    {
+     "id": "work-center-create-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].fork1",
+     "sapParameter": "items[].fork1"
+    },
+    {
+     "id": "work-center-create-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].fork2",
+     "sapParameter": "items[].fork2"
+    },
+    {
+     "id": "work-center-create-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].fork3",
+     "sapParameter": "items[].fork3"
+    },
+    {
+     "id": "work-center-create-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].forkn",
+     "sapParameter": "items[].forkn"
+    },
+    {
+     "id": "work-center-create-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].KAPNAME",
+     "sapParameter": "items[].KAPNAME"
+    },
+    {
+     "id": "work-center-create-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].KALID",
+     "sapParameter": "items[].KALID"
+    },
+    {
+     "id": "work-center-create-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].VERSA",
+     "sapParameter": "items[].VERSA"
+    },
+    {
+     "id": "work-center-create-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].FORML1",
+     "sapParameter": "items[].FORML1"
+    },
+    {
+     "id": "work-center-create-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].KOKRS",
+     "sapParameter": "items[].KOKRS"
+    },
+    {
+     "id": "work-center-create-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].kostl",
+     "sapParameter": "items[].kostl"
+    },
+    {
+     "id": "work-center-create-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].begda",
+     "sapParameter": "items[].begda"
+    },
+    {
+     "id": "work-center-create-28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].endda",
+     "sapParameter": "items[].endda"
+    },
+    {
+     "id": "work-center-create-29",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].begzt",
+     "sapParameter": "items[].begzt"
+    },
+    {
+     "id": "work-center-create-30",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].endzt",
+     "sapParameter": "items[].endzt"
+    },
+    {
+     "id": "work-center-create-31",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].lstar",
+     "sapParameter": "items[].lstar"
+    },
+    {
+     "id": "work-center-create-32",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "items[].pause",
+     "sapParameter": "items[].pause"
+    }
+   ]
+  },
+  {
+   "name": "Delete Role",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"DELETE\": {\n    \"ROLE\": \"Scm Head\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Delete User",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"DELETE\": {\n    \"USER\": \"123\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Deletion Flag Set for Notification",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"SET_DELETE_FLAG\", \n  \"QMNUM\": \"110000000372\" \n}",
+   "fields": []
+  },
+  {
+   "name": "Display Functional Locations",
+   "method": "GET",
+   "module": "",
+   "description": "Retrieve functional location hierarchy",
+   "endpointPath": "/dam/func_location/funloc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "fld-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "fld-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Type of Technical Object",
+     "sapParameter": "EQART"
+    },
+    {
+     "id": "fld-3",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Start-up Date of the Technical Object",
+     "sapParameter": "START_FROM"
+    },
+    {
+     "id": "fld-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "fld-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Description of Technical Object",
+     "sapParameter": "KTX01"
+    },
+    {
+     "id": "fld-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "SWERK"
+    },
+    {
+     "id": "fld-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Asset Location",
+     "sapParameter": "STORT"
+    },
+    {
+     "id": "fld-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant Section",
+     "sapParameter": "BEBER"
+    },
+    {
+     "id": "fld-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "LGWID"
+    },
+    {
+     "id": "fld-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "KOSTL"
+    },
+    {
+     "id": "fld-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Company Code",
+     "sapParameter": "BUKRS"
+    },
+    {
+     "id": "fld-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location Structure Indicator",
+     "sapParameter": "TPLKZ"
+    },
+    {
+     "id": "fld-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location Category",
+     "sapParameter": "FLTYP"
+    },
+    {
+     "id": "fld-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Superior Functional Location",
+     "sapParameter": "TPLMA"
+    },
+    {
+     "id": "fld-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Acquisition Value",
+     "sapParameter": "ACQUISVAL"
+    },
+    {
+     "id": "fld-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Currency Key",
+     "sapParameter": "CURRENCY"
+    },
+    {
+     "id": "fld-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Year of Construction",
+     "sapParameter": "CONSTYEAR"
+    },
+    {
+     "id": "fld-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Month of Construction",
+     "sapParameter": "CONSTMONTH"
+    },
+    {
+     "id": "fld-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ABC Indicator",
+     "sapParameter": "ABCINDIC"
+    },
+    {
+     "id": "fld-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Sort Field",
+     "sapParameter": "SORTFIELD"
+    },
+    {
+     "id": "fld-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group for Customer Service and Plant Maintenance",
+     "sapParameter": "PLANGROUP"
+    },
+    {
+     "id": "fld-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Catalog Profile",
+     "sapParameter": "CATPROFILE"
+    },
+    {
+     "id": "fld-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Name of Person Responsible for Creating the Object",
+     "sapParameter": "READ_CRNAM"
+    },
+    {
+     "id": "fld-24",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Date on Which the Record Was Created",
+     "sapParameter": "READ_CRDAT"
+    },
+    {
+     "id": "fld-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Position in Superior Technical Object",
+     "sapParameter": "POSNR"
+    },
+    {
+     "id": "fld-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Installation of Equipment Allowed at the Functional Location",
+     "sapParameter": "EQINSTALL"
+    },
+    {
+     "id": "fld-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "EQUIPMENT"
+    }
+   ]
+  },
+  {
+   "name": "Display Measuring Documents",
+   "method": "GET",
+   "module": "",
+   "description": "For Displaying the Record",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"display\": {\n        \"MEASDOC\": \"166\"\n    }\n}",
+   "fields": []
+  },
+  {
+   "name": "Display Order Confirmation",
+   "method": "PUT",
+   "module": "",
+   "description": "In display screen",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "  { \n    \"ACTION\": \"FETCH_DISPLAY\", \n    \"ORDER\": \"210000000340\", \n    \"CANCEL\": \"\" \n    } ",
+   "fields": [
+    {
+     "id": "ocd-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "ORDER"
+    }
+   ]
+  },
+  {
+   "name": "Display Users",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Display Work center",
+   "method": "GET",
+   "module": "Plant Maintenance",
+   "description": "Display work centre and capacity details from SAP (DAM)",
+   "endpointPath": "/dam/work_center/center?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "work-center-display-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "arbpl"
+    },
+    {
+     "id": "work-center-display-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant",
+     "sapParameter": "werks"
+    },
+    {
+     "id": "work-center-display-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Usage",
+     "sapParameter": "verwe"
+    },
+    {
+     "id": "work-center-display-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant Assignment / Usage",
+     "sapParameter": "planv"
+    },
+    {
+     "id": "work-center-display-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Person Responsible",
+     "sapParameter": "veran"
+    },
+    {
+     "id": "work-center-display-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Standard Value Key",
+     "sapParameter": "vgwts"
+    },
+    {
+     "id": "work-center-display-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Control Key",
+     "sapParameter": "steus"
+    },
+    {
+     "id": "work-center-display-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center Description",
+     "sapParameter": "ktext"
+    },
+    {
+     "id": "work-center-display-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Category",
+     "sapParameter": "items[].kapart"
+    },
+    {
+     "id": "work-center-display-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Plant",
+     "sapParameter": "items[].werks"
+    },
+    {
+     "id": "work-center-display-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Planning Version",
+     "sapParameter": "items[].planr"
+    },
+    {
+     "id": "work-center-display-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Base Unit of Measurement",
+     "sapParameter": "items[].meins"
+    },
+    {
+     "id": "work-center-display-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Utilization / Operating Rate",
+     "sapParameter": "items[].ngrad"
+    },
+    {
+     "id": "work-center-display-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Number of Individual Capacities",
+     "sapParameter": "items[].aznor"
+    },
+    {
+     "id": "work-center-display-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Break / Pause Time",
+     "sapParameter": "items[].pause"
+    },
+    {
+     "id": "work-center-display-16",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Factory Calendar ID",
+     "sapParameter": "items[].kalid"
+    },
+    {
+     "id": "work-center-display-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Version",
+     "sapParameter": "items[].versa"
+    },
+    {
+     "id": "work-center-display-18",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Relevant Indicator",
+     "sapParameter": "items[].kapter"
+    },
+    {
+     "id": "work-center-display-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Valid From Date",
+     "sapParameter": "items[].begda"
+    },
+    {
+     "id": "work-center-display-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Valid To Date",
+     "sapParameter": "items[].endda"
+    },
+    {
+     "id": "work-center-display-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 1",
+     "sapParameter": "items[].fork1"
+    },
+    {
+     "id": "work-center-display-22",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 2",
+     "sapParameter": "items[].fork2"
+    },
+    {
+     "id": "work-center-display-23",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula 3",
+     "sapParameter": "items[].fork3"
+    },
+    {
+     "id": "work-center-display-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Formula / Standard Value Formula N",
+     "sapParameter": "items[].forkn"
+    },
+    {
+     "id": "work-center-display-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Capacity Category Description",
+     "sapParameter": "items[].ktext"
+    },
+    {
+     "id": "work-center-display-26",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Cost Center",
+     "sapParameter": "items[].kostl"
+    },
+    {
+     "id": "work-center-display-27",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Controlling Area",
+     "sapParameter": "items[].kokrs"
+    },
+    {
+     "id": "work-center-display-28",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Activity Type",
+     "sapParameter": "items[].lstar"
+    }
+   ]
+  },
+  {
+   "name": "Edit Role In User Management",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"EDIT\":{ \n    \"ROLE\": \"ADMIN\", \n    \"ROLE_DES\": \"Administrator\", \n    \"ACTIVITY\": [ \n      { \n        \"ACTIVITY\": \"PR_update\", \n        \"RELEASE_CODE\": \"01\" \n      } \n    ] \n  } \n}",
+   "fields": []
+  },
+  {
+   "name": "Edit User",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"edit\": {\n    \"user\": \"TESTUSER\",\n    \"first_name\": \"Test\",\n    \"last_name\": \"User\",\n    \"plants\": [\n      {\n        \"werks\": \"3703\"\n      }\n    ],\n    \"roles\": [\n      {\n        \"werks\": \"3703\",\n        \"role\": \"USER\"\n      }\n    ],\n    \"email\": \"abc@gmail.com\",\n    \"contact\": \"\",\n    \"password\": \"\",\n    \"zconfpswd\": \"\",\n    \"status\": \"ACTIVE\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Equipment Fetch in Notification",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH\",\n  \"FETCH_TYPE\": \"TECHNICAL_OBJECT\",\n  \"EQUNR\": \"100000004\",\n  \"TPLNR\": \"\"\n}",
+   "fields": [
+    {
+     "id": "payload-1-ACTION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTION",
+     "sapParameter": "ACTION"
+    },
+    {
+     "id": "payload-2-FETCH_TYPE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "FETCH_TYPE",
+     "sapParameter": "FETCH_TYPE"
+    },
+    {
+     "id": "payload-3-EQUNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "EQUNR",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "payload-4-TPLNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TPLNR",
+     "sapParameter": "TPLNR"
+    }
+   ]
+  },
+  {
+   "name": "Equipment Fetch In Work Order",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": " { \n  \"AUTO\": { \n    \"EQUNR\": \"100000017\" \n  } \n} ",
+   "fields": []
+  },
+  {
+   "name": "F4s for Functional location",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/f4_help/f4help?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "F4S IN WORK ORDER",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/f4_help_funct/f4?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Fetch Equipment In Measuring Document",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"point\":\n    {\n        \"equnr\": \"100000066\"\n    }\n}",
+   "fields": []
+  },
+  {
+   "name": "Fetch Notification ",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"QMNUM\": \"110000000615\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Fetch Priority in Notification",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n          \"ACTION\": \"FETCH\",\n          \"FETCH_TYPE\": \"PRIORITY_TIMING\",\n          \"QMART\": \"M2\",\n          \"PRIOK\": \"1\"\n }",
+   "fields": []
+  },
+  {
+   "name": "Functional Fetch in Notification",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH\",\n  \"FETCH_TYPE\": \"TECHNICAL_OBJECT\",\n  \"EQUNR\": \"\",\n  \"TPLNR\": \"1100-RDFPIT\"\n}",
+   "fields": [
+    {
+     "id": "payload-1-ACTION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTION",
+     "sapParameter": "ACTION"
+    },
+    {
+     "id": "payload-2-FETCH_TYPE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "FETCH_TYPE",
+     "sapParameter": "FETCH_TYPE"
+    },
+    {
+     "id": "payload-3-EQUNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "EQUNR",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "payload-4-TPLNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TPLNR",
+     "sapParameter": "TPLNR"
+    }
+   ]
+  },
+  {
+   "name": "Functional Location Fetch Indicator",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/func_location/funloc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH\",\n  \"TPLNR\": \"1131-1\",\n  \"TPLKZ\": \"RSPL\"\n}",
+   "fields": [
+    {
+     "id": "payload-1-ACTION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTION",
+     "sapParameter": "ACTION"
+    },
+    {
+     "id": "payload-2-TPLNR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TPLNR",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "payload-3-TPLKZ",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "TPLKZ",
+     "sapParameter": "TPLKZ"
+    }
+   ]
+  },
+  {
+   "name": "Gate Pass NRGP Approve",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Approve — APPROVE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"APPROVE_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Change",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Change — UPDATE_GP_REMARKS",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"UPDATE_GP_REMARKS\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\",\n  \"ITEMS\": [\n    {\n      \"ITEM_NO\": \"\",\n      \"REMARKS\": \"\"\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Change",
+   "method": "PUT",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Change — SAP API not supplied yet; enter address, method and body when available",
+   "endpointPath": "",
+   "authType": "Basic Auth",
+   "status": "Inactive",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Create",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Create — GENERATE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"GENERATE_GP\",\n  \"USERID\": \"\",\n  \"RL_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Display",
+   "method": "GET",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Display — SAP API not supplied yet; enter address, method and body when available",
+   "endpointPath": "",
+   "authType": "Basic Auth",
+   "status": "Inactive",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Display",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Display — FETCH_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Fetch RL",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Fetch RL — FETCH_RL",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_RL\",\n  \"USERID\": \"\",\n  \"RL_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP List",
+   "method": "GET",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS user-scoped list",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"USERID\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Reject",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Reject — REJECT_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REJECT_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Report",
+   "method": "PUT",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Report — FETCH_GP_REPORT",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_GP_REPORT\",\n  \"PLANT_FROM\": [],\n  \"PLANT_TO\": [],\n  \"DATE_FROM\": [],\n  \"DATE_TO\": [],\n  \"DEPARTMENT_FROM\": [],\n  \"DEPARTMENT_TO\": [],\n  \"MAINTENANCE_ORDER_FROM\": [],\n  \"MAINTENANCE_ORDER_TO\": [],\n  \"PURCHASE_ORDER_FROM\": [],\n  \"PURCHASE_ORDER_TO\": [],\n  \"GP_NO_FROM\": [],\n  \"GP_NO_TO\": [],\n  \"GP_TYPE_FROM\": [\n    \"NRGP\"\n  ],\n  \"GP_TYPE_TO\": [],\n  \"GP_STATUS_FROM\": [],\n  \"GP_STATUS_TO\": []\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass NRGP Revoke",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "NON RETURNABLE GATE PASS Revoke — REVOKE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REVOKE_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Approve",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Approve — APPROVE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"APPROVE_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Change",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Change — UPDATE_GP_REMARKS",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"UPDATE_GP_REMARKS\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\",\n  \"ITEMS\": [\n    {\n      \"ITEM_NO\": \"\",\n      \"REMARKS\": \"\"\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Change",
+   "method": "PUT",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Change — SAP API not supplied yet; enter address, method and body when available",
+   "endpointPath": "",
+   "authType": "Basic Auth",
+   "status": "Inactive",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Create",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Create — GENERATE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"GENERATE_GP\",\n  \"USERID\": \"\",\n  \"RL_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Display",
+   "method": "GET",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Display — SAP API not supplied yet; enter address, method and body when available",
+   "endpointPath": "",
+   "authType": "Basic Auth",
+   "status": "Inactive",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Display",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Display — FETCH_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Fetch RL",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Fetch RL — FETCH_RL",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_RL\",\n  \"USERID\": \"\",\n  \"RL_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP List",
+   "method": "GET",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS user-scoped list",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"USERID\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Reject",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Reject — REJECT_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REJECT_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Report",
+   "method": "PUT",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Report — FETCH_GP_REPORT",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"FETCH_GP_REPORT\",\n  \"PLANT_FROM\": [],\n  \"PLANT_TO\": [],\n  \"DATE_FROM\": [],\n  \"DATE_TO\": [],\n  \"DEPARTMENT_FROM\": [],\n  \"DEPARTMENT_TO\": [],\n  \"MAINTENANCE_ORDER_FROM\": [],\n  \"MAINTENANCE_ORDER_TO\": [],\n  \"PURCHASE_ORDER_FROM\": [],\n  \"PURCHASE_ORDER_TO\": [],\n  \"GP_NO_FROM\": [],\n  \"GP_NO_TO\": [],\n  \"GP_TYPE_FROM\": [\n    \"RGP\"\n  ],\n  \"GP_TYPE_TO\": [],\n  \"GP_STATUS_FROM\": [],\n  \"GP_STATUS_TO\": []\n}",
+   "fields": []
+  },
+  {
+   "name": "Gate Pass RGP Revoke",
+   "method": "POST",
+   "module": "Gate Pass",
+   "description": "RETURNABLE GATE PASS Revoke — REVOKE_GP",
+   "endpointPath": "/dam_form_apis/rgp/gatepass",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REVOKE_GP\",\n  \"USERID\": \"\",\n  \"GP_NO\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Get Equipment",
+   "method": "GET",
+   "module": "",
+   "description": "Retrieve equipment master data",
+   "endpointPath": "/dam/ie01/create?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "Get Notifications",
+   "method": "GET",
+   "module": "Plant Maintenance",
+   "description": "Retrieve maintenance notifications (DAM)",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "nd-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Notification No",
+     "sapParameter": "notificationNumber"
+    },
+    {
+     "id": "nd-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Status",
+     "sapParameter": "notificationStatus"
+    },
+    {
+     "id": "nd-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Notification Type",
+     "sapParameter": "notification.qmart"
+    },
+    {
+     "id": "nd-4",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Short Text",
+     "sapParameter": "notification.qmtxt"
+    },
+    {
+     "id": "nd-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "notification.tplnr"
+    },
+    {
+     "id": "nd-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "notification.equnr"
+    },
+    {
+     "id": "nd-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "notification.ingrp"
+    },
+    {
+     "id": "nd-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "notification.iwerk"
+    },
+    {
+     "id": "nd-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "notification.gewrk"
+    },
+    {
+     "id": "nd-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Plant",
+     "sapParameter": "notification.swerk"
+    },
+    {
+     "id": "nd-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Breakdown Indicator",
+     "sapParameter": "notification.msaus"
+    },
+    {
+     "id": "nd-12",
+     "dataType": "Number",
+     "required": false,
+     "uiFieldName": "Breakdown Duration",
+     "sapParameter": "notification.downtime"
+    },
+    {
+     "id": "nd-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Name of Person Reporting Notification",
+     "sapParameter": "notification.qmnam"
+    },
+    {
+     "id": "nd-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Priority",
+     "sapParameter": "notification.priok"
+    },
+    {
+     "id": "nd-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Created By",
+     "sapParameter": "notification.createdBy"
+    },
+    {
+     "id": "nd-16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Date of Notification",
+     "sapParameter": "notification.qmdat"
+    },
+    {
+     "id": "nd-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Time of Notification",
+     "sapParameter": "notification.mzeit"
+    },
+    {
+     "id": "nd-18",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required Start Date",
+     "sapParameter": "notification.strmn"
+    },
+    {
+     "id": "nd-19",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Required End Date",
+     "sapParameter": "notification.ltrmn"
+    },
+    {
+     "id": "nd-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Required Start Time",
+     "sapParameter": "notification.dessttime"
+    },
+    {
+     "id": "nd-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Required End Time",
+     "sapParameter": "notification.desendtm"
+    },
+    {
+     "id": "nd-22",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Date)",
+     "sapParameter": "notification.ausvn"
+    },
+    {
+     "id": "nd-23",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "End of Malfunction (Date)",
+     "sapParameter": "notification.endmlfndate"
+    },
+    {
+     "id": "nd-24",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Start of Malfunction (Time)",
+     "sapParameter": "notification.strmlfntime"
+    },
+    {
+     "id": "nd-25",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "End of Malfunction (Time)",
+     "sapParameter": "notification.endmlfntime"
+    },
+    {
+     "id": "nd-26",
+     "dataType": "Array",
+     "required": false,
+     "uiFieldName": "Items",
+     "sapParameter": "notification.items[]"
+    },
+    {
+     "id": "nd-27",
+     "dataType": "Array",
+     "required": false,
+     "uiFieldName": "Causes",
+     "sapParameter": "notification.cause[]"
+    },
+    {
+     "id": "nd-28",
+     "dataType": "Array",
+     "required": false,
+     "uiFieldName": "Tasks",
+     "sapParameter": "notification.task[]"
+    },
+    {
+     "id": "nd-29",
+     "dataType": "Array",
+     "required": false,
+     "uiFieldName": "Activities",
+     "sapParameter": "notification.activity[]"
+    }
+   ]
+  },
+  {
+   "name": "Get Work Orders",
+   "method": "GET",
+   "module": "",
+   "description": "Retrieve all PM work orders",
+   "endpointPath": "/dam/orderlist/orderlist?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "wo-display-1",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNR"
+    },
+    {
+     "id": "wo-display-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Type",
+     "sapParameter": "AUFART"
+    },
+    {
+     "id": "wo-display-3",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Order Description / Short Text",
+     "sapParameter": "AUFTEXT"
+    },
+    {
+     "id": "wo-display-4",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Order Creation Date",
+     "sapParameter": "ERDAT"
+    },
+    {
+     "id": "wo-display-5",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Work Center",
+     "sapParameter": "GEWRK"
+    },
+    {
+     "id": "wo-display-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Priority",
+     "sapParameter": "PRIOK"
+    },
+    {
+     "id": "wo-display-7",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Planner Group",
+     "sapParameter": "INGPR"
+    },
+    {
+     "id": "wo-display-8",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Number",
+     "sapParameter": "EQUNR"
+    },
+    {
+     "id": "wo-display-9",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Maintenance Planning Plant",
+     "sapParameter": "IWERK"
+    },
+    {
+     "id": "wo-display-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Functional Location",
+     "sapParameter": "TPLNR"
+    },
+    {
+     "id": "wo-display-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Material Number",
+     "sapParameter": "MATNR"
+    },
+    {
+     "id": "wo-display-12",
+     "dataType": "Decimal",
+     "required": false,
+     "uiFieldName": "Order Quantity",
+     "sapParameter": "CO_MENGE"
+    },
+    {
+     "id": "wo-display-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "System Status",
+     "sapParameter": "STATUS"
+    },
+    {
+     "id": "wo-display-14",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Equipment Description",
+     "sapParameter": "EQ_DESC"
+    }
+   ]
+  },
+  {
+   "name": "Login API",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/login/login?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"LOGIN\": {\n    \"USER\": \"TESTUSER\",\n    \"PASSWORD\": \"\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Mass Cancellation In Order Confirmation",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"MASS_CANCEL\", \n  \"ORDER\": \"210000000315\", \n  \"CONFIRMATIONS\": [ \n    { \n      \"RUECK\": \"136140\", \n      \"RMZHL\": \"9\" \n    }, \n    { \n      \"RUECK\": \"136141\", \n      \"RMZHL\": \"8\" \n    } \n  ] \n} ",
+   "fields": []
+  },
+  {
+   "name": "Mass Confirmations In Order Confirmation",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"ACTION\": \"MASS_CREATE\", \n    \"ORDER\": \"210000000315\", \n    \"CONFIRMATIONS\": [ \n        { \n            \"OPERATION\": \"0010\", \n            \"SUB_OPERATION\": \"\", \n            \"PLANT\": \"3764\", \n            \"CONFIRMATION_INPUT\": { \n                \"CONFIRMATION_NUMBER\": \"\", \n                \"CONFIRMATION_COUNTER\": \"\", \n                \"WORK_CENTER\": \"3764EL\", \n                \"ACTUAL_WORK\": \"2.000\", \n                \"UNIT\": \"HR\", \n                \"FINAL_CONFIRMATION\": \"X\", \n                \"NO_REMAINING_WORK\": \"X\", \n                \"CLEAR_OPEN_RESERVATIONS\": \"X\", \n                \"POSTING_DATE\": \"20261115\", \n                \"ACCOUNTING_INDICATOR\": \"\", \n                \"REMAINING_WORK\": \"0.000\", \n                \"REMAINING_WORK_UNIT\": \"HR\", \n                \"ACTUAL_DURATION\": \"120\", \n                \"ACTUAL_DURATION_UNIT\": \"MIN\", \n                \"WORK_START_DATE\": \"20261115\", \n                \"WORK_START_TIME\": \"132956\", \n                \"WORK_FINISH_DATE\": \"20261115\", \n                \"WORK_FINISH_TIME\": \"185349\", \n                \"FORECAST_END_DATE\": \"\", \n                \"FORECAST_END_TIME\": \"\", \n                \"REASON\": \"\", \n                \"CONFIRMATION_TEXT\": \"Operation completed\" \n            } \n        }, \n        { \n            \"OPERATION\": \"0020\", \n            \"SUB_OPERATION\": \"\", \n            \"PLANT\": \"3764\", \n            \"CONFIRMATION_INPUT\": { \n                \"CONFIRMATION_NUMBER\": \"\", \n                \"CONFIRMATION_COUNTER\": \"\", \n                \"WORK_CENTER\": \"3764EL\", \n                \"ACTUAL_WORK\": \"3.000\", \n                \"UNIT\": \"HR\", \n                \"FINAL_CONFIRMATION\": \"X\", \n                \"NO_REMAINING_WORK\": \"X\", \n                \"CLEAR_OPEN_RESERVATIONS\": \"X\", \n                \"POSTING_DATE\": \"20261115\", \n                \"ACCOUNTING_INDICATOR\": \"\", \n                \"REMAINING_WORK\": \"0.000\", \n                \"REMAINING_WORK_UNIT\": \"HR\", \n                \"ACTUAL_DURATION\": \"180\", \n                \"ACTUAL_DURATION_UNIT\": \"MIN\", \n                \"WORK_START_DATE\": \"20261115\", \n                \"WORK_START_TIME\": \"140000\", \n                \"WORK_FINISH_DATE\": \"20261115\", \n                \"WORK_FINISH_TIME\": \"170000\", \n                \"FORECAST_END_DATE\": \"\", \n                \"FORECAST_END_TIME\": \"\", \n                \"REASON\": \"\", \n                \"CONFIRMATION_TEXT\": \"Operation completed\" \n            } \n        } \n    ]}",
+   "fields": [
+    {
+     "id": "payload-1-ACTION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ACTION",
+     "sapParameter": "ACTION"
+    },
+    {
+     "id": "payload-2-ORDER",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "ORDER",
+     "sapParameter": "ORDER"
+    },
+    {
+     "id": "payload-3-CONFIRMATIONS[].OPERATION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].OPERATION",
+     "sapParameter": "CONFIRMATIONS[].OPERATION"
+    },
+    {
+     "id": "payload-4-CONFIRMATIONS[].SUB_OPERATION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].SUB_OPERATION",
+     "sapParameter": "CONFIRMATIONS[].SUB_OPERATION"
+    },
+    {
+     "id": "payload-5-CONFIRMATIONS[].PLANT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].PLANT",
+     "sapParameter": "CONFIRMATIONS[].PLANT"
+    },
+    {
+     "id": "payload-6-CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_NUMBER",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_NUMBER",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_NUMBER"
+    },
+    {
+     "id": "payload-7-CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_COUNTER",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_COUNTER",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_COUNTER"
+    },
+    {
+     "id": "payload-8-CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_CENTER",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_CENTER",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_CENTER"
+    },
+    {
+     "id": "payload-9-CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_WORK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_WORK",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_WORK"
+    },
+    {
+     "id": "payload-10-CONFIRMATIONS[].CONFIRMATION_INPUT.UNIT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.UNIT",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.UNIT"
+    },
+    {
+     "id": "payload-11-CONFIRMATIONS[].CONFIRMATION_INPUT.FINAL_CONFIRMATION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.FINAL_CONFIRMATION",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.FINAL_CONFIRMATION"
+    },
+    {
+     "id": "payload-12-CONFIRMATIONS[].CONFIRMATION_INPUT.NO_REMAINING_WORK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.NO_REMAINING_WORK",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.NO_REMAINING_WORK"
+    },
+    {
+     "id": "payload-13-CONFIRMATIONS[].CONFIRMATION_INPUT.CLEAR_OPEN_RESERVATIONS",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.CLEAR_OPEN_RESERVATIONS",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.CLEAR_OPEN_RESERVATIONS"
+    },
+    {
+     "id": "payload-14-CONFIRMATIONS[].CONFIRMATION_INPUT.POSTING_DATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.POSTING_DATE",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.POSTING_DATE"
+    },
+    {
+     "id": "payload-15-CONFIRMATIONS[].CONFIRMATION_INPUT.ACCOUNTING_INDICATOR",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACCOUNTING_INDICATOR",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACCOUNTING_INDICATOR"
+    },
+    {
+     "id": "payload-16-CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK"
+    },
+    {
+     "id": "payload-17-CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK_UNIT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK_UNIT",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.REMAINING_WORK_UNIT"
+    },
+    {
+     "id": "payload-18-CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION"
+    },
+    {
+     "id": "payload-19-CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION_UNIT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION_UNIT",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.ACTUAL_DURATION_UNIT"
+    },
+    {
+     "id": "payload-20-CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_DATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_DATE",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_DATE"
+    },
+    {
+     "id": "payload-21-CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_TIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_TIME",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_START_TIME"
+    },
+    {
+     "id": "payload-22-CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_DATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_DATE",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_DATE"
+    },
+    {
+     "id": "payload-23-CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_TIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_TIME",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.WORK_FINISH_TIME"
+    },
+    {
+     "id": "payload-24-CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_DATE",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_DATE",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_DATE"
+    },
+    {
+     "id": "payload-25-CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_TIME",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_TIME",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.FORECAST_END_TIME"
+    },
+    {
+     "id": "payload-26-CONFIRMATIONS[].CONFIRMATION_INPUT.REASON",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.REASON",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.REASON"
+    },
+    {
+     "id": "payload-27-CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_TEXT",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_TEXT",
+     "sapParameter": "CONFIRMATIONS[].CONFIRMATION_INPUT.CONFIRMATION_TEXT"
+    }
+   ]
+  },
+  {
+   "name": "Mass Fetch In Order Confirmation",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/iw41/confirmation?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"MASS_FETCH\", \n  \"ORDER\": \"210000000316\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "Material Issue Slip Print Form",
+   "method": "POST",
+   "module": "Material Reservation Slip",
+   "description": "Fetch reservation data for the Material Issue Slip",
+   "endpointPath": "/dam_form_apis/mat_issue_ret/mat?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"RSNUM\": \"76504\",\n  \"P_ISSUE\": \"X\",\n  \"P_RETURN\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Material Return Slip Print Form",
+   "method": "POST",
+   "module": "Material Reservation Slip",
+   "description": "Fetch reservation data for the Material Return Slip",
+   "endpointPath": "/dam_form_apis/mat_issue_ret/mat?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"RSNUM\": \"76504\",\n  \"P_ISSUE\": \"\",\n  \"P_RETURN\": \"X\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Measuring Document Cancel",
+   "method": "PUT",
+   "module": "Measuring Document",
+   "description": "Display a Measurement Document (IK13)",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"MEASDOC\": \"166\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Measuring Document Create",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"POINT\" : \"43\", \n    \"PSORT\": \"\", \n    \"SHORT_TEXT\": \"\", \n    \"RECDC\" : \"70\", \n    \"READING_AFTER_ACTION\": \"\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "Measuring Document Display",
+   "method": "GET",
+   "module": "Measuring Document",
+   "description": "Display a Measurement Document",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"MEASDOC\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Measuring Document List",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"list\":\n    {\n        \"mpt_from\": \"37\",\n        \"mpt_to\": \"\",\n        \"equnr_from\": \"\",\n        \"equnr_to\": \"\",\n        \"date_from\": \"\",\n        \"date_to\": \"\",\n        \"time_from\": \"\",\n        \"time_to\": \"\",\n        \"mdocm_from\": \"\",\n        \"mdocm_to\": \" \",\n        \"catlog\": \"\",\n        \"codgr\": \"\",\n        \"vlcod\": \"\"\n    }\n}\n ",
+   "fields": []
+  },
+  {
+   "name": "Measuring Documents Cancel",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"MEASDOC\": \"167\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Measuring Point Ftech data ",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/mes_document/doc?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"get_data\": {\n        \"MEASPNT\": \"9\"\n    }\n}",
+   "fields": []
+  },
+  {
+   "name": "Notication_Postpone",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"POSTPONE\", \n  \"QMNUM\": \"160000001186\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "Notification Complete",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"ACTION\": \"COMPLETE\",\n    \"QMNUM\": \"110000000723\",\n    \"REFDATE\": \"20261203\",\n    \"REFTIME\": \"124902\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Notification Release",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"PUT_IN_PROCESS\",\n  \"QMNUM\": \"110000000372\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Notification_ACTIVITY_F4",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"FETCH\", \n  \"FETCH_TYPE\": \"F4\", \n  \"FIELD\": \"ACTIVITY\", \n  \"QMART\": \"M1\" \n}",
+   "fields": []
+  },
+  {
+   "name": "Notification_Cause_F4",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"FETCH\", \n  \"FETCH_TYPE\": \"F4\", \n  \"FIELD\": \"CAUSE\", \n  \"QMART\": \"M1\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "Notification_DAMAGE_F4",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"FETCH\", \n  \"FETCH_TYPE\": \"F4\", \n  \"FIELD\": \"DAMAGE\", \n  \"QMART\": \"M1\" \n}",
+   "fields": []
+  },
+  {
+   "name": "Notification_OBJECT_PART_F4",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"status\": \"TRUE\",\n    \"message\": \"F4 data fetched successfully.\",\n    \"field\": \"OBJECT_PART\",\n    \"notificationType\": \"M1\",\n    \"catalogProfile\": \"000000001\",\n    \"catalogType\": \"B\",\n    \"targetFields\": {\n        \"groupField\": \"OTGRP\",\n        \"codeField\": \"OTEIL\",\n        \"codeTextField\": \"ITEM_CODE_TEXT\"\n    },\n    \"groups\": [\n        {\n            \"codeGroup\": \"COMPRESR\",\n            \"codeGroupText\": \"Compressor\",\n            \"codes\": [\n                {\n                    \"code\": \"0004\",\n                    \"codeText\": \"Motor\"\n                },\n                {\n                    \"code\": \"0005\",\n                    \"codeText\": \"Coupling\"\n                },\n                {\n                    \"code\": \"0002\",\n                    \"codeText\": \"Compressor Element\"\n                },\n                {\n                    \"code\": \"0001\",\n                    \"codeText\": \"Air Filter\"\n                },\n                {\n                    \"code\": \"0003\",\n                    \"codeText\": \"Bearing\"\n                }\n            ]\n        },\n        {\n            \"codeGroup\": \"PM01\",\n            \"codeGroupText\": \"Equipment-Assemblies\",\n            \"codes\": [\n                {\n                    \"code\": \"10\",\n                    \"codeText\": \"Engine\"\n                },\n                {\n                    \"code\": \"110\",\n                    \"codeText\": \"Transmission\"\n                },\n                {\n                    \"code\": \"120\",\n                    \"codeText\": \"Axles\"\n                },\n                {\n                    \"code\": \"130\",\n                    \"codeText\": \"Brakes\"\n                },\n                {\n                    \"code\": \"140\",\n                    \"codeText\": \"Steering\"\n                },\n                {\n                    \"code\": \"150\",\n                    \"codeText\": \"Electricals\"\n                },\n                {\n                    \"code\": \"160\",\n                    \"codeText\": \"Hydraulics\"\n                },\n                {\n                    \"code\": \"20\",\n                    \"codeText\": \"Pneumatics\"\n                },\n                {\n                    \"code\": \"30\",\n                    \"codeText\": \"Frame\"\n                },\n                {\n                    \"code\": \"40\",\n                    \"codeText\": \"Undercarriage\"\n                },\n                {\n                    \"code\": \"50\",\n                    \"codeText\": \"Suspension\"\n                },\n                {\n                    \"code\": \"60\",\n                    \"codeText\": \"Tracks\"\n                },\n                {\n                    \"code\": \"70\",\n                    \"codeText\": \"Compaction\"\n                },\n                {\n                    \"code\": \"80\",\n                    \"codeText\": \"Screed System\"\n                },\n                {\n                    \"code\": \"90\",\n                    \"codeText\": \"Hoist Mechanism\"\n                }\n            ]\n        },\n        {\n            \"codeGroup\": \"PM02\",\n            \"codeGroupText\": \"Plant-Assemblies\",\n            \"codes\": [\n                {\n                    \"code\": \"0010\",\n                    \"codeText\": \"Hydraulics\"\n                },\n                {\n                    \"code\": \"0020\",\n                    \"codeText\": \"Pneumatics\"\n                },\n                {\n                    \"code\": \"0030\",\n                    \"codeText\": \"Frame\"\n                },\n                {\n                    \"code\": \"0040\",\n                    \"codeText\": \"Cold Bins\"\n                },\n                {\n                    \"code\": \"0050\",\n                    \"codeText\": \"Belt Conveyors\"\n                },\n                {\n                    \"code\": \"0060\",\n                    \"codeText\": \"Dryer Drum\"\n                },\n                {\n                    \"code\": \"0070\",\n                    \"codeText\": \"Burner\"\n                },\n                {\n                    \"code\": \"0080\",\n                    \"codeText\": \"Hot Bins\"\n                },\n                {\n                    \"code\": \"0090\",\n                    \"codeText\": \"Bitumen Tanks\"\n                },\n                {\n                    \"code\": \"0100\",\n                    \"codeText\": \"Screening unit\"\n                },\n                {\n                    \"code\": \"0110\",\n                    \"codeText\": \"Mixer Unit\"\n                },\n                {\n                    \"code\": \"0120\",\n                    \"codeText\": \"Electricals\"\n                }\n            ]\n        },\n        {\n            \"codeGroup\": \"ZPMO\",\n            \"codeGroupText\": \"PM Object Parts\",\n            \"codes\": [\n                {\n                    \"code\": \"002\",\n                    \"codeText\": \"Impeller\"\n                },\n                {\n                    \"code\": \"003\",\n                    \"codeText\": \"Relay\"\n                },\n                {\n                    \"code\": \"004\",\n                    \"codeText\": \"Booster\"\n                },\n                {\n                    \"code\": \"005\",\n                    \"codeText\": \"Casing\"\n                },\n                {\n                    \"code\": \"006\",\n                    \"codeText\": \"Rotor\"\n                },\n                {\n                    \"code\": \"007\",\n                    \"codeText\": \"Beasring housing\"\n                },\n                {\n                    \"code\": \"008\",\n                    \"codeText\": \"Gearx\"\n                },\n                {\n                    \"code\": \"009\",\n                    \"codeText\": \"Miscelleneous Parts\"\n                },\n                {\n                    \"code\": \"001\",\n                    \"codeText\": \"Shaft\"\n                }\n            ]\n        }\n    ]\n}",
+   "fields": []
+  },
+  {
+   "name": "Notification_Task_F4",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"FETCH\", \n  \"FETCH_TYPE\": \"F4\", \n  \"FIELD\": \"TASK\", \n  \"QMART\": \"M1\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "Order Confirmation Display",
+   "method": "POST",
+   "module": "",
+   "description": "Fetch order details for confirmation display",
+   "endpointPath": "/sap/opu/odata/sap/API_PROD_ORDER_CONFIRMATION/OrderDetails?sap-client=100",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "ocd-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "ORDER"
+    }
+   ]
+  },
+  {
+   "name": "Order Confirmation",
+   "method": "POST",
+   "module": "",
+   "description": "Create/save a work order confirmation",
+   "endpointPath": "/sap/opu/odata/sap/API_PROD_ORDER_CONFIRMATION/OrderConfirmation?sap-client=100",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": [
+    {
+     "id": "oc-1",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Order Number",
+     "sapParameter": "AUFNRD"
+    },
+    {
+     "id": "oc-2",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Number",
+     "sapParameter": "RUECK"
+    },
+    {
+     "id": "oc-3",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Operation",
+     "sapParameter": "VORNR"
+    },
+    {
+     "id": "oc-4",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Plant",
+     "sapParameter": "PLANT"
+    },
+    {
+     "id": "oc-5",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Work Center",
+     "sapParameter": "WORK_CNTR"
+    },
+    {
+     "id": "oc-6",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Personnel Number",
+     "sapParameter": "PERS_NO"
+    },
+    {
+     "id": "oc-7",
+     "dataType": "Date",
+     "required": true,
+     "uiFieldName": "Posting Date",
+     "sapParameter": "POSTG_DATE"
+    },
+    {
+     "id": "oc-8",
+     "dataType": "Decimal",
+     "required": true,
+     "uiFieldName": "Actual Work",
+     "sapParameter": "ACT_WORK"
+    },
+    {
+     "id": "oc-9",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "Actual Work Unit",
+     "sapParameter": "UN_WORK"
+    },
+    {
+     "id": "oc-10",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Final Confirmation",
+     "sapParameter": "AUERU"
+    },
+    {
+     "id": "oc-11",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Indicator",
+     "sapParameter": "LEKNW"
+    },
+    {
+     "id": "oc-12",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Reason",
+     "sapParameter": "BEMOT"
+    },
+    {
+     "id": "oc-13",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Automatic Final Confirmation",
+     "sapParameter": "AUSOR"
+    },
+    {
+     "id": "oc-14",
+     "dataType": "Decimal",
+     "required": false,
+     "uiFieldName": "Remaining Work",
+     "sapParameter": "OFMNW_2"
+    },
+    {
+     "id": "oc-15",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Remaining Work Unit",
+     "sapParameter": "OFMNU"
+    },
+    {
+     "id": "oc-16",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Start Date",
+     "sapParameter": "ISDD"
+    },
+    {
+     "id": "oc-17",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Start Time",
+     "sapParameter": "ISDZ"
+    },
+    {
+     "id": "oc-18",
+     "dataType": "Date",
+     "required": false,
+     "uiFieldName": "Actual Finish Date",
+     "sapParameter": "IEDD"
+    },
+    {
+     "id": "oc-19",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Actual Finish Time",
+     "sapParameter": "IEDZ"
+    },
+    {
+     "id": "oc-20",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Reason for Variance",
+     "sapParameter": "GRUND"
+    },
+    {
+     "id": "oc-21",
+     "dataType": "String",
+     "required": false,
+     "uiFieldName": "Confirmation Text",
+     "sapParameter": "LTXA1"
+    }
+   ]
+  },
+  {
+   "name": "Order Release",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n    \"release\": { \n        \"aufnr\": \"230000000002\" \n    } \n}",
+   "fields": []
+  },
+  {
+   "name": "Order Type Fetch",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"WORD_TYPE\": \"ZM06\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Plant F4 In User Creation",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/pr/pr_attachments/approval?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "QA32 Results Recording Display",
+   "method": "POST",
+   "module": "Calibration",
+   "description": "",
+   "endpointPath": "/dam_cal/lot_display/det?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"LIST\": {\n    \"PLANT\": \"\",\n    \"FROM_DATE\": \"\",\n    \"TO_DATE\": \"\",\n    \"INSPECTION_TYPE\": \"14\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "QA32 Results Recording",
+   "method": "POST",
+   "module": "Calibration",
+   "description": "QA32 Results Recording",
+   "endpointPath": "/dam_cal/results_recordi/record?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"GET\": {\n    \"INSPLOT\": \"\",\n    \"INSPOPER\": \"0010\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "QA32 Usage Decision",
+   "method": "POST",
+   "module": "Calibration",
+   "description": "QA32 Usage Decision",
+   "endpointPath": "/dam_cal/usage_decision/decision?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"LIST\": {\n    \"PLANT\": \"\",\n    \"FROM_DATE\": \"\",\n    \"TO_DATE\": \"\"\n  }\n}",
+   "fields": []
+  },
+  {
+   "name": "Reset deletion Flag for Notification ",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{ \n  \"ACTION\": \"RESET_DELETE_FLAG\", \n  \"QMNUM\": \"110000000372\" \n} ",
+   "fields": []
+  },
+  {
+   "name": "RL Approve",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Approve a Requisition Letter",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"APPROVE\",\n  \"RL_NO\": \"\",\n  \"WEB_USER\": \"\",\n  \"REMARKS\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Change",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Change a Requisition Letter",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"RL_NO\": \"1000000003\",\n  \"GP_TYPE\": \"RGP\",\n  \"PLANT\": \"1083\",\n  \"DEPARTMENT\": \"Electrical\",\n  \"MNTNCE_ORDER\": \"\",\n  \"PURCHASE_ORDER\": \"\",\n  \"PURPOSE\": \"Test Purpose\",\n  \"SEND_ADDRESS\": \"To Address\",\n  \"VEHICLE_NO\": \"TS09AB1234\",\n  \"RETURN_DATE\": \"20260901\",\n  \"REMARKS\": \"\",\n  \"ITEMS\": [\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat1\",\n      \"EQUIPMENT_NO\": \"\",\n      \"MATERIAL_TYPE\": \"\",\n      \"UOM\": \"EA\",\n      \"QTY\": 2\n    },\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat2\",\n      \"EQUIPMENT_NO\": \"\",\n      \"MATERIAL_TYPE\": \"\",\n      \"UOM\": \"NOS\",\n      \"QTY\": 4\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Change",
+   "method": "PUT",
+   "module": "Requisition Letter",
+   "description": "Change a Requisition Letter",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"RL_NO\": \"1000000003\",\n  \"GP_TYPE\": \"RGP\",\n  \"PLANT\": \"1083\",\n  \"DEPARTMENT\": \"Electrical\",\n  \"MNTNCE_ORDER\": \"\",\n  \"PURCHASE_ORDER\": \"\",\n  \"PURPOSE\": \"Test Purpose\",\n  \"SEND_ADDRESS\": \"To Address\",\n  \"VEHICLE_NO\": \"TS09AB1234\",\n  \"RETURN_DATE\": \"20260901\",\n  \"REMARKS\": \"\",\n  \"ITEMS\": [\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat1\",\n      \"UOM\": \"EA\",\n      \"QTY\": 2\n    },\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat2\",\n      \"UOM\": \"NOS\",\n      \"QTY\": 4\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Create",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Create a Requisition Letter",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"CREATE\",\n  \"GP_TYPE\": \"RGP\",\n  \"PLANT\": \"1083\",\n  \"DEPARTMENT\": \"Electrical\",\n  \"MNTNCE_ORDER\": \"\",\n  \"PURCHASE_ORDER\": \"\",\n  \"PURPOSE\": \"Test\",\n  \"SEND_ADDRESS\": \"To Address\",\n  \"VEHICLE_NO\": \"TS09AB1234\",\n  \"RETURN_DATE\": \"20260901\",\n  \"REMARKS\": \"\",\n  \"ITEMS\": [\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat1\",\n      \"EQUIPMENT_NO\": \"\",\n      \"MATERIAL_TYPE\": \"\",\n      \"UOM\": \"EA\",\n      \"QTY\": 2\n    },\n    {\n      \"MAT_CODE\": \"\",\n      \"MAT_DESC\": \"Mat2\",\n      \"EQUIPMENT_NO\": \"\",\n      \"MATERIAL_TYPE\": \"\",\n      \"UOM\": \"NOS\",\n      \"QTY\": 2\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Display",
+   "method": "GET",
+   "module": "Requisition Letter",
+   "description": "Display Requisition Letters",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "",
+   "fields": []
+  },
+  {
+   "name": "RL Reject",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Reject a Requisition Letter",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REJECT\",\n  \"RL_NO\": \"\",\n  \"WEB_USER\": \"\",\n  \"REMARKS\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Report",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Requisition Letter report",
+   "endpointPath": "/dam_form_apis/rl_report/report?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"PLANT\": [\n    {\n      \"LOW\": \"3750\",\n      \"HIGH\": \"\"\n    }\n  ],\n  \"PASS_DATE\": [\n    {\n      \"LOW\": \"\",\n      \"HIGH\": \"\"\n    }\n  ],\n  \"DEPARTMENT\": [\n    {\n      \"LOW\": \"Electrical\",\n      \"HIGH\": \"\"\n    }\n  ],\n  \"MNTNCE_ORDER\": [],\n  \"PURCHASE_ORDER\": []\n}",
+   "fields": []
+  },
+  {
+   "name": "RL Revoke",
+   "method": "POST",
+   "module": "Requisition Letter",
+   "description": "Revoke a Requisition Letter action",
+   "endpointPath": "/dam_form_apis/req_letter/rgp?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"REVOKE\",\n  \"RL_NO\": \"\",\n  \"WEB_USER\": \"\",\n  \"REMARKS\": \"\"\n}",
+   "fields": []
+  },
+  {
+   "name": "SERVICE FETCH IN WORK ORDER",
+   "method": "POST",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n        \"action\": \"SERVICE_FETCH\",\n        \"activity\": \"0010\",\n        \"service_number\": \"5003322\",\n        \"quantity\": \"5\"\n    }\n",
+   "fields": []
+  },
+  {
+   "name": "Task Release",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"TASK_RELEASE\",\n  \"QMNUM\": \"110000000706\",\n  \"TASKS\": [\n    {\n      \"ITEM_SORT_NO\": \"2\",\n      \"TASK_SORT_NO\": \"1\"\n    }\n  ]\n}\n",
+   "fields": []
+  },
+  {
+   "name": "Task_Complete",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/notification/notification?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"TASK_COMPLETE\",\n  \"QMNUM\": \"110000000706\",\n  \"TASKS\": [\n    {\n      \"ITEM_SORT_NO\": \"1\",\n      \"TASK_SORT_NO\": \"1\"\n    }\n  ]\n}",
+   "fields": []
+  },
+  {
+   "name": "TECH CANCEL IN WORK ORDER",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"TECHCANCEL\": {\n        \"AUFNR\": \"210000000010\"\n    }\n}",
+   "fields": []
+  },
+  {
+   "name": "Technical Completion ",
+   "method": "PUT",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n    \"TECHCOMPLETED\": {\n        \"AUFNR\": \"210000000009\",\n        \"TECO_REF_DATE\": \"\",   \n        \"TECO_REF_TIME\": \"\",    \n        \"QMNUM\": \"110000000009\"\n    }\n}\n \n\n ",
+   "fields": []
+  },
+  {
+   "name": "Work Order Component Fetch",
+   "method": "POST",
+   "module": "",
+   "description": "Fetches component material details (COMPONENT_FETCH)",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"ACTION\": \"COMPONENT_FETCH\",\n  \"MATNR\": \"500000450\",\n  \"item_cat\": \"\",\n  \"ACTIVITY\": \"0010\",\n  \"ITEMNO\": \"0010\"\n}",
+   "fields": []
+  },
+  {
+   "name": "Work Order Fetech",
+   "method": "GET",
+   "module": "",
+   "description": "",
+   "endpointPath": "/dam/workorder/order?sap-client=300",
+   "authType": "Basic Auth",
+   "status": "Active",
+   "bodyRootKey": "",
+   "bodyTemplate": "{\n  \"order\": \"210000000015\"\n}",
+   "fields": [
+    {
+     "id": "payload-1-order",
+     "dataType": "String",
+     "required": true,
+     "uiFieldName": "order",
+     "sapParameter": "order"
+    }
+   ]
+  }
+ ]
+}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { USER_MANAGEMENT_CONFIGS, missingUserManagementConfigs } from '@/lib/sapUserManagementConfigs';
-import { isSapLoginEndpoint, preferDamConfig, selectLoginWriteConfig } from '@/lib/sapLoginEndpoint';
+import { isSapLoginEndpoint, preferConfirmedConfig, selectLoginWriteConfig } from '@/lib/sapLoginEndpoint';
 import { pickLoginConfig } from '@/lib/sapLogin';
 import type { SapApiConfig } from '@/lib/sapConfig';
 
@@ -27,11 +27,11 @@ describe('DAM and legacy PR endpoint compatibility', () => {
     expect(isCreateRoleConfig({ ...config('Create Roles In User Management', path), status: 'Inactive' })).toBe(false);
   });
   it.each(['/other/login/login', '/dam/login/login-extra', '/dam/login/login/more'])('rejects unrelated address %s', path => expect(isSapLoginEndpoint(path)).toBe(false));
-  it('prefers DAM when both are configured and preserves PR-only login', () => {
+  it('prefers the SAP-confirmed /pr address when both are configured and keeps a /dam-only setup working', () => {
     const pr = config('Login API', '/pr/login/login'); const dam = config('Login API');
-    expect(pickLoginConfig([pr, dam])).toBe(dam);
-    expect(pickLoginConfig([pr])).toBe(pr);
-    expect(preferDamConfig([config('Display Users', '/pr/login/login'), config('Display Users')], isDisplayUserConfig)?.endpointPath).toContain('/dam/');
+    expect(pickLoginConfig([dam, pr])).toBe(pr);
+    expect(pickLoginConfig([dam])).toBe(dam);
+    expect(preferConfirmedConfig([config('Display Users'), config('Display Users', '/pr/login/login')], isDisplayUserConfig)?.endpointPath).toContain('/pr/');
   });
 });
 describe('missing-only defaults', () => {
@@ -100,6 +100,44 @@ describe('live service contract with controlled responses', () => {
   });
 });
 describe('server-side login parity', () => {
+  const loadWorker = (rows: Record<string, unknown[]>, errors: Record<string, unknown> = {}, env: Record<string, string> = { SUPABASE_URL: 'http://db.test', SUPABASE_SERVICE_ROLE_KEY: 'k' }) => {
+    let handler: (r: Request) => Promise<Response> = null!;
+    const source = readFileSync('supabase/functions/sap-login/index.ts', 'utf8').replace(/^import .*$/gm, '');
+    const javascript = ts.transpile(source, { target: ts.ScriptTarget.ES2022 });
+    const createClient = () => ({ from: (table: string) => {
+      const query = { select: () => query, order: () => query, limit: () => query, then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: errors[table] ? null : rows[table], error: errors[table] }).then(resolve) }; return query;
+    } });
+    const fetch = vi.fn().mockResolvedValue(new Response('{"USER":"TEST","STATUS":"ACTIVE"}'));
+    const z = { object: () => ({ safeParse: (data: any) => ({ success: !!data?.user && !!data?.password, data }) }), string: () => { const chain = { trim: () => chain, min: () => chain, max: () => chain }; return chain; } };
+    new Function('Deno', 'createClient', 'z', 'corsHeaders', 'fetch', 'AbortSignal', javascript)({ serve: (h: typeof handler) => { handler = h; }, env: { get: (k: string) => env[k] } }, createClient, z, {}, fetch, { timeout: () => new AbortController().signal });
+    const call = async (body: unknown) => { const reply = await handler(new Request('http://worker.test', { method: 'POST', body: JSON.stringify(body) })); return { status: reply.status, json: await reply.json() }; };
+    return { call, fetch };
+  };
+  const loginRow = (prefix: string) => ({ status: 'Active', method: 'POST', endpoint_path: `/${prefix}/login/login?sap-client=300`, body_template: '{"LOGIN":{}}', base_url: 'http://sap.test' });
+  const settings = { sap_systems: [{ is_active: true }], sap_middleware_settings: [{ middleware_url: 'http://middleware.test' }] };
+  it('calls the SAP-confirmed /pr address when a /dam row is saved as well', async () => {
+    const { call, fetch } = loadWorker({ ...settings, sap_api_configs: [loginRow('dam'), loginRow('pr')] });
+    expect((await call({ user: 'test', password: 'simulated' })).json).toMatchObject({ status: 200 });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).url).toBe('http://sap.test/pr/login/login?sap-client=300');
+  });
+  it('answers a version check without calling SAP and names the address it will use', async () => {
+    const { call, fetch } = loadWorker({ ...settings, sap_api_configs: [loginRow('pr')] });
+    expect((await call({ probe: true })).json).toEqual({ service: 'sap-login', contract: 2, settings: { readable: true, problem: '', apis: 1, loginApi: true, loginApiAddress: '/pr/login/login', sapSystem: true, middleware: true } });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('reports a settings read failure as such instead of "no Login API"', async () => {
+    const { call, fetch } = loadWorker({ ...settings, sap_api_configs: [loginRow('pr')] }, { sap_api_configs: { message: 'permission denied for table sap_api_configs' } });
+    const reply = await call({ user: 'test', password: 'simulated' });
+    expect(reply.status).toBe(503);
+    expect(reply.json.error).toMatch(/could not read this environment's settings \(API settings: permission denied/);
+    expect((await call({ probe: true })).json.settings).toMatchObject({ readable: false, loginApi: false });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('says how many APIs it read when none is a Login API, and still rejects an empty sign-in', async () => {
+    const { call } = loadWorker({ ...settings, sap_api_configs: [] });
+    expect((await call({ user: 'test', password: 'simulated' })).json.error).toBe('No active Login API (POST /pr/login/login) is set up in API Settings. The login service read 0 APIs from its database.');
+    expect((await call({})).status).toBe(400);
+  });
   it.each(['dam', 'pr'])('the actual worker accepts %s Login configurations', async prefix => {
     let handler: (r: Request) => Promise<Response> = null!;
     const source = readFileSync('supabase/functions/sap-login/index.ts', 'utf8').replace(/^import .*$/gm, '');
@@ -113,7 +151,7 @@ describe('server-side login parity', () => {
     } });
     const fetch = vi.fn().mockResolvedValue(new Response('{"USER":"TEST","STATUS":"ACTIVE"}'));
     const z = { object: () => ({ safeParse: (data: unknown) => ({ success: true, data }) }), string: () => { const chain = { trim: () => chain, min: () => chain, max: () => chain }; return chain; } };
-    new Function('Deno', 'createClient', 'z', 'corsHeaders', 'fetch', 'AbortSignal', javascript)({ serve: (h: typeof handler) => { handler = h; }, env: { get: () => undefined } }, createClient, z, {}, fetch, { timeout: () => new AbortController().signal });
+    new Function('Deno', 'createClient', 'z', 'corsHeaders', 'fetch', 'AbortSignal', javascript)({ serve: (h: typeof handler) => { handler = h; }, env: { get: (k: string) => (k.startsWith('SUPABASE_') ? 'x' : undefined) } }, createClient, z, {}, fetch, { timeout: () => new AbortController().signal });
     const reply = await handler(new Request('http://worker.test', { method: 'POST', body: JSON.stringify({ user: 'test', password: 'simulated' }) }));
     expect(await reply.json()).toMatchObject({ status: 200 }); expect(fetch).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ url: `http://sap.test/${prefix}/login/login`, body: { LOGIN: { USER: 'TEST', PASSWORD: 'simulated' } } });

@@ -181,6 +181,43 @@ export type Database = {
         }
         Relationships: []
       }
+      sap_config_releases: {
+        Row: {
+          applied_at: string
+          applied_by: string | null
+          generated_at: string
+          id: string
+          inserted_count: number
+          origin: string
+          release_id: string
+          source: string
+          updated_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          applied_by?: string | null
+          generated_at: string
+          id?: string
+          inserted_count?: number
+          origin?: string
+          release_id: string
+          source?: string
+          updated_count?: number
+        }
+        Update: {
+          applied_at?: string
+          applied_by?: string | null
+          generated_at?: string
+          id?: string
+          inserted_count?: number
+          origin?: string
+          release_id?: string
+          source?: string
+          updated_count?: number
+        }
+        Relationships: []
+      }
       sap_middleware_settings: {
         Row: {
           connection_mode: string

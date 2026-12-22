@@ -8,6 +8,7 @@ import {
   Copy, Eye, EyeOff, Send, CheckCircle2, XCircle, Server, Network, Search } from 'lucide-react';
 import { SapSystemsTab } from '@/components/sap/SapSystemsTab';
 import { MiddlewareTab } from '@/components/sap/MiddlewareTab';
+import { ConfigReleasePanel } from '@/components/sap/ConfigReleasePanel';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -1275,6 +1276,10 @@ export default function SapIntegration() {
 
           {/* ---------------- APIs ---------------- */}
           <TabsContent value="apis" className="mt-6 space-y-4">
+            <ConfigReleasePanel
+              ready={!loading}
+              onApplied={async () => setConfigsState(uniqueConfigsById((await fetchSapConfigs()) as unknown as ApiConfig[]))}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
