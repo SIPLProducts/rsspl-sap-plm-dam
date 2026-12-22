@@ -13,6 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import GatePassFormView from '@/components/gatepass/GatePassForm';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
+import { GatePassDateInput } from '@/components/gatepass/GatePassDateInput';
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { GatePassDashboard } from '@/components/gatepass/GatePassDashboard';
 import {
   DEPARTMENTS, GP_STATUSES, canActOnStage, canRevokeStage, pendingStageText, NOT_CONFIGURED, STAGES, emptyHistory, findGatePassConfig, gatePassTCode, gatePassTitle,
@@ -248,7 +250,7 @@ const GatePassScreen = () => {
           }}>Refresh</Button></div>
           {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
           <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
-            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{r.header.passDate}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{formatSapDocumentDate(r.header.passDate)}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
               {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
             </tbody></table></div>
         </section>}
@@ -273,7 +275,7 @@ const GatePassScreen = () => {
               {REPORT_FIELDS.map(([l, a, b, ty]) => (
                 <div key={a} className="contents">
                   <Label className="self-center text-xs">{l}</Label>
-                  {([a, b] as const).map(k => REPORT_F4[k] ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={REPORT_F4[k]!} /> : k === 'gpFrom' || k === 'gpTo' ? <OptionF4Input key={k} className="h-8" allowCustom maxLength={10} inputMode="numeric" value={rf[k]} onChange={v => setRf({ ...rf, [k]: documentNumberInput(v) })} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} /> : a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
+                  {([a, b] as const).map(k => REPORT_F4[k] ? <OptionF4Input key={k} className="h-8" allowCustom value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} options={REPORT_F4[k]!} /> : k === 'gpFrom' || k === 'gpTo' ? <OptionF4Input key={k} className="h-8" allowCustom maxLength={10} inputMode="numeric" value={rf[k]} onChange={v => setRf({ ...rf, [k]: documentNumberInput(v) })} options={gpOptions} onOpen={loadGpOptions} loading={gpOptLoading} /> : a === 'plantFrom' ? <PlantF4Input key={k} className="h-8" value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : ty === 'date' ? <GatePassDateInput key={k} label={`Date ${k === a ? "From" : "To"}`} value={rf[k]} onChange={v => setRf({ ...rf, [k]: v })} /> : <Input key={k} type={ty || 'text'} className="h-8" value={rf[k]} onChange={e => setRf({ ...rf, [k]: e.target.value })} />)}
                 </div>
               ))}
             </div>
@@ -287,7 +289,7 @@ const GatePassScreen = () => {
                 <p className="px-3 py-2 text-xs text-muted-foreground">{report.length} line(s)</p>
                 <table className="w-full text-xs">
                   <thead className="bg-muted/50"><tr>{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([, l]) => <th key={l} className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">{l}</th>)}</tr></thead>
-                  <tbody>{report.map((r, i) => <tr key={i} className="border-t">{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([k]) => <td key={k} className="whitespace-nowrap px-2 py-1">{r[k]}</td>)}</tr>)}</tbody>
+                  <tbody>{report.map((r, i) => <tr key={i} className="border-t">{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([k]) => <td key={k} className="whitespace-nowrap px-2 py-1">{['passDate', 'returnDate', 'hodDate'].includes(k) ? formatSapDocumentDate(r[k]) : r[k]}</td>)}</tr>)}</tbody>
                 </table>
               </div>
             ))}

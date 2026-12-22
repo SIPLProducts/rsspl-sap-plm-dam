@@ -7,6 +7,7 @@ import { OptionF4Input } from '@/components/shared/OptionF4Input';
 import type { GatePassApproval, GatePassHeader } from '@/lib/sapGatePass';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
+import { GatePassDateInput } from './GatePassDateInput';
 import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 interface Props {
@@ -25,7 +26,7 @@ const GatePassFormView = ({ kind, form, rows, history, details, readOnly, showGp
   const field = (label: string, k: keyof Form, opts: { locked?: boolean; max?: number; type?: string } = {}) => (
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
-      <Input type={opts.type || 'text'} value={form[k]} onChange={set(k)} maxLength={opts.max} disabled={ro || opts.locked} className="h-8" />
+      {opts.type === 'date' ? <GatePassDateInput label={label} value={form[k]} onChange={value => onForm?.({ ...form, [k]: value })} disabled={ro || opts.locked} /> : <Input type={opts.type || 'text'} value={form[k]} onChange={set(k)} maxLength={opts.max} disabled={ro || opts.locked} className="h-8" />}
     </div>
   );
   return (
