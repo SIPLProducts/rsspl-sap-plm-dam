@@ -699,6 +699,7 @@ import { MEASURING_POINT_FETCH_CONFIGS, missingMeasuringPointFetchConfigs } from
 import { GATE_PASS_CONFIGS, missingGatePassConfigs } from '@/lib/gatePass';
 import { CALIBRATION_RECORDING_CONFIGS, missingCalibrationRecordingConfigs } from '@/lib/sapCalibrationRecording';
 import { RECORDING_DISPLAY_CONFIG, missingRecordingDisplayConfigs } from '@/lib/sapCalibrationRecordingDisplay';
+import { USAGE_DISPLAY_CONFIG, missingUsageDisplayConfigs } from '@/lib/sapCalibrationUsageDecisionDisplay';
 import { MEASURING_DOCUMENT_DISPLAY_CONFIGS, missingMeasuringDocumentDisplayConfigs } from '@/lib/sapMeasuringDocumentDisplay';
 
 // Adding missing default APIs runs once per session, even if the page mounts twice.
@@ -800,7 +801,7 @@ export default function SapIntegration() {
         if (fromCloud.length === 0) {
           // Seed defaults to cloud on first run
           try {
-            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...USER_MANAGEMENT_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS, ...MEASURING_DOCUMENT_CONFIGS, ...MEASURING_DOCUMENT_DISPLAY_CONFIGS, ...MEASURING_POINT_FETCH_CONFIGS, ...GATE_PASS_CONFIGS, ...CALIBRATION_RECORDING_CONFIGS, RECORDING_DISPLAY_CONFIG] as unknown as ApiConfig[]);
+            await bulkInsertSapConfigs([...INITIAL_CONFIGS, ...USER_MANAGEMENT_CONFIGS, ...REQUISITION_LETTER_CONFIGS, ...MATERIAL_SLIP_CONFIGS, ...MEASURING_DOCUMENT_CONFIGS, ...MEASURING_DOCUMENT_DISPLAY_CONFIGS, ...MEASURING_POINT_FETCH_CONFIGS, ...GATE_PASS_CONFIGS, ...CALIBRATION_RECORDING_CONFIGS, RECORDING_DISPLAY_CONFIG, USAGE_DISPLAY_CONFIG] as unknown as ApiConfig[]);
             const seeded = await fetchSapConfigs();
             if (!cancelled) setConfigs(seeded as unknown as ApiConfig[]);
           } catch (e) {
@@ -830,6 +831,7 @@ export default function SapIntegration() {
           missingConfigs.push(...(missingGatePassConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingCalibrationRecordingConfigs(fromCloud) as unknown as ApiConfig[]));
           missingConfigs.push(...(missingRecordingDisplayConfigs(fromCloud) as unknown as ApiConfig[]));
+          missingConfigs.push(...(missingUsageDisplayConfigs(fromCloud) as unknown as ApiConfig[]));
           if (missingConfigs.length > 0) {
             if (missingConfigs.length) {
               await bulkInsertSapConfigs(missingConfigs);

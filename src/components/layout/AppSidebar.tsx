@@ -44,6 +44,7 @@ const calibrationChildren: NavChild[] = [
   { title: 'Results Recording', url: '/calibration/results-recording', icon: ListChecks, match: p => p === '/calibration/results-recording' },
   { title: 'Result Recording Display', url: '/calibration/results-recording-display', icon: Eye, match: p => p === '/calibration/results-recording-display' },
   { title: 'Usage Decision', url: '/calibration/usage-decision', icon: ClipboardList, match: p => p === '/calibration/usage-decision' },
+  { title: 'Usage Decision Display', url: '/calibration/usage-decision-display', icon: Eye, match: p => p === '/calibration/usage-decision-display' },
   { title: 'Calibration Certificate', url: '/calibration/certificate', icon: FileText, match: p => p === '/calibration/certificate' },
 ];
 
