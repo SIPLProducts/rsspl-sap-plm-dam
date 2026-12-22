@@ -4,18 +4,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { OptionF4Input } from '@/components/shared/OptionF4Input';
-import type { GatePassApproval } from '@/lib/sapGatePass';
+import type { GatePassApproval, GatePassHeader } from '@/lib/sapGatePass';
+import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 interface Props {
   kind: GatePassKind; form: Form; rows: GatePassRow[]; history: ApprovalHistory;
+  details?: GatePassHeader;
   readOnly?: boolean; showGpNo?: boolean; showItemDetails?: boolean; remarksOnly?: boolean; approvals?: GatePassApproval[]; status?: string;
   onForm?: (f: Form) => void; onRows?: (r: GatePassRow[]) => void;
 }
 
 const decisionBadge = (d: string) => d === 'approved' ? <Badge>Approved</Badge> : d === 'rejected' ? <Badge variant="destructive">Rejected</Badge> : <Badge variant="secondary">Pending</Badge>;
 
-const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, showItemDetails, remarksOnly, approvals, status, onForm, onRows }: Props) => {
+const GatePassFormView = ({ kind, form, rows, history, details, readOnly, showGpNo, showItemDetails, remarksOnly, approvals, status, onForm, onRows }: Props) => {
   const ro = readOnly || remarksOnly;
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onForm?.({ ...form, [k]: e.target.value });
   const setRow = (i: number, k: keyof GatePassRow, v: string) => onRows?.(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
@@ -67,6 +70,7 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, showI
         {!ro && onRows && <AddMaterialRowButton onClick={() => onRows([...rows, emptyRow()])} />}
       </div>
       <div className="max-w-xs">{field('Prepared By', 'preparedBy', { max: FIELD_LIMITS.preparedBy })}</div>
+      {details && <SapDocumentPeople details={details} showPreparedBy={false} />}
       {status && <p className="text-sm">Gate Pass Status: <Badge variant="secondary">{status}</Badge></p>}
       {!!approvals?.length && (
         <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Level</th><th className="p-1">Code</th><th className="p-1">Description</th><th className="p-1">Approver</th></tr></thead>
@@ -77,7 +81,7 @@ const GatePassFormView = ({ kind, form, rows, history, readOnly, showGpNo, showI
           <div key={s.key} className="rounded-lg border p-3 text-sm">
             <div className="mb-2 flex items-center justify-between font-semibold">{s.label}{decisionBadge(history[s.key].decision)}</div>
             <div>Name: {history[s.key].name || '—'}</div>
-            <div>Date: {history[s.key].date || '—'}</div>
+            <div>Date: {formatSapDocumentDate(history[s.key].date) || '—'}</div>
           </div>
         ))}
       </div>

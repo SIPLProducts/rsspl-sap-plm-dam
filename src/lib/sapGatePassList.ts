@@ -5,6 +5,7 @@ import { parseSapBody } from '@/lib/sapNotificationChange';
 
 type Rec = Record<string, unknown>;
 const object = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
+const value = (row: Rec, key: string) => row[Object.keys(row).find(k => k.replace(/_/g, '').toLowerCase() === key.replace(/_/g, '').toLowerCase()) ?? key];
 export type GatePassListRecord = Extract<GatePassResult, { ok: true }>;
 
 /** Read configuration is separate from all action POSTs and the Report PUT. */
@@ -26,16 +27,18 @@ export function parseGatePassList(body: unknown, kind: GatePassKind, includeLett
   if (!Array.isArray(data)) {
     throw new Error(object(data) && typeof data.message === 'string' ? data.message : 'SAP did not return a Gate Pass list.');
   }
-  return data.filter(object).filter(row => String(row.gpType ?? '').trim().toUpperCase() === kind &&
-    (String(row.gpNo ?? '').trim() || (includeLetterOnly && String(row.rlNo ?? '').trim())))
+  return data.filter(object).filter(row => String(value(row, 'gpType') ?? '').trim().toUpperCase() === kind &&
+    (String(value(row, 'gpNo') ?? '').trim() || (includeLetterOnly && String(value(row, 'rlNo') ?? '').trim())))
     .flatMap(row => {
       const stageKeys = ['storeIncharge', 'plantScmHead', 'plantHead'];
-      const approvals = object(row.approvals) ? row.approvals : {};
+      const rawApprovals = value(row, 'approvals');
+      const approvals = object(rawApprovals) ? rawApprovals : {};
       // Only the GET array is adapted; write replies still require SAP success=true.
-      const result = parseGatePassReply({ success: true, header: { ...row, returnDate: row.returnDate === '0000-00-00' ? '' : row.returnDate }, items: row.items,
-        approvals: stageKeys.map((key, i) => {
-          const stage = object(approvals[key]) ? approvals[key] : {};
-          return { relLevel: i + 1, relDesc: STAGES[i]?.label, approverName: stage.name, status: stage.status };
+      const result = parseGatePassReply({ success: true, header: row, items: value(row, 'items'),
+        approvals: Array.isArray(rawApprovals) ? rawApprovals : stageKeys.map((key, i) => {
+          const rawStage = value(approvals, key);
+          const stage = object(rawStage) ? rawStage : {};
+          return { relLevel: i + 1, relDesc: STAGES[i]?.label, approverName: value(stage, 'name'), relDate: value(stage, 'date') ?? value(stage, 'relDate') ?? value(stage, 'approvalDate'), status: value(stage, 'status') };
         }) }, kind);
       return result.ok ? [result] : [];
     });
@@ -50,7 +53,9 @@ export function gatePassHistory(record: GatePassListRecord): ApprovalHistory {
     const explicit = approval?.status?.toUpperCase();
     const inferred = status === 'APPROVED' || i + 1 < level ? 'approved' : i + 1 === level && status === 'REJECTED' ? 'rejected' : 'pending';
     const decision = explicit ? explicit === 'APPROVED' ? 'approved' : explicit === 'REJECTED' ? 'rejected' : 'pending' : inferred;
-    history[stage.key] = { decision, name: approval?.approverName || approval?.approver || '', date: approval?.date || '' };
+    const headerNames = [record.header.gpLevel1Name, record.header.gpLevel2Name, record.header.gpLevel3Name];
+    const headerDates = [record.header.gpLevel1Date, record.header.gpLevel2Date, record.header.gpLevel3Date];
+    history[stage.key] = { decision, name: approval?.approverName || approval?.approver || headerNames[i] || '', date: approval?.date || headerDates[i] || '' };
   });
   return history;
 }

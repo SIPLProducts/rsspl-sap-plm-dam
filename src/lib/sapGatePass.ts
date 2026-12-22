@@ -5,14 +5,15 @@ import { callSapViaProxy, resolveConfig, type SapApiConfig } from '@/lib/sapConf
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import type { GatePassKind } from '@/lib/gatePass';
 import { getSapSession } from '@/lib/sapLogin';
+import { sapDocumentDate, sapHeaderDetails, type GatePassSapDetails } from '@/lib/gatePassSapDetails';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v).trim());
 /** Case-insensitive key lookup with aliases (SAP mixes rlNo / rlno / rINo, gpLevel / gplevel). */
 const pick = (o: Rec, ...keys: string[]) => {
-  const lower = Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), v]));
-  for (const k of keys) { const v = lower[k.toLowerCase()]; if (v !== undefined && v !== null && s(v) !== '') return s(v); }
+  const lower = Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/_/g, '').toLowerCase(), v]));
+  for (const k of keys) { const v = lower[k.replace(/_/g, '').toLowerCase()]; if (v !== undefined && v !== null && s(v) !== '') return s(v); }
   return '';
 };
 
@@ -27,7 +28,7 @@ export const buildGatePassBody = (action: GatePassSapAction, userId: string, no:
 /** Approver ID: signed-in SAP user first, then the configured SAP username. */
 export const gatePassUserId = (cfg: SapApiConfig) => getSapSession()?.user || resolveConfig(cfg).username || '';
 
-export interface GatePassHeader {
+export interface GatePassHeader extends GatePassSapDetails {
   rlNo: string; gpNo: string; gpType: string; gpStatus: string; gpLevel: string; plant: string; plantName: string; department: string;
   passDate: string; order: string; po: string; purpose: string; address: string; returnDate: string; vehicle: string;
   reqName: string; reqDate: string; hodName: string; hodDate: string; hodRemarks: string; status: string;
@@ -55,10 +56,11 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   const header: GatePassHeader = {
     rlNo: pick(h, 'rlNo', 'rlno', 'rINo', 'rIno'), gpNo: pick(h, 'gpNo'), gpType: pick(h, 'gpType').toUpperCase(),
     gpStatus: pick(h, 'gpStatus'), gpLevel: pick(h, 'gpLevel'), plant: pick(h, 'plant'), plantName: pick(h, 'plantName'),
-    department: pick(h, 'department'), passDate: pick(h, 'passDate'), order: pick(h, 'mntnceOrder', 'maintenanceOrder'),
-    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress'), returnDate: pick(h, 'returnDate'),
-    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), reqDate: pick(h, 'reqDate'), hodName: pick(h, 'hodName'),
-    hodDate: pick(h, 'hodDate'), hodRemarks: pick(h, 'hodRemarks'), status: pick(h, 'status'),
+    department: pick(h, 'department'), passDate: sapDocumentDate(pick(h, 'passDate')), order: pick(h, 'mntnceOrder', 'maintenanceOrder'),
+    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress'), returnDate: sapDocumentDate(pick(h, 'returnDate')),
+    vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), reqDate: sapDocumentDate(pick(h, 'reqDate')), hodName: pick(h, 'hodName'),
+    hodDate: sapDocumentDate(pick(h, 'hodDate')), hodRemarks: pick(h, 'hodRemarks'), status: pick(h, 'status'),
+    ...sapHeaderDetails(key => pick(h, key)),
   };
   if (header.gpType && header.gpType !== kind) return { ok: false, message: `This document is a ${header.gpType} gate pass, not ${kind}.` };
   const items = (Array.isArray(p.items) ? p.items.filter(isObj) : []).map(i => ({
@@ -67,7 +69,7 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   }));
   const approvals = (Array.isArray(p.approvals) ? p.approvals.filter(isObj) : []).map(a => ({
     level: pick(a, 'relLevel'), code: pick(a, 'relCode'), desc: pick(a, 'relDesc'), approver: pick(a, 'approver'),
-    approverName: pick(a, 'approverName', 'approver_name'), date: pick(a, 'relDate', 'approvalDate', 'date'), status: pick(a, 'status'),
+    approverName: pick(a, 'approverName', 'approver_name'), date: sapDocumentDate(pick(a, 'relDate', 'approvalDate', 'date')), status: pick(a, 'status'),
   }));
   return { ok: true, message, header, items, approvals };
 };

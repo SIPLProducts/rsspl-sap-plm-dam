@@ -1,6 +1,7 @@
 import { callSapViaProxy, loadSapConfigs, resolveConfig, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import { getSapSession } from '@/lib/sapLogin';
+import { sapDocumentDate, sapHeaderDetails, type GatePassSapDetails } from '@/lib/gatePassSapDetails';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -25,7 +26,7 @@ export const findRlChangeConfig = (configs: SapApiConfig[] = loadSapConfigs()) =
   configs.find(c => c.name.trim().toLowerCase() === 'rl change' && isChange(c)) || configs.find(c => active(c, 'POST') && isChangeTemplate(c)) || configs.find(c => active(c, 'PUT'));
 
 export interface RgpRecordRow { itemNo: string; code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string; raw: Rec }
-export interface RgpRecord {
+export interface RgpRecord extends GatePassSapDetails {
   rlNo: string; gpType: string; plant: string; plantName: string; department: string; passDate: string;
   order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string;
   reqName: string; status: string; editable: boolean | null; rows: RgpRecordRow[]; raw: Rec;
@@ -43,12 +44,7 @@ export const rgpApprovalState = (status: string): RgpApproval => {
   return 'unknown';
 };
 
-const toIso = (v: unknown) => {
-  const s = str(v);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s === '0000-00-00' ? '' : s;
-  if (/^\d{8}$/.test(s) && s !== '00000000') return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`;
-  return '';
-};
+const toIso = sapDocumentDate;
 const qtyStr = (v: unknown) => { const n = Number(v); return v === '' || v === undefined || Number.isNaN(n) ? str(v) : String(n); };
 const sameRl = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '') && a.replace(/^0+/, '') !== '';
 
@@ -64,6 +60,7 @@ export const normalizeRgpRecord = (r: Rec): RgpRecord => {
     reqName: str(get(r, 'REQ_NAME')), status: str(get(r, 'STATUS')),
     reqDate: toIso(get(r, 'REQ_DATE')), hodName: str(get(r, 'HOD_NAME')), hodDate: toIso(get(r, 'HOD_DATE')),
     hodRemarks: str(get(r, 'HOD_REMARKS')), hodUser: str(get(r, 'HOD_USER')),
+    ...sapHeaderDetails(key => get(r, key)),
     editable: typeof editable === 'boolean' ? editable : /^(true|x)$/i.test(str(editable)) ? true : /^false$/i.test(str(editable)) ? false : null,
     rows: (Array.isArray(items) ? items.filter(isObj) : [])
       .map(i => ({ itemNo: str(get(i, 'ITEM_NO')), code: str(get(i, 'MAT_CODE')), desc: str(get(i, 'MAT_DESC', 'MAT_DESCR')), uom: str(get(i, 'UOM')), qty: qtyStr(get(i, 'QTY')), equipmentNo: str(get(i, 'EQUIPMENT_NO', 'EQUNR')), materialType: str(get(i, 'MATERIAL_TYPE')), raw: i }))

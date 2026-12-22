@@ -84,6 +84,7 @@ const GatePassScreen = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const busy = useRef(false);
   const [history, setHistory] = useState<ApprovalHistory>(emptyHistory);
+  const [details, setDetails] = useState<Ok['header']>();
   const [approvals, setApprovals] = useState<GatePassApproval[]>([]);
   const [itemNos, setItemNos] = useState<string[]>([]);
   const [gpStatus, setGpStatus] = useState('');
@@ -128,7 +129,8 @@ const GatePassScreen = () => {
 
   const apply = (r: Ok) => {
     const h = r.header;
-    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate || today(), department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.reqName });
+    setDetails(h);
+    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate, department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.preparedBy || h.reqName });
     const items = r.items;
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks, equipmentNo: x.equipmentNo, materialType: x.materialType }));
@@ -215,7 +217,7 @@ const GatePassScreen = () => {
   const errorList = errors.length > 0 && <Alert variant="destructive"><AlertDescription><ul className="list-disc pl-4">{errors.map(e => <li key={e}>{e}</li>)}</ul></AlertDescription></Alert>;
   const stage = STAGES.find(s => s.key === tab)?.key as GatePassStage | undefined;
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
-  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} approvals={stage ? [] : approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
+  const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} details={details} approvals={stage ? [] : approvals} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
   const canPrint = step === 2 && !loading && !!(tab === 'create' ? form.rlNo : form.gpNo);
   const printButton = <Button variant="outline" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-1 h-4 w-4" />Print</Button>;
   const reset = () => { setStep(1); setErrors([]); setError(''); };
@@ -293,7 +295,7 @@ const GatePassScreen = () => {
         )}
         {(tab === 'display' || (tab === 'create' && step === 1)) && printButton}
       </div>
-      {(tab === 'display' || tab === 'create') && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} />}
+      {(tab === 'display' || tab === 'create') && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} details={details} />}
     </div>
   );
 };

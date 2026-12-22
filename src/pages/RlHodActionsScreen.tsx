@@ -1,3 +1,5 @@
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
+import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +19,7 @@ import { fetchRgpRecord, fetchRgpRecords, findRlDisplayConfig, rgpApprovalState,
 import { getPlantName } from '@/lib/sapPlantMaster';
 import { findRlHodActionConfig, submitRlHodAction, type HodAction } from '@/lib/sapRlHodAction';
 
-const toDMY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const toDMY = formatSapDocumentDate;
 const Item = ({ label, value }: { label: string; value: string }) => (
   <div className="space-y-1">
     <p className="text-xs font-medium uppercase text-muted-foreground">{label}</p>
@@ -181,14 +183,15 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
           <CardHeader><CardTitle className="text-base">Requester and HOD Details</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Item label="Requester Name & Signature" value={rec.reqName} />
-            <Item label="Requester Date" value={toDMY(rec.reqDate || rec.passDate)} />
-            <Item label="HOD Name & Signature" value={state === 'approved' ? (rec.hodName || rec.hodUser) : ''} />
-            <Item label="HOD Date" value={state === 'approved' ? toDMY(rec.hodDate) : ''} />
+            <Item label="Requester Date" value={toDMY(rec.reqDate)} />
+            <Item label="HOD Name & Signature" value={rec.hodName || rec.hodUser} />
+            <Item label="HOD Date" value={toDMY(rec.hodDate)} />
+            <div className="sm:col-span-2"><SapDocumentPeople details={rec} extrasOnly showStages /></div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">Approval Status:</span>
               <Badge variant={state === 'rejected' ? 'destructive' : state === 'approved' ? 'default' : 'secondary'}>{state === 'pending' ? 'Pending' : STATE_LABEL[state] || rec.status || '—'}</Badge>
             </div>
-            {state === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
+            {rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 

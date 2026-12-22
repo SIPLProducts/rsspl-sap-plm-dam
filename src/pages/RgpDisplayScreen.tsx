@@ -1,3 +1,5 @@
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
+import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
@@ -16,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 const NA = '—';
-const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const toDDMMYYYY = formatSapDocumentDate;
 const v = (s: string) => s || NA;
 
 const Item = ({ label, value }: { label: string; value: string }) => (
@@ -79,9 +81,9 @@ const RgpDisplayScreen = () => {
   const rows = rec?.rows.filter(hasMaterialData) ?? [];
   const filled = rec?.rows.filter(r => r.code || r.desc || r.qty) ?? [];
   const approval = rgpApprovalState(rec?.status ?? '');
-  const reqDate = rec ? v(toDDMMYYYY(rec.reqDate || rec.passDate)) : NA;
-  const hodName = rec && approval === 'approved' ? v(rec.hodName || rec.hodUser) : NA;
-  const hodDate = rec && approval === 'approved' ? v(toDDMMYYYY(rec.hodDate)) : NA;
+  const reqDate = rec ? v(toDDMMYYYY(rec.reqDate)) : NA;
+  const hodName = rec ? v(rec.hodName || rec.hodUser) : NA;
+  const hodDate = rec ? v(toDDMMYYYY(rec.hodDate)) : NA;
   const statusLabel = approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : v(rec?.status ?? '');
 
   return (
@@ -166,11 +168,12 @@ const RgpDisplayScreen = () => {
             <Item label="Requester Date" value={reqDate === NA ? '' : reqDate} />
             <Item label="HOD Name & Signature" value={hodName === NA ? '' : hodName} />
             <Item label="HOD Date" value={hodDate === NA ? '' : hodDate} />
+            <div className="sm:col-span-2"><SapDocumentPeople details={rec} extrasOnly showStages /></div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">Approval Status:</span>
               <Badge variant={approval === 'rejected' ? 'destructive' : approval === 'approved' ? 'default' : 'secondary'}>{statusLabel}</Badge>
             </div>
-            {approval === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
+            {rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 
@@ -204,8 +207,9 @@ const RgpDisplayScreen = () => {
               <div><div className="border-t pt-1">Requester Name &amp; Signature</div><p>{v(rec.reqName)}</p><p>Date: {reqDate}</p></div>
               <div><div className="border-t pt-1">HOD Name &amp; Signature</div><p>{hodName}</p><p>Date: {hodDate}</p></div>
             </div>
+            <SapDocumentPeople details={rec} extrasOnly showStages />
             <p>Approval Status: {statusLabel}</p>
-            {approval === 'rejected' && rec.hodRemarks && <p>HOD Remarks: {rec.hodRemarks}</p>}
+            {rec.hodRemarks && <p>HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 

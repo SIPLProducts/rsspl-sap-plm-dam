@@ -1,3 +1,5 @@
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
+import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
@@ -17,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-const toDDMMYYYY = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const toDDMMYYYY = formatSapDocumentDate;
 interface Row { code: string; desc: string; uom: string; qty: string; equipmentNo: string; materialType: string }
 type Form = { order: string; po: string; purpose: string; address: string; vehicle: string; returnDate: string; remarks: string };
 
@@ -207,16 +209,17 @@ const NrgpChangeScreen = () => {
           <CardHeader><CardTitle className="text-base">Requester and HOD Details</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label="Requester Name & Signature"><Input value={rec.reqName || '—'} readOnly disabled /></Field>
-            <Field label="Requester Date"><Input value={toDDMMYYYY(rec.reqDate || rec.passDate) || '—'} readOnly disabled /></Field>
-            <Field label="HOD Name & Signature"><Input value={approval === 'approved' ? (rec.hodName || rec.hodUser || '—') : '—'} readOnly disabled /></Field>
-            <Field label="HOD Date"><Input value={approval === 'approved' && rec.hodDate ? toDDMMYYYY(rec.hodDate) : '—'} readOnly disabled /></Field>
+            <Field label="Requester Date"><Input value={toDDMMYYYY(rec.reqDate) || '—'} readOnly disabled /></Field>
+            <Field label="HOD Name & Signature"><Input value={rec.hodName || rec.hodUser || '—'} readOnly disabled /></Field>
+            <Field label="HOD Date"><Input value={toDDMMYYYY(rec.hodDate) || '—'} readOnly disabled /></Field>
+            <div className="sm:col-span-2"><SapDocumentPeople details={rec} extrasOnly showStages /></div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">Approval Status:</span>
               <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${approval === 'approved' ? 'border-success/40 bg-success/10 text-success' : approval === 'rejected' ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-warning/40 bg-warning/10 text-warning'}`}>
                 {approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : approval === 'pending' ? 'Pending HOD' : (rec.status || '—')}
               </span>
             </div>
-            {approval === 'rejected' && rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
+            {rec.hodRemarks && <p className="sm:col-span-2 text-sm text-destructive">HOD Remarks: {rec.hodRemarks}</p>}
           </CardContent>
         </Card>
 

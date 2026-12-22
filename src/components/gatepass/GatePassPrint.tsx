@@ -1,11 +1,14 @@
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { getRlLetterAddress } from '@/components/shared/RlLetterHeader';
+import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
+import type { GatePassHeader } from '@/lib/sapGatePass';
+import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
-const fmt = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso);
+const fmt = formatSapDocumentDate;
 
 /** Printable gate pass following the supplied RGP / NRGP print sheets (NRGP omits the return date). */
-const GatePassPrint = ({ kind, form, rows, history }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory }) => {
+const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory; details?: GatePassHeader }) => {
   const a = getRlLetterAddress(form.plant);
   const lines = rows.filter(hasMaterialData);
   const cell = 'border border-foreground/60 px-2 py-1';
@@ -31,9 +34,10 @@ const GatePassPrint = ({ kind, form, rows, history }: { kind: GatePassKind; form
         ))}</tbody>
       </table>
       <p className="my-3">Prepared By: {form.preparedBy}</p>
+      {details && <SapDocumentPeople details={details} showPreparedBy={false} />}
       <table className="w-full border-collapse"><tbody><tr>
         {[...STAGES.map(s => ({ label: s.label, ...history[s.key] })), { label: 'Receiver', name: '', date: '' }].map(s => (
-          <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>
+          <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {fmt(s.date)}</div></td>
         ))}
       </tr></tbody></table>
     </div>
