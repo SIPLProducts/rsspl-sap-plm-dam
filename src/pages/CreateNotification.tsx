@@ -573,7 +573,7 @@ const CreateNotification = () => {
       : (groups.find(group => group.value === groupValue)?.codes || []).map(code => ({ value: code.code, text: code.text }));
     return (
       <Select value={currentValue} onValueChange={value => updateF4Selection(section, rowIndex, selection, value)} disabled={f4Loading[section] || (selection === 'group' ? !notifType.trim() : !groupValue)}>
-        <SelectTrigger aria-label={`${section === 'OBJECT_PART' ? 'Object Part' : 'Damage'} ${selection} ${rowIndex + 1}`} className={`h-8 min-w-48 text-sm${section === 'OBJECT_PART' ? ' notification-object-part-selector' : ''}`}>
+        <SelectTrigger aria-label={`${section === 'OBJECT_PART' ? 'Object Part' : 'Damage'} ${selection} ${rowIndex + 1}`} className={`h-8 min-w-48 text-sm${section === 'OBJECT_PART' ? ' notification-object-part-selector' : ' notification-damage-selector'}`}>
           <SelectValue placeholder={f4Loading[section] ? 'Loading…' : selection === 'code' && !groupValue ? 'Select group first' : options.length ? `Select ${selection}` : `No ${selection === 'group' ? 'groups' : 'codes'} available`} />
         </SelectTrigger>
         <SelectContent>
@@ -1907,8 +1907,8 @@ const CreateNotification = () => {
                 <TableHead className="w-16">Item</TableHead>
                 <TableHead className="min-w-[20rem]">Object Part Grp</TableHead>
                 <TableHead className="min-w-[20rem]">Object Part Code</TableHead>
-                <TableHead className="min-w-48">Damage Grp</TableHead>
-                <TableHead className="min-w-48">Damage Code</TableHead>
+                <TableHead className="min-w-[20rem]">Damage Grp</TableHead>
+                <TableHead className="min-w-[20rem]">Damage Code</TableHead>
                 <TableHead className="min-w-48">Item Text</TableHead>
                 <TableHead className="w-12"></TableHead>
               </TableRow>
