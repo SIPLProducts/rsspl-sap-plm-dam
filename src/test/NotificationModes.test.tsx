@@ -33,6 +33,36 @@ beforeEach(() => {
 });
 
 describe('Notification Create / Edit / Display modes', () => {
+  it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('numbers Task Item Sort Number by displayed row order on %s', async path => {
+    const taskRows = ['', '0009', '0003', '0020'].map((item, index) => ({ ITEM_SORT_NO: item, TASK_SORT_NO: String(index + 7).padStart(4, '0'), TASK_TEXT: `Task text ${index + 1}` }));
+    const rowTemplate = { ITEM_SORT_NO: '', TASK_SORT_NO: '', TASK_TEXT: '' };
+    vi.mocked(loadSapConfigs).mockReturnValue([
+      { id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate: JSON.stringify({ TASK: [rowTemplate] }) },
+      { id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate: JSON.stringify({ CHANGE: { TASK: [rowTemplate] } }) },
+    ] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', TASK: taskRows }]) });
+    open(path);
+    if (!path.endsWith('/create')) await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Tasks$/ }), { button: 0, ctrlKey: false });
+    if (path.endsWith('/create')) for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: /^Add Task$/ }));
+    const verifySequence = (count: number) => {
+      expect(screen.getAllByLabelText(/^Task Item Sort Number \d+$/)).toHaveLength(count);
+      for (let i = 1; i <= count; i++) {
+        expect(screen.getByLabelText(`Task Item Sort Number ${i}`)).toHaveValue(String(i));
+        expect(screen.getByLabelText(`Task Item Sort Number ${i}`)).toHaveAttribute('readonly');
+        expect(screen.getByLabelText(`Task Task Sort Number ${i}`)).toHaveValue('1');
+      }
+    };
+    verifySequence(4);
+    if (!path.endsWith('/display')) {
+      fireEvent.click(screen.getByRole('button', { name: /^Remove task 2$/ }));
+      verifySequence(3);
+      if (!path.endsWith('/create')) expect(screen.getByDisplayValue('Task text 3')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Add Task$/ }));
+      verifySequence(4);
+    }
+  });
   it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('omits Object Part Description and preserves other item fields on %s', async path => {
     vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', status: 'Active', method: 'PUT', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate: JSON.stringify({ CHANGE: { ITEMS: [{ OTGRP: '', OTEIL: '', ITEM_CODE_TEXT: '' }] } }) }] as ReturnType<typeof loadSapConfigs>);
     vi.mocked(callNotificationDisplay).mockResolvedValue({ status: 200, headers: {}, body: JSON.stringify([{ QMNUM: '456', QMTXT: 'Live text', ITEMS: [{ QLFDPOS: '1', OTEIL: 'C', ITEM_CODE_TEXT: 'Live description', FETXT: 'Independent' }] }]) });
