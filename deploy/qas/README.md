@@ -25,7 +25,9 @@ grep -o "Configuration release" dist/assets/*.js | head -n 1   # proves this bui
 
 ## One time only: release log on the QAS database
 
-Run `deploy/qas/01_release_log.sql` once in the QAS SQL editor (whole file, nothing highlighted). It adds one empty log table and changes no settings. Until it is run, the app does not apply releases by itself; the **Apply release** button still works.
+Run `deploy/qas/01_release_log.sql` in the QAS SQL editor as the database owner (whole file, nothing highlighted). It is safe to rerun and its setup is transactional. It reuses the existing `public.app_role` and `public.user_roles`, installs the self-only `has_role` check, and creates the release history table and restricted policies; it changes no existing users, role assignments or API settings. Authenticated admins can insert history attributed to themselves; authenticated admins and users with the existing `user` role can read it. Anonymous access is denied. Until setup is complete, the app does not apply releases by itself; the **Apply release** button still works.
+
+Read-only verification queries are included as comments at the end of the script. Run them separately after setup. A dummy-ID result of `false` only checks the helper, not the table policies. Test reads with actual authenticated admin/user sessions; an empty history table normally returns no rows. SQL-editor owner queries bypass RLS and cannot establish authenticated access. The transaction covers this setup script only, not the application's separate API configuration writes.
 
 ## Each deployment
 
