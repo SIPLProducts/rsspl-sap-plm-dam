@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RgpDisplayScreen from '@/pages/RgpDisplayScreen';
 import NrgpDisplayScreen from '@/pages/NrgpDisplayScreen';
@@ -32,7 +32,7 @@ beforeEach(() => { mocks.letterFetch.mockReset().mockResolvedValue({ ...record }
 
 describe('Requisition Letter print form columns', () => {
   for (const [type, Display] of [['rgp', RgpDisplayScreen], ['nrgp', NrgpDisplayScreen]] as const) {
-    it(`${type} print letter omits Equipment No. and Material Type while Display keeps them`, async () => {
+    it(`${type} print letter shows Material Condition and its existing value while omitting Equipment No.`, async () => {
       open(<Display />, `/gate-pass/${type}/display`);
       fireEvent.change(screen.getByLabelText('Requisition Letter No.'), { target: { value: '1000000020' } });
       fireEvent.click(screen.getByRole('button', { name: 'Search' }));
@@ -45,14 +45,16 @@ describe('Requisition Letter print form columns', () => {
       expect(letterText).toContain('Cable');
       expect(letterText).toContain('MTR');
       expect(letterText).not.toContain('Equipment No.');
+      expect(letterText).toContain('Material Condition');
       expect(letterText).not.toContain('Material Type');
       expect(letterText).not.toContain('10000136');
-      expect(letterText).not.toContain('DEFECTIVE');
+      expect(letterText).toContain('DEFECTIVE');
 
       expect(screen.getByText('Equipment No.')).toBeInTheDocument();
-      expect(screen.getByText('Material Type')).toBeInTheDocument();
+      expect(screen.getAllByText('Material Condition')).toHaveLength(2);
+      expect(within(letter!).getByRole('cell', { name: 'DEFECTIVE' })).toBeInTheDocument();
       expect(screen.getByText('10000136')).toBeInTheDocument();
-      expect(screen.getByText('DEFECTIVE')).toBeInTheDocument();
+      expect(screen.getAllByText('DEFECTIVE')).toHaveLength(2);
     });
   }
 });

@@ -21,9 +21,9 @@ describe('Gate Pass Display item data', () => {
       render(<MemoryRouter initialEntries={[`/gate-pass/${type}/display`]}><Routes><Route path="/gate-pass/:type/:tab" element={<GatePassScreen />} /></Routes></MemoryRouter>);
       fireEvent.click(await screen.findByRole('button', { name: 'View' }));
       expect(screen.getByLabelText('Equipment No. row 1')).toHaveValue('10000136');
-      expect(screen.getByLabelText('Material Type row 1')).toHaveValue('DEFECTIVE');
+      expect(screen.getByLabelText('Material Condition row 1')).toHaveValue('DEFECTIVE');
       expect(screen.getByLabelText('Equipment No. row 1')).toBeDisabled();
-      expect(screen.getByLabelText('Material Type row 1')).toBeDisabled();
+      expect(screen.getByLabelText('Material Condition row 1')).toBeDisabled();
     });
   }
 });

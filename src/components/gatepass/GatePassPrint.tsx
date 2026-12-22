@@ -28,9 +28,9 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
       </tbody></table>
       <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate)}</>}</p>
       <table className="w-full border-collapse">
-        <thead><tr>{['S.No', 'Material Code', 'Material Description', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
+        <thead><tr>{['S.No', 'Material Code', 'Material Description', 'Material Condition', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
         <tbody>{lines.map((r, i) => (
-          <tr key={i}><td className={cell}>{i + 1}</td><td className={cell}>{r?.code}</td><td className={cell}>{r?.desc}</td><td className={cell}>{r?.uom}</td><td className={cell}>{r?.qty}</td><td className={cell}>{r?.remarks}</td></tr>
+          <tr key={i}><td className={cell}>{i + 1}</td><td className={cell}>{r?.code}</td><td className={cell}>{r?.desc}</td><td className={cell}>{r?.materialType || ''}</td><td className={cell}>{r?.uom}</td><td className={cell}>{r?.qty}</td><td className={cell}>{r?.remarks}</td></tr>
         ))}</tbody>
       </table>
       <p className="my-3">Prepared By: {form.preparedBy}</p>

@@ -176,7 +176,7 @@ const RgpChangeScreen = () => {
             {errors.rows && <p className="mb-2 text-xs text-destructive">{errors.rows}</p>}
             <table className="w-full min-w-[900px] text-sm">
               <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
+                <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Condition</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
               </tr></thead>
               <tbody>{rows.map((r, i) => (
                 <tr key={i} className={`border-b last:border-0 ${hasMaterialData(r) ? '' : 'print:hidden'}`}>

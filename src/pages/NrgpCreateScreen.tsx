@@ -129,7 +129,7 @@ const NrgpCreateScreen = () => {
           {errors.rows && <p className="mb-2 text-xs text-destructive">{errors.rows}</p>}
           <table className="w-full min-w-[900px] text-sm">
             <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
-              <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Type</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
+              <th className="p-2 w-14">S.No.</th><th className="p-2">Material Code</th><th className="p-2">Material Description</th><th className="p-2 w-36">Equipment No.</th><th className="p-2 w-36">Material Condition</th><th className="p-2 w-28">UOM</th><th className="p-2 w-32">Quantity</th>
             </tr></thead>
             <tbody>{rows.map((r, i) => (
               <tr key={i} className={`border-b last:border-0 ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
@@ -137,7 +137,7 @@ const NrgpCreateScreen = () => {
                 <td className="p-2"><Input maxLength={40} value={r.code} list="sap-material-list" onChange={e => { const c = e.target.value; const m = getPlantMaterial(c, f.plant); setRows(rs => rs.map((x, j) => (j === i ? { ...x, code: c, ...(m ? { desc: m.desc.slice(0, 40), uom: m.uom } : {}) } : x))); }} /></td>
                 <td className="p-2"><Input maxLength={40} value={r.desc} onChange={e => setRow(i, 'desc', e.target.value)} /></td>
                   <td className="p-2"><EquipmentF4Cell label={`Equipment No. ${i + 1}`} value={r.equipmentNo} onChange={v => setRow(i, 'equipmentNo', v)} /></td>
-                  <td className="p-2"><MaterialTypeSelect label={`Material Type ${i + 1}`} value={r.materialType} onChange={v => setRow(i, 'materialType', v)} /></td>
+                  <td className="p-2"><MaterialTypeSelect label={`Material Condition ${i + 1}`} value={r.materialType} onChange={v => setRow(i, 'materialType', v)} /></td>
                 <td className="p-2"><Input maxLength={3} value={r.uom} onChange={e => setRow(i, 'uom', e.target.value)} /></td>
                 <td className="p-2">
                   <Input inputMode="numeric" maxLength={6} value={r.qty} onChange={e => setRow(i, 'qty', e.target.value.replace(/\D/g, ''))} />

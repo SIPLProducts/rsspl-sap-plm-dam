@@ -54,14 +54,14 @@ const GatePassFormView = ({ kind, form, rows, history, details, readOnly, showGp
         <table className="w-full text-sm">
           <thead><tr className="border-b text-left text-xs text-muted-foreground">
             <th className="p-1 w-10">S.No.</th><th className="p-1">Material Code</th><th className="p-1">Material Description</th>
-            {showItemDetails && <><th className="p-1 min-w-36 print:hidden">Equipment No.</th><th className="p-1 min-w-36 print:hidden">Material Type</th></>}
+            {showItemDetails && <th className="p-1 min-w-36 print:hidden">Equipment No.</th>}<th className="p-1 min-w-36">Material Condition</th>
             <th className="p-1 w-20">UOM</th><th className="p-1 w-20">Qty.</th><th className="p-1">Remarks</th>
           </tr></thead>
           <tbody>{rows.map((r, i) => ro && !hasMaterialData(r) ? null : (
             <tr key={i} className={`border-b ${hasMaterialData(r) ? '' : 'print:hidden'}`}>
               <td className="p-1 text-center">{i + 1}</td>
-              {(['code', 'desc', ...(showItemDetails ? ['equipmentNo', 'materialType'] as const : []), 'uom', 'qty', 'remarks'] as const).map(k => (
-                <td key={k} className={`p-1${k === 'equipmentNo' || k === 'materialType' ? ' print:hidden' : ''}`}>{k === 'uom' && !ro ? <OptionF4Input className="h-8" allowCustom value={r.uom} onChange={v => setRow(i, 'uom', v)} options={UOMS.map(u => ({ value: u }))} /> : <Input value={r[k] ?? ''} aria-label={k === 'equipmentNo' ? `Equipment No. row ${i + 1}` : k === 'materialType' ? `Material Type row ${i + 1}` : undefined} onChange={e => setRow(i, k, e.target.value)} disabled={k === 'equipmentNo' || k === 'materialType' || (k === 'remarks' ? readOnly : ro)}
+              {(['code', 'desc', ...(showItemDetails ? ['equipmentNo'] as const : []), 'materialType', 'uom', 'qty', 'remarks'] as const).map(k => (
+                <td key={k} className={`p-1${k === 'equipmentNo' ? ' print:hidden' : ''}`}>{k === 'uom' && !ro ? <OptionF4Input className="h-8" allowCustom value={r.uom} onChange={v => setRow(i, 'uom', v)} options={UOMS.map(u => ({ value: u }))} /> : <Input value={r[k] ?? ''} aria-label={k === 'equipmentNo' ? `Equipment No. row ${i + 1}` : k === 'materialType' ? `Material Condition row ${i + 1}` : undefined} onChange={e => setRow(i, k, e.target.value)} disabled={k === 'equipmentNo' || k === 'materialType' || (k === 'remarks' ? readOnly : ro)}
                   maxLength={k === 'qty' ? FIELD_LIMITS.qty : k === 'remarks' ? FIELD_LIMITS.remarks : k === 'uom' ? FIELD_LIMITS.uom : undefined} className="h-8" />}</td>
               ))}
             </tr>
