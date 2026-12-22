@@ -469,11 +469,12 @@ const WorkOrders = () => {
 
       {/* Selected Order Toolbar */}
       <Card className="glass-card" aria-label="Selected work order">
-        <CardContent className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
-          <div className="flex-1 min-w-0">
+        <CardContent className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 p-4">
+          <div className="shrink-0 sm:flex-1">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Selected Work Order</p>
-            <p className="text-sm font-medium font-mono text-primary break-all">{selectedOrder ?? 'None selected'}</p>
+            <p className="text-sm font-medium font-mono text-primary whitespace-nowrap">{selectedOrder ?? 'None selected'}</p>
           </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
           {selectedOrder && (
             <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(null)} aria-label="Clear selected work order">
               <X className="h-3.5 w-3.5 mr-1" /> Clear
@@ -569,6 +570,7 @@ const WorkOrders = () => {
               {!techCancelAvailable ? 'SAP action is not connected' : !selectedOrder ? 'Select a work order first' : 'Cancel the technical completion of the selected work order in SAP'}
             </TooltipContent>
           </UITooltip>
+          </div>
         </CardContent>
       </Card>
 
