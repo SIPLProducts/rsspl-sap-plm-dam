@@ -19,13 +19,15 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         {a && <div className="flex-1 text-center"><div className="text-sm font-bold">{a.company}</div><div>{a.address}</div></div>}
       </div>
       <h1 className="my-2 text-center text-base font-bold">{gatePassTitle(kind)}</h1>
-      <table className="w-full border-collapse"><tbody>
-        <tr><td className={cell}>Plant Name *: {form.plantName}</td><td className={cell}>Gate Pass No: {form.gpNo}</td></tr>
-        <tr><td className={cell}>Plant Code *: {form.plant}</td><td className={cell}>Date: {fmt(form.date)}</td></tr>
-        <tr><td colSpan={2} className={cell}>Department *: {form.department}</td></tr>
-        <tr><td className={cell}>Sending To: {form.address}</td><td className={cell}>Vehicle No: {form.vehicle}</td></tr>
-        <tr><td className={cell}>Purpose: {form.purpose}</td><td className={cell}>Reference Doc.No: {form.rlNo}</td></tr>
-      </tbody></table>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-2 py-2">
+        <div>Plant: {form.plant}</div><div>Date: {fmt(form.date)}</div>
+        <div>Plant Name: {form.plantName}</div><div>Gate Pass No: {form.gpNo}</div>
+        <div>Department: {form.department}</div><div>Reference Doc No.: {form.rlNo}</div>
+        <div>Maintenance Order No: {form.order}</div><div>Purchase Order No: {form.po}</div>
+        <div className="col-span-2">Vehicle No: {form.vehicle}</div>
+        <div className="col-span-2">Purpose: {form.purpose}</div>
+        <div className="col-span-2">Sending To: {form.address}</div>
+      </div>
       <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate)}</>}</p>
       <table className="w-full border-collapse">
         <thead><tr>{['S.No', 'Material Code', 'Material Description', 'Material Condition', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
