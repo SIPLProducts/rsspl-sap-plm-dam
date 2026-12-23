@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify:sap-release": "vitest run src/test/sapConfigRelease.test.ts src/test/sapUserManagementEndpoints.test.ts"
+    "verify:sap-login": "vitest run src/test/sapUserManagementEndpoints.test.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

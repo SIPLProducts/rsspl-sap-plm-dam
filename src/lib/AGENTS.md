@@ -34,6 +34,3 @@
 - Order Confirmation Display prefers the Display Order Confirmation API (active PUT on */dam/iw41/confirmation with ACTION=FETCH_DISPLAY; fallback by that name), grouping `confirmations` rows under the preceding operation row; Mass Fetch is used only when it is absent and never picks FETCH_DISPLAY.
 - Actual Data (Order Confirmation Display) reads via the Confirmation Detail API: active PUT on */dam/iw41/confirmation whose template action is FETCH_CONFIRMATION_DETAIL (fallback name 'actual data'), keeping template key casing; Display sends cancel blank.
 - Measuring Document Reverse API = active PUT to */mes_document/doc with a MEASDOC body; success only on TYPE=S, SAP MESSAGE shown as-is.
-
-# Environment sync
-- SAP API settings move between environments only as a configuration release (`src/config/sapConfigRelease.json`, rules in `src/lib/sapConfigReleaseCore.ts`, writes in `sapConfigReleaseSync.ts`): it carries no host, client, credential, middleware or timeout values, applies add/update only (matched by name+method on rows not tied to one SAP system, never delete or status), and is auto-applied only on a non-source environment once per newer release, because each environment has its own database and a `dist` copy never changes it.
