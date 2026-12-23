@@ -120,7 +120,8 @@ const Notifications = () => {
         const found = rows.some(row => stripLeadingZeros(row.NotificationNumber) === stripLeadingZeros(createdNotificationNumber));
         setCreationReadbackMessage(found ? '' : `SAP confirmed notification ${createdNotificationNumber}, but it is not yet visible in the SAP list. Refresh to check again.`);
       }
-      if (rows.length) toast.success(`Loaded ${rows.length} notifications from SAP`);
+      // The visible list confirms loading; do not compete with the operation
+      // confirmation carried from Create/Change. Read failures still alert.
       return { success: true, message: '', rows };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load notifications from SAP';

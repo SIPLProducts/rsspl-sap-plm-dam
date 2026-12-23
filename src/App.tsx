@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "next-themes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -135,7 +134,6 @@ const App = () => {
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem themes={["light","dark","glass"]} storageKey="app-look">
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
       <Sonner />
       <ConfirmDialogHost />
       <BrowserRouter>

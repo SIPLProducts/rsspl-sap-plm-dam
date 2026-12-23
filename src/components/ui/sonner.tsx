@@ -1,10 +1,23 @@
 import { useTheme } from "next-themes";
-import { Toaster as Sonner, toast } from "sonner";
+import { useEffect } from "react";
+import { Toaster as Sonner, toast, useSonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
+  const { toasts } = useSonner();
+
+  useEffect(() => {
+    // Retire older messages, not just their visible stack, so they cannot
+    // reappear when the newest message is dismissed or expires.
+    const active = new Set(toast.getToasts().map(item => item.id));
+    const latest = toasts.find(item => active.has(item.id));
+    if (!latest) return;
+    for (const item of toasts) {
+      if (item.id !== latest.id && active.has(item.id)) toast.dismiss(item.id);
+    }
+  }, [toasts]);
 
   return (
     <Sonner
@@ -20,6 +33,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
+      position="bottom-right"
+      visibleToasts={1}
+      closeButton
     />
   );
 };

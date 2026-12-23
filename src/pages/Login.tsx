@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { DEMO_ROLES, setCurrentRole, type RoleId } from '@/lib/roles';
 import plantEngineer from '@/assets/plant-maintenance-1.png';
 import plantGear from '@/assets/plant-gear.png';
@@ -121,7 +121,6 @@ const firstAllowedScreen = () => {
 
 const Login = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [userId, setUserId] = useState('');
@@ -177,19 +176,19 @@ const Login = () => {
         email, password, options: { emailRedirectTo: window.location.origin },
       });
       setIsLoading(false);
-      if (error) { toast({ title: 'Sign up failed', description: error.message, variant: 'destructive' }); return; }
+      if (error) { toast.error('Sign up failed', { description: error.message }); return; }
       if (!data.session) {
-        toast({ title: 'Check your email', description: 'Click the confirmation link, then sign in.' });
+        toast.info('Check your email', { description: 'Click the confirmation link, then sign in.' });
         setIsSignUp(false);
         return;
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setIsLoading(false);
-      if (error) { toast({ title: 'Sign in failed', description: error.message, variant: 'destructive' }); return; }
+      if (error) { toast.error('Sign in failed', { description: error.message }); return; }
     }
     setCurrentRole('ADMIN');
-    toast({ title: 'Login Successful', description: 'Welcome to SAP Plant Maintenance' });
+    toast.success('Login Successful', { description: 'Welcome to SAP Plant Maintenance' });
     navigate('/');
   };
 
@@ -197,12 +196,17 @@ const Login = () => {
     localStorage.removeItem('sap_session');
     localStorage.setItem('demo_session', '1');
     setCurrentRole(roleId);
+    let savingUnavailable = false;
     if (roleId === 'ADMIN') {
       if (!(await ensureDemoAdminSession(true))) {
-        toast({ title: 'Saving settings unavailable', description: 'Admin sign-in for saving could not be started.', variant: 'destructive' });
+        savingUnavailable = true;
       }
     }
-    toast({ title: `Logged in as ${roleName}`, description: 'Demo session started' });
+    if (savingUnavailable) {
+      toast.warning(`Logged in as ${roleName}`, { description: 'Demo session started, but saving settings is unavailable because admin sign-in could not be started.' });
+    } else {
+      toast.success(`Logged in as ${roleName}`, { description: 'Demo session started' });
+    }
     navigate('/');
   };
 

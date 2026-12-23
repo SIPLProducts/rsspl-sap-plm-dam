@@ -1227,7 +1227,6 @@ const CreateNotification = () => {
             console.warn('SAP Change Notification succeeded, but GET verification did not match yet:', verification.reason);
           }
 
-          toast.success(msgText || `Notification #${editNotifNumber} updated successfully in SAP!`, { duration: 8000 });
           navigate(`/notifications${editNotifNumber ? `?new=${editNotifNumber}` : ''}`, {
             state: {
               creationMessage: msgText || `Notification #${editNotifNumber} updated successfully in SAP`,
