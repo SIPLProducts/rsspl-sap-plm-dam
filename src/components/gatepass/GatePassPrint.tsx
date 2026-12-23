@@ -21,7 +21,9 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
           .gate-pass-print .gate-pass-people > div { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
         }
         @media print {
-        .gate-pass-print { font-size: 14px; line-height: 1.625; }
+        .gate-pass-print { display: flex; flex-direction: column; min-height: 296mm; font-size: 14px; line-height: 1.625; }
+        .gate-pass-print > * { flex-shrink: 0; }
+        .gate-pass-print .gate-pass-signatures { margin-top: auto; break-inside: avoid; }
         .gate-pass-print .gate-pass-company { font-size: 16px; }
         .gate-pass-print .gate-pass-address { font-size: 12px; }
         .gate-pass-print h1 { font-size: 14px; }
@@ -49,7 +51,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         ))}</tbody>
       </table>
       {details && <div className="gate-pass-people"><SapDocumentPeople details={details} requesterNameSource="preparedBy" hideHodUserAndRemarks /></div>}
-      <table className="w-full border-collapse"><tbody><tr>
+      <table className="gate-pass-signatures w-full border-collapse"><tbody><tr>
         {[...STAGES.map((s, i) => ({ label: s.label, name: history[s.key].name || [details?.gpLevel1Name, details?.gpLevel2Name, details?.gpLevel3Name][i] || '', date: fmt(history[s.key].date) || fmt([details?.gpLevel1Date, details?.gpLevel2Date, details?.gpLevel3Date][i]) })), { label: 'Receiver', name: '', date: '' }].map(s => (
           <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>
         ))}
