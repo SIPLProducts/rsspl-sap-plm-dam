@@ -79,7 +79,7 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'ORT01'], size: 'xs' },
     { label: 'CO Area', aliases: ['KOKRS'], size: 'xs' },
   ] },
-  { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM'), s('Order Reference', 'LAST_ORDER', 'LAST_ORD'), s('MaintItem', 'WAPOS'), s('Completion Date', 'COMPL_DATE')] },
+  { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL', 'MNTPLAN'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM', 'CALL_NO'), s('Order Reference', 'LAST_ORDER', 'LAST_ORD'), s('MaintItem', 'WAPOS', 'MAINTITEM'), s('Completion Date', 'COMPL_DATE', 'PRODUCTION_FINISH_DATE')] },
   { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY', 'TASK_LIST_TYPE'), s('Task List Group', 'PLNNR', 'TASK_LISTGRP'), s('Group Counter', 'PLNAL', 'GROUP_COUNTER')] },
   { key: 'sap-admin', tab: 'control', title: 'Administrative data', layout: 'sap-rows', slots: [
     { label: 'Entered By', aliases: ['ERNAM', 'ENTERED_BY'], size: 'sm' },

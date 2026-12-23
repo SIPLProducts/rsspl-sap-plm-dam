@@ -1207,8 +1207,8 @@ const CreateWorkOrder = () => {
       // Description boxes are filled by lookups/SAP only; locked so users cannot type in them (values and payloads unchanged).
       const lockedText = slot.aliases.some(a => ['PLTXT', 'TPLNR_DESCRIPTION', 'EQKTX', 'EQUNR_DESCRIPTION'].includes(a.toUpperCase()));
       if (lockedText) return <fieldset key={`${section.key}-${index}`} disabled className="m-0 min-w-0 border-0 p-0 [&_input]:bg-muted [&_input]:opacity-100 [&_input]:cursor-not-allowed">{field ? renderHeaderField(field, `${section.key}-${index}`) : <div className="work-order-field"><Label htmlFor={`work-order-sap-${section.key}-${index}`} className="text-xs">{slot.label}</Label><WorkOrderDraftInput id={`work-order-sap-${section.key}-${index}`} label={slot.label} value={uiFields[slot.aliases[0].toUpperCase()] ?? (() => { const r = pickByAliases(liveSource, slot.aliases); return r === undefined || typeof r === 'object' ? '' : String(r); })()} onChange={() => undefined} /></div>}</fieldset>;
-      if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`)}</div>;
-      const raw = uiFields[slot.aliases[0].toUpperCase()] ?? pickByAliases(liveSource, slot.aliases);
+      if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`, section.tab === 'planning' ? slot.aliases : undefined)}</div>;
+      const raw = uiFields[slot.aliases[0].toUpperCase()] ?? (isEditMode && section.tab === 'planning' ? pickByAliases(liveDetails, slot.aliases) : undefined) ?? pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
       const draftKey = slot.aliases[0].toUpperCase();
       const id = `work-order-sap-${section.key}-${index}`;
@@ -1261,12 +1261,15 @@ const CreateWorkOrder = () => {
     </div>{tables}</>;
     return <>{sections}{tables}{extras}</>;
   };
-  const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string) => {
+  const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string, planningAliases?: string[]) => {
               const binding = headerBindings[field.key];
               const identity = isEditMode && ['AUFNR', 'NUMBER'].includes(field.key.toUpperCase());
               const uiOnly = field.path.startsWith('ui.');
               const draftKey = identity ? 'ORDER_ID' : field.key.toUpperCase();
-              const value = identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? headerValue(field.key);
+              // Planning aliases are read-only bindings; edits still use the configured write key.
+              const planningLive = isEditMode && planningAliases && !(field.key in hydrationOverlays.current) && !(draftKey in uiFields)
+                ? pickByAliases(liveDetails, planningAliases) : undefined;
+              const value = planningLive ?? (identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? headerValue(field.key));
               const onChange = (next: string) => { if (field.key.toUpperCase() === 'SWERK') swerkTouched.current = true; return identity || uiOnly ? changeUiField(draftKey, next) : binding
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next)); };
