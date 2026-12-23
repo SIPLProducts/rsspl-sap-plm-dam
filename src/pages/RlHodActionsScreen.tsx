@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
@@ -30,6 +31,7 @@ const STATE_LABEL = { approved: 'Approved', rejected: 'Rejected', pending: 'Pend
 
 const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack(`/gate-pass/${type}`);
   const gp = type === 'rgp' ? 'RGP' : 'NRGP';
   const title = type === 'rgp' ? 'REQUISITION LETTER RETURNABLE GATE PASS' : 'REQUISITION LETTER NON-RETURNABLE GATE PASS';
   const [rlNo, setRlNo] = useState('');
@@ -70,7 +72,7 @@ const RlHodActionsScreen = ({ type }: { type: 'rgp' | 'nrgp' }) => {
   const backToList = () => { setRec(null); setMsg(''); setRemarks(''); };
   const goBack = () => {
     if (busyRef.current || searching) return;
-    if (rec) backToList(); else navigate(`/gate-pass/${type}`);
+    if (rec) backToList(); else returnToPrevious();
   };
 
   const search = async () => {

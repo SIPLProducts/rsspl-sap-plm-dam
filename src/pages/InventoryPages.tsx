@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 // Inventory & Procurement pages
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,12 +52,13 @@ export const Permits = () => {
 
 export const CreatePermit = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/permits');
   return (
     <div className="space-y-6">
       <PageHeader title="Create Permit">
         <Button variant="teal"><Printer className="h-4 w-4 mr-1" /> Print</Button>
         <Button variant="success" onClick={() => { toast.success('Permit created (mock)'); navigate('/permits'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/permits')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -504,6 +506,7 @@ const blankPRRow = (idx: number): PRRowState => ({
 
 export const CreatePurchaseRequisition = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/purchase-requisition');
   const [bsart, setBsart] = useState('VNB');
   const [items, setItems] = useState<PRRowState[]>([blankPRRow(0)]);
   const [saving, setSaving] = useState(false);
@@ -556,7 +559,7 @@ export const CreatePurchaseRequisition = () => {
     <div className="space-y-6">
       <PageHeader title="Create Purchase Requisition" description="Create a new purchase requisition">
         <Button variant="success" onClick={handleSave} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
-        <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader className="pb-2"><CardTitle className="text-sm">Header Data</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -732,6 +735,7 @@ const LiveChangePR = ({ initialDetail, onClose, onSaved }: {
 
 export const ChangePurchaseRequisition = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/purchase-requisition');
   const { prNumber } = useParams();
   const pr = mockPurchaseRequisitions.find(p => p.PRNumber === prNumber);
   const [status, setStatus] = useState(pr?.Status || 'N');
@@ -772,7 +776,7 @@ export const ChangePurchaseRequisition = () => {
     return (
       <div className="space-y-6">
         <PageHeader title={`Loading PR ${prNumber}…`} description="Fetching from SAP">
-          <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back</Button>
+          <Button variant="outline" onClick={returnToPrevious}>Back</Button>
         </PageHeader>
       </div>
     );
@@ -782,7 +786,7 @@ export const ChangePurchaseRequisition = () => {
     return (
       <LiveChangePR
         initialDetail={liveDetail}
-        onClose={() => navigate('/purchase-requisition')}
+        onClose={returnToPrevious}
         onSaved={() => reloadLive()}
       />
     );
@@ -791,7 +795,7 @@ export const ChangePurchaseRequisition = () => {
   if (!pr) return (
     <div className="space-y-6">
       <PageHeader title="PR Not Found" description={liveError || `Purchase requisition ${prNumber} not found`}>
-        <Button variant="outline" onClick={() => navigate('/purchase-requisition')}>Back to List</Button>
+        <Button variant="outline" onClick={returnToPrevious}>Back to List</Button>
       </PageHeader>
     </div>
   );
@@ -819,7 +823,7 @@ export const ChangePurchaseRequisition = () => {
         {canApprove && <Button onClick={handleApprove} className="bg-green-600 hover:bg-green-700 text-white border-0 text-xs h-9">✓ Approve</Button>}
         {canReject && <Button onClick={handleReject} variant="destructive" className="text-xs h-9">✗ Reject</Button>}
         <Button variant="success" onClick={() => { toast.success(`PR ${pr.PRNumber} saved (mock)`); navigate('/purchase-requisition'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/purchase-requisition')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       {/* Header Data */}

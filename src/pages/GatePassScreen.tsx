@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useEffect, useRef, useState } from 'react';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from '@/lib/sapConfig';
 import { fetchGatePassList, findGatePassListConfig, gatePassHistory, type GatePassListRecord } from '@/lib/sapGatePassList';
@@ -76,6 +77,7 @@ const Header = ({ kind, tab, back }: { kind: GatePassKind; tab?: string; back: (
 const GatePassScreen = () => {
   const { type, tab } = useParams();
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack(`/gate-pass/${type}`);
   const kind = kindFromSlug(type);
   const [step, setStep] = useState<1 | 2>(1);
   const [lookup, setLookup] = useState('');
@@ -124,7 +126,7 @@ const GatePassScreen = () => {
   const base = `/gate-pass/${type}`;
   const back = () => {
     if (step === 2) { setStep(1); setErrors([]); setError(''); }
-    else navigate(base);
+    else returnToPrevious();
   };
 
   if (!tab) return <GatePassDashboard kind={kind} />;

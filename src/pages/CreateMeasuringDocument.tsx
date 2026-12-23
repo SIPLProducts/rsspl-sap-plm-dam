@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, type ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ const ReadText = ({ children }: { children?: ReactNode }) => (
 
 const CreateMeasuringDocument = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/measuring-documents');
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const [init, setInit] = useState(() => ({
@@ -134,7 +136,7 @@ const CreateMeasuringDocument = () => {
     <div className="space-y-4">
       <PageHeader title="Create Measurement Document: Initial screen" description="Enter a measuring point to continue">
         <Button onClick={goNext} className="gradient-primary border-0 text-white"><ArrowRight className="h-4 w-4 mr-1" /> Continue</Button>
-        <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); goNext(); }}>
         <Card className="glass-card px-4 py-2">
@@ -174,7 +176,7 @@ const CreateMeasuringDocument = () => {
       <PageHeader title="Create Measuring Document" description="General Data">
         <Button variant="success" onClick={save} disabled={saving || Boolean(docNo)} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}</Button>
         <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
-        <Button variant="outline" onClick={() => navigate('/measuring-documents')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       <div className="max-w-3xl space-y-4">

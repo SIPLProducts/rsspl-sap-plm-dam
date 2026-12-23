@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { displayFieldLabel } from '@/lib/sapFieldLabels';
 import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
 import { RingSpinner } from '@/components/shared/RingSpinner';
@@ -184,6 +185,7 @@ const loadWorkingChangeTemplate = (): Record<string, unknown> | null => {
 
 const CreateNotification = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/notifications');
   const { isReadOnly } = useRole();
   const [searchParams] = useSearchParams();
   const { notificationNumber } = useParams();
@@ -1858,8 +1860,9 @@ const CreateNotification = () => {
           {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />}
           {saving ? 'Saving...' : 'Save'}
         </Button>
-        <Button variant="outline" onClick={() => { if (location.key !== 'default') navigate(-1); else navigate('/notifications'); }}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}
+        {isLocked && <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Close</Button>}
       </div>
 
       <NotificationHeader {...headerValues} companyCode={fetchedCompanyCode ?? headerValues.companyCode} type={notifType} description={description} maintPlant={maintPlant} />

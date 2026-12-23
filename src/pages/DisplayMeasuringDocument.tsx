@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -31,6 +32,7 @@ const Txt = ({ v }: { v: string }) => <span className="text-sm text-foreground">
 
 const DisplayMeasuringDocument = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/measuring-documents');
   const [params] = useSearchParams();
   const [docNo] = useState(params.get('doc') ?? '');
   const [loading, setLoading] = useState(false);
@@ -57,7 +59,7 @@ const DisplayMeasuringDocument = () => {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title="Display Measurement Document" description={docNo ? `Document ${docNo}` : "Measurement document details from SAP"}>
-        <Button variant="outline" onClick={() => navigate('/measuring-documents')}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
+        <Button variant="outline" onClick={returnToPrevious}><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
       </PageHeader>
       {(loading || error || !docNo) && (
         <div className="rounded-xl border bg-card p-4 text-sm">

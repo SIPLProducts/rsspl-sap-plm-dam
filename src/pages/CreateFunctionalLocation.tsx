@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,6 +58,7 @@ const findChangeFunctionalLocationConfig = (configs: SapApiConfig[]) => {
 
 const CreateFunctionalLocation = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/functional-locations');
   const location = useLocation();
   const { locationId: routeLocationId } = useParams();
   const isEditMode = Boolean(routeLocationId);
@@ -483,7 +485,7 @@ const CreateFunctionalLocation = () => {
         ) : (
           <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
         )}
-        <Button variant="outline" onClick={() => navigate('/functional-locations')}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Close' : 'Cancel'}</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Close' : 'Cancel'}</Button>
       </PageHeader>
       <fieldset disabled={isDisplayMode} className="min-w-0 space-y-6">
 

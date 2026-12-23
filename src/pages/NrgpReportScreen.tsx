@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ const RangeField = ({ label, low, high, onLow, onHigh, type = 'text', max, list,
 
 const NrgpReportScreen = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/gate-pass/nrgp');
   const [f, setF] = useState<RgpReportFilters>(EMPTY_REPORT_FILTERS);
   const [loading, setLoading] = useState(false);
   const [records, setRecords] = useState<RgpRecord[] | null>(null);
@@ -59,7 +61,7 @@ const NrgpReportScreen = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/gate-pass/nrgp')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={returnToPrevious} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
           <div>
             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">REQUISITION LETTER NON-RETURNABLE GATE PASS — REPORT</h1>
             <p className="text-sm text-muted-foreground">Search requisition letters</p>

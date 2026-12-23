@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
@@ -31,6 +32,7 @@ const Item = ({ label, value }: { label: string; value: string }) => (
 
 const NrgpDisplayScreen = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/gate-pass/nrgp');
   const [params] = useSearchParams();
   const initialRl = (params.get('rl') || '').replace(/\D/g, '').slice(0, 10);
   const [rlNo, setRlNo] = useState(initialRl);
@@ -68,7 +70,7 @@ const NrgpDisplayScreen = () => {
   useEffect(() => { void loadList(); }, []);
   const select = (r: RgpRecord) => { setRec(r); setRlNo(r.rlNo); setMsg(''); window.scrollTo({ top: 0 }); };
   const backToList = () => { setRec(null); setMsg(''); };
-  const goBack = () => { if (rec) backToList(); else navigate('/gate-pass/nrgp'); };
+  const goBack = () => { if (rec) backToList(); else returnToPrevious(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (initialRl) { setRlNo(initialRl); void search(initialRl); } }, [initialRl]);
 

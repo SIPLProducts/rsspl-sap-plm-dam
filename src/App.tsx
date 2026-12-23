@@ -14,6 +14,7 @@ import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings } from "./lib
 
 // Pages
 import { AuthGate } from "./components/AuthGate";
+import { AppNavigationProvider } from "./hooks/useAppBack";
 
 const RlHodActionsScreen = lazy(() => import("./pages/RlHodActionsScreen"));
 const GatePass = lazy(() => import("./pages/GatePass"));
@@ -138,6 +139,7 @@ const App = () => {
       <Sonner />
       <ConfirmDialogHost />
       <BrowserRouter>
+        <AppNavigationProvider>
         <Suspense fallback={<PageLoadingSkeleton />}>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -275,6 +277,7 @@ const App = () => {
           } />
         </Routes>
         </Suspense>
+        </AppNavigationProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

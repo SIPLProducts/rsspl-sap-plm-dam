@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,6 +55,7 @@ const emptyState = (fields: FieldDef[]) =>
 
 const CreateWorkCentre = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/work-centres');
   const { arbpl: routeArbpl } = useParams();
   const [params] = useSearchParams();
   const isEdit = Boolean(routeArbpl);
@@ -273,7 +275,7 @@ const CreateWorkCentre = () => {
             {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save
           </Button>
         )}
-        <Button variant="outline" onClick={() => navigate('/work-centres')}><X className="h-4 w-4 mr-1" /> {isDisplay ? 'Close' : 'Cancel'}</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> {isDisplay ? 'Close' : 'Cancel'}</Button>
       </PageHeader>
 
       {loading && (

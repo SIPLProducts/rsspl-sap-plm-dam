@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { calculateOperationWork } from '@/components/work-orders/workOrderOperationWork';
 import { WORK_ORDER_MALFUNCTION_FIELDS } from '@/lib/workOrderMalfunctionPayload';
 import { RingSpinner } from '@/components/shared/RingSpinner';
@@ -244,6 +245,7 @@ const CreateWorkOrder = () => {
   const isDisplayMode = isEditMode && location.pathname.endsWith('/display');
   const passedWorkOrder = (location.state as { workOrder?: WorkOrder } | null)?.workOrder;
   const closeTarget = (location.state as { returnTo?: string } | null)?.returnTo === '/notifications' ? '/notifications' : '/work-orders';
+  const returnToPrevious = useAppBack(closeTarget);
   const notificationPrefill = isEditMode ? null : (location.state as { fromNotification?: WorkOrderPrefill } | null)?.fromNotification ?? null;
   const decodedOrderNumber = useMemo(() => decodeURIComponent(orderNumber || ''), [orderNumber]);
   const [releaseAvailable, setReleaseAvailable] = useState(false);
@@ -1301,9 +1303,9 @@ const CreateWorkOrder = () => {
           </dl>
         )}
         <div className="work-order-heading-actions flex flex-wrap items-center justify-end gap-2">
-        {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={() => navigate(closeTarget)}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
+        {isDisplayMode ? <div className="flex flex-wrap items-center gap-2">{decodedOrderNumber && <Button variant="default" onClick={() => navigate(`/work-orders/${encodeURIComponent(decodedOrderNumber)}`)}>Change</Button>}<Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Close</Button></div> : <div className="flex flex-wrap items-center gap-2">
           <Button variant="success" onClick={handleSave} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} {saving ? 'Saving...' : 'Save'}</Button>
-          <Button variant="outline" onClick={() => { if (location.key !== 'default') navigate(-1); else navigate(closeTarget); }} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+          <Button variant="outline" onClick={returnToPrevious} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}</div>
       </div>
       {isEditMode && isTechnicallyCompletedStatus(headerValue('TXT04')) && (

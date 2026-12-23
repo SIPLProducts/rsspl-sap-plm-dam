@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { Fragment, useRef, useState } from 'react';
 import { Search, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,6 +26,7 @@ const sapMessage = (body: unknown): string => {
 };
 
 const OrderConfirmationCancel = () => {
+  const returnToPrevious = useAppBack('/work-orders');
   const [order, setOrder] = useState('');
   const [data, setData] = useState<ConfirmationOverview | null>(null);
   const [error, setError] = useState('');
@@ -109,6 +111,7 @@ const OrderConfirmationCancel = () => {
       <div className="glass-card overflow-hidden rounded-lg border">
         <h1 className="border-b bg-muted/40 px-4 py-3 text-lg font-bold italic tracking-tight sm:text-xl">Cancel PM Order Confirmation: Operation Overview</h1>
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <Button variant="outline" onClick={returnToPrevious} disabled={cancelling || loading}>Close</Button>
           <Label htmlFor="oc-cancel-order" className="w-16">Order</Label>
           <div className="flex">
             <Input id="oc-cancel-order" className="w-44 rounded-r-none font-mono" disabled={cancelling} maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />

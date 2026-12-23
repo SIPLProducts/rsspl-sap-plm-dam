@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { Fragment, useRef, useState } from 'react';
 import { Search, FileText } from 'lucide-react';
 import ActualDataView from '@/components/order-confirmation/ActualDataView';
@@ -12,6 +13,7 @@ import { buildConfirmationOverview, buildFetchDisplayOverview, recordTypeText, t
 
 
 const OrderConfirmationDisplay = () => {
+  const returnToPrevious = useAppBack('/work-orders');
   const [order, setOrder] = useState('');
   const [data, setData] = useState<ConfirmationOverview | null>(null);
   const [error, setError] = useState('');
@@ -55,6 +57,7 @@ const OrderConfirmationDisplay = () => {
       <div className="glass-card overflow-hidden rounded-lg border">
         <h1 className="border-b bg-muted/40 px-4 py-3 text-lg font-bold italic tracking-tight sm:text-xl">Display PM Order Confirmation: Confirmation Overview</h1>
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <Button variant="outline" onClick={returnToPrevious} disabled={loading}>Close</Button>
           <Label htmlFor="oc-display-order" className="w-16">Order</Label>
           <div className="flex">
             <Input id="oc-display-order" className="w-44 rounded-r-none font-mono" maxLength={12} value={order} onChange={e => setOrder(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && load()} />

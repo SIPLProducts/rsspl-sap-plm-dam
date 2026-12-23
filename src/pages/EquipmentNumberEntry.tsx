@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button';
 
 export default function EquipmentNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/equipment');
   const [number, setNumber] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -22,6 +24,7 @@ export default function EquipmentNumberEntry({ mode }: { mode: 'edit' | 'display
         <Label htmlFor="equipment-number-entry" className="text-xs">Equipment number</Label>
         <Input id="equipment-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter equipment number" />
       </div>
+      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
       <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
     </form>
   </div>;

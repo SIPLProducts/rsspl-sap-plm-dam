@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 // Planning & Configuration pages - combined for brevity
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -68,11 +69,12 @@ export const Characteristics = () => {
 
 export const CreateCharacteristic = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/characteristics');
   return (
     <div className="space-y-6">
       <PageHeader title="Create Characteristic">
         <Button variant="success" onClick={() => { toast.success('Created (mock)'); navigate('/characteristics'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/characteristics')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -123,12 +125,13 @@ export const BOMPage = () => {
 
 export const CreateBOM = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/bom');
   const [items, setItems] = useState([{ ItemNumber: '0010', ItemCategory: '', Material: '', Description: '', UOM: 'EA', Quantity: 1 }]);
   return (
     <div className="space-y-6">
       <PageHeader title="Create BOM">
         <Button variant="success" onClick={() => { toast.success('BOM created (mock)'); navigate('/bom'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/bom')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -321,6 +324,7 @@ export const ClassManagement = () => {
 
 export const CreateClass = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/classes');
   const [form, setForm] = useState<CreateClassMasterInput>({
     KLASSE_D: '', KLASSENART: '', KLSTATUS: '', KLASSENGR: '',
     VALID_FROM: '', VALID_TO: '', DESC: '', char: [{ NAME_CHAR: '' }],
@@ -373,7 +377,7 @@ export const CreateClass = () => {
     <div className="space-y-6">
       <PageHeader title="Create Class">
         <Button variant="success" onClick={submitClass} disabled={saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
-        <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -397,6 +401,7 @@ export const CreateClass = () => {
 
 export const ChangeClass = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/classes');
   const [searchParams] = useSearchParams();
   const classNumber = searchParams.get('classNumber') ?? '';
   const classType = searchParams.get('classType') ?? '';
@@ -479,7 +484,7 @@ export const ChangeClass = () => {
     <div className="space-y-6">
       <PageHeader title="Change Class">
         <Button variant="success" onClick={submitChange} disabled={loading || saving}>{saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />} Save</Button>
-        <Button variant="outline" onClick={() => navigate('/classes')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       {loading ? <Card className="glass-card"><CardContent className="p-8 text-center text-sm"><RingSpinner className="h-4 w-4 mr-2 inline " />Loading class data from SAP...</CardContent></Card> : <>
         <Card className="glass-card"><CardContent className="pt-6"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -521,11 +526,12 @@ export const MaintenancePlans = () => {
 
 export const CreateMaintenancePlan = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/maintenance-plans');
   return (
     <div className="space-y-6">
       <PageHeader title="Create Maintenance Plan">
         <Button variant="success" onClick={() => { toast.success('Plan created (mock)'); navigate('/maintenance-plans'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/maintenance-plans')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -609,6 +615,7 @@ export const TaskLists = () => {
 
 export const CreateTaskList = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/task-lists');
   const [form, setForm] = useState<TaskListForm>(() => ({ ...loadCreateTaskListTemplate(), CreatedDate: new Date().toISOString().slice(0, 10) }));
   const [saving, setSaving] = useState(false);
 
@@ -678,7 +685,7 @@ export const CreateTaskList = () => {
     <div className="space-y-6">
       <PageHeader title="Create Task List">
         <Button variant="success" onClick={handleSaveTaskList} disabled={saving}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>
-        <Button variant="outline" onClick={() => navigate('/task-lists')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardContent className="pt-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,7 @@ import { Factory } from 'lucide-react';
 
 export default function WorkCenterNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/work-centres');
   const [arbpl, setArbpl] = useState('');
   const [werks, setWerks] = useState('');
   const submit = (event: FormEvent) => {
@@ -33,6 +35,7 @@ export default function WorkCenterNumberEntry({ mode }: { mode: 'edit' | 'displa
         <Label htmlFor="wc-plant" className="text-xs">Plant — optional</Label>
         <Input id="wc-plant" value={werks} onChange={e => setWerks(e.target.value)} placeholder="Enter plant" />
       </div>
+      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
       <Button type="submit" className="w-full" disabled={!arbpl.trim()}>Open</Button>
     </form>
   </div>;

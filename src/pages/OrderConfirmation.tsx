@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { orderConfirmationStatus } from '@/lib/orderConfirmationStatus';
 import { buildMassCreatePayload, parseMassCreateResponse, pickMassCreateConfig } from '@/lib/orderConfirmationMassCreate';
 import { callSapViaProxy } from '@/lib/sapConfig';
@@ -58,6 +59,7 @@ const toDateInputValue = (value: unknown) => {
 
 const OrderConfirmation = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/work-orders');
   const [createConfig, setCreateConfig] = useState<SapApiConfig | undefined>(() => findCreateConfig());
   const configuredFields = getConfiguredOrderConfirmationFields(createConfig);
   const [form, setForm] = useState<OrderConfirmationForm>(() => loadWorkingOrderConfirmationTemplate(createConfig));
@@ -397,7 +399,7 @@ const OrderConfirmation = () => {
     <div className="space-y-6">
       <PageHeader title="Order Confirmation" description="Confirm completed work order operations">
         {stage === 'lines' && <Button variant="success" onClick={handleSave} disabled={saving || selectedLines.size === 0}><Save className="h-4 w-4 mr-1" /> {saving ? 'Saving...' : 'Save'}</Button>}
-        <Button variant="outline" onClick={() => navigate('/work-orders')} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious} disabled={saving}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
 
       {stage === 'start' ? (

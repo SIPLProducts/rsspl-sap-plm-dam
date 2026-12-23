@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { notificationModePath } from '@/components/shared/NotificationModeTabs';
 /** Edit or Display opened without a number: ask for one, then open that mode. */
 export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/notifications');
   const [number, setNumber] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -24,6 +26,7 @@ export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'disp
         <Label htmlFor="notification-number-entry" className="text-xs">Notification number</Label>
         <Input id="notification-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter notification number" />
       </div>
+      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
       <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
     </form>
   </div>;

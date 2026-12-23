@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,7 @@ import { MapPin } from 'lucide-react';
 
 export default function FunctionalLocationNumberEntry({ mode }: { mode: 'edit' | 'display' }) {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/functional-locations');
   const [value, setValue] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -26,6 +28,7 @@ export default function FunctionalLocationNumberEntry({ mode }: { mode: 'edit' |
         <Label htmlFor="floc-entry" className="text-xs">Functional location</Label>
         <Input id="floc-entry" value={value} onChange={e => setValue(e.target.value)} placeholder="Enter functional location" />
       </div>
+      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
       <Button type="submit" className="w-full" disabled={!value.trim()}>Open</Button>
     </form>
   </div>;

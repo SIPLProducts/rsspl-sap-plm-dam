@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalibrationPrintForm, type CalibrationValues } from '@/components/calibration/CalibrationPrintForm';
@@ -19,6 +20,7 @@ import {
 
 const CalibrationCertificate = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/calibration');
   const [params] = useSearchParams();
   const [head, setHead] = useState({ plant: params.get('plant') || '', order: params.get('order') || '', lot: params.get('lot') || '' });
   const [type, setType] = useState<CalibrationType>('pressure-gauge');
@@ -33,7 +35,7 @@ const CalibrationCertificate = () => {
   const goBack = () => {
     if (loading) return;
     if (loaded) { setLoaded(false); orderInput.current?.focus(); }
-    else navigate('/calibration');
+    else returnToPrevious();
   };
   const fetchFromSap = async () => {
     if (loading) return;

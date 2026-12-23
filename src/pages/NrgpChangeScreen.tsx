@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
@@ -33,6 +34,7 @@ const Field = ({ label, error, children, required }: { label: string; error?: st
 
 const NrgpChangeScreen = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/gate-pass/nrgp');
   const [rlNo, setRlNo] = useState('');
   const [searching, setSearching] = useState(false);
   const [notFound, setNotFound] = useState('');
@@ -61,7 +63,7 @@ const NrgpChangeScreen = () => {
     if (busy.current || searching || !(await confirmLeave())) return;
     if (rec) {
       setRec(null); setF(null); setRows([]); setBaseline(''); setErrors({}); setNotFound('');
-    } else navigate('/gate-pass/nrgp');
+    } else returnToPrevious();
   };
 
   const load = (r: RgpRecord) => {

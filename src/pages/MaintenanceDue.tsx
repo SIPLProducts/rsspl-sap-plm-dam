@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ const statusChartColors: Record<string, string> = { Overdue: 'hsl(0, 70%, 55%)',
 
 const MaintenanceDue = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [frequencyFilter, setFrequencyFilter] = useState<string>('all');
@@ -82,7 +84,7 @@ const MaintenanceDue = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Scheduled Maintenance Due" description="Preventive maintenance schedule and due items">
-        <Button variant="outline" onClick={() => navigate('/')}>
+        <Button variant="outline" onClick={returnToPrevious}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back to Dashboard
         </Button>
       </PageHeader>

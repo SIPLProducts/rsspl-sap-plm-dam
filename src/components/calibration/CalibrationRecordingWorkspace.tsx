@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useAppBack } from '@/hooks/useAppBack';
 import { AlertCircle, ArrowLeft, ClipboardCheck, Download, Eye, ListChecks, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +27,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
   loadCharacteristics?: typeof fetchLotCharacteristics;
   loadDecision?: typeof fetchUsageDecisionDetail;
 }) {
-  const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/calibration');
   const [filters, setFilters] = useState<RecordingFilters>({ plant: '', fromDate: '', toDate: '', inspectionType: '14' });
   const operation = '0010';
   const [rows, setRows] = useState<CalibrationLot[]>([]);
@@ -113,7 +113,7 @@ export function CalibrationRecordingWorkspace({ decision = false, loadLots = dec
   };
   const field = (label: string, value: string, editable = false, onChange?: (value: string) => void) => <div className="min-w-0 space-y-1.5" key={label}><Label htmlFor={`ud-${label.replace(/ /g, '-')}`}>{label}</Label><Input id={`ud-${label.replace(/ /g, '-')}`} value={value} readOnly={!editable} disabled={!selected || detailLoading} className={!editable ? 'bg-muted/50' : ''} onChange={e => onChange?.(e.target.value)} /></div>;
   return <div className="calibration-data-tables min-w-0 space-y-6">
-    <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="flex items-center gap-2 text-2xl font-bold"><Icon className="h-6 w-6 text-primary" />{title}</h1><Button variant="outline" onClick={() => navigate('/calibration')}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="flex items-center gap-2 text-2xl font-bold"><Icon className="h-6 w-6 text-primary" />{title}</h1><Button variant="outline" onClick={returnToPrevious}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button></header>
     <section aria-label="Inspection lot filters" className="grid gap-4 border-y border-border py-5 sm:grid-cols-2 xl:grid-cols-5">
       <div className="space-y-1.5"><Label htmlFor="cal-plant">Plant</Label><CalibrationPlantInput value={filters.plant} onChange={plant => updateFilter('plant', plant)} onSelect={plant => updateFilter('plant', plant.code)} /></div>
       <div className="space-y-1.5"><Label htmlFor="cal-from">From Date</Label><CalibrationRecordingDate id="cal-from" value={filters.fromDate} onChange={date => updateFilter('fromDate', date)} /></div>

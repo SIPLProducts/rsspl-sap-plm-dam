@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +67,7 @@ const mapEquipmentToForm = (item: Partial<Equipment> | Record<string, unknown>) 
 
 const CreateEquipment = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/equipment');
   const location = useLocation();
   const { equipmentNumber } = useParams();
   const isEditMode = Boolean(equipmentNumber);
@@ -563,7 +565,7 @@ const CreateEquipment = () => {
           {saving ? 'Saving...' : loadingEquipment ? 'Loading...' : 'Save'}
         </Button>
         )}
-        <Button variant="outline" onClick={() => navigate('/equipment')} disabled={saving}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Back' : 'Cancel'}</Button>
+        <Button variant="outline" onClick={returnToPrevious} disabled={saving}><X className="h-4 w-4 mr-1" /> {isDisplayMode ? 'Back' : 'Cancel'}</Button>
       </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { EquipmentF4Cell, MaterialTypeSelect } from '@/components/shared/RlItemFields';
 import { AddMaterialRowButton } from '@/components/shared/AddMaterialRowButton';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
@@ -48,6 +49,7 @@ const Field = ({ label, error, children, required }: { label: string; error?: st
 
 const NrgpCreateScreen = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/gate-pass/nrgp');
   const [date] = useState(todayIso);
   const [f, setF] = useState({ plant: '', plantName: '', department: '', order: '', po: '', remarks: '', purpose: '', address: '', returnDate: '', vehicle: '' });
   const [rows, setRows] = useState<Row[]>(emptyRows);
@@ -92,7 +94,7 @@ const NrgpCreateScreen = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/gate-pass/nrgp')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={returnToPrevious} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
           <div>
             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">REQUISITION LETTER NON-RETURNABLE GATE PASS</h1>
             <p className="text-sm text-muted-foreground">Create</p>
@@ -192,7 +194,7 @@ const NrgpCreateScreen = () => {
       </Card>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={() => navigate('/gate-pass/nrgp')}><X className="mr-2 h-4 w-4" />Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="mr-2 h-4 w-4" />Cancel</Button>
         <Button onClick={submit} disabled={submitting}>{submitting ? <RingSpinner className="mr-2 h-4 w-4 " /> : <Send className="mr-2 h-4 w-4" />}{submitting ? "Submitting…" : "Submit for HOD Approval"}</Button>
       </div>
     </div>

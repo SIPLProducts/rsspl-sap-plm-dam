@@ -1,3 +1,4 @@
+import { useAppBack } from '@/hooks/useAppBack';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,11 +11,12 @@ import { toast } from 'sonner';
 
 const CreateMeasuringPoint = () => {
   const navigate = useNavigate();
+  const returnToPrevious = useAppBack('/measuring-points');
   return (
     <div className="space-y-6">
       <PageHeader title="Create Measuring Point" description="Add a new measuring point">
         <Button variant="success" onClick={() => { toast.success('Measuring point created (mock)'); navigate('/measuring-points'); }} className="gradient-primary border-0 text-white"><Save className="h-4 w-4 mr-1" /> Save</Button>
-        <Button variant="outline" onClick={() => navigate('/measuring-points')}><X className="h-4 w-4 mr-1" /> Cancel</Button>
+        <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
       </PageHeader>
       <Card className="glass-card"><CardHeader><CardTitle className="text-base">Measuring Point Details</CardTitle></CardHeader><CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
