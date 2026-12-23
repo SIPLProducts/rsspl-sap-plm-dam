@@ -217,3 +217,5 @@
 - [x] Add current WEB_USER to Requisition Letter GET list/detail requests for both types; 49 focused tests and signed-in controlled-response browser checks verify WEB_USER=2001, type isolation and loaded records. Gate Pass and report APIs unchanged; live SAP not verified.
 
 - [x] Add Create-only Object Part Description beside Object Part Code using existing API description metadata and configured Items keys. Eighteen focused tests and controlled-response browser checks verify population, editing, clearing, independent Item Text, alignment, mobile scrolling and exclusion from Damage/Change/Display; build OK. No live SAP write or deployment performed.
+
+- [x] Map TAX_TARIF and SRV_LINE in Create/Change Services; 78 focused tests and full-screen intercepted Create/Change requests pass. Saved line identities, explicit tax clears, old templates and untouched-service preservation verified; no live SAP writes or deployment.

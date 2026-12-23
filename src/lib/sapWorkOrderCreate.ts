@@ -1,3 +1,4 @@
+import { serviceWriteFields, withServiceLineNumbers } from './workOrderServiceFields';
 import { collectSapReplyMessages } from './sapReplyMessages';
 import { applyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
 import { componentPurchasingValues } from './workOrderComponentPurchasing';
@@ -344,10 +345,11 @@ export const buildCreateWorkOrderPayload = (
   externals.forEach((ext, index) => {
     let rows: unknown = [];
     try { rows = JSON.parse(ext?.SERVICES || '[]'); } catch { rows = []; }
-    (Array.isArray(rows) ? rows.map(asRecord) : []).forEach(r => {
+    withServiceLineNumbers(Array.isArray(rows) ? rows.map(asRecord) : []).forEach(r => {
       if (!text(r.SRVPOS) && !text(r.MENGE) && !text(r.BRTWR)) return;
       services.push(cleanValue({
         ...serviceTemplate,
+        ...serviceWriteFields(r),
         SER_ACT: 'CREATE',
         ACTIVITY: opNumbers[index] || pad4((index + 1) * 10),
         SERVICE_NO: text(r.SRVPOS),

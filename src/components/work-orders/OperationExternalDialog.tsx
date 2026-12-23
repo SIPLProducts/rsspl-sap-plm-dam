@@ -1,3 +1,4 @@
+import { withServiceLineNumbers } from '@/lib/workOrderServiceFields';
 import { servicesTotal, withNetValue } from '@/lib/workOrderServiceTotals';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
@@ -47,13 +48,13 @@ export const withDefaultCurrency = (rows: ServiceRow[]): ServiceRow[] => rows.ma
 export const defaultOperationQty = (v: string | undefined) => String(v ?? '').trim() ? String(v) : '1';
 
 export function parseServices(draft: string | undefined, sapRow?: Record<string, unknown>, sapServices?: Record<string, unknown>[]): ServiceRow[] {
-  if (draft) { try { const v = JSON.parse(draft); if (Array.isArray(v) && v.length) return v; } catch { /* ignore */ } }
+  if (draft) { try { const v = JSON.parse(draft); if (Array.isArray(v) && v.length) return withServiceLineNumbers(v); } catch { /* ignore */ } }
   const nested = sapRow && (pickByAliases(sapRow, ['SERVICES', 'ESLL']) as unknown);
   const live = sapServices && sapServices.length ? sapServices : nested;
-  if (Array.isArray(live) && live.length) return live.map(r => Object.fromEntries(SERVICE_COLUMNS.filter(c => c.aliases.length).map(c => {
+  if (Array.isArray(live) && live.length) return withServiceLineNumbers(live.map(r => Object.fromEntries(SERVICE_COLUMNS.filter(c => c.aliases.length).map(c => {
     const v = pickByAliases(r as Record<string, unknown>, c.aliases); return [c.key, v == null ? '' : String(v)];
-  })));
-  return [{}];
+  }))));
+  return withServiceLineNumbers([{}]);
 }
 
 type Props = {
@@ -100,7 +101,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
   const services = parseServices(values.SERVICES, sapRow, sapServices);
-  const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(next), PREIS: servicesTotal(next) }));
+  const setServices = (next: ServiceRow[]) => setValues(p => ({ ...p, SERVICES: JSON.stringify(withServiceLineNumbers(next)), PREIS: servicesTotal(next) }));
   const updateService = (i: number, key: string, v: string) => setServices(services.map((r, j) => j !== i ? r : (key === 'MENGE' || key === 'BRTWR') ? withNetValue({ ...r, [key]: v }) : { ...r, [key]: v }));
   const lookupSeq = useRef<Record<number, number>>({});
   const lastLookup = useRef<Record<number, string>>({});
@@ -122,7 +123,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
       if (String(current[i]?.SRVPOS ?? '').trim() !== srv) return p;
       const next = current.map((r, j) => j === i ? withNetValue({ ...r, ...result }) : r);
       lastLookup.current[i] = `${srv}|${String(next[i].MENGE ?? '').trim()}`;
-      return { ...p, SERVICES: JSON.stringify(next), PREIS: servicesTotal(next) };
+      return { ...p, SERVICES: JSON.stringify(withServiceLineNumbers(next)), PREIS: servicesTotal(next) };
     });
   };
 
@@ -159,7 +160,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               <thead><tr className="bg-muted/40">{SERVICE_COLUMNS.map(c => <th key={c.key} className="border border-border px-1.5 py-1 text-left font-medium">{c.label}</th>)}{!readOnly && <th className="w-6 border border-border" />}</tr></thead>
               <tbody>{services.map((r, i) => <tr key={i}>
                 {SERVICE_COLUMNS.map(c => <td key={c.key} className="border border-border p-0.5">
-                  {c.key === 'LINE' ? <span className="px-1">{(i + 1) * 10}</span>
+                  {c.key === 'LINE' ? <span className="px-1">{r.LINE}</span>
                     : readOnly ? <Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly disabled title={String(r[c.key] ?? '')} size={Math.max(6, String(r[c.key] ?? '').length + 1)} className="h-6 w-auto min-w-16 cursor-default bg-muted/40 px-1 text-xs disabled:cursor-default disabled:opacity-100" />
                     : <div className="flex items-center gap-0.5"><Input aria-label={`${c.label} ${(i + 1) * 10}`} value={r[c.key] ?? ''} readOnly={c.key === 'NETWR'} tabIndex={c.key === 'NETWR' ? -1 : undefined} onChange={e => c.key === 'NETWR' ? undefined : updateService(i, c.key, e.target.value)} onKeyDown={c.key === 'SRVPOS' || c.key === 'MENGE' ? e => { if (e.key === 'Enter') { e.preventDefault(); void lookupService(i); } } : undefined} onBlur={c.key === 'SRVPOS' || c.key === 'MENGE' ? () => { void lookupService(i); } : undefined} className={`h-6 px-1 text-xs ${c.key === 'SRVPOS' ? 'w-28 shrink-0' : c.key === 'KTEXT1' ? 'w-56 shrink-0' : 'min-w-16'}`} />{c.key === 'SRVPOS' && <SapF4PickerButton field="asnum" label={workOrderF4Label('asnum')} onSelect={v => { updateService(i, 'SRVPOS', v); void lookupService(i, v); }} />}</div>}
                 </td>)}

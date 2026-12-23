@@ -1,3 +1,4 @@
+import { serviceValue, serviceWriteFields, withServiceLineNumbers } from './workOrderServiceFields';
 import { collectSapReplyMessages, sapNoReasonMessage } from './sapReplyMessages';
 import { applyWorkOrderMalfunction, verifyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
 import { COMPONENT_PURCHASING_FIELDS, componentPurchasingValues } from './workOrderComponentPurchasing';
@@ -306,13 +307,26 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
     const services: Record<string, unknown>[] = [];
     const matched = new Set<Record<string, unknown>>();
     (screen.Operations || []).forEach((op, index) => {
-      let lines: unknown = [];
-      try { lines = JSON.parse(screen.OperationExternals?.[index]?.SERVICES || '[]'); } catch { lines = []; }
+      let lines: unknown;
+      const draft = screen.OperationExternals?.[index]?.SERVICES;
+      try { if (draft !== undefined) lines = JSON.parse(draft); } catch { /* retain live rows on invalid drafts */ }
       const activity = str(op.OperationNumber);
-      (Array.isArray(lines) ? lines.map(asRecord) : []).forEach(line => {
+      const operationLives = lives.filter(row => sameId(readCaseInsensitive(row, 'ACTIVITY'), activity));
+      if (!Array.isArray(lines)) {
+        withServiceLineNumbers(operationLives).forEach((line, liveIndex) => {
+          const live = operationLives[liveIndex];
+          const row = deletedRow(tRow, live, 'SER_ACT');
+          services.push({ ...row, ...serviceWriteFields(line), SER_ACT: '' });
+          matched.add(live);
+        });
+        return;
+      }
+      withServiceLineNumbers(lines.map(asRecord)).forEach(line => {
         if (!str(line.SRVPOS) && !str(line.MENGE) && !str(line.BRTWR)) return;
-        const live = lives.find(row => sameId(readCaseInsensitive(row, 'ACTIVITY'), activity)
-          && sameId(readCaseInsensitive(row, 'SERVICE_NO', 'SRVPOS'), line.SRVPOS));
+        const live = operationLives.find(row => !matched.has(row)
+          && (serviceValue(row, 'SRV_LINE', 'LINE')
+            ? sameId(serviceValue(row, 'SRV_LINE', 'LINE'), line.LINE)
+            : sameId(readCaseInsensitive(row, 'SERVICE_NO', 'SRVPOS'), line.SRVPOS)));
         const row: Record<string, unknown> = {};
         Object.keys(tRow).forEach(key => { row[key] = blankOf(tRow[key]); });
         Object.keys(row).forEach(key => setConfiguredKey(row, [key], readCaseInsensitive(live || {}, key)));
@@ -324,13 +338,16 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
         set('CURRENCY', str(line.WAERS));
         set('NET_VALUE', str(line.NETWR));
         set('GL_ACCOUNT', str(line.SAKTO));
+        row.SRV_LINE = line.LINE;
+        row.TAX_TARIF = serviceValue(line, 'TAXTARIFFCODE', 'TAX_TARIFF_CODE', 'TAX_TARIF')
+          ?? serviceValue(live || {}, 'TAX_TARIF', 'TAXTARIFFCODE', 'TAX_TARIFF_CODE') ?? '';
         if (live) matched.add(live);
-        const changed = !live || ['QUANTITY', 'GROSS_PRICE', 'CURRENCY', 'NET_VALUE', 'GL_ACCOUNT'].some(key => normCompare(row[key]) !== normCompare(readCaseInsensitive(live, key)));
+        const changed = !live || ['SERVICE_NO', 'QUANTITY', 'GROSS_PRICE', 'CURRENCY', 'NET_VALUE', 'GL_ACCOUNT', 'TAX_TARIF'].some(key => normCompare(row[key]) !== normCompare(readCaseInsensitive(live, key)));
         row.SER_ACT = !live ? 'CREATE' : changed ? 'CHANGE' : '';
         services.push({ SER_ACT: row.SER_ACT, ...row });
       });
     });
-    lives.filter(live => !matched.has(live)).forEach(live => services.push({ SER_ACT: 'DELETE', ...deletedRow(tRow, live, 'SER_ACT') }));
+    lives.filter(live => !matched.has(live)).forEach(live => services.push({ ...deletedRow(tRow, live, 'SER_ACT'), ...serviceWriteFields(live), SER_ACT: 'DELETE' }));
     payload[serKey] = services;
   }
   return payload;
