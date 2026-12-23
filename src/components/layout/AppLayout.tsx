@@ -34,7 +34,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-0 z-30">
+          <header className="app-topbar sticky top-0 z-30">
             <div className="flex items-center justify-between bg-card border-b px-2 py-1.5 gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <SidebarTrigger className="text-muted-foreground hover:text-foreground shrink-0" />
