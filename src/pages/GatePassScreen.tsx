@@ -243,7 +243,7 @@ const GatePassScreen = () => {
   const gpLabel = `${kind === 'RGP' ? 'Returnable' : 'Non-Returnable'} Gate Pass No.`;
   const view = (extra: { remarksOnly?: boolean } = {}) => <GatePassFormView kind={kind} form={form} rows={rows} history={history} details={details} approvals={tab === 'change' ? approvals : []} status={gpStatus} showGpNo={!!form.gpNo} showItemDetails readOnly={loading || !extra.remarksOnly} remarksOnly={extra.remarksOnly} onForm={setForm} onRows={setRows} />;
   const canPrint = step === 2 && !loading && !!(tab === 'create' ? form.rlNo : form.gpNo);
-  const printButton = <Button variant="outline" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-1 h-4 w-4" />Print</Button>;
+  const printButton = <Button variant="teal" className="disabled:bg-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100" disabled={!canPrint} onClick={() => { if (canPrint) window.print(); }}><Printer className="mr-2 h-4 w-4" />Print</Button>;
   const reset = () => { setStep(1); setErrors([]); setError(''); };
   const remarkItems = () => itemNos.map((n, i) => ({ itemNo: n, remarks: rows[i]?.remarks ?? '' }));
 
