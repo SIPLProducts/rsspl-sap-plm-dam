@@ -21,7 +21,7 @@ import {
   workOrderValueAtPath,
   type SapWorkOrder,
 } from '@/lib/sapWorkOrders';
-import { toast } from 'sonner';
+import { workOrderToast as toast, workOrderMessage } from '@/lib/workOrderFeedback';
 import Swal from 'sweetalert2';
 import { matchesCreatedDateRange } from '@/lib/workOrderDateFilter';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
@@ -32,7 +32,7 @@ import { WorkOrderTechCompleteDialog } from '@/components/work-orders/WorkOrderT
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
 import { techCancelWorkOrder, selectWorkOrderTechCancelConfig } from '@/lib/sapWorkOrderTechCancel';
-import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
+import { showWorkOrderActionAlert as showNotificationActionAlert } from '@/lib/workOrderFeedback';
 
 const normalizedFieldValues: Record<string, keyof WorkOrder> = {
   AUFNR: 'OrderNumber', AUFART: 'OrderType', AUART: 'OrderType', AUFTEXT: 'Description',
@@ -107,7 +107,7 @@ const WorkOrders = () => {
       }
     } catch (err) {
       console.error('Error fetching work orders:', err);
-      const message = err instanceof Error ? err.message : 'Failed to fetch work orders from SAP';
+      const message = workOrderMessage(err instanceof Error ? err.message : 'Failed to fetch work orders from SAP');
       setError(message);
       toast.error(message);
       setSapWorkOrders([]);

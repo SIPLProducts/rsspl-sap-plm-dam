@@ -38,7 +38,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle, Save, X, XCircle, Plus, Trash2, Play, ClipboardList, ListChecks, Package, Coins, Users, Boxes, FileText, MapPin, CalendarClock, SlidersHorizontal, Eye, type LucideIcon } from 'lucide-react';
 const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, operations: ListChecks, components: Package, costs: Coins, partner: Users, objects: Boxes, additional: FileText, location: MapPin, planning: CalendarClock, control: SlidersHorizontal };
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { toast } from 'sonner';
+import { workOrderToast as toast, workOrderMessage, workOrderFailureMessage } from '@/lib/workOrderFeedback';
 import { fetchOrderTypeActivities } from '@/lib/sapWorkOrderOrderTypeActivity';
 import { fetchComponentDetails, COMPONENT_POPUP_FIELDS, componentPopupDrafts, type ComponentPopupFetch } from '@/lib/sapWorkOrderComponentFetch';
 import { componentPurchasingDrafts } from '@/lib/workOrderComponentPurchasing';
@@ -50,7 +50,7 @@ import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from 
 import { currentCompleteReference } from '@/lib/sapNotificationComplete';
 import { businessCompleteWorkOrder, selectWorkOrderBusinessCompleteConfig } from '@/lib/sapWorkOrderBusinessComplete';
 import { cancelBusinessCompleteWorkOrder, selectWorkOrderCancelBusinessCompleteConfig } from '@/lib/sapWorkOrderCancelBusinessComplete';
-import { showNotificationActionAlert } from '@/lib/notificationActionAlert';
+import { showWorkOrderActionAlert as showNotificationActionAlert } from '@/lib/workOrderFeedback';
 import { alignEditFieldsToCreate } from '@/components/work-orders/workOrderEditLayout';
 import { buildCreateWorkOrderPayload, callCreateWorkOrder, extractCreatedWorkOrderNumber, formatCreateWorkOrderSuccessMessage, getConfiguredWorkOrderFields, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate, type WorkOrderConfiguredField } from '@/lib/sapWorkOrderCreate';
 import { buildChangeWorkOrderPayload, callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, describeChangeWorkOrderFailure, getChangeWorkOrderConfig, getSapWorkOrderBusinessResult, verifyChangeWorkOrderApplied, isTechnicallyCompletedStatus, type ChangeWorkOrderEdits } from '@/lib/sapWorkOrderChange';
@@ -829,7 +829,7 @@ const CreateWorkOrder = () => {
           navigate('/work-orders');
         } else {
           console.warn('Create Work Order SAP reply:', result.body);
-          toast.error(business.message || `SAP rejected the work order but gave no reason (reply code ${result.status}).`);
+          toast.error(workOrderFailureMessage(result.body, business.message || `SAP rejected the work order but gave no reason (reply code ${result.status}).`));
         }
       } catch (err) {
         console.error('Create Work Order failed:', err);
@@ -887,7 +887,7 @@ const CreateWorkOrder = () => {
         }
       } else {
         console.warn('Change Work Order SAP reply:', result.body);
-        toast.error(describeChangeWorkOrderFailure(result.status, business));
+        toast.error(workOrderFailureMessage(result.body, describeChangeWorkOrderFailure(result.status, business)));
       }
     } catch (err) {
       console.error('Change Work Order failed:', err);
@@ -940,7 +940,7 @@ const CreateWorkOrder = () => {
         }
       });
     } catch (error) {
-      if (sequence === lookupSequence.current && equipmentInput.current?.trim() === entered) setEquipmentError(error instanceof Error ? error.message : 'Equipment lookup failed');
+      if (sequence === lookupSequence.current && equipmentInput.current?.trim() === entered) setEquipmentError(workOrderMessage(error instanceof Error ? error.message : 'Equipment lookup failed'));
     } finally {
       if (sequence === lookupSequence.current) { lookupPending.current = ''; setEquipmentLoading(false); }
     }
@@ -971,7 +971,7 @@ const CreateWorkOrder = () => {
       const opRows = Array.isArray(configuredPayload.OPERATIONS) ? configuredPayload.OPERATIONS as Record<string, unknown>[] : [];
       if (opSteus) opRows.forEach((row, index) => { if (!String(row?.[opSteus.key] ?? '').trim()) updateConfiguredValue('operations', opSteus.key, value, index); });
     } catch (error) {
-      if (sequence === controlKeySequence.current) setControlKeyError(error instanceof Error ? error.message : 'Control Key lookup failed');
+      if (sequence === controlKeySequence.current) setControlKeyError(workOrderMessage(error instanceof Error ? error.message : 'Control Key lookup failed'));
     } finally {
       if (sequence === controlKeySequence.current) { controlKeyPending.current = ''; setControlKeyLoading(false); }
     }
