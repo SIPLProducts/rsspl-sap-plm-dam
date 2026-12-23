@@ -10,8 +10,8 @@ const Field = ({ id, v, set, className = '' }: { id: string; v: CalibrationValue
 export const CalibrationPrintForm = ({ type, head, v, set }: { type: CalibrationType; head: CalibrationValues; v: CalibrationValues; set: (k: string, x: string) => void }) => {
   const f = calibrationForm(type);
   const F = (id: string, c?: string) => <Field id={id} v={v} set={set} className={c} />;
-  const pair = (l1: string, k1: React.ReactNode, l2: string, k2: React.ReactNode, lw = 'w-1/4') => (
-    <tr><td className={`${cell} font-semibold ${lw}`}>{l1}</td><td className={cell}>{k1}</td><td className={`${cell} font-semibold ${lw}`}>{l2}</td><td className={cell}>{k2}</td></tr>
+  const pair = (l1: string, k1: React.ReactNode, l2: string, k2: React.ReactNode) => (
+    <tr><td className={`${cell} font-semibold`}>{l1}</td><td className={cell}>{k1}</td><td className={`${cell} font-semibold`}>{l2}</td><td className={cell}>{k2}</td></tr>
   );
   const readCols = f.transmitter ? ['S.No', f.columns[0], f.columns[1], f.columns[2]] : ['S.No', f.columns[0], f.columns[1]];
   const obs = f.transmitter ? f.columns[3] : f.columns[2];
@@ -23,18 +23,18 @@ export const CalibrationPrintForm = ({ type, head, v, set }: { type: Calibration
         <div className="flex-1 text-center"><div className="text-base font-bold">{CAL_COMPANY}</div><div>{CAL_ADDRESS}</div></div>
       </div>
       <h1 className="my-2 text-center text-sm font-bold">CALIBRATION CERTIFICATE — {f.label.toUpperCase()}</h1>
-      <table className="w-full border-collapse"><tbody>
+      <table className="w-full table-fixed border-collapse"><colgroup><col className="w-[18%]" /><col className="w-[32%]" /><col className="w-[20%]" /><col className="w-[30%]" /></colgroup><tbody>
         {pair('Certificate No', F('certNo'), 'Date of Calibration', F('calDate'))}
         {pair('Date of Issue', F('issueDate'), 'Calibration Valid Up to', F('validUpto'))}
         {pair('Plant', head.plant, 'Plant Name', F('plantName'))}
         {pair('Maintenance Order No', head.order, 'Inspection Lot No', head.lot)}
       </tbody></table>
       <h2 className="mt-3 mb-1 font-bold">Details of Instrument under Calibration</h2>
-      <table className="w-full border-collapse"><tbody>
-        {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'), 'w-[15%]')}
-        {pair('Make', F('make'), 'Range', F('range'), 'w-[15%]')}
-        {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY, 'w-[15%]')}
-        {pair('Serial No', F('serialNo'), 'Type', F('instType'), 'w-[15%]')}
+      <table className="w-full table-fixed border-collapse"><colgroup><col className="w-[15%]" /><col className="w-[40%]" /><col className="w-[12%]" /><col className="w-[33%]" /></colgroup><tbody>
+        {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'))}
+        {pair('Make', F('make'), 'Range', F('range'))}
+        {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY)}
+        {pair('Serial No', F('serialNo'), 'Type', F('instType'))}
       </tbody></table>
       <h2 className="mt-3 mb-1 font-bold">Master Instrument Digital Details &amp; Calibration Data</h2>
       <table className="w-full border-collapse">
