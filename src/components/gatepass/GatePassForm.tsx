@@ -8,7 +8,7 @@ import type { GatePassApproval, GatePassHeader } from '@/lib/sapGatePass';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import { GatePassDateInput } from './GatePassDateInput';
-import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
+import { DEPARTMENTS, UOMS, FIELD_LIMITS, emptyRow, STAGES, gatePassTitle, type ApprovalHistory, type GatePassForm as Form, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 interface Props {
   kind: GatePassKind; form: Form; rows: GatePassRow[]; history: ApprovalHistory;
@@ -48,7 +48,7 @@ const GatePassFormView = ({ kind, form, rows, history, details, readOnly, showGp
         {field('Purchase Order', 'po')}
         {field('Vehicle No.', 'vehicle', { max: FIELD_LIMITS.vehicle })}
         {field('Purpose', 'purpose', { max: FIELD_LIMITS.purpose })}
-        {hasReturnDate(kind) && field('Expected Date of Return', 'returnDate', { type: 'date' })}
+        {field('Expected Date of Return', 'returnDate', { type: 'date' })}
       </div>
       <p className="text-sm font-medium">To carry following materials</p>
       <div className="overflow-x-auto">

@@ -41,7 +41,7 @@ const REPORT_FIELDS: [string, keyof GatePassReportFilters, keyof GatePassReportF
 ];
 const REPORT_COLS: [keyof GatePassReportRow, string][] = [
   ['gpNo', 'GP No.'], ['gpStatus', 'Status'], ['gpLevel', 'Level'], ['rlNo', 'RL No.'], ['plant', 'Plant'], ['plantName', 'Plant Name'], ['department', 'Department'],
-  ['passDate', 'Date'], ['maintenanceOrder', 'Maint. Order'], ['purchaseOrder', 'PO'], ['purpose', 'Purpose'], ['sendAddress', 'Sending To'], ['returnDate', 'Return Date'],
+  ['passDate', 'Date'], ['maintenanceOrder', 'Maint. Order'], ['purchaseOrder', 'PO'], ['purpose', 'Purpose'], ['sendAddress', 'Sending To'], ['returnDate', 'Expected Date of Return'],
   ['vehicleNo', 'Vehicle'], ['requester', 'Requester'], ['hodName', 'HOD'], ['hodDate', 'HOD Date'], ['hodRemarks', 'HOD Remarks'], ['itemNo', 'Item'],
   ['materialCode', 'Material'], ['materialDesc', 'Description'], ['uom', 'UOM'], ['quantity', 'Qty'], ['itemRemarks', 'Item Remarks'],
 ];
@@ -132,7 +132,7 @@ const GatePassScreen = () => {
   const apply = (r: Ok) => {
     const h = r.header;
     setDetails(h);
-    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate, department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: kind === 'RGP' ? h.returnDate : '', preparedBy: h.preparedBy || h.reqName });
+    setForm({ ...blankForm(), gpNo: h.gpNo, rlNo: h.rlNo, plant: h.plant, plantName: h.plantName, date: h.passDate, department: h.department, order: h.order, po: h.po, address: h.address, vehicle: h.vehicle, purpose: h.purpose, returnDate: h.returnDate, preparedBy: h.preparedBy || h.reqName });
     const items = r.items;
     setItemNos(items.map((x, i) => x.itemNo || String(i + 1)));
     const rr = items.map(x => ({ code: x.code, desc: x.desc, uom: x.uom, qty: x.qty, remarks: x.remarks, equipmentNo: x.equipmentNo, materialType: x.materialType }));
@@ -153,6 +153,25 @@ const GatePassScreen = () => {
     apply(r); setStep(2);
   };
   const loadLetter = () => doLookup('Fetch RL', 'FETCH_RL');
+  const openListRecord = async (record: Ok) => {
+    if (loading || listLoading) return;
+    const seq = listSeq.current;
+    setError('');
+    let selected = record;
+    if (tab === 'display' && record.header.gpNo && (!record.header.address || !record.header.returnDate)) {
+      setLoading(true);
+      try {
+        const detail = await call('Display', 'FETCH_GP', record.header.gpNo);
+        if (seq !== listSeq.current) return;
+        if (!detail.ok) setError(detail.message);
+        else if (detail.header.gpNo !== record.header.gpNo || detail.header.gpType !== kind) setError('SAP returned details for a different Gate Pass.');
+        else selected = { ...record, header: { ...record.header, address: record.header.address || detail.header.address, returnDate: record.header.returnDate || detail.header.returnDate } };
+      } finally { if (seq === listSeq.current) setLoading(false); }
+    }
+    if (seq !== listSeq.current) return;
+    setLookup(selected.header.gpNo || selected.header.rlNo);
+    apply(selected); setStep(2);
+  };
   const loadGp = async () => {
     if (!userListScreen) return doLookup('Display', 'FETCH_GP');
     if (!lookup.trim() || loading || listLoading) return;
@@ -163,7 +182,7 @@ const GatePassScreen = () => {
       if (seq !== listSeq.current) return;
       setPasses(data);
       const hit = data.find(r => r.header.gpNo === lookup.trim() || (tab === 'display' && r.header.rlNo === lookup.trim()));
-      if (hit) { apply(hit); setStep(2); } else setError(`Gate Pass not found: ${lookup.trim()}`);
+      if (hit) { setLoading(false); await openListRecord(hit); } else setError(`Gate Pass not found: ${lookup.trim()}`);
     } catch (e) { if (seq === listSeq.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (seq === listSeq.current) setLoading(false); }
   };
@@ -250,11 +269,12 @@ const GatePassScreen = () => {
           }}>Refresh</Button></div>
           {listError && <Alert variant="destructive"><AlertDescription>{listError}</AlertDescription></Alert>}
           <div className="overflow-auto rounded-md border"><table className="w-full text-sm"><thead className="bg-muted"><tr>{['Gate Pass No.', 'Requisition Letter No.', 'Date', 'Plant', 'Department', 'Status', ''].map((label, i) => <th key={i} className="whitespace-nowrap p-3 text-left">{label}</th>)}</tr></thead>
-            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{formatSapDocumentDate(r.header.passDate)}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => { setLookup(r.header.gpNo || r.header.rlNo); setError(''); apply(r); setStep(2); }}>View</Button></td></tr>)}
+            <tbody>{passes?.map(r => <tr key={r.header.gpNo || r.header.rlNo} className="border-t"><td className="p-3">{r.header.gpNo || '—'}</td><td className="p-3">{r.header.rlNo}</td><td className="whitespace-nowrap p-3">{formatSapDocumentDate(r.header.passDate)}</td><td className="p-3">{r.header.plant}</td><td className="p-3">{r.header.department}</td><td className="p-3">{r.header.gpStatus || (tab === 'display' ? r.header.status : '')}</td><td className="p-3"><Button variant="outline" size="sm" disabled={loading || listLoading} onClick={() => void openListRecord(r)}>View</Button></td></tr>)}
               {!passes?.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{listLoading ? 'Loading…' : listError ? 'Unable to load Gate Passes.' : 'No Gate Passes found.'}</td></tr>}
             </tbody></table></div>
         </section>}
         {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
+          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           {view({ remarksOnly: tab === 'change' || !!stage })}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={reset}>Back</Button>
@@ -288,8 +308,8 @@ const GatePassScreen = () => {
               <div className="overflow-auto rounded-md border">
                 <p className="px-3 py-2 text-xs text-muted-foreground">{report.length} line(s)</p>
                 <table className="w-full text-xs">
-                  <thead className="bg-muted/50"><tr>{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([, l]) => <th key={l} className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">{l}</th>)}</tr></thead>
-                  <tbody>{report.map((r, i) => <tr key={i} className="border-t">{REPORT_COLS.filter(([k]) => k !== 'returnDate' || kind === 'RGP').map(([k]) => <td key={k} className="whitespace-nowrap px-2 py-1">{['passDate', 'returnDate', 'hodDate'].includes(k) ? formatSapDocumentDate(r[k]) : r[k]}</td>)}</tr>)}</tbody>
+                  <thead className="bg-muted/50"><tr>{REPORT_COLS.map(([, l]) => <th key={l} className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">{l}</th>)}</tr></thead>
+                  <tbody>{report.map((r, i) => <tr key={i} className="border-t">{REPORT_COLS.map(([k]) => <td key={k} className="whitespace-nowrap px-2 py-1">{['passDate', 'returnDate', 'hodDate'].includes(k) ? formatSapDocumentDate(r[k]) : r[k]}</td>)}</tr>)}</tbody>
                 </table>
               </div>
             ))}

@@ -3,6 +3,7 @@
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
 import type { GatePassKind } from '@/lib/gatePass';
+import { sapDocumentDate } from '@/lib/gatePassSapDetails';
 
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -48,7 +49,14 @@ export const parseGatePassReport = (body: unknown, kind: GatePassKind): GatePass
   const message = s(p.message);
   if (p.success !== true && s(p.success).toLowerCase() !== 'true') return { ok: false, message: message || 'SAP did not confirm the report.' };
   const data = Array.isArray(p.data) ? p.data.filter(isObj) : [];
-  const rows = data.map(r => Object.fromEntries(KEYS.map(k => [k, s(r[k])])) as unknown as GatePassReportRow)
+  const rows = data.map(r => {
+    const fields = Object.fromEntries(Object.entries(r).map(([key, value]) => [key.replace(/_/g, '').toLowerCase(), value]));
+    const read = (...keys: string[]) => keys.map(key => s(fields[key.toLowerCase()])).find(Boolean) || '';
+    return { ...Object.fromEntries(KEYS.map(k => [k, read(k)])),
+      sendAddress: read('sendAddress', 'sendingTo', 'address'),
+      returnDate: ['returnDate', 'expectedDateOfReturn', 'expectedReturnDate'].map(key => sapDocumentDate(read(key))).find(Boolean) || '',
+    } as unknown as GatePassReportRow;
+  })
     .filter(r => r.gpType.toUpperCase() === kind);
   return { ok: true, rows, message };
 };

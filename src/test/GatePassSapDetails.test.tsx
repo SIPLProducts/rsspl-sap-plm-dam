@@ -35,7 +35,7 @@ describe('response-only SAP document details', () => {
         expect(normalizeRgpRecord(alias === 'camelCase' ? raw : snake(raw))).toMatchObject({ reqName: '2000', preparedBy: 'Engineer/Officer', hodUser: '2001', gpLevel3Date: '2026-12-18' });
       });
     }
-    it(`${kind} print displays returned details and omits NRGP return date`, () => {
+    it(`${kind} print displays returned details and return date`, () => {
       const result = parseGatePassReply({ success: true, header: { ...header, gpType: kind }, approvals: [] }, kind);
       if (!result.ok) throw new Error(result.message);
       const form = { gpNo: header.gpNo, rlNo: header.rlNo, plant: '', plantName: '', date: header.passDate, department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: header.returnDate, preparedBy: header.preparedBy };
@@ -47,7 +47,7 @@ describe('response-only SAP document details', () => {
       expect(container.textContent).not.toContain('HOD User:');
       expect(container.textContent).toContain('18-12-2026');
       expect(container.textContent).not.toContain('undefined');
-      expect(container.textContent?.includes('EXPECTED DATE OF RETURN')).toBe(kind === 'RGP');
+      expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
     });
   }
   it('uses only available header values with empty approvals', () => {
@@ -77,7 +77,7 @@ describe('response-only SAP document details', () => {
       expect(container).toHaveTextContent('100000016');
       expect(container).toHaveTextContent('Steel Re-bar');
       expect(container).toHaveTextContent('DEFECTIVE');
-      expect(container.textContent?.includes('EXPECTED DATE OF RETURN : 24-12-2026')).toBe(kind === 'RGP');
+      expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 24-12-2026');
       expect(container).not.toHaveTextContent('HOD User:');
       expect(container).not.toHaveTextContent('HOD Remarks:');
       expect(JSON.stringify(raw)).toBe(before);

@@ -3,11 +3,11 @@ import { getRlLetterAddress } from '@/components/shared/RlLetterHeader';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import type { GatePassHeader } from '@/lib/sapGatePass';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
-import { STAGES, gatePassTitle, hasReturnDate, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
+import { STAGES, gatePassTitle, type ApprovalHistory, type GatePassForm, type GatePassKind, type GatePassRow } from '@/lib/gatePass';
 
 const fmt = formatSapDocumentDate;
 
-/** Printable gate pass following the supplied RGP / NRGP print sheets (NRGP omits the return date). */
+/** Printable gate pass showing SAP-provided return dates for either pass type. */
 const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory; details?: GatePassHeader }) => {
   const a = getRlLetterAddress(form.plant);
   const lines = rows.filter(hasMaterialData);
@@ -28,7 +28,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         <div className="col-span-2">Purpose: {form.purpose}</div>
         <div className="col-span-2">Sending To: {form.address || details?.address}</div>
       </div>
-      <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate) || fmt(details?.returnDate)}</>}</p>
+      <p className="my-2">To carry following materials &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate) || fmt(details?.returnDate)}</p>
       <table className="w-full border-collapse">
         <thead><tr>{['S.No', 'Material Code', 'Material Description', 'Material Condition', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
         <tbody>{lines.map((r, i) => (

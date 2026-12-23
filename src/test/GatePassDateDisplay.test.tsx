@@ -5,7 +5,7 @@ import GatePassScreen from '@/pages/GatePassScreen';
 import { GatePassDateInput } from '@/components/gatepass/GatePassDateInput';
 import { parseGatePassReply } from '@/lib/sapGatePass';
 const mocks = vi.hoisted(() => ({ report: vi.fn() }));
-const header = { gpNo: '4000000008', rlNo: '1000000030', passDate: '2026-12-22', returnDate: '2026-12-24', reqDate: '2026-12-22', hodDate: '2026-12-23', gpLevel1Date: '2026-12-23' };
+const header = { sendAddress: 'Hyderabad', gpNo: '4000000008', rlNo: '1000000030', passDate: '2026-12-22', returnDate: '2026-12-24', reqDate: '2026-12-22', hodDate: '2026-12-23', gpLevel1Date: '2026-12-23' };
 vi.mock('@/lib/sapConfig', async original => ({ ...await original<object>(), fetchSapConfigs: async () => [], fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}) }));
 vi.mock('@/lib/roles', () => ({ useRole: () => ({ hasAccess: () => true }) }));
 vi.mock('@/lib/gatePass', async original => ({ ...await original<object>(), findGatePassConfig: () => ({ id: 'test' }) }));
@@ -22,13 +22,12 @@ describe('Gate Pass-only date display', () => {
       expect(await screen.findByText('22-12-2026', { exact: true })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'View' }));
       expect(screen.getByLabelText('Date', { exact: true })).toHaveValue('22-12-2026');
-      if (type === 'returnable') expect(screen.getByLabelText('Expected Date of Return')).toHaveValue('24-12-2026');
-      else expect(screen.queryByLabelText('Expected Date of Return')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Expected Date of Return')).toHaveValue('24-12-2026');
       const print = container.querySelector('.gate-pass-print')!;
       expect(print).toHaveTextContent('Date: 22-12-2026');
       expect(print).toHaveTextContent('HOD Date: 23-12-2026');
       expect(print).not.toHaveTextContent('2026-12-22');
-      expect(print.textContent?.includes('24-12-2026')).toBe(type === 'returnable');
+      expect(print).toHaveTextContent('24-12-2026');
     });
     it(`${type} report displays dates and passes unchanged ISO filters`, async () => {
       open(type, 'report');
@@ -38,6 +37,10 @@ describe('Gate Pass-only date display', () => {
       const table = await screen.findByRole('table');
       expect(within(table).getByText('22-12-2026')).toBeInTheDocument();
       expect(within(table).getByText('23-12-2026')).toBeInTheDocument();
+      expect(within(table).getByRole('columnheader', { name: 'Sending To' })).toBeInTheDocument();
+      expect(within(table).getByRole('columnheader', { name: 'Expected Date of Return' })).toBeInTheDocument();
+      expect(within(table).getByText('Hyderabad')).toBeInTheDocument();
+      expect(within(table).getByText('24-12-2026')).toBeInTheDocument();
       expect(mocks.report).toHaveBeenCalledWith(expect.objectContaining({ dateFrom: '2026-12-22', dateTo: '2026-12-24' }));
     });
     it(`${type} dashboard dates use DD-MM-YYYY`, async () => {
