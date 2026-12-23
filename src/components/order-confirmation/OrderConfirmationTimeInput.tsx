@@ -25,8 +25,8 @@ export const confirmationStampValues = (row: Record<string, unknown>, timeKey: s
   return values;
 };
 
-export default function OrderConfirmationTimeInput({ value, onChange, onNow, label, disabled, className = '' }: {
-  value: string; onChange: (value: string) => void; onNow?: (now: Date) => void; label: string; disabled?: boolean; className?: string;
+export default function OrderConfirmationTimeInput({ id, value, onChange, onNow, label, disabled, required, className = '', inputClassName = 'h-8 w-28 text-sm' }: {
+  id?: string; value: string; onChange: (value: string) => void; onNow?: (now: Date) => void; label: string; disabled?: boolean; required?: boolean; className?: string; inputClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const shown = showConfirmationTime(value);
@@ -37,7 +37,7 @@ export default function OrderConfirmationTimeInput({ value, onChange, onNow, lab
     onChange(storeConfirmationTime(updated.join(':'), value));
   };
   return <div className={`flex items-center gap-1 ${className}`}>
-    <Input aria-label={label} disabled={disabled} className="h-8 w-28 text-sm" value={shown}
+    <Input id={id} aria-label={label} disabled={disabled} required={required} className={inputClassName} value={shown}
       onChange={e => onChange(storeConfirmationTime(e.target.value, value))} />
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild><Button type="button" variant="outline" disabled={disabled} className="h-8 w-8 shrink-0 p-0" aria-label={`Choose ${label}`}><Clock className="h-4 w-4" /></Button></PopoverTrigger>

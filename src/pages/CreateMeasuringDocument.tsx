@@ -16,6 +16,7 @@ import { fetchMeasuringEquipmentPoints } from '@/lib/sapMeasuringEquipmentPoints
 import { fetchMeasuringPoint, type MeasuringPointDetail } from '@/lib/sapMeasuringPointFetch';
 import { pickMeasuringReading, createMeasuringDocument } from '@/lib/sapMeasuringDocumentCreate';
 import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 
 const FIELD = '!h-8 !py-1 text-sm';
 const W_STD = 'w-full sm:w-[260px]';
@@ -53,6 +54,7 @@ const CreateMeasuringDocument = () => {
   const [step, setStep] = useState<1 | 2>(1);
   const [pointError, setPointError] = useState(false);
   const { date: today, time } = init;
+  const [measurementTime, setMeasurementTime] = useState(time);
   const [doc, setDoc] = useState({ point: '', position: '', shortText: '', reading: '', counter: '', afterTask: false });
   const [docNo, setDocNo] = useState('');
   const [saving, setSaving] = useState(false);
@@ -162,7 +164,7 @@ const CreateMeasuringDocument = () => {
             <div className={`flex items-center gap-2 ${W_STD}`}>
               <Input type="date" value={init.date} onChange={(e) => setInit({ ...init, date: e.target.value })} className={`${FIELD} min-w-0 flex-[3]`} />
               <span className="text-muted-foreground">/</span>
-              <Input type="time" step={1} value={init.time} onChange={(e) => setInit({ ...init, time: e.target.value })} className={`${FIELD} min-w-0 flex-[2]`} />
+              <SapTimeInput aria-label="MeasTime" value={init.time} onChange={next => setInit({ ...init, time: next })} className="h-8 w-24 rounded-md border border-input bg-background px-2 text-xs" containerClassName="flex-none" triggerClassName="h-8 w-8" />
             </div>
           </Row>
           <Row label="Read by"><Input value={init.readBy} onChange={(e) => setInit({ ...init, readBy: e.target.value })} className={`${FIELD} ${W_STD}`} placeholder="User" /></Row>
@@ -199,7 +201,7 @@ const CreateMeasuringDocument = () => {
           <Row label="MeasurementTime">
             <div className={`flex items-center gap-2 ${W_STD}`}>
               <Input type="date" className={`${FIELD} min-w-0 flex-[3]`} defaultValue={today} />
-              <Input type="time" step={1} className={`${FIELD} min-w-0 flex-[2]`} defaultValue={time} />
+              <SapTimeInput aria-label="MeasurementTime" value={measurementTime} onChange={setMeasurementTime} className="h-8 w-24 rounded-md border border-input bg-background px-2 text-xs" containerClassName="flex-none" triggerClassName="h-8 w-8" />
             </div>
             <label className="flex items-center gap-2 text-xs text-foreground"><Checkbox checked={doc.afterTask} onCheckedChange={(c) => setDoc({ ...doc, afterTask: c === true })} /> Documtd after task</label>
           </Row>

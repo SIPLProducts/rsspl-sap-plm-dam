@@ -1,4 +1,5 @@
 import { Input } from '@/components/ui/input';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 
 // Same native date/time pickers as the Work Order screens; values stay yyyy-mm-dd and HH:MM:SS.
 type Props = { id?: string; value: string; onChange: (value: string) => void; disabled?: boolean; required?: boolean; 'aria-label'?: string };
@@ -25,6 +26,6 @@ export function NotificationDateInput({ id, value, onChange, disabled, required,
 
 export function NotificationTimeInput({ id, value, onChange, disabled, required, ...rest }: Props) {
   const shown = toTime(value);
-  return <Input id={id} type="time" step={1} aria-label={rest['aria-label']} value={shown} disabled={disabled} required={required}
-    onChange={e => { const next = toTime(e.target.value); if (next !== shown) onChange(next); }} />;
+  return <SapTimeInput id={id} aria-label={rest['aria-label']} value={shown} disabled={disabled} required={required}
+    onChange={next => { if (next !== shown) onChange(next); }} />;
 }

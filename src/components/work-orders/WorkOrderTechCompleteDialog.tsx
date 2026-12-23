@@ -35,7 +35,7 @@ export function WorkOrderTechCompleteDialog({ open, orderNumber, notificationNum
             {' · '}Notification <span className="font-mono text-foreground">{notification || 'Not returned by SAP'}</span>
           </DialogDescription>
         </DialogHeader>
-        <div className="min-w-0 [&>div]:grid-cols-1 sm:[&>div]:grid-cols-[8rem_1fr] [&_button]:w-full sm:[&_button]:w-44 [&_input]:w-full sm:[&_input]:w-44">
+        <div className="min-w-0 [&>div]:grid-cols-1 sm:[&>div]:grid-cols-[8rem_1fr] [&_button#complete-ref-date]:w-full sm:[&_button#complete-ref-date]:w-44 [&_input]:w-full sm:[&_input]:w-44">
           <NotificationCompleteReferenceFields value={reference} onChange={setReference} disabled={busy} />
         </div>
         {!notification && <p role="alert" className="text-sm text-destructive">The selected Work Order has no Notification Number in the SAP response. No request can be sent.</p>}

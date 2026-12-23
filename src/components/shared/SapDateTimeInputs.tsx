@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEventHandler } from 'react';
 import { CalendarIcon, Clock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,7 @@ const isZeroTime = (v: string) => /^0{2}:?0{2}:?0{2}$/.test((v || '').trim());
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 type Props = { id?: string; value: string; onChange: (value: string) => void; disabled?: boolean; required?: boolean; 'aria-label'?: string };
+type TimeProps = Props & { className?: string; containerClassName?: string; triggerClassName?: string; style?: CSSProperties; onKeyDown?: KeyboardEventHandler<HTMLInputElement> };
 
 export function SapDateInput({ id, value, onChange, disabled, required, ...rest }: Props) {
   const display = (v: string) => isZeroDate(v) ? '' : isoToSapDate(v);
@@ -62,7 +63,7 @@ export function SapDateInput({ id, value, onChange, disabled, required, ...rest 
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => pad(i));
 
-export function SapTimeInput({ id, value, onChange, disabled, required, ...rest }: Props) {
+export function SapTimeInput({ id, value, onChange, disabled, required, className, containerClassName, triggerClassName, style, onKeyDown, ...rest }: TimeProps) {
   const shown = isZeroTime(value) ? '' : normalizeSapTime(value || '') ?? value ?? '';
   const [text, setText] = useState(shown);
   const [open, setOpen] = useState(false);
@@ -75,16 +76,16 @@ export function SapTimeInput({ id, value, onChange, disabled, required, ...rest 
     <div className="h-48 overflow-y-auto pr-1">{values.map(v => <button key={v} type="button" onClick={() => set(part, v)}
       className={cn('block w-10 rounded-sm py-1 text-center text-sm hover:bg-muted', v === current && shown && 'bg-primary text-primary-foreground hover:bg-primary')}>{v}</button>)}</div>
   </div>;
-  return <div className="flex gap-2">
-    <Input id={id} aria-label={rest['aria-label']} value={text} placeholder="HH:MM:SS" inputMode="numeric" disabled={disabled} required={required}
-      onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />
+  return <div className={cn("flex gap-2", containerClassName)}>
+    <Input id={id} aria-label={rest['aria-label']} value={text} placeholder="HH:MM:SS" inputMode="numeric" disabled={disabled} required={required} className={className} style={style}
+      onChange={e => { setText(e.target.value); onChange(e.target.value); }} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); onKeyDown?.(e); }} />
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" disabled={disabled} aria-label="Open time picker" className="shrink-0"><Clock className="h-4 w-4" /></Button></PopoverTrigger>
+      <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" disabled={disabled} aria-label={rest['aria-label'] ? `Open ${rest['aria-label']} picker` : 'Open time picker'} className={cn("shrink-0", triggerClassName)}><Clock className="h-4 w-4" /></Button></PopoverTrigger>
       <PopoverContent className="pointer-events-auto w-auto max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-2" align="end" collisionPadding={8}>
         <div className="flex gap-1">{column('HH', range(24), h, 0)}{column('MM', range(60), m, 1)}{column('SS', range(60), s, 2)}</div>
         <div className="mt-2 flex justify-end gap-2 border-t border-border pt-2">
           <Button type="button" size="sm" variant="secondary" onClick={() => { const d = new Date(); onChange(`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`); }}>Now</Button>
-          <Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button>
+          <Button type="button" size="sm" onClick={() => { commit(); setOpen(false); }}>Done</Button>
         </div>
       </PopoverContent>
     </Popover>

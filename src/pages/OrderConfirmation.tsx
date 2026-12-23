@@ -371,7 +371,14 @@ const OrderConfirmation = () => {
           {label}{field.required ? ' *' : ''}
         </Label>
         <div className="flex gap-1.5">
-        <Input
+        {inputType === 'time' ? <OrderConfirmationTimeInput
+          id={`order-confirmation-${parameter}`}
+          label={label}
+          required={field.required}
+          value={String(inputValue ?? '')}
+          onChange={next => updateForm(parameter, next)}
+          inputClassName="h-8 w-full text-sm"
+        /> : <Input
           className="h-8 text-sm"
           id={`order-confirmation-${parameter}`}
           type={inputType}
@@ -381,7 +388,7 @@ const OrderConfirmation = () => {
           value={inputValue}
           disabled={parameter === 'ACT_WORK' && form.AUERU === 'X'}
           onChange={event => updateForm(parameter, isDecimal && event.target.value !== '' ? Number(event.target.value) : event.target.value)}
-        />
+        />}
         {unitField && (
           <Input
             className="h-8 w-20 text-sm"

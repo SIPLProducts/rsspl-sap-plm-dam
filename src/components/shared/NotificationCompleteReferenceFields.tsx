@@ -2,11 +2,11 @@ import { format, parse } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { NotificationCompleteReference } from '@/lib/sapNotificationComplete';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 
 /** Reference date (YYYYMMDD) and time (HHMMSS) for the Complete popup. */
 export function NotificationCompleteReferenceFields({ value, onChange, disabled }: { value: NotificationCompleteReference; onChange: (v: NotificationCompleteReference) => void; disabled?: boolean }) {
@@ -25,8 +25,8 @@ export function NotificationCompleteReferenceFields({ value, onChange, disabled 
       </PopoverContent>
     </Popover>
     <Label htmlFor="complete-ref-time">Reference time</Label>
-    <Input id="complete-ref-time" type="time" step={1} value={time} disabled={disabled}
-      onChange={e => { const v = e.target.value; const t = /^\d{2}:\d{2}(:\d{2})?$/.test(v) ? (v.length === 5 ? `${v}:00` : v).replace(/:/g, '') : ''; onChange({ ...value, refTime: t }); }}
-      className="w-44 font-mono" />
+    <SapTimeInput id="complete-ref-time" aria-label="Reference time" value={time} disabled={disabled}
+      onChange={next => onChange({ ...value, refTime: next.replace(/:/g, '') })}
+      className="w-full min-w-0 font-mono" />
   </div>;
 }

@@ -1,5 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 
 export function workOrderDraftType(label: string): 'text' | 'date' | 'time' | 'number' | 'checkbox' {
   if (/^(breakdown|prio\.manually chgd)$/i.test(label)) return 'checkbox';
@@ -19,5 +20,6 @@ export function WorkOrderDraftInput({ id, label, value, onChange, onKeyDown }: {
   if (type === 'checkbox') return <Checkbox id={id} aria-label={label} checked={/^(x|true|1)$/i.test(raw)} onCheckedChange={checked => onChange(checked === true ? 'X' : '')} />;
   const shown = type === 'date' ? raw.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
     : type === 'time' ? raw.replace(/^(\d{2})(\d{2})(\d{2})$/, '$1:$2:$3') : raw;
-  return <Input id={id} aria-label={label} type={type} step={type === 'time' ? 1 : type === 'number' ? 'any' : undefined} value={shown} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />;
+  if (type === 'time') return <SapTimeInput id={id} aria-label={label} value={shown} onChange={onChange} onKeyDown={onKeyDown} />;
+  return <Input id={id} aria-label={label} type={type} step={type === 'number' ? 'any' : undefined} value={shown} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />;
 }

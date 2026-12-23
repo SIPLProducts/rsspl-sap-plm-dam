@@ -14,6 +14,7 @@ import { createWorkCenterInSap } from '@/lib/sapWorkCenterCreate';
 import { changeWorkCenterInSap } from '@/lib/sapWorkCenterChange';
 import { fetchWorkCentersFromSap } from '@/lib/sapWorkCenter';
 import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFunctionalLocationF4';
+import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 
 type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'time'; readOnly?: boolean };
 
@@ -43,8 +44,8 @@ const ITEM_FIELDS: FieldDef[] = [
   { key: 'kostl', label: 'Cost Center' },
   { key: 'begda', label: 'Start Date', type: 'date' },
   { key: 'endda', label: 'End Date', type: 'date' },
-  { key: 'begzt', label: 'Start Time' },
-  { key: 'endzt', label: 'End Time' },
+  { key: 'begzt', label: 'Start Time', type: 'time' },
+  { key: 'endzt', label: 'End Time', type: 'time' },
   { key: 'pause', label: 'Break Duration per Shift' },
 ];
 
@@ -244,6 +245,9 @@ const CreateWorkCentre = () => {
             </div>
           )}
         </>
+      ) : field.type === 'time' ? (
+        <SapTimeInput aria-label={field.label} value={values[field.key] ?? ''} disabled={field.readOnly || isDisplay}
+          onChange={next => setValues(prev => ({ ...prev, [field.key]: next }))} />
       ) : (
         <Input
           type={field.type ?? 'text'}
