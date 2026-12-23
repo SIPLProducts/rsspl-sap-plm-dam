@@ -158,14 +158,15 @@ const GatePassScreen = () => {
     const seq = listSeq.current;
     setError('');
     let selected = record;
-    if (tab === 'display' && record.header.gpNo && (!record.header.address || !record.header.returnDate)) {
+    if (record.header.gpNo && (!record.header.preparedBy || (tab === 'display' && (!record.header.address || !record.header.returnDate)))) {
       setLoading(true);
       try {
         const detail = await call('Display', 'FETCH_GP', record.header.gpNo);
         if (seq !== listSeq.current) return;
         if (!detail.ok) setError(detail.message);
         else if (detail.header.gpNo !== record.header.gpNo || detail.header.gpType !== kind) setError('SAP returned details for a different Gate Pass.');
-        else selected = { ...record, header: { ...record.header, address: record.header.address || detail.header.address, returnDate: record.header.returnDate || detail.header.returnDate } };
+        else selected = { ...record, header: { ...record.header, preparedBy: record.header.preparedBy || detail.header.preparedBy,
+          ...(tab === 'display' ? { address: record.header.address || detail.header.address, returnDate: record.header.returnDate || detail.header.returnDate } : {}) } };
       } finally { if (seq === listSeq.current) setLoading(false); }
     }
     if (seq !== listSeq.current) return;

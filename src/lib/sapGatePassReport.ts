@@ -53,6 +53,7 @@ export const parseGatePassReport = (body: unknown, kind: GatePassKind): GatePass
     const fields = Object.fromEntries(Object.entries(r).map(([key, value]) => [key.replace(/_/g, '').toLowerCase(), value]));
     const read = (...keys: string[]) => keys.map(key => s(fields[key.toLowerCase()])).find(Boolean) || '';
     return { ...Object.fromEntries(KEYS.map(k => [k, read(k)])),
+      requester: read('preparedBy'),
       sendAddress: read('sendAddress', 'sendingTo', 'address'),
       returnDate: ['returnDate', 'expectedDateOfReturn', 'expectedReturnDate'].map(key => sapDocumentDate(read(key))).find(Boolean) || '',
     } as unknown as GatePassReportRow;
