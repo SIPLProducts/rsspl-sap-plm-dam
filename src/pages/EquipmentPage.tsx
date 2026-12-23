@@ -1,4 +1,5 @@
 import { RingSpinner } from '@/components/shared/RingSpinner';
+import { QR_CLEAN_PRINT_CSS } from '@/components/shared/CleanDocumentPrintStyles';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -114,7 +115,7 @@ const EquipmentPage = () => {
     if (!printWindow) return;
     printWindow.document.write(`
       <html><head><title>QR - ${equipment.EquipmentNumber}</title>
-      <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
+      <style>${QR_CLEAN_PRINT_CSS}body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
       .label{margin-top:12px;font-size:14px;font-weight:600}.sub{font-size:11px;color:#666;margin-top:4px}</style></head>
       <body>${qrRef.current.innerHTML}
       <div class="label">${equipment.EquipmentNumber}</div>

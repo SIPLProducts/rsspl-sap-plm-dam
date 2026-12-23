@@ -1,4 +1,5 @@
 import { useAppBack } from '@/hooks/useAppBack';
+import { QR_CLEAN_PRINT_CSS } from '@/components/shared/CleanDocumentPrintStyles';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -545,7 +546,7 @@ const CreateEquipment = () => {
     if (!printWindow) return;
     printWindow.document.write(`
       <html><head><title>QR - ${form.equipmentNumber}</title>
-      <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
+      <style>${QR_CLEAN_PRINT_CSS}body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;margin:0}
       .label{margin-top:12px;font-size:14px;font-weight:600}.sub{font-size:11px;color:#666;margin-top:4px}</style></head>
       <body>${qrRef.current.innerHTML}
       <div class="label">${form.equipmentNumber}</div>

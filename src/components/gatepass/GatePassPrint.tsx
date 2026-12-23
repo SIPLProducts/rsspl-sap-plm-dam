@@ -1,4 +1,5 @@
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
+import { cleanDocumentPrintCss } from '@/components/shared/CleanDocumentPrintStyles';
 import { getRlLetterAddress } from '@/components/shared/RlLetterHeader';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import type { GatePassHeader } from '@/lib/sapGatePass';
@@ -14,6 +15,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
   const cell = 'border border-foreground/60 px-2 py-1';
   return (
     <div className="gate-pass-print mx-auto max-w-3xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
+      <style>{cleanDocumentPrintCss('.gate-pass-print')}</style>
       <div className="flex items-center gap-3 border-b pb-2">
         <img src="/renvion-logo.png" alt="Renvion" className="h-10 w-auto" />
         {a && <div className="flex-1 text-center"><div className="text-sm font-bold">{a.company}</div><div>{a.address}</div></div>}

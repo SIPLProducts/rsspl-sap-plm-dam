@@ -1,4 +1,5 @@
 import { useAppBack } from '@/hooks/useAppBack';
+import { cleanDocumentPrintCss } from '@/components/shared/CleanDocumentPrintStyles';
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalibrationPrintForm, type CalibrationValues } from '@/components/calibration/CalibrationPrintForm';
@@ -58,8 +59,7 @@ const CalibrationCertificate = () => {
   };
   return (
     <div className="space-y-6">
-      <style>{`@media print {
-        @page { size: A4 portrait; margin: 10mm; }
+      <style>{`${cleanDocumentPrintCss('.cal-print')} @media print {
         body * { visibility: hidden !important; }
         .cal-print, .cal-print * { visibility: ${canPrint ? 'visible' : 'hidden'} !important; }
         ${canPrint ? '' : '.cal-print { display: none !important; }'}

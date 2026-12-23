@@ -1,4 +1,5 @@
 import { RingSpinner } from '@/components/shared/RingSpinner';
+import { cleanDocumentPrintCss } from '@/components/shared/CleanDocumentPrintStyles';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Printer, Search, AlertTriangle, FlaskConical, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -130,8 +131,7 @@ const MaterialSlipScreen = ({ kind }: { kind: SlipKind }) => {
 
   return (
     <div className="space-y-6">
-      <style>{`@media print {
-        @page { size: A4 portrait; margin: 10mm; }
+      <style>{`${cleanDocumentPrintCss('.slip-print')} @media print {
         body * { visibility: hidden !important; }
         .slip-print, .slip-print * { visibility: visible !important; }
         .slip-print { position: absolute; left: 0; top: 0; width: 100%; }
