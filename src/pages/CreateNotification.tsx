@@ -1659,13 +1659,13 @@ const CreateNotification = () => {
               )}
             </div>),
     workCentre: (<div className="space-y-1.5">
-              <Label className="text-xs">Work Centre / Plant (GEWRK / SWERK)</Label>
+              <Label className="text-xs">Work Centre / Plant</Label>
               <div className="flex items-center gap-1.5">
-                <Input aria-label="Work Centre" placeholder="GEWRK" className="w-24" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
+                <Input aria-label="Work Centre" placeholder="Work Centre" className="w-24" value={workCentre} onChange={e => setWorkCentre(e.target.value)} />
                 <span className="text-muted-foreground">/</span>
                 <Select value={maintPlant} onValueChange={setMaintPlant} disabled={maintenancePlantOptionsLoading}>
                   <SelectTrigger aria-label="Work Centre Plant" className={`w-32 ${scannedFrom ? 'border-success/50 bg-success/5' : ''}`}>
-                    <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading...' : 'SWERK'} />
+                    <SelectValue placeholder={maintenancePlantOptionsLoading ? 'Loading...' : 'Plant'} />
                   </SelectTrigger>
                   <SelectContent>
                     {displayedMaintenancePlantOptions.map(option => (
@@ -1685,13 +1685,13 @@ const CreateNotification = () => {
               )}
             </div>),
     plannerGroup: (<div className="space-y-1.5">
-              <Label className="text-xs">Planner Group / Planning Plant (INGRP / IWERK)</Label>
+              <Label className="text-xs">Planner Group / Planning Plant</Label>
               <div className="flex items-center gap-1.5">
-                <Input aria-label="Planner Group" placeholder="INGRP" className="w-24" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
+                <Input aria-label="Planner Group" placeholder="Planner Group" className="w-24" value={plannerGroup} onChange={e => setPlannerGroup(e.target.value)} />
                 <span className="text-muted-foreground">/</span>
                 <Select value={planningPlant} onValueChange={setPlanningPlant} disabled={planningPlantOptionsLoading}>
                   <SelectTrigger aria-label="Planning Plant" className={`w-32 ${scannedFrom ? 'border-success/50 bg-success/5' : ''}`}>
-                    <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading...' : 'IWERK'} />
+                    <SelectValue placeholder={planningPlantOptionsLoading ? 'Loading...' : 'Planning Plant'} />
                   </SelectTrigger>
                   <SelectContent>
                     {displayedPlanningPlantOptions.map(option => (

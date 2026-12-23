@@ -211,6 +211,22 @@ describe('Notification Create / Edit / Display modes', () => {
       expect(screen.queryByLabelText('Act Sort No 2')).not.toBeInTheDocument();
     }
   });
+  it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('uses friendly planning labels without technical keys on %s', async path => {
+    open(path);
+    if (!path.endsWith('/create')) await waitFor(() => expect(screen.getByPlaceholderText('Describe the issue')).toHaveValue('Live text'));
+    expect(screen.getByText('Planner Group / Planning Plant', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText('Work Centre / Plant', { exact: true })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Planner Group')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Work Centre')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Planning Plant', { exact: true })).toBeInTheDocument();
+      expect(screen.getByText('Plant', { exact: true })).toBeInTheDocument();
+    });
+    for (const key of ['INGRP', 'IWERK', 'GEWRK', 'SWERK']) {
+      expect(screen.queryByText(key, { exact: true })).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(key)).not.toBeInTheDocument();
+    }
+  });
   it('Create starts with a blank Required End Date and allows selection and clearing', async () => {
     open('/notifications/create');
     const endDate = screen.getByLabelText('Required End Date');
