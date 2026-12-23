@@ -30,7 +30,7 @@ export const CalibrationPrintForm = ({ type, head, v, set }: { type: Calibration
         {pair('Maintenance Order No', head.order, 'Inspection Lot No', head.lot)}
       </tbody></table>
       <h2 className="mt-3 mb-1 font-bold">Details of Instrument under Calibration</h2>
-      <table className="w-full table-fixed border-collapse"><colgroup><col className="w-[15%]" /><col className="w-[40%]" /><col className="w-[12%]" /><col className="w-[33%]" /></colgroup><tbody>
+      <table className="w-full table-fixed border-collapse"><colgroup><col className="w-[15%]" /><col className="w-[45%]" /><col className="w-[12%]" /><col className="w-[28%]" /></colgroup><tbody>
         {pair('Nomenclature', F('nomenclature'), 'Tag No', F('tagNo'))}
         {pair('Make', F('make'), 'Range', F('range'))}
         {pair('Service', F('service'), 'Accuracy', CAL_ACCURACY)}
