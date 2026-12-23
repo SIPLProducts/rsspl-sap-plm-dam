@@ -258,7 +258,6 @@ const GatePassScreen = () => {
               {view()}
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={reset}>Cancel</Button>
-                {printButton}
                 <Button disabled={loading || !!form.gpNo} onClick={() => write('Create', 'GENERATE_GP', form.rlNo, `Generate the gate pass for requisition letter ${form.rlNo} and send it for approval?`)}>{form.gpNo ? `Gate Pass ${form.gpNo} generated` : 'Generate Gate Pass'}</Button>
               </div>
             </>)}
@@ -279,7 +278,7 @@ const GatePassScreen = () => {
         {(tab === 'change' || tab === 'display' || stage) && step === 2 && <>
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           {view({ remarksOnly: tab === 'change' || !!stage })}
-          <div className="flex flex-wrap justify-end gap-2">
+          {tab !== 'display' && <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={reset}>Back</Button>
             {(tab === 'change' || stage) && <Button disabled={loading} onClick={() => write('Change', 'UPDATE_GP_REMARKS', form.gpNo, `Save item remarks for gate pass ${form.gpNo}?`, remarkItems())}>Save</Button>}
             {stage && <>
@@ -288,7 +287,7 @@ const GatePassScreen = () => {
               <Button variant="destructive" disabled={loading || !canActOnStage(history, stage)} onClick={() => write('Reject', 'REJECT_GP', form.gpNo, `Reject gate pass ${form.gpNo}?`)}>Reject</Button>
               <Button disabled={loading || !canActOnStage(history, stage)} onClick={() => write('Approve', 'APPROVE_GP', form.gpNo, `Approve gate pass ${form.gpNo}?`)}>Approve</Button>
             </>}
-          </div>
+          </div>}
         </>}
         {tab === 'report' && (
           <Card><CardContent className="space-y-3 p-6">
@@ -318,9 +317,12 @@ const GatePassScreen = () => {
             ))}
           </CardContent></Card>
         )}
-        {(tab === 'display' || (tab === 'create' && step === 1)) && printButton}
       </div>
       {(tab === 'display' || tab === 'create') && step === 2 && <GatePassPrint kind={kind} form={form} rows={rows} history={history} details={details} />}
+      {(tab === 'display' || tab === 'create') && <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end print:hidden">
+        {step === 2 && <Button variant="outline" onClick={reset}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>}
+        {printButton}
+      </div>}
     </div>
   );
 };
