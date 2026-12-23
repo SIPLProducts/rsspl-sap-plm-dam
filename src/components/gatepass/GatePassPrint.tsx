@@ -16,7 +16,11 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
   return (
     <div className="gate-pass-print mx-auto max-w-3xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
       <style>{cleanDocumentPrintCss('.gate-pass-print')}</style>
-      <style>{`@media print {
+      <style>{`
+        @media screen and (min-width: 640px), print {
+          .gate-pass-print .gate-pass-people > div { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+        }
+        @media print {
         .gate-pass-print { font-size: 14px; line-height: 1.625; }
         .gate-pass-print .gate-pass-company { font-size: 16px; }
         .gate-pass-print .gate-pass-address { font-size: 12px; }
@@ -28,7 +32,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         {a && <div className="flex-1 text-center"><div className="gate-pass-company text-sm font-bold">{a.company}</div><div className="gate-pass-address">{a.address}</div></div>}
       </div>
       <h1 className="my-2 text-center text-base font-bold">{gatePassTitle(kind)}</h1>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-2 py-2">
+      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-6 gap-y-3 px-2 py-2">
         <div>Plant: {form.plant}</div><div>Date: {fmt(form.date)}</div>
         <div>Plant Name: {form.plantName}</div><div>Gate Pass No: {form.gpNo}</div>
         <div>Department: {form.department}</div><div>Reference Doc No.: {form.rlNo}</div>
@@ -44,7 +48,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
           <tr key={i}><td className={cell}>{i + 1}</td><td className={cell}>{r?.code}</td><td className={cell}>{r?.desc}</td><td className={cell}>{r?.materialType || ''}</td><td className={cell}>{r?.uom}</td><td className={cell}>{r?.qty}</td><td className={cell}>{r?.remarks}</td></tr>
         ))}</tbody>
       </table>
-      {details && <SapDocumentPeople details={details} requesterNameSource="preparedBy" hideHodUserAndRemarks />}
+      {details && <div className="gate-pass-people"><SapDocumentPeople details={details} requesterNameSource="preparedBy" hideHodUserAndRemarks /></div>}
       <table className="w-full border-collapse"><tbody><tr>
         {[...STAGES.map((s, i) => ({ label: s.label, name: history[s.key].name || [details?.gpLevel1Name, details?.gpLevel2Name, details?.gpLevel3Name][i] || '', date: fmt(history[s.key].date) || fmt([details?.gpLevel1Date, details?.gpLevel2Date, details?.gpLevel3Date][i]) })), { label: 'Receiver', name: '', date: '' }].map(s => (
           <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>
