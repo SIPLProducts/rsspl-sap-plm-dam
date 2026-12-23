@@ -57,7 +57,9 @@ describe('SAP metadata across document screens', () => {
         expect(people[0]).toHaveTextContent('Requester SAP');
         expect(people[0]).toHaveTextContent('HOD SAP');
         expect(people[0]).toHaveTextContent('16-12-2026');
-        expect(screen.getByDisplayValue('Engineer/Officer')).toBeInTheDocument();
+        expect(screen.queryByDisplayValue('Engineer/Officer')).not.toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent('Prepared By:');
+        expect(document.body).not.toHaveTextContent('HOD User:');
         expect(screen.getAllByText('Name: Third SAP').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Date: 19-12-2026').length).toBeGreaterThan(0);
       });
@@ -65,18 +67,21 @@ describe('SAP metadata across document screens', () => {
   }
   for (const [type, Display, Change] of [['rgp', RgpDisplayScreen, RgpChangeScreen], ['nrgp', NrgpDisplayScreen, NrgpChangeScreen]] as const) {
     for (const [mode, Component] of [['display', Display], ['change', Change]] as const) {
-      it(`${type} ${mode} shows HOD data even after rejection and preserves prepared-by and stage details`, async () => {
+      it(`${type} ${mode} shows HOD and stage data after rejection but hides Prepared By and HOD User`, async () => {
         open(<Component />, `/gate-pass/${type}/${mode}`);
         fireEvent.change(screen.getByLabelText('Requisition Letter No.'), { target: { value: raw.rlNo } });
         fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-        await screen.findAllByText('Engineer/Officer', { exact: false });
+        await screen.findAllByText('Third SAP', { exact: false });
+        expect(document.body).not.toHaveTextContent('Prepared By:');
+        expect(document.body).not.toHaveTextContent('HOD User:');
         expect(screen.getAllByText('Third SAP', { exact: false }).length).toBeGreaterThan(0);
         expect(screen.getAllByText('19-12-2026', { exact: false }).length).toBeGreaterThan(0);
         if (mode === 'display') {
           const letter = document.getElementById('rgp-letter')!;
           expect(letter).toHaveTextContent('HOD SAP');
           expect(letter).toHaveTextContent('16-12-2026');
-          expect(letter).toHaveTextContent('Engineer/Officer');
+          expect(letter).not.toHaveTextContent('Prepared By:');
+          expect(letter).not.toHaveTextContent('HOD User:');
           expect(letter).toHaveTextContent('Third SAP');
         } else {
           expect(screen.getByDisplayValue('HOD SAP')).toBeDisabled();
@@ -90,7 +95,8 @@ describe('SAP metadata across document screens', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Search' }));
       await screen.findByText('HOD SAP');
       expect(screen.getByText('16-12-2026')).toBeInTheDocument();
-      expect(screen.getByText('Engineer/Officer', { exact: false })).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent('Prepared By:');
+      expect(document.body).not.toHaveTextContent('HOD User:');
       expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Revoke' })).toBeEnabled();

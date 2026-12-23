@@ -40,7 +40,7 @@ describe('response-only SAP document details', () => {
       if (!result.ok) throw new Error(result.message);
       const form = { gpNo: header.gpNo, rlNo: header.rlNo, plant: '', plantName: '', date: header.passDate, department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: header.returnDate, preparedBy: header.preparedBy };
       const { container } = render(<GatePassPrint kind={kind} form={form} rows={[]} history={gatePassHistory(result)} details={result.header} />);
-      expect(container.textContent).toContain('Prepared By: Engineer/Officer');
+      expect(container.textContent).not.toContain('Prepared By:');
       expect(container.textContent).toContain('Requester Name: 2000');
       expect(container.textContent).toContain('HOD Name: 2001');
       expect(container.textContent).not.toContain('HOD Remarks:');
@@ -93,9 +93,12 @@ describe('response-only SAP document details', () => {
       expect(container).not.toHaveTextContent('Sending To: Repair Workshop');
     });
   }
-  it('keeps HOD User and HOD Remarks available in the shared screen view', () => {
+  it('hides Prepared By and HOD User while keeping HOD name, date and remarks in the shared screen view', () => {
     const { container } = render(<SapDocumentPeople details={header} />);
-    expect(container).toHaveTextContent('HOD User: 2001');
+    expect(container).not.toHaveTextContent('Prepared By:');
+    expect(container).not.toHaveTextContent('HOD User:');
+    expect(container).toHaveTextContent('HOD Name: 2001');
+    expect(container).toHaveTextContent('HOD Date: 15-12-2026');
     expect(container).toHaveTextContent('HOD Remarks: Reviewed');
   });
   it('preserves explicit approval metadata and status before header fallback', () => {
