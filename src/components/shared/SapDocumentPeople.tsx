@@ -3,9 +3,9 @@ import { formatSapDocumentDate, type GatePassSapDetails } from '@/lib/gatePassSa
 type Details = GatePassSapDetails & { reqName?: string; reqDate?: string; hodName?: string; hodDate?: string; hodRemarks?: string };
 
 /** Read-only response metadata shared by screen views and their printable forms. */
-export function SapDocumentPeople({ details, showStages = false, extrasOnly = false, hideHodUserAndRemarks = false }: { details: Details; showStages?: boolean; extrasOnly?: boolean; hideHodUserAndRemarks?: boolean }) {
+export function SapDocumentPeople({ details, showStages = false, extrasOnly = false, hideHodUserAndRemarks = false, requesterNameSource = 'reqName' }: { details: Details; showStages?: boolean; extrasOnly?: boolean; hideHodUserAndRemarks?: boolean; requesterNameSource?: 'reqName' | 'preparedBy' }) {
   const fields = [
-    ['Requester Name', details.reqName], ['Requester Date', formatSapDocumentDate(details.reqDate)],
+    ['Requester Name', details[requesterNameSource]], ['Requester Date', formatSapDocumentDate(details.reqDate)],
     ['HOD Name', details.hodName || details.hodUser],
     ['HOD Date', formatSapDocumentDate(details.hodDate)],
     ...(!hideHodUserAndRemarks ? [['HOD Remarks', details.hodRemarks]] : []),

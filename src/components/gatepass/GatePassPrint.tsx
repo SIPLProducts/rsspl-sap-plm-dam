@@ -35,7 +35,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
           <tr key={i}><td className={cell}>{i + 1}</td><td className={cell}>{r?.code}</td><td className={cell}>{r?.desc}</td><td className={cell}>{r?.materialType || ''}</td><td className={cell}>{r?.uom}</td><td className={cell}>{r?.qty}</td><td className={cell}>{r?.remarks}</td></tr>
         ))}</tbody>
       </table>
-      {details && <SapDocumentPeople details={details} hideHodUserAndRemarks />}
+      {details && <SapDocumentPeople details={details} requesterNameSource="preparedBy" hideHodUserAndRemarks />}
       <table className="w-full border-collapse"><tbody><tr>
         {[...STAGES.map((s, i) => ({ label: s.label, name: history[s.key].name || [details?.gpLevel1Name, details?.gpLevel2Name, details?.gpLevel3Name][i] || '', date: fmt(history[s.key].date) || fmt([details?.gpLevel1Date, details?.gpLevel2Date, details?.gpLevel3Date][i]) })), { label: 'Receiver', name: '', date: '' }].map(s => (
           <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>

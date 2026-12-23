@@ -70,7 +70,7 @@ const GatePassFormView = ({ kind, form, rows, history, details, readOnly, showGp
         </table>
         {!ro && onRows && <AddMaterialRowButton onClick={() => onRows([...rows, emptyRow()])} />}
       </div>
-      {details && <SapDocumentPeople details={details} />}
+      {details && <SapDocumentPeople details={details} requesterNameSource="preparedBy" />}
       {status && <p className="text-sm">Gate Pass Status: <Badge variant="secondary">{status}</Badge></p>}
       {!!approvals?.length && (
         <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Level</th><th className="p-1">Code</th><th className="p-1">Description</th><th className="p-1">Approver</th></tr></thead>

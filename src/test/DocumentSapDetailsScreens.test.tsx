@@ -54,7 +54,8 @@ describe('SAP metadata across document screens', () => {
           fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
         } else fireEvent.click(await screen.findByRole('button', { name: 'View' }));
         const people = await screen.findAllByLabelText('SAP requester and approval details');
-        expect(people[0]).toHaveTextContent('Requester SAP');
+        expect(people[0]).toHaveTextContent('Requester Name: Engineer/Officer');
+        expect(people[0]).not.toHaveTextContent('Requester Name: Requester SAP');
         expect(people[0]).toHaveTextContent('HOD SAP');
         expect(people[0]).toHaveTextContent('16-12-2026');
         expect(screen.queryByDisplayValue('Engineer/Officer')).not.toBeInTheDocument();

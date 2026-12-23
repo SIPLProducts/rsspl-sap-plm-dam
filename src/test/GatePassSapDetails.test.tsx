@@ -5,6 +5,7 @@ import { gatePassHistory, parseGatePassList } from '@/lib/sapGatePassList';
 import { normalizeRgpRecord, buildRgpChangePayload } from '@/lib/sapRgpChange';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
+import GatePassFormView from '@/components/gatepass/GatePassForm';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { emptyHistory } from '@/lib/gatePass';
 
@@ -41,7 +42,8 @@ describe('response-only SAP document details', () => {
       const form = { gpNo: header.gpNo, rlNo: header.rlNo, plant: '', plantName: '', date: header.passDate, department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: header.returnDate, preparedBy: header.preparedBy };
       const { container } = render(<GatePassPrint kind={kind} form={form} rows={[]} history={gatePassHistory(result)} details={result.header} />);
       expect(container.textContent).not.toContain('Prepared By:');
-      expect(container.textContent).toContain('Requester Name: 2000');
+      expect(container.textContent).toContain('Requester Name: Engineer/Officer');
+      expect(container.textContent).not.toContain('Requester Name: 2000');
       expect(container.textContent).toContain('HOD Name: 2001');
       expect(container.textContent).not.toContain('HOD Remarks:');
       expect(container.textContent).not.toContain('HOD User:');
@@ -50,6 +52,40 @@ describe('response-only SAP document details', () => {
       expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
     });
   }
+  for (const kind of ['RGP', 'NRGP'] as const) {
+    for (const alias of ['camelCase', 'underscore']) {
+      it(`${kind} ${alias} requester uses preparedBy in form and print without replacing SAP reqName`, () => {
+        const raw = { ...header, gpType: kind };
+        const result = parseGatePassReply({ success: true, header: alias === 'camelCase' ? raw : snake(raw), approvals: [] }, kind);
+        if (!result.ok) throw new Error(result.message);
+        const before = JSON.stringify(result.header);
+        const form = { gpNo: header.gpNo, rlNo: header.rlNo, plant: '', plantName: '', date: header.passDate, department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: header.returnDate, preparedBy: header.preparedBy };
+        const props = { kind, form, rows: [], history: emptyHistory(), details: result.header };
+        for (const View of [GatePassFormView, GatePassPrint]) {
+          const { container, unmount } = render(<View {...props} />);
+          expect(container).toHaveTextContent('Requester Name: Engineer/Officer');
+          expect(container).not.toHaveTextContent('Requester Name: 2000');
+          expect(container).toHaveTextContent('Requester Date: 15-12-2026');
+          expect(container).not.toHaveTextContent('Prepared By:');
+          unmount();
+        }
+        expect(result.header.reqName).toBe('2000');
+        expect(JSON.stringify(result.header)).toBe(before);
+      });
+    }
+    it(`${kind} missing preparedBy does not fall back to the requester user ID`, () => {
+      const result = parseGatePassReply({ success: true, header: { ...header, gpType: kind, preparedBy: '' }, approvals: [] }, kind);
+      if (!result.ok) throw new Error(result.message);
+      const { container } = render(<SapDocumentPeople details={result.header} requesterNameSource="preparedBy" />);
+      expect(container).toHaveTextContent('Requester Name: —');
+      expect(container).not.toHaveTextContent('Requester Name: 2000');
+    });
+  }
+  it('keeps the default Requisition Letter requester mapping unchanged', () => {
+    const { container } = render(<SapDocumentPeople details={normalizeRgpRecord(header)} />);
+    expect(container).toHaveTextContent('Requester Name: 2000');
+    expect(container).not.toHaveTextContent('Requester Name: Engineer/Officer');
+  });
   it('uses only available header values with empty approvals', () => {
     const h = gatePassHistory(parse({ gpType: 'RGP', gpStatus: 'PENDING', gpLevel: 1, gpLevel2Date: '20261216' }));
     expect(h['store-incharge']).toEqual({ decision: 'pending', name: '', date: '' });
