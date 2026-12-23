@@ -44,18 +44,25 @@ describe('view-only Results Recording Display contract', () => {
     sap.call.mockResolvedValue({ status: 200, body: JSON.stringify({ STATUS_CODE: 400, INFO: 'Display mode is view only' }) });
     await expect(fetchRecordingDisplayCharacteristics('140000000026')).rejects.toThrow('Display mode is view only');
   });
-  it('shows editable filters and read-only characteristics/units without any write or SPLIT controls', async () => {
+  it('shows editable filters, lot View and collapsed read-only Split without write controls', async () => {
     sap.call.mockImplementation(async (_config, payload) => ({ status: 200, body: JSON.stringify(payload.LIST ? [lot] : response) }));
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><CalibrationResultsRecordingDisplay /></MemoryRouter></QueryClientProvider>);
     fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
     fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
-    fireEvent.click(await screen.findByRole('button', { name: '140000000026' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^View$/ }));
+    const split = await screen.findByRole('button', { name: /^Split$/ });
+    expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
+    fireEvent.click(split);
     const units = await screen.findByRole('table', { name: 'Split values 10' });
     expect(within(units).getByText('0')).toBeInTheDocument();
     expect(within(units).getByText('4.02')).toBeInTheDocument();
     expect(within(units).queryByRole('textbox')).toBeNull();
-    for (const name of ['Save', 'Submit', 'Split', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['Save', 'Submit', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(screen.queryByText(/field mapping was not supplied/)).toBeNull();
+    expect(sap.call).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/ }));
+    expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
     expect(sap.call).toHaveBeenCalledTimes(2);
     fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '4000' } });
     expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();

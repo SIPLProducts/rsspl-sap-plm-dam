@@ -17,7 +17,7 @@ function open() { return render(<QueryClientProvider client={new QueryClient({ d
 async function selectLot() {
   fireEvent.change(screen.getByLabelText('Plant', { selector: '#display-plant' }), { target: { value: '3750' } });
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
-  fireEvent.click(await screen.findByRole('button', { name: '140000000026' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^View$/ }));
 }
 beforeEach(() => { sap.call.mockReset(); sap.configs = []; sap.system = 'QAS'; });
 afterEach(cleanup);
@@ -64,9 +64,16 @@ describe('Usage Decision Display', () => {
     sap.call.mockResolvedValue({ status: 503, body: '' });
     await expect(fetchUsageDisplayDetail(saved.INSPLOT)).rejects.toThrow('HTTP 503');
   });
-  it('shows read-only saved decisions and same-lot characteristics with no write or SPLIT controls', async () => {
+  it('defers Result Recording View and expands only requested read-only Split values', async () => {
     sap.call.mockImplementation(async (_config, payload) => ({ status: 200, body: payload.LIST ? [lot] : payload.DETAIL ? saved : characteristics }));
     open(); await selectLot();
+    await screen.findByDisplayValue('A Accepted (OK)');
+    expect(screen.queryByRole('region', { name: 'Characteristic details' })).toBeNull();
+    expect(sap.call).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: /^Result\ Recording\ View$/ }));
+    const split = await screen.findByRole('button', { name: /^Split$/ });
+    expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
+    fireEvent.click(split);
     const units = await screen.findByRole('table', { name: 'Split values 10' });
     expect(screen.getByLabelText('UD Code')).toHaveValue('A');
     expect(screen.getByLabelText('Valuation')).toHaveValue('A Accepted (OK)');
@@ -76,9 +83,13 @@ describe('Usage Decision Display', () => {
     expect(within(units).getByText('0')).toBeInTheDocument();
     expect(within(units).getByText('4.02')).toBeInTheDocument();
     expect(within(units).queryByRole('textbox')).toBeNull();
-    for (const name of ['Save', 'Submit', 'Split', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['Save', 'Submit', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(sap.call.mock.calls.map(call => call[1])).toEqual([{ LIST: { PLANT: '3750', FROM_DATE: '', TO_DATE: '' } }, { DETAIL: { INSPLOT: saved.INSPLOT } }, { GET: { INSPLOT: saved.INSPLOT } }]);
     expect(sap.call.mock.calls[2][0].endpointPath).toBe('/dam_cal/lot_display/det?sap-client=300');
+    fireEvent.click(screen.getByRole('button', { name: /^Close\ Result\ Recording\ View$/ }));
+    expect(screen.queryByRole('region', { name: 'Characteristic details' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Result\ Recording\ View$/ }));
+    expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
     fireEvent.change(screen.getByLabelText('From Date'), { target: { value: '01-12-2026' } });
     expect(screen.getByLabelText('UD Code')).toHaveValue('');
     expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
