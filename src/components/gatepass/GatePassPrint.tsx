@@ -8,7 +8,7 @@ import { STAGES, gatePassTitle, type ApprovalHistory, type GatePassForm, type Ga
 
 const fmt = formatSapDocumentDate;
 
-/** Printable gate pass showing SAP-provided return dates for either pass type. */
+/** Printable gate pass; the return-date introduction is screen-only for either pass type. */
 const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassKind; form: GatePassForm; rows: GatePassRow[]; history: ApprovalHistory; details?: GatePassHeader }) => {
   const a = getRlLetterAddress(form.plant);
   const lines = rows.filter(hasMaterialData);
@@ -16,9 +16,16 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
   return (
     <div className="gate-pass-print mx-auto max-w-3xl rounded-md border bg-background p-6 text-foreground text-[11px] print:max-w-none print:border-0 print:p-0">
       <style>{cleanDocumentPrintCss('.gate-pass-print')}</style>
+      <style>{`@media print {
+        .gate-pass-print { font-size: 14px; line-height: 1.625; }
+        .gate-pass-print .gate-pass-company { font-size: 16px; }
+        .gate-pass-print .gate-pass-address { font-size: 12px; }
+        .gate-pass-print h1 { font-size: 14px; }
+        .gate-pass-print table { font-size: 14px; }
+      }`}</style>
       <div className="flex items-center gap-3 border-b pb-2">
         <img src="/renvion-logo.png" alt="Renvion" className="h-10 w-auto" />
-        {a && <div className="flex-1 text-center"><div className="text-sm font-bold">{a.company}</div><div>{a.address}</div></div>}
+        {a && <div className="flex-1 text-center"><div className="gate-pass-company text-sm font-bold">{a.company}</div><div className="gate-pass-address">{a.address}</div></div>}
       </div>
       <h1 className="my-2 text-center text-base font-bold">{gatePassTitle(kind)}</h1>
       <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-2 py-2">
@@ -30,7 +37,7 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         <div className="col-span-2">Purpose: {form.purpose}</div>
         <div className="col-span-2">Sending To: {form.address || details?.address}</div>
       </div>
-      <p className="my-2">To carry following materials &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate) || fmt(details?.returnDate)}</p>
+      <p className="my-2 print:hidden">To carry following materials &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate) || fmt(details?.returnDate)}</p>
       <table className="w-full border-collapse">
         <thead><tr>{['S.No', 'Material Code', 'Material Description', 'Material Condition', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
         <tbody>{lines.map((r, i) => (
