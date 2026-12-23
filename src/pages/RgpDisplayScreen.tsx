@@ -3,6 +3,7 @@ import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
 import { hasMaterialData } from '@/components/shared/materialRowPresentation';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import RlLetterHeader from "@/components/shared/RlLetterHeader";
+import { REQUISITION_LETTER_PRINT_CSS } from '@/components/shared/RequisitionLetterPrintStyles';
 import { documentNumberInput } from '@/lib/gatePassNumberInput';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -27,12 +28,6 @@ const Item = ({ label, value }: { label: string; value: string }) => (
     <p className="min-h-9 rounded-md border bg-muted/30 px-3 py-2 text-sm break-words">{v(value)}</p>
   </div>
 );
-
-const PRINT_CSS = `@media print {
-  body * { visibility: hidden !important; }
-  #rgp-letter, #rgp-letter * { visibility: visible !important; }
-  #rgp-letter { position: absolute; left: 0; top: 0; width: 100%; border: none !important; box-shadow: none !important; }
-}`;
 
 const RgpDisplayScreen = () => {
   const navigate = useNavigate();
@@ -88,7 +83,7 @@ const RgpDisplayScreen = () => {
 
   return (
     <div className="space-y-6">
-      <style>{PRINT_CSS}</style>
+      <style>{REQUISITION_LETTER_PRINT_CSS}</style>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={goBack} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
