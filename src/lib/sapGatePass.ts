@@ -53,14 +53,19 @@ export const parseGatePassReply = (body: unknown, kind: GatePassKind): GatePassR
   const message = s(p.message);
   if (!flat && s(p.success).toLowerCase() !== 'true') return { ok: false, message: message || 'SAP did not confirm the request.' };
   const h = isObj(p.header) ? p.header : flat ? p : {};
+  // Ignore SAP zero/invalid dates before trying a response-only alias.
+  const date = (...keys: string[]) => keys.map(key => sapDocumentDate(pick(h, key))).find(Boolean) || '';
   const header: GatePassHeader = {
     rlNo: pick(h, 'rlNo', 'rlno', 'rINo', 'rIno'), gpNo: pick(h, 'gpNo'), gpType: pick(h, 'gpType').toUpperCase(),
     gpStatus: pick(h, 'gpStatus'), gpLevel: pick(h, 'gpLevel'), plant: pick(h, 'plant'), plantName: pick(h, 'plantName'),
     department: pick(h, 'department'), passDate: sapDocumentDate(pick(h, 'passDate')), order: pick(h, 'mntnceOrder', 'maintenanceOrder'),
-    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress'), returnDate: sapDocumentDate(pick(h, 'returnDate')),
+    po: pick(h, 'purchaseOrder'), purpose: pick(h, 'purpose'), address: pick(h, 'sendAddress', 'sendingTo', 'address'), returnDate: date('returnDate', 'expectedDateOfReturn', 'expectedReturnDate'),
     vehicle: pick(h, 'vehicleNo'), reqName: pick(h, 'reqName'), reqDate: sapDocumentDate(pick(h, 'reqDate')), hodName: pick(h, 'hodName'),
     hodDate: sapDocumentDate(pick(h, 'hodDate')), hodRemarks: pick(h, 'hodRemarks'), status: pick(h, 'status'),
     ...sapHeaderDetails(key => pick(h, key)),
+    gpLevel1Date: date('gpLevel1Date', 'gpLevel1ApprovalDate'),
+    gpLevel2Date: date('gpLevel2Date', 'gpLevel2ApprovalDate'),
+    gpLevel3Date: date('gpLevel3Date', 'gpLevel3ApprovalDate'),
   };
   if (header.gpType && header.gpType !== kind) return { ok: false, message: `This document is a ${header.gpType} gate pass, not ${kind}.` };
   const items = (Array.isArray(p.items) ? p.items.filter(isObj) : []).map(i => ({

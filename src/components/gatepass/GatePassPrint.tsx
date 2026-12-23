@@ -26,9 +26,9 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         <div>Maintenance Order No: {form.order}</div><div>Purchase Order No: {form.po}</div>
         <div className="col-span-2">Vehicle No: {form.vehicle}</div>
         <div className="col-span-2">Purpose: {form.purpose}</div>
-        <div className="col-span-2">Sending To: {form.address}</div>
+        <div className="col-span-2">Sending To: {form.address || details?.address}</div>
       </div>
-      <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate)}</>}</p>
+      <p className="my-2">To carry following materials{hasReturnDate(kind) && <> &nbsp; EXPECTED DATE OF RETURN : {fmt(form.returnDate) || fmt(details?.returnDate)}</>}</p>
       <table className="w-full border-collapse">
         <thead><tr>{['S.No', 'Material Code', 'Material Description', 'Material Condition', 'UOM', 'Qty.', 'Remarks'].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
         <tbody>{lines.map((r, i) => (
@@ -36,10 +36,10 @@ const GatePassPrint = ({ kind, form, rows, history, details }: { kind: GatePassK
         ))}</tbody>
       </table>
       <p className="my-3">Prepared By: {form.preparedBy}</p>
-      {details && <SapDocumentPeople details={details} showPreparedBy={false} />}
+      {details && <SapDocumentPeople details={details} showPreparedBy={false} hideHodUserAndRemarks />}
       <table className="w-full border-collapse"><tbody><tr>
-        {[...STAGES.map(s => ({ label: s.label, ...history[s.key] })), { label: 'Receiver', name: '', date: '' }].map(s => (
-          <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {fmt(s.date)}</div></td>
+        {[...STAGES.map((s, i) => ({ label: s.label, name: history[s.key].name || [details?.gpLevel1Name, details?.gpLevel2Name, details?.gpLevel3Name][i] || '', date: fmt(history[s.key].date) || fmt([details?.gpLevel1Date, details?.gpLevel2Date, details?.gpLevel3Date][i]) })), { label: 'Receiver', name: '', date: '' }].map(s => (
+          <td key={s.label} className={`${cell} h-20 align-top`}><div className="font-semibold">{s.label}</div><div className="mt-6">Name: {s.name}</div><div>Date: {s.date}</div></td>
         ))}
       </tr></tbody></table>
     </div>

@@ -2,6 +2,7 @@ import { callSapViaProxy, getActiveSapSystem, loadSapConfigs, type SapApiConfig 
 import { findGatePassConfig, STAGES, emptyHistory, type GatePassKind, type ApprovalHistory } from '@/lib/gatePass';
 import { gatePassUserId, parseGatePassReply, type GatePassResult } from '@/lib/sapGatePass';
 import { parseSapBody } from '@/lib/sapNotificationChange';
+import { sapDocumentDate } from '@/lib/gatePassSapDetails';
 
 type Rec = Record<string, unknown>;
 const object = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -38,7 +39,7 @@ export function parseGatePassList(body: unknown, kind: GatePassKind, includeLett
         approvals: Array.isArray(rawApprovals) ? rawApprovals : stageKeys.map((key, i) => {
           const rawStage = value(approvals, key);
           const stage = object(rawStage) ? rawStage : {};
-          return { relLevel: i + 1, relDesc: STAGES[i]?.label, approverName: value(stage, 'name'), relDate: value(stage, 'date') ?? value(stage, 'relDate') ?? value(stage, 'approvalDate'), status: value(stage, 'status') };
+          return { relLevel: i + 1, relDesc: STAGES[i]?.label, approverName: value(stage, 'name'), relDate: ['date', 'relDate', 'approvalDate'].map(key => sapDocumentDate(value(stage, key))).find(Boolean) || '', status: value(stage, 'status') };
         }) }, kind);
       return result.ok ? [result] : [];
     });

@@ -6,6 +6,7 @@ import { normalizeRgpRecord, buildRgpChangePayload } from '@/lib/sapRgpChange';
 import { formatSapDocumentDate } from '@/lib/gatePassSapDetails';
 import GatePassPrint from '@/components/gatepass/GatePassPrint';
 import { SapDocumentPeople } from '@/components/shared/SapDocumentPeople';
+import { emptyHistory } from '@/lib/gatePass';
 
 const header = {
   rlNo: '1000000030', gpNo: '4000000008', gpType: 'RGP', gpStatus: 'REJECTED', gpLevel: 3,
@@ -42,7 +43,8 @@ describe('response-only SAP document details', () => {
       expect(container.textContent).toContain('Prepared By: Engineer/Officer');
       expect(container.textContent).toContain('Requester Name: 2000');
       expect(container.textContent).toContain('HOD Name: 2001');
-      expect(container.textContent).toContain('HOD Remarks: Reviewed');
+      expect(container.textContent).not.toContain('HOD Remarks:');
+      expect(container.textContent).not.toContain('HOD User:');
       expect(container.textContent).toContain('18-12-2026');
       expect(container.textContent).not.toContain('undefined');
       expect(container.textContent?.includes('EXPECTED DATE OF RETURN')).toBe(kind === 'RGP');
@@ -53,6 +55,48 @@ describe('response-only SAP document details', () => {
     expect(h['store-incharge']).toEqual({ decision: 'pending', name: '', date: '' });
     expect(h['plant-scm-head']).toEqual({ decision: 'pending', name: '', date: '2026-12-16' });
     expect(h['plant-head']).toEqual({ decision: 'pending', name: '', date: '' });
+  });
+  for (const kind of ['RGP', 'NRGP'] as const) {
+    it(`${kind} maps available alternate keys through list and print without changing the SAP record`, () => {
+      const raw = { ...header, gpType: kind, sendAddress: '', SENDING_TO: 'Repair Workshop', returnDate: '0000-00-00', EXPECTED_DATE_OF_RETURN: '20261224', gpLevel2Date: '', GP_LEVEL2_APPROVAL_DATE: '20261223',
+        items: [{ matCode: '100000016', matDesc: 'Steel Re-bar', materialType: 'DEFECTIVE', qty: 1 }],
+        approvals: { plantScmHead: { name: 'Plant SCM Head', date: '', APPROVAL_DATE: '20261222', status: 'APPROVED' } } };
+      const before = JSON.stringify(raw);
+      const [record] = parseGatePassList([raw], kind);
+      expect(record.header).toMatchObject({ address: 'Repair Workshop', returnDate: '2026-12-24', gpLevel2Date: '2026-12-23' });
+      const history = gatePassHistory(record);
+      expect(history['plant-scm-head']).toMatchObject({ date: '2026-12-22' });
+      const form = { gpNo: header.gpNo, rlNo: header.rlNo, plant: '', plantName: '', date: '', department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: '', preparedBy: '' };
+      const { container } = render(<GatePassPrint kind={kind} form={form} rows={record.items} history={history} details={record.header} />);
+      expect(container).toHaveTextContent('Sending To: Repair Workshop');
+      const scm = Array.from(container.querySelectorAll('td')).find(td => td.textContent?.includes('Plant SCM Head'))!;
+      expect(scm).toHaveTextContent('Date: 22-12-2026');
+      expect(container).toHaveTextContent('Material Code');
+      expect(container).toHaveTextContent('Material Description');
+      expect(container).toHaveTextContent('Material Condition');
+      expect(container).toHaveTextContent('100000016');
+      expect(container).toHaveTextContent('Steel Re-bar');
+      expect(container).toHaveTextContent('DEFECTIVE');
+      expect(container.textContent?.includes('EXPECTED DATE OF RETURN : 24-12-2026')).toBe(kind === 'RGP');
+      expect(container).not.toHaveTextContent('HOD User:');
+      expect(container).not.toHaveTextContent('HOD Remarks:');
+      expect(JSON.stringify(raw)).toBe(before);
+    });
+    it(`${kind} print falls back to a returned Plant SCM Head header date without inventing missing dates`, () => {
+      const record = parseGatePassReply({ success: true, header: { gpType: kind, gpNo: '4000000008', gpLevel2Date: '20261223' }, approvals: [] }, kind);
+      if (!record.ok) throw new Error(record.message);
+      const form = { gpNo: '4000000008', rlNo: '', plant: '', plantName: '', date: '', department: '', order: '', po: '', address: '', vehicle: '', purpose: '', returnDate: '', preparedBy: '' };
+      const { container } = render(<GatePassPrint kind={kind} form={form} rows={[]} history={emptyHistory()} details={record.header} />);
+      const cells = Array.from(container.querySelectorAll('td'));
+      expect(cells.find(td => td.textContent?.includes('Plant SCM Head'))).toHaveTextContent('Date: 23-12-2026');
+      expect(cells.find(td => td.textContent?.includes('Store Incharge'))?.textContent).not.toMatch(/\d{2}-\d{2}-\d{4}/);
+      expect(container).not.toHaveTextContent('Sending To: Repair Workshop');
+    });
+  }
+  it('keeps HOD User and HOD Remarks available in the shared screen view', () => {
+    const { container } = render(<SapDocumentPeople details={header} />);
+    expect(container).toHaveTextContent('HOD User: 2001');
+    expect(container).toHaveTextContent('HOD Remarks: Reviewed');
   });
   it('preserves explicit approval metadata and status before header fallback', () => {
     const h = gatePassHistory(parse(header, [{ REL_LEVEL: 3, APPROVER_NAME: 'Actual approver', REL_DATE: '20261219', STATUS: 'REVOKED' }]));

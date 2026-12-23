@@ -3,12 +3,14 @@ import { formatSapDocumentDate, type GatePassSapDetails } from '@/lib/gatePassSa
 type Details = GatePassSapDetails & { reqName?: string; reqDate?: string; hodName?: string; hodDate?: string; hodRemarks?: string };
 
 /** Read-only response metadata shared by screen views and their printable forms. */
-export function SapDocumentPeople({ details, showPreparedBy = true, showStages = false, extrasOnly = false }: { details: Details; showPreparedBy?: boolean; showStages?: boolean; extrasOnly?: boolean }) {
+export function SapDocumentPeople({ details, showPreparedBy = true, showStages = false, extrasOnly = false, hideHodUserAndRemarks = false }: { details: Details; showPreparedBy?: boolean; showStages?: boolean; extrasOnly?: boolean; hideHodUserAndRemarks?: boolean }) {
   const fields = [
     ['Requester Name', details.reqName], ['Requester Date', formatSapDocumentDate(details.reqDate)],
     ...(showPreparedBy ? [['Prepared By', details.preparedBy]] : []),
-    ['HOD Name', details.hodName || details.hodUser], ['HOD User', details.hodUser],
-    ['HOD Date', formatSapDocumentDate(details.hodDate)], ['HOD Remarks', details.hodRemarks],
+    ['HOD Name', details.hodName || details.hodUser],
+    ...(!hideHodUserAndRemarks ? [['HOD User', details.hodUser]] : []),
+    ['HOD Date', formatSapDocumentDate(details.hodDate)],
+    ...(!hideHodUserAndRemarks ? [['HOD Remarks', details.hodRemarks]] : []),
   ];
   const stages = [
     ['Store Incharge', details.gpLevel1Name, details.gpLevel1Date],
