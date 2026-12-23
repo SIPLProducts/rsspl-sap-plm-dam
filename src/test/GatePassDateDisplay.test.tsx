@@ -27,7 +27,8 @@ describe('Gate Pass-only date display', () => {
       expect(print).toHaveTextContent('Date: 22-12-2026');
       expect(print).toHaveTextContent('HOD Date: 23-12-2026');
       expect(print).not.toHaveTextContent('2026-12-22');
-      expect(print).toHaveTextContent('24-12-2026');
+      if (type === 'returnable') expect(print).toHaveTextContent('EXPECTED DATE OF RETURN : 24-12-2026');
+      else expect(print).not.toHaveTextContent('EXPECTED DATE OF RETURN');
     });
     it(`${type} report displays dates and passes unchanged ISO filters`, async () => {
       open(type, 'report');

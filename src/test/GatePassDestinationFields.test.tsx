@@ -62,7 +62,8 @@ describe('Gate Pass destination and expected return date', () => {
         expect(state.call.mock.calls[0][3]).toBe(tab === 'create' ? '1000000025' : '4000000008');
         if (tab !== 'change') {
           expect(container.querySelector('.gate-pass-print')).toHaveTextContent('Sending To: Hyderabad');
-          expect(container.querySelector('.gate-pass-print')).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
+          if (slug === 'returnable') expect(container.querySelector('.gate-pass-print')).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
+          else expect(container.querySelector('.gate-pass-print')).not.toHaveTextContent('EXPECTED DATE OF RETURN');
         }
       });
     }

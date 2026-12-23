@@ -49,7 +49,9 @@ describe('response-only SAP document details', () => {
       expect(container.textContent).not.toContain('HOD User:');
       expect(container.textContent).toContain('18-12-2026');
       expect(container.textContent).not.toContain('undefined');
-      expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
+      expect(container).toHaveTextContent('To carry following materials');
+      if (kind === 'RGP') expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 17-12-2026');
+      else expect(container).not.toHaveTextContent('EXPECTED DATE OF RETURN');
     });
   }
   for (const kind of ['RGP', 'NRGP'] as const) {
@@ -113,7 +115,8 @@ describe('response-only SAP document details', () => {
       expect(container).toHaveTextContent('100000016');
       expect(container).toHaveTextContent('Steel Re-bar');
       expect(container).toHaveTextContent('DEFECTIVE');
-      expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 24-12-2026');
+      if (kind === 'RGP') expect(container).toHaveTextContent('EXPECTED DATE OF RETURN : 24-12-2026');
+      else expect(container).not.toHaveTextContent('EXPECTED DATE OF RETURN');
       expect(container).not.toHaveTextContent('HOD User:');
       expect(container).not.toHaveTextContent('HOD Remarks:');
       expect(JSON.stringify(raw)).toBe(before);
