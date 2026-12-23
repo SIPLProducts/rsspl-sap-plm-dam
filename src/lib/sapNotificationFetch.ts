@@ -1,4 +1,5 @@
-import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { trackSapRequest } from '@/lib/sapActivity';
+import { callSapViaProxySilent as callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -55,15 +56,18 @@ export function parseNotificationFetchReply(payload: unknown, notificationNumber
 }
 
 export async function fetchNotificationDetail(config: SapApiConfig, notificationNumber: string) {
-  const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
-  const token = field(record(csrf.headers), 'x-csrf-token');
-  const cookies = field(record(csrf.headers), 'set-cookie');
-  const cookie = (Array.isArray(cookies) ? cookies : cookies ? [cookies] : []).map(v => String(v).split(';')[0]).join('; ');
-  const response = await callSapViaProxy({ ...config, method: 'PUT', _csrfToken: token ? String(token) : undefined, _csrfCookie: cookie } as SapApiConfig,
-    buildNotificationFetchBody(config, notificationNumber));
-  if (response.status < 200 || response.status >= 300) return { row: null, reason: `Fetch Notification returned ${response.status}.` };
-  let parsed: unknown;
-  try { parsed = JSON.parse(response.body); } catch { return { row: null, reason: 'Fetch Notification response could not be parsed.' }; }
-  const row = parseNotificationFetchReply(parsed, notificationNumber);
-  return { row, reason: row ? '' : `Notification ${notificationNumber} not found in SAP.` };
+  // SAP uses PUT for this read: track its semantic intent, not its HTTP method.
+  return trackSapRequest(async () => {
+    const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
+    const token = field(record(csrf.headers), 'x-csrf-token');
+    const cookies = field(record(csrf.headers), 'set-cookie');
+    const cookie = (Array.isArray(cookies) ? cookies : cookies ? [cookies] : []).map(v => String(v).split(';')[0]).join('; ');
+    const response = await callSapViaProxy({ ...config, method: 'PUT', _csrfToken: token ? String(token) : undefined, _csrfCookie: cookie } as SapApiConfig,
+      buildNotificationFetchBody(config, notificationNumber));
+    if (response.status < 200 || response.status >= 300) return { row: null, reason: `Fetch Notification returned ${response.status}.` };
+    let parsed: unknown;
+    try { parsed = JSON.parse(response.body); } catch { return { row: null, reason: 'Fetch Notification response could not be parsed.' }; }
+    const row = parseNotificationFetchReply(parsed, notificationNumber);
+    return { row, reason: row ? '' : `Notification ${notificationNumber} not found in SAP.` };
+  }, 'read');
 }

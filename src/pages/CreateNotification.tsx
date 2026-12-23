@@ -1,3 +1,4 @@
+import { beginSapRequest } from '@/lib/sapActivity';
 import { useAppBack } from '@/hooks/useAppBack';
 import { displayFieldLabel } from '@/lib/sapFieldLabels';
 import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
@@ -1125,6 +1126,8 @@ const CreateNotification = () => {
     submissionPending.current = true;
     setSaving(true);
     setCreationResult(undefined);
+    // Own the entire Save lifecycle, including prechecks and verification reads.
+    const endSaveActivity = beginSapRequest('write');
 
     try {
       let config;
@@ -1258,6 +1261,7 @@ const CreateNotification = () => {
     } finally {
       submissionPending.current = false;
       setSaving(false);
+      endSaveActivity();
     }
   };
 
@@ -1856,8 +1860,8 @@ const CreateNotification = () => {
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>
         <Button onClick={handleSave} disabled={saving || taskActionPending || notificationActionPending} className="bg-primary text-primary-foreground">
-          {saving ? <RingSpinner className="h-4 w-4 mr-1 " /> : <Save className="h-4 w-4 mr-1" />}
-          {saving ? 'Saving...' : 'Save'}
+          <Save className="h-4 w-4 mr-1" />
+          Save
         </Button>
         <Button variant="outline" onClick={returnToPrevious}><X className="h-4 w-4 mr-1" /> Cancel</Button>
         </div>}

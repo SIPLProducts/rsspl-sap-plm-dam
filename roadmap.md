@@ -219,3 +219,5 @@
 - [x] Add Create-only Object Part Description beside Object Part Code using existing API description metadata and configured Items keys. Eighteen focused tests and controlled-response browser checks verify population, editing, clearing, independent Item Text, alignment, mobile scrolling and exclusion from Damage/Change/Display; build OK. No live SAP write or deployment performed.
 
 - [x] Map TAX_TARIF and SRV_LINE in Create/Change Services; 78 focused tests and full-screen intercepted Create/Change requests pass. Saved line identities, explicit tax clears, old templates and untouched-service preservation verified; no live SAP writes or deployment.
+
+- [x] Fix competing Notification Loading/Saving indicators: 26 focused tests and delayed-response browser checks passed for Create, Change detail-PUT and fallback-GET paths; one central indicator, cleanup and existing SAP methods verified. Broader failures reproduced on unchanged HEAD; no live SAP writes or deployment.
