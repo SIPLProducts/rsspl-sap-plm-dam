@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Hide Previous Call in shared Work Order Planning without changing SAP values or mappings. All 23 focused tests and controlled Chromium Change-screen checks pass; neighboring fields and Save retained. No live SAP writes or QAS deployment.
 - [x] Match both calibration Display split tables to the six-column reference; retain read-only values, precision, SAP metadata and unchanged reads. All 32 focused tests and controlled Chromium checks of both screens pass; live SAP response fields and QAS deployment remain unverified.
 - [x] Remove Order Confirmation Additional fields presentation only; preserve values and SAP contracts. Fifteen focused regression tests and controlled Chromium checks pass with configured Additional entries and loaded operations. No live SAP writes or QAS deployment.
 - [x] Add dynamic SAP user to Mass Fetch Order Confirmation and API Settings, blocking missing users and preserving typed fields, template fields and separate actions. Focused tests and controlled Chromium screen/Settings checks pass. Live SAP acceptance and QAS deployment remain unverified; isolated Settings fixture retains its existing missing-admin seed warning.

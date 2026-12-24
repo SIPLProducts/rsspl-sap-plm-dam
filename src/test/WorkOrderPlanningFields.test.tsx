@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
 
 const fixture = vi.hoisted(() => {
-  const planning = { MNTPLAN: '200000000043', MAINTITEM: '50', CALL_NO: 13, PRODUCTION_FINISH_DATE: '2027-01-01', LAST_ORD: '240000000035', TASK_LIST_TYPE: 'A', TASK_LISTGRP: '93', GROUP_COUNTER: '01' };
+  const planning = { PREV_CALL: '12', MNTPLAN: '200000000043', MAINTITEM: '50', CALL_NO: 13, PRODUCTION_FINISH_DATE: '2027-01-01', LAST_ORD: '240000000035', TASK_LIST_TYPE: 'A', TASK_LISTGRP: '93', GROUP_COUNTER: '01' };
   const payload = { AUFNR: '240000000036', AUART: 'ZM04', KTEXT: 'Planning order', PLANNING: planning, OPERATIONS: [], COMPONENTS: [] };
-  const config = { id: 'planning', name: 'Create Work Order', method: 'POST', status: 'Active', bodyTemplate: JSON.stringify({ AUFNR: '', AUART: '', KTEXT: '', WARPL: '', WAPOS: '', ABNUM: '', COMPL_DATE: '', OPERATIONS: [], COMPONENTS: [] }), fields: [['AUFNR', 'Order Number'], ['AUART', 'Order Type'], ['KTEXT', 'Description'], ['WARPL', 'MaintenancePlan'], ['WAPOS', 'MaintItem'], ['ABNUM', 'Call Number'], ['COMPL_DATE', 'Completion Date']].map(([sapParameter, uiFieldName]) => ({ sapParameter, uiFieldName, dataType: sapParameter === 'COMPL_DATE' ? 'date' : 'string' })) };
+  const config = { id: 'planning', name: 'Create Work Order', method: 'POST', status: 'Active', bodyTemplate: JSON.stringify({ AUFNR: '', AUART: '', KTEXT: '', WARPL: '', WAPOS: '', ABNUM: '', COMPL_DATE: '', PREV_CALL: 'template-call', OPERATIONS: [], COMPONENTS: [] }), fields: [['PREV_CALL', 'Previous Call'], ['AUFNR', 'Order Number'], ['AUART', 'Order Type'], ['KTEXT', 'Description'], ['WARPL', 'MaintenancePlan'], ['WAPOS', 'MaintItem'], ['ABNUM', 'Call Number'], ['COMPL_DATE', 'Completion Date']].map(([sapParameter, uiFieldName]) => ({ sapParameter, uiFieldName, dataType: sapParameter === 'COMPL_DATE' ? 'date' : 'string' })) };
   const row = { OrderNumber: payload.AUFNR, Description: payload.KTEXT, NotificationNumber: '', OrderType: 'ZM04', Priority: '2', Status: 'REL', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', CreatedDate: '', SapResponse: payload, Operations: [], Components: [] };
   return { config, row };
 });
@@ -32,7 +32,7 @@ describe('Work Order Planning screen values', () => {
       for (const [label, value] of [['MaintenancePlan', '200000000043'], ['MaintItem', '50'], ['Call Number', '13'], ['Completion Date', '2027-01-01'], ['Order Reference', '240000000035'], ['Task List Type', 'A'], ['Task List Group', '93'], ['Group Counter', '01']]) {
         expect(screen.getByLabelText(label, { exact: true })).toHaveValue(value);
       }
-      expect(screen.getByLabelText('Previous Call', { exact: true })).toHaveValue('');
+      expect(screen.queryByLabelText('Previous Call', { exact: true })).not.toBeInTheDocument();
       if (mode.endsWith('/display')) expect(screen.getByLabelText('MaintenancePlan', { exact: true })).toBeDisabled();
     });
   }
@@ -49,6 +49,7 @@ describe('Work Order Planning screen values', () => {
   });
   it('does not populate Create from sample values', async () => {
     await open('create');
-    for (const label of ['MaintenancePlan', 'MaintItem', 'Call Number', 'Completion Date', 'Order Reference', 'Previous Call']) expect(screen.getByLabelText(label, { exact: true })).toHaveValue('');
+    expect(screen.queryByLabelText('Previous Call', { exact: true })).not.toBeInTheDocument();
+    for (const label of ['MaintenancePlan', 'MaintItem', 'Call Number', 'Completion Date', 'Order Reference']) expect(screen.getByLabelText(label, { exact: true })).toHaveValue('');
   });
 });

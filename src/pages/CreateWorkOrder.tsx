@@ -1223,6 +1223,8 @@ const CreateWorkOrder = () => {
   const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
+      // Hide Previous Call visually only; retain slot metadata and SAP values/mappings.
+      if (slot.aliases.includes('PREV_CALL')) return null;
       const field = fieldForAliases(slot.aliases);
       if (section.key === 'sap-malfunction' && WORK_ORDER_MALFUNCTION_FIELDS.some(({ aliases }) => aliases.some(alias => slot.aliases.includes(alias)))) {
         const control = slotIO(slot.aliases);
@@ -1290,6 +1292,7 @@ const CreateWorkOrder = () => {
     return <>{sections}{tables}{extras}</>;
   };
   const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string, planningAliases?: string[]) => {
+              if (field.key.toUpperCase() === 'PREV_CALL') return null;
               const binding = headerBindings[field.key];
               const identity = isEditMode && ['AUFNR', 'NUMBER'].includes(field.key.toUpperCase());
               const uiOnly = field.path.startsWith('ui.');
