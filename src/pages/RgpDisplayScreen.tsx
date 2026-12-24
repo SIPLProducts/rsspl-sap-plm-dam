@@ -190,9 +190,9 @@ const RgpDisplayScreen = () => {
               <p>Purchase Order: {v(rec.po)}</p>
               <p>Purpose: {v(rec.purpose)}</p>
               <p>Sending to: {v(rec.address)}</p>
-              <p>Expected Date to Return: {v(toDDMMYYYY(rec.returnDate))}</p>
               <p>Vehicle Number: {v(rec.vehicle)}</p>
             </div>
+            <p>To carry following materials&nbsp; EXPECTED DATE OF RETURN : {v(toDDMMYYYY(rec.returnDate))}</p>
             <table className="w-full border text-sm">
               <thead><tr className="border-b text-left"><th className="border p-1.5 w-12">S.No.</th><th className="border p-1.5">Material Code</th><th className="border p-1.5">Material Description</th><th className="border p-1.5">Material Condition</th><th className="border p-1.5">UOM</th><th className="border p-1.5 text-right">Quantity</th></tr></thead>
               <tbody>{filled.length ? filled.map((r, i) => (
