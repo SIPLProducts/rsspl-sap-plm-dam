@@ -1,10 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CalibrationDisplayCharacteristics, formatMeasuredValue } from '@/components/calibration/CalibrationDisplayCharacteristics';
+import { CalibrationCharacteristics } from '@/components/calibration/CalibrationCharacteristics';
 import type { InspectionCharacteristic } from '@/components/calibration/calibrationRecordingData';
 afterEach(cleanup);
 const rows: InspectionCharacteristic[] = ['10', '20'].map(number => ({ number, characteristics: `Pressure ${number}`, specifications: '4 ± 0.04', inspect: '2', inspected: '2', values: [{ number: 'UP', unit: 'UP', measuredValue: '0', originalValue: '0', valuation: 'A', description: '' }] }));
 describe('read-only Display split controls', () => {
+  it.each([true, false])('formats only read-only popup measurements (readOnly=%s)', readOnly => {
+    const record = { ...rows[0], values: [
+      { ...rows[0].values[0], number: '1', measuredValue: '4.400', originalValue: '4.400' },
+      { ...rows[0].values[0], number: '2', measuredValue: '3.980', originalValue: '3.980' },
+    ] };
+    render(<CalibrationCharacteristics rows={[record]} readOnly={readOnly} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+    expect(screen.getByLabelText('Measured Value 10 1')).toHaveValue(readOnly ? '4.40' : '4.400');
+    expect(screen.getByLabelText('Measured Value 10 2')).toHaveValue(readOnly ? '3.98' : '3.980');
+    expect(record.values[0].measuredValue).toBe('4.400');
+    expect(screen.getByText('4.400', { exact: true })).toBeInTheDocument();
+  });
   it.each([
     ['4.40', '4.40'], ['3.98765', '3.99'], ['4.40123', '4.40'],
     ['1234.5678', '1234.57'], ['1.005', '1.01'], ['-3.987', '-3.99'],
