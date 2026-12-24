@@ -81,6 +81,25 @@ const blankLeaves = (value: unknown): unknown => {
   return typeof value === 'string' ? '' : value;
 };
 const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
+/** Allocate above existing item identities; deleting a component must not reuse a surviving number. */
+export const nextComponentItemNumber = (numbers: unknown[]): string => {
+  const highest = numbers.reduce<number>((max, value) => {
+    const text = String(value ?? '').trim();
+    return /^\d+$/.test(text) ? Math.max(max, Number(text)) : max;
+  }, 0);
+  return String(highest + 10).padStart(4, '0');
+};
+/** Only new Create template rows receive generated identities; live Change/Display rows never pass here. */
+export const initializeCreateComponentNumbers = (payload: Record<string, unknown>): Record<string, unknown> => {
+  const key = Object.keys(payload).find(k => k.toUpperCase() === 'COMPONENTS');
+  if (!key || !Array.isArray(payload[key])) return payload;
+  return { ...payload, [key]: (payload[key] as unknown[]).map((row, index) => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+    const component = row as Record<string, unknown>;
+    const itemKey = Object.keys(component).find(k => ['ITEMNO', 'POSNR', 'ITEM_NUMBER'].includes(k.toUpperCase())) || 'ITEMNO';
+    return String(component[itemKey] ?? '').trim() ? component : { ...component, [itemKey]: String((index + 1) * 10).padStart(4, '0') };
+  }) };
+};
 /** SAP sends 0 for an unreleased operation's confirmation number; show it blank (display only). */
 export const blankZeroConfirmation = (aliases: string[], v: string) => aliases.includes('RUECK') && /^0+(\.0+)?$/.test(v.trim()) ? '' : v;
 /** Confirmation Number: skip all-zero keys (e.g. RUECK=0) so a later alias such as CONF_NO is used. */
@@ -110,7 +129,7 @@ export const blankVisibleRowValues = (payload: Record<string, unknown>): Record<
     && !Object.keys(row).some(k => ['DAUNE', 'DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase()))
     ? { ...(row as Record<string, unknown>), DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT } : row);
   blank('COMPONENTS', VISIBLE_COMPONENT_KEYS);
-  return next;
+  return initializeCreateComponentNumbers(next);
 };
 /** Create screen: Operations start empty; the template's first row is kept aside so Add can reuse its hidden SAP-only fields. */
 export const splitCreateOperations = (payload: Record<string, unknown>): { payload: Record<string, unknown>; templateRow: Record<string, unknown> } => {
@@ -747,7 +766,7 @@ const CreateWorkOrder = () => {
 
   const addComponent = () => {
     touchedComponents.current = true;
-    const num = String((componentsRef.current.length + 1) * 10).padStart(4, '0');
+    const num = nextComponentItemNumber(componentsRef.current.map(component => component.ItemNumber));
     const next = [...componentsRef.current, { ItemNumber: num, ComponentNumber: '', Description: '', Quantity: '' as unknown as number, Unit: '', ProductType: '', StorageLocation: '' }];
     componentsRef.current = next;
     setComponents(next);
