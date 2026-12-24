@@ -33,6 +33,30 @@ beforeEach(() => {
 });
 
 describe('Notification Create / Edit / Display modes', () => {
+  it('automatically numbers added Create Activity rows and retains Act Sort No 1', async () => {
+    vi.mocked(loadSapConfigs).mockReturnValue([
+      { id: 'create', name: 'Create Notification', status: 'Active', method: 'POST', fields: [], endpointPath: '/dam/notification/notification', bodyTemplate: JSON.stringify({ ACTIVITY: [{ ITEM_SORT_NO: '', ACT_SORT_NO: '', ACTTEXT: '' }] }) },
+    ] as ReturnType<typeof loadSapConfigs>);
+    open('/notifications/create');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Items$/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /^Activities$/ }), { button: 0, ctrlKey: false });
+    const verify = (count: number) => {
+      expect(screen.getAllByLabelText(/^Activity Item Sort Number \d+$/)).toHaveLength(count);
+      for (let i = 1; i <= count; i++) {
+        expect(screen.getByLabelText(`Activity Item Sort Number ${i}`)).toHaveValue(String(i));
+        expect(screen.getByLabelText(`Activity Item Sort Number ${i}`)).toHaveAttribute('readonly');
+        expect(screen.getByLabelText(`Act Sort No ${i}`)).toHaveValue('1');
+      }
+    };
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(screen.getByRole('button', { name: /^Add Activity$/ }));
+      verify(i);
+    }
+    fireEvent.click(screen.getByRole('button', { name: /^Remove activity 2$/ }));
+    verify(2);
+    fireEvent.click(screen.getByRole('button', { name: /^Add Activity$/ }));
+    verify(3);
+  });
   it.each(['/notifications/create', '/notifications/456', '/notifications/456/display'])('numbers Task Item Sort Number by displayed row order on %s', async path => {
     const taskRows = ['', '0009', '0003', '0020'].map((item, index) => ({ ITEM_SORT_NO: item, TASK_SORT_NO: String(index + 7).padStart(4, '0'), TASK_TEXT: `Task text ${index + 1}` }));
     const rowTemplate = { ITEM_SORT_NO: '', TASK_SORT_NO: '', TASK_TEXT: '' };

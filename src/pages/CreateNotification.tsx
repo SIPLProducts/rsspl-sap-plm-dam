@@ -1437,6 +1437,8 @@ const CreateNotification = () => {
                             <Input aria-label={`Task ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-task-sort-no h-8 font-mono text-sm" value="1" readOnly />
                           ) : section === 'TASK' && normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO') ? (
                             <Input aria-label={`Task Item Sort Number ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
+                          ) : section === 'ACTIVITY' && !isEditMode && normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO') ? (
+                            <Input aria-label={`Activity Item Sort Number ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
                             <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}
                               placeholder={String(displayIndex + 1)} inputMode="numeric" maxLength={4} readOnly={section === 'CAUSE' || isDisplayMode}
