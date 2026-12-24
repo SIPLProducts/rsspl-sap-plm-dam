@@ -1189,6 +1189,15 @@ const CreateWorkOrder = () => {
   const placedPaths = new Set<string>();
   const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false, choice?: { kind: 'radio' | 'select'; options: { value: string; label: string }[] }) => {
     const field = readOnlyText ? undefined : fieldForAliases(aliases);
+    // Both controls own the same SAP header value, even when layout mappings omit it.
+    if (aliases.includes('ORDPLANID')) {
+      const key = field?.key ?? Object.keys(configuredPayload).find(key => key.toUpperCase() === 'ORDPLANID') ?? 'ORDPLANID';
+      const raw = headerValue(key) ?? pickByAliases(liveSource, aliases);
+      const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw).trim();
+      const onChange = (next: string) => updateConfiguredValue('header', key, next);
+      if (choice?.kind === 'select') return <select id={id} aria-label={label} value={['1', '2'].includes(value) ? value : ''} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-48 rounded-md border border-input bg-background px-2"><option value="" />{choice.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
+      return <Input id={id} aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-32" />;
+    }
     const mapped = field && !field.path.startsWith('ui.');
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;

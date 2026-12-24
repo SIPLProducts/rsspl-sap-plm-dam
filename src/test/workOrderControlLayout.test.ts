@@ -9,7 +9,7 @@ describe('Work Order Control tab layout', () => {
   it('lists SAP parameter fields', () => {
     expect(control[2].slots.map(slot => slot.label)).toEqual(['Costing Sheet', 'Status Profile', 'Overhead key', 'PriorityType', 'Plnd Costing Va', 'Category', 'Act. Costing Va', 'MaintProfile', 'RA Key', 'ExternProfile', 'Op./act. incrmt', 'Mat.Profile', 'Network Profile']);
   });
-  it('offers three planning indicator choices', () => {
-    expect(control[1].slots[0].options?.map(option => option.label)).toEqual(['Planned order', 'Immediate order', 'Unplanned order']);
+  it('binds the Indicator dropdown to the requested Order Planning ID codes', () => {
+    expect(control[1].slots[0]).toMatchObject({ label: 'Indicator', aliases: ['ORDPLANID'], kind: 'select', options: [{ value: '1', label: '1 – Planned' }, { value: '2', label: '2 – Unplanned' }] });
   });
 });

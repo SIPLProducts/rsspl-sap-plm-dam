@@ -89,7 +89,7 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Order Planning ID', aliases: ['ORDPLANID'], size: 'sm' },
   ] },
   { key: 'sap-planning-indicator', tab: 'control', title: 'Planning indicator', layout: 'sap-rows', slots: [
-    { label: 'Planning indicator', aliases: ['PLKNZ', 'IPHAS'], kind: 'radio', options: [{ value: '1', label: 'Planned order' }, { value: '2', label: 'Immediate order' }, { value: '3', label: 'Unplanned order' }] },
+    { label: 'Indicator', aliases: ['ORDPLANID'], kind: 'select', options: [{ value: '1', label: '1 – Planned' }, { value: '2', label: '2 – Unplanned' }] },
   ] },
   { key: 'sap-parameters', tab: 'control', title: 'Parameters', layout: 'sap-rows', rowCols: 2, slots: [
     { label: 'Costing Sheet', aliases: ['KALSM', 'CSTG_SHEET'], size: 'xs' },

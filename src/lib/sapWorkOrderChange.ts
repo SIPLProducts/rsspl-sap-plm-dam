@@ -430,6 +430,7 @@ export const buildChangeWorkOrderPayload = (
   setConfiguredKey(row, ['gltrp'], sapDate(screen.EndDate ?? readCaseInsensitive(sap, 'GLTRP')));
   setConfiguredKey(row, ['kostl'], preferLive('kostl', readCaseInsensitive(sap, 'KOSTL')));
   setConfiguredKey(row, ['bukrs'], preferLive('bukrs', readCaseInsensitive(sap, 'BUKRS')));
+  setConfiguredKey(row, ['ORDPLANID'], preferLive('ORDPLANID', readCaseInsensitive(sap, 'ORDPLANID')));
 
   setConfiguredKey(row, ['wek_centr'], preferLive('wek_centr', readCaseInsensitive(operation, 'ARBPL')));
   setConfiguredKey(row, ['oprttext'], firstOperation?.OperationText ?? readCaseInsensitive(operation, 'LTXA1'));
