@@ -16,11 +16,11 @@ export function CalibrationRecordingDate({ id, value, onChange }: { id: string; 
     if (!text || (isValid(date) && format(date, 'dd-MM-yyyy') === text)) onChange(text);
     else setText(value);
   };
-  return <div className="flex gap-2">
-    <Input id={id} value={text} placeholder="DD-MM-YYYY" inputMode="numeric" onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />
+  return <div className="relative">
+    <Input id={id} className="pr-10" value={text} placeholder="DD-MM-YYYY" inputMode="numeric" onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild><Button variant="outline" size="icon" aria-label={`Choose ${id === 'cal-from' ? 'From Date' : 'To Date'}`} className="shrink-0"><CalendarIcon className="h-4 w-4" /></Button></PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-0"><Calendar mode="single" selected={isValid(selected) ? selected : undefined} onSelect={date => { if (date) { onChange(format(date, 'dd-MM-yyyy')); setOpen(false); } }} /></PopoverContent>
+      <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={`Choose ${id === 'cal-from' ? 'From Date' : 'To Date'}`} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"><CalendarIcon className="h-4 w-4" /></Button></PopoverTrigger>
+      <PopoverContent align="end" className="w-auto p-0 pointer-events-auto"><Calendar mode="single" selected={isValid(selected) ? selected : undefined} onSelect={date => { if (date) { onChange(format(date, 'dd-MM-yyyy')); setOpen(false); } }} /></PopoverContent>
     </Popover>
   </div>;
 }
