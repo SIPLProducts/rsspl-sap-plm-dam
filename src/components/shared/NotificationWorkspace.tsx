@@ -47,8 +47,10 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
   const [innerTab, setInnerTabState] = useState('parts');
   useEffect(() => { if (activeTab === 'Tasks') setInnerTabState('tasks'); else if (activeTab === 'Activities') setInnerTabState('activities'); }, [activeTab]);
   const durationFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isBreakdownDuration(field));
+  const isDurationUnit = (field: Field) => [field.key, field.label].some(value => /^(maueh|downtimeunit|breakdowndurationunit)$/.test(value.toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const unitFields = dynamicFields.filter(field => !isHiddenHeaderField(field) && isDurationUnit(field));
   const effectFields = visibleFields(dynamicFields, 'effect');
-  const { start: startFields, endDate: endDateFields, endTime: endTimeFields, other: otherEndFields } = splitMalfunctionFields(orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field) && groupFor(field) !== 'effect'));
+  const { start: startFields, endDate: endDateFields, endTime: endTimeFields, other: otherEndFields } = splitMalfunctionFields(orderedMalfunctionFields(dynamicFields).filter(field => !isBreakdownDuration(field) && !isDurationUnit(field) && groupFor(field) !== 'effect'));
   const renderDynamic = (group: string) => visibleFields(dynamicFields, group).map(field => <div key={field.key} className={group === 'longText' ? 'lg:col-span-2' : undefined}>{field.node}</div>);
   const [localStartTime, setLocalStartTime] = useState('');
   const [localEndTime, setLocalEndTime] = useState('');
@@ -103,7 +105,7 @@ export function NotificationWorkspace({ fields, dynamicFields, items, causes, ta
             <Section title="Start date" icon={Timer}>{fields.malfunctionStartDate}{fields.malfunctionStartTime}{startFields.map(field => <div key={field.key}>{field.node}</div>)}</Section>
             <Section title="End" icon={Timer}>{endDateFields.length ? endDateFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Date')}{endTimeFields.length ? endTimeFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Malfunction End Time')}{otherEndFields.map(field => <div key={field.key}>{field.node}</div>)}</Section>
           </div>
-          <Section title="Breakdown" icon={Activity}>{fields.breakdown}{durationFields.length ? durationFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Breakdown Duration')}{referenceField('Breakdown Duration Unit')}</Section>
+          <Section title="Breakdown" icon={Activity}>{fields.breakdown}<div className="notification-duration-row grid min-w-0 grid-cols-2 items-end gap-3"><div className="min-w-0">{durationFields.length ? durationFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Breakdown Duration')}</div><div className="min-w-0">{unitFields.length ? unitFields.map(field => <div key={field.key}>{field.node}</div>) : referenceField('Breakdown Duration Unit')}</div></div></Section>
         </div>
       </TabsContent>
       <TabsContent value="Items" className="mt-0">

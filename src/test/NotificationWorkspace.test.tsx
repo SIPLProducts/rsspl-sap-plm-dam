@@ -29,7 +29,7 @@ describe('Notification SAP tab presentation', () => {
     const duration = within(breakdown).getByLabelText('Breakdown Duration');
     expect(within(start).queryByLabelText('Breakdown Duration')).not.toBeInTheDocument();
     expect(screen.getAllByLabelText('Breakdown Duration')).toHaveLength(1);
-    expect(duration.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
+    expect(duration.closest('.notification-duration-row')?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
     expect(duration).toHaveValue('12');
     fireEvent.change(duration, { target: { value: '15' } });
     rerender(<DurationHarness activeTab="Items" />);
@@ -44,7 +44,7 @@ describe('Notification SAP tab presentation', () => {
     const duration = screen.getByLabelText('Breakdown Duration');
     expect(duration).toHaveValue('');
     expect(duration).toHaveAttribute('readonly');
-    expect(duration.parentElement?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
+    expect(duration.closest('.notification-duration-row')?.previousElementSibling).toBe(screen.getByLabelText('Breakdown Indicator'));
   });
   it('places the Notification Breakdown Indicator in the same row as QMTXT', () => {
     render(<NotificationWorkspace activeTab="Notification" onTabChange={() => {}}
@@ -226,6 +226,18 @@ describe('Notification SAP tab presentation', () => {
   });
 });
 describe('Breakdown Duration Unit', () => {
+  it.each(['MAUEH', 'DOWNTIME_UNIT', 'CUSTOM_UNIT'])('keeps the configured %s unit with duration and out of End', key => {
+    render(<NotificationWorkspace fields={{}} dynamicFields={[
+      { key: 'DOWNTIME', label: 'Breakdown Duration', node: <input aria-label="Breakdown Duration" defaultValue="12" /> },
+      { key, label: 'Breakdown Duration Unit', node: <input aria-label="Breakdown Duration Unit" defaultValue="H" /> },
+    ]} items={null} causes={null} tasks={null} activities={null} activeTab="Malfunction data" onTabChange={() => {}} />);
+    const section = screen.getByRole('heading', { name: 'Breakdown' }).closest('section')!;
+    expect(within(section).getByLabelText('Breakdown Duration Unit')).toHaveValue('H');
+    expect(screen.getAllByLabelText('Breakdown Duration Unit')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Breakdown Duration Unit'), { target: { value: 'MIN' } });
+    expect(screen.getByLabelText('Breakdown Duration Unit')).toHaveValue('MIN');
+    expect(screen.getByLabelText('Breakdown Duration')).toHaveValue('12');
+  });
   it('shows the SAP unit in the unit box', () => {
     render(<NotificationWorkspace fields={{}} dynamicFields={[]} items={null} causes={null} tasks={null} activities={null} activeTab="Malfunction data" onTabChange={() => {}} durationUnit="H" />);
     expect(screen.getByLabelText('Breakdown Duration Unit')).toHaveValue('H');
