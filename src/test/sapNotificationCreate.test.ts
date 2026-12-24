@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCreateNotificationPayload, callCreateNotification, extractCreatedNotificationNumber, getSapCreateNotificationBusinessResult, selectCreateNotificationConfig, validateCreateNotificationPayload, redactNotificationCreateResponse } from '@/lib/sapNotificationCreate';
 import { screenValues } from '@/lib/notificationFieldGroups';
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
@@ -11,6 +11,8 @@ const template = {
   ACTIVITY: [{ ITEM_SORT_NO: '0001', ACTTEXT: '' }],
 };
 const config = { bodyTemplate: JSON.stringify(template), bodyRootKey: '' };
+beforeEach(() => localStorage.setItem('sap_session', JSON.stringify({ user: 'CREATE_TEST_USER' })));
+afterEach(() => localStorage.removeItem('sap_session'));
 
 describe('Create Notification SAP contract', () => {
   it('recognizes the supplied API Settings success shape without relying on message matching', () => {
@@ -62,7 +64,7 @@ describe('Create Notification SAP contract', () => {
       NOT_CONFIGURED: 'drop',
     }) as Record<string, any>;
 
-    expect(Object.keys(payload)).toEqual(Object.keys(template));
+    expect(Object.keys(payload)).toEqual([...Object.keys(template), 'ZUSER_ID']);
     expect(payload.QMART).toBe('R6');
     expect(payload.DESSTTIME).toBe('080000');
     expect(payload.ENDMLFNDATE).toBe('20260929');
@@ -112,7 +114,7 @@ describe('Create confirmation and request safety', () => {
   it('keeps blank times blank and formats configured date/time aliases', () => {
     const config = { bodyRootKey: '', bodyTemplate: JSON.stringify({ MZEIT: '', ENDMLFENDATE: '', DESSENDTM: '' }) };
     expect(buildCreateNotificationPayload(config, { MZEIT: '', ENDMLFENDATE: '2026-10-07', DESSENDTM: '13:45' }))
-      .toEqual({ MZEIT: '', ENDMLFENDATE: '20261007', DESSENDTM: '134500' });
+      .toEqual({ MZEIT: '', ENDMLFENDATE: '20261007', DESSENDTM: '134500', ZUSER_ID: 'CREATE_TEST_USER' });
   });
 
   it.each(['', 'not json', '{}', 'null', '[]', '{"STATUS":"TRUE"}', '{"STATUS":"TRUE","groups":[]}'])('does not confirm ambiguous reply %s', body => {
@@ -141,8 +143,10 @@ describe('Create confirmation and request safety', () => {
     expect(result.status).toBe(504);
     expect(JSON.parse(result.body)).toEqual({ error: 'SAP request timed out' });
     expect(result.business.success).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const envelope = JSON.parse(fetchMock.mock.calls[0][1].body);
+    // The gateway detection GET is not a Create submission.
+    const writes = fetchMock.mock.calls.filter(call => call[1]?.method === 'POST');
+    expect(writes).toHaveLength(1);
+    const envelope = JSON.parse(writes[0][1].body);
     expect(envelope.body).toMatchObject({ ACTION: 'CREATE', QMNUM: '', QMART: 'M1', QMTXT: 'User input', MZEIT: '' });
   });
 
@@ -192,7 +196,7 @@ describe('Create Notification new request fields', () => {
       ACTIVITY: [{ ITEM_SORT_NO: '1', ACT_CODEGRP: 'COMPRESR', ACT_CODE: '0001' }],
     }) as Record<string, any>;
 
-    expect(Object.keys(payload)).toEqual(Object.keys(newTemplate));
+    expect(Object.keys(payload)).toEqual([...Object.keys(newTemplate), 'ZUSER_ID']);
     expect(payload.ACTION).toBe('CREATE');
     expect(payload.LONG_TEXT).toBe('CONFIGURED LONG TEXT');
     expect(payload.EFFECT).toBe('2');
@@ -211,6 +215,6 @@ describe('Create Notification new request fields', () => {
     const typed = buildCreateNotificationPayload(effectConfig, { ...screenValues(renderedEffect, { EFFECT: '3' }), ACTION: 'CREATE', QMART: 'R1', QMTXT: 'Pump test' }) as Record<string, any>;
     expect(typed.EFFECT).toBe('3');
     expect(typed.QMART).toBe('R1');
-    expect(Object.keys(typed)).toEqual(Object.keys(effectTemplate));
+    expect(Object.keys(typed)).toEqual([...Object.keys(effectTemplate), 'ZUSER_ID']);
   });
 });

@@ -1,5 +1,6 @@
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 import { parseSapBody } from '@/lib/sapNotificationChange';
+import { getSapSession } from '@/lib/sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 export const CREATE_NOTIFICATION_TEMPLATE_KEY = 'sap_create_notification_working_payload';
@@ -19,6 +20,19 @@ const asRecord = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+export const currentCreateNotificationUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+
+/** Only the Create header identifies the SAP user; collections stay unchanged. */
+const withCreateNotificationUser = (payload: unknown, rootKey: string, user: string) => {
+  const root = asRecord(payload);
+  const header = rootKey ? asRecord(root[rootKey]) : root;
+  const body = Object.fromEntries(Object.entries(header).filter(([key]) => key === 'ZUSER_ID' || key.toUpperCase() !== 'ZUSER_ID'));
+  body.ZUSER_ID = user;
+  return rootKey ? { ...root, [rootKey]: body } : body;
+};
 const compactDate = (value: unknown) => String(value ?? '').trim().replace(/[^0-9]/g, '').slice(0, 8);
 const compactTime = (value: unknown) => {
   const digits = String(value ?? '').trim().replace(/[^0-9]/g, '');
@@ -79,7 +93,7 @@ export const buildCreateNotificationPayload = (
   const incomingRoot = asRecord(screenValues);
   const incoming = rootKey && incomingRoot[rootKey] !== undefined ? incomingRoot[rootKey] : screenValues;
   const merged = overlayConfigured(configured, incoming);
-  return rootKey ? { ...root, [rootKey]: merged } : merged as Record<string, unknown>;
+  return withCreateNotificationUser(rootKey ? { ...root, [rootKey]: merged } : merged, rootKey, currentCreateNotificationUser());
 };
 
 /** Compatibility normalizer used by API Settings; it preserves the supplied shape. */
@@ -226,7 +240,10 @@ export const callCreateNotification = async (
   const writeConfig = { ...config, method: 'POST' } as SapApiConfig;
   // A screen payload already projected onto CREATE_NOTIFICATION_STRUCTURE must not be
   // re-overlaid on the saved template, which would drop structure keys it lacks.
-  const normalizedPayload = options.prebuilt ? clone(payload ?? {}) as Record<string, unknown> : buildCreateNotificationPayload(writeConfig, payload);
+  const user = currentCreateNotificationUser();
+  if (!user) throw new Error('Sign in with your SAP account before creating a Notification.');
+  const built = options.prebuilt ? clone(payload ?? {}) as Record<string, unknown> : buildCreateNotificationPayload(writeConfig, payload);
+  const normalizedPayload = withCreateNotificationUser(built, String(config.bodyRootKey || '').trim(), user);
   const validation = validateCreateNotificationPayload(config, normalizedPayload);
   if (validation) throw new Error(validation);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
@@ -234,7 +251,7 @@ export const callCreateNotification = async (
 };
 /** Required Create Notification contract (keys and row shapes). */
 export const CREATE_NOTIFICATION_STRUCTURE = {
-  header: ['ACTION', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'BUKRS', 'QMNAM', 'PRIOK',
+  header: ['ACTION', 'QMART', 'QMTXT', 'TPLNR', 'EQUNR', 'INGRP', 'IWERK', 'GEWRK', 'SWERK', 'MSAUS', 'BUKRS', 'QMNAM', 'PRIOK', 'ZUSER_ID',
     'USER_RESPONSIBLE', 'QMDAT', 'MZEIT', 'STRMN', 'LTRMN', 'DESSTTIME', 'DESENDTM', 'AUSVN', 'STRMLFNTIME',
     'ENDMLFNDATE', 'ENDMLFNTIME', 'LONG_TEXT', 'EFFECT', 'REVISION'],
   ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'ITEM_CODE_TEXT', 'FEGRP', 'FECOD', 'DAMAGE_CODE_TEXT', 'FETXT'],

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   buildCreateNotificationPayload, shapeCreateNotificationPayload, callCreateNotification,
   redactNotificationCreateResponse, getSapCreateNotificationBusinessResult, CREATE_NOTIFICATION_STRUCTURE,
@@ -14,7 +14,8 @@ const screen = { ACTION: 'CREATE', QMART: 'R1', QMTXT: 'test', AUSVN: '2026-11-0
 
 const screenSave = () => shapeCreateNotificationPayload({ ...screen, ...buildCreateNotificationPayload(config, screen) }, oldTemplate);
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => localStorage.setItem('sap_session', JSON.stringify({ user: 'CREATE_TEST_USER' })));
+afterEach(() => { vi.restoreAllMocks(); localStorage.removeItem('sap_session'); });
 
 describe('Create Notification sends the required structure', () => {
   it('fills structure keys an older saved template does not list', () => {
