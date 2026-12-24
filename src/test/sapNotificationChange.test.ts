@@ -19,7 +19,7 @@ describe('Change Notification SAP contract', () => {
       items: [{ qlfdpos: '0002', fetxt: 'Filter' }],
       cause: [{ causetext: 'Blocked' }], task: [{ task_text: 'Inspect' }], activity: [{ acttext: 'Clean' }],
     } }) as { CHANGE: Record<string, any> };
-    expect(Object.keys(payload.CHANGE)).toEqual(Object.keys(change));
+    expect(Object.keys(payload.CHANGE)).toEqual([...Object.keys(change), 'ZUSER_ID']);
     expect(payload.CHANGE.QMNUM).toBe('110000000099');
     expect(payload.CHANGE.DESSTTIME).toBe('080000');
     expect(payload.CHANGE.ENDMLFNDATE).toBe('20260929');
@@ -100,6 +100,6 @@ describe('Change template sample values', () => {
   });
   it('sends empty arrays instead of template sample rows', () => {
     const cfg = { bodyTemplate: JSON.stringify(blankChangeTemplateShape({ CHANGE: { QMNUM: '', TASK: [{ TASK_CODE: '0002' }] } })), bodyRootKey: '' };
-    expect(buildChangeNotificationPayload(cfg, { CHANGE: { QMNUM: '1', TASK: [] } })).toEqual({ CHANGE: { QMNUM: '1', TASK: [] } });
+    expect(buildChangeNotificationPayload(cfg, { CHANGE: { QMNUM: '1', TASK: [] } })).toEqual({ CHANGE: { QMNUM: '1', TASK: [], ZUSER_ID: '' } });
   });
 });

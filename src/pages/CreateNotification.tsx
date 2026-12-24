@@ -1818,7 +1818,7 @@ const CreateNotification = () => {
   };
   const unitStatus = !isDisplayMode && (unitOptionsLoading ? <p className="text-xs text-muted-foreground">Loading unit values…</p> : unitOptionsError ? <p className="text-xs text-destructive">{unitOptionsError}</p> : null);
   const dynamicWorkspaceFields = getDynamicHeaderFields(createConfig, { ...parseConfiguredCreatePayload(createConfig), ...apiFieldValues })
-    .filter(field => isEditMode || normalizedSapKey(field.key) !== 'zuserid').map(field => ({
+    .filter(field => isDisplayMode || normalizedSapKey(field.key) !== 'zuserid').map(field => ({
     key: field.key, label: field.label, node: <div className="space-y-1.5">
       <Label htmlFor={`notification-${field.key}`} className="text-xs">{displayFieldLabel(field.label)}{field.required ? ' *' : ''}</Label>
       {['maueh', 'downtimeunit'].includes(normalizedSapKey(field.key)) && unitOptions.length > 0 ? renderUnitSelect(String(apiFieldValues[field.key] ?? '').trim(), value => setApiFieldValues(previous => ({ ...previous, [field.key]: value })), `notification-${field.key}`) : normalizedSapKey(field.key) === 'effect' && effectOptions.length > 0 ? (() => {

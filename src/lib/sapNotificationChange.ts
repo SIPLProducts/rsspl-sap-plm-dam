@@ -1,4 +1,5 @@
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -56,6 +57,19 @@ const extractSapCookieHeader = (headers: Record<string, unknown> = {}): string =
 
 const clonePayload = <T,>(payload: T): T => JSON.parse(JSON.stringify(payload ?? {}));
 const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+export const currentChangeNotificationUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireChangeNotificationUser = () => {
+  const user = currentChangeNotificationUser();
+  if (!user) throw new Error('Sign in with your SAP account before changing a Notification.');
+  return user;
+};
+const withChangeNotificationUser = (header: Record<string, unknown>, user: string): Record<string, unknown> => ({
+  ...Object.fromEntries(Object.entries(header).filter(([key]) => key === 'ZUSER_ID' || key.toUpperCase() !== 'ZUSER_ID')),
+  ZUSER_ID: user,
+});
 const DATE_KEYS = new Set(['QMDAT', 'STRMN', 'LTRMN', 'AUSVN', 'ENDMLFNDATE', 'DATAN']);
 const TIME_KEYS = new Set(['MZEIT', 'DESSTTIME', 'DESENDTM', 'STRMLFNTIME', 'ENDMLFNTIME', 'AUZTV']);
 const formatLeaf = (key: string, value: unknown) => {
@@ -146,7 +160,7 @@ export const buildChangeNotificationPayload = (
     if (value && typeof value === 'object') return; // arrays/objects keep template behavior
     merged[incomingFieldKey] = formatLeaf(incomingFieldKey, value);
   });
-  return { [changeKey]: merged };
+  return { [changeKey]: withChangeNotificationUser(merged, currentChangeNotificationUser()) };
 };
 
 /** Keeps configured keys, casing and row shape but drops sample leaf values. */
@@ -186,6 +200,7 @@ export const callChangeNotification = async (
 ): Promise<SapProxyResult & { business: ReturnType<typeof getSapBusinessResult>; attemptLabel: string; attempts: string[] }> => {
   const method = (config.method || 'PUT').toUpperCase();
   const writeConfig = { ...config, method } as SapApiConfig;
+  requireChangeNotificationUser();
 
   try {
     const csrfResult = await callSapViaProxy({ ...writeConfig, method: 'GET', bodyTemplate: '' });
@@ -202,6 +217,10 @@ export const callChangeNotification = async (
   const attempts: string[] = [];
 
   for (const attempt of buildChangeAttempts(writeConfig, payload)) {
+    // The session can change while the CSRF handshake is in flight.
+    const user = requireChangeNotificationUser();
+    const rootKey = Object.keys(attempt.body)[0];
+    attempt.body[rootKey] = withChangeNotificationUser(asRecord(attempt.body[rootKey]), user);
     attempts.push(attempt.label);
     const result = await callSapViaProxy(writeConfig, attempt.body);
     const business = getSapBusinessResult(result.body);
@@ -280,6 +299,8 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
     else out[key] = formatLeaf(key, pickValue(src, key));
   });
   out.QMNUM = String(out.QMNUM ?? '').replace(/\D/g, '') ? String(out.QMNUM).padStart(12, '0') : out.QMNUM;
+  const userKey = Object.keys(src).find(key => key.toUpperCase() === 'ZUSER_ID');
+  if (userKey) out.ZUSER_ID = pickValue(src, userKey);
   Object.entries(configuredChange).forEach(([key, value]) => {
     if (value && typeof value === 'object') return;
     if (matchingKey(out, key)) return;
