@@ -62,7 +62,7 @@ describe('Create Work Order SAP contract', () => {
     });
 
     expect(Object.keys(payload).filter(key => !['OPERATIONS', 'COMPONENTS'].includes(key)))
-      .toEqual(Object.keys(configuredPayload).filter(key => !['OPERATIONS', 'COMPONENTS'].includes(key)));
+      .toEqual([...Object.keys(configuredPayload).filter(key => !['OPERATIONS', 'COMPONENTS'].includes(key)), 'ZUSER_ID']);
     expect(payload).toMatchObject({
       AUART: 'PM02', KTEXT: 'Edited order', PRIOK: '2', QMNUM: '110000000038',
       TPLNR: '3750-NEW', EQUNR: '100000011', INGPR: 'MEH', IWERK: '3000',

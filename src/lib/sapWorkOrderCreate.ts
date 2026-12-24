@@ -1,3 +1,4 @@
+import { getSapSession } from './sapLogin';
 import { serviceWriteFields, withServiceLineNumbers } from './workOrderServiceFields';
 import { collectSapReplyMessages } from './sapReplyMessages';
 import { applyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
@@ -363,6 +364,7 @@ export const buildCreateWorkOrderPayload = (
   });
   if (services.length || externals.length) configured.SERVICES = services;
 
+  configured.ZUSER_ID = currentCreateWorkOrderUser();
   applyWorkOrderMalfunction(configured, screen.Malfunction);
   const normalized = normalizeCreateWorkOrderPayload(configured);
   return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;
@@ -474,12 +476,24 @@ export const formatCreateWorkOrderSuccessMessage = (body: unknown, payload: unkn
   return `Order number ${String(normalized.AUFNR || '').replace(/^%?0+/, '')} created successfully`;
 };
 
+/** Never fall back to a template or the SAP connection account for user attribution. */
+const currentCreateWorkOrderUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+
 export const callCreateWorkOrder = async (
   config: SapApiConfig,
   payload: unknown,
 ): Promise<SapProxyResult & { business: ReturnType<typeof getSapCreateWorkOrderBusinessResult>; displayMessage: string }> => {
   const writeConfig = { ...config, method: 'POST' } as SapApiConfig;
-  const normalizedPayload = normalizeCreateWorkOrderPayload(payload);
+  const user = currentCreateWorkOrderUser();
+  if (!user) throw new Error('Sign in with your SAP account before creating a Work Order.');
+  const rootKey = (config.bodyRootKey || '').trim();
+  const source = asRecord(payload);
+  const header = rootKey ? asRecord(source[rootKey]) : source;
+  const normalizedHeader = { ...normalizeCreateWorkOrderPayload(header), ZUSER_ID: user };
+  const normalizedPayload = rootKey ? { ...source, [rootKey]: normalizedHeader } : normalizedHeader;
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return {
     ...result,

@@ -814,6 +814,13 @@ const CreateWorkOrder = () => {
         ComponentExternals: componentExternals,
         OperationExternals: latestOperations.map((_, i) => Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(`operations.${i}.ext.`)).map(([k, v]) => [k.slice(`operations.${i}.ext.`.length), String(v ?? '')]))),
       });
+      const createHeader = createConfig.bodyRootKey?.trim()
+        ? (payload as Record<string, any>)[createConfig.bodyRootKey.trim()]
+        : payload;
+      if (!createHeader?.ZUSER_ID) {
+        toast.error('Sign in with your SAP account before creating a Work Order.');
+        return;
+      }
       applyComponentOperNos(payload as Record<string, unknown>);
       console.log('Create Work Order SAP payload:', payload);
 
@@ -898,7 +905,7 @@ const CreateWorkOrder = () => {
   };
 
   const configuredFields = useMemo(() => {
-    if (!isEditMode) return getConfiguredWorkOrderFields({ fields: createConfig?.fields || [] }, configuredPayload);
+    if (!isEditMode) return getConfiguredWorkOrderFields({ fields: createConfig?.fields || [] }, configuredPayload).filter(field => field.key.toUpperCase() !== 'ZUSER_ID');
     const detail = getConfiguredWorkOrderFields({ fields: detailFields }, configuredPayload);
     if (!createLayoutConfig?.fields?.length) return detail;
     return alignEditFieldsToCreate(getConfiguredWorkOrderFields({ fields: createLayoutConfig.fields }, createTemplate), detail);
