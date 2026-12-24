@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -10,8 +10,10 @@ import { fetchFunctionalLocationF4Options, type SapF4Option } from '@/lib/sapFun
 const cache = new Map<string, SapF4Option[]>();
 
 /** Same SAP F4 list used on Create Notification (Functional Location / Equipment). */
-export function SapF4PickerButton({ field, label, onSelect, disabled, className, allowedValues }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean; className?: string; allowedValues?: string[] | null }) {
-  const [open, setOpen] = useState(false);
+export function SapF4PickerButton({ field, label, onSelect, disabled, className, allowedValues, open: controlledOpen, onOpenChange: controlledOnOpenChange }: { field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr' | 'units'; label: string; onSelect: (value: string, text?: string) => void; disabled?: boolean; className?: string; allowedValues?: string[] | null; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (next: boolean) => { setLocalOpen(next); controlledOnOpenChange?.(next); };
   const [options, setOptions] = useState<SapF4Option[]>(() => cache.get(field) ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +23,13 @@ export function SapF4PickerButton({ field, label, onSelect, disabled, className,
     catch (e) { setError(e instanceof Error ? e.message : `Unable to load ${label} values`); }
     finally { setLoading(false); }
   }, [field, label]);
-  const onOpenChange = (next: boolean) => { setOpen(next); if (next && !cache.has(field) && !loading) void load(); };
+  useEffect(() => {
+    if (!open) return;
+    const cached = cache.get(field);
+    if (cached) setOptions(cached);
+    else if (!loading) void load();
+  }, [open, field, load]);
+  const onOpenChange = (next: boolean) => { setOpen(next); };
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -50,10 +58,10 @@ export function SapF4PickerButton({ field, label, onSelect, disabled, className,
   );
 }
 
-export const workOrderF4Label = (field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr') =>
+export const workOrderF4Label = (field: 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr' | 'units') =>
   field === 'tplnr' ? 'Functional location' : field === 'equnr' ? 'Equipment' : field === 'arbpl' ? 'Main work center' : field === 'iwerk' ? 'Planning plant' : field === 'swerk' ? 'Maintenance plant' : field === 'ilart' ? 'Maintenance activity type' : field === 'revnr' ? 'Revision' : field === 'ekorg' ? 'Purchasing organization' : field === 'ekgrp' ? 'Purchasing group' : field === 'matkl' ? 'Material group' : field === 'asnum' ? 'Service number' : field === 'matnr' ? 'Material' : 'Planner group';
 
-export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr' | null => {
+export const workOrderF4Field = (key: string): 'tplnr' | 'equnr' | 'ingrp' | 'arbpl' | 'iwerk' | 'swerk' | 'ilart' | 'revnr' | 'ekorg' | 'ekgrp' | 'matkl' | 'asnum' | 'matnr' | 'units' | null => {
   const k = key.toUpperCase();
   if (['INGPR', 'INGRP', 'PLNGRP'].includes(k)) return 'ingrp';
   if (['VAPLZ', 'GEWRK', 'MWRK_CENT'].includes(k)) return 'arbpl';
