@@ -21,8 +21,21 @@ describe('view-only Results Recording Display contract', () => {
   });
   it('reads only nested units, retaining zero and ignoring duplicate RESVAL', () => {
     const result = parseRecordingDisplayCharacteristics(response, '140000000026');
-    expect(result.characteristics[0]).toMatchObject({ number: '10', inspect: '2', inspected: '2', values: [{ number: 'UP', measuredValue: '0', valuation: 'A' }, { number: 'DOWN', measuredValue: '4.02', valuation: 'R' }] });
+    expect(result.characteristics[0]).toMatchObject({ number: '10', inspect: '2', inspected: '2', values: [{ number: '', unit: 'UP', measuredValue: '0', valuation: 'A' }, { number: '', unit: 'DOWN', measuredValue: '4.02', valuation: 'R' }] });
     expect(() => parseRecordingDisplayCharacteristics(response, '140000000025')).toThrow('different inspection lot');
+  });
+  it('retains distinct SAP unit numbers, direction, description, originals and limits without inventing missing data', () => {
+    const reply = { INSPLOT: '140000000026', CHAR: [{ CHARNO: '10', LOWER_LIMIT: '3.96', UPPER_LIMIT: '4.04', UNITS: [
+      { NO: 1, INSP_UNIT_NO: 'UP', INSP_DESCRIPTION: 'Upwards', ORIGINAL_VALUE: '4.020', VALUATION: 'A' },
+      { NO: 2, INSP_UNIT_NO: 'DOWN', INSP_DESCRIPTION: 'Downwards', MEASURED_VALUE: '3.98765', ORIGINAL_VALUE: '', VALUATION: 'R', UPPER_LIMIT: '4.00' },
+    ] }] };
+    expect(parseRecordingDisplayCharacteristics(reply, reply.INSPLOT).characteristics[0].values).toEqual([
+      { number: '1', unit: 'UP', description: 'Upwards', originalValue: '4.020', measuredValue: '4.020', valuation: 'A', lowerLimit: '3.96', upperLimit: '4.04' },
+      { number: '2', unit: 'DOWN', description: 'Downwards', originalValue: '', measuredValue: '3.98765', valuation: 'R', lowerLimit: '3.96', upperLimit: '4.00' },
+    ]);
+    const absent = parseRecordingDisplayCharacteristics(response, reply.INSPLOT).characteristics[0].values[0];
+    expect(absent).toMatchObject({ number: '', description: '' });
+    expect(absent.lowerLimit).toBeUndefined();
   });
   it('selects only the display endpoint and current environment', () => {
     const qas = { ...RECORDING_DISPLAY_CONFIG, id: 'qas', system: 'QAS' };
@@ -54,7 +67,7 @@ describe('view-only Results Recording Display contract', () => {
     expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
     fireEvent.click(split);
     const units = await screen.findByRole('table', { name: 'Split values 10' });
-    expect(within(units).getByText('0')).toBeInTheDocument();
+    expect(within(units).getAllByText('0')).toHaveLength(2);
     expect(within(units).getByText('4.02')).toBeInTheDocument();
     expect(within(units).queryByRole('textbox')).toBeNull();
     for (const name of ['Save', 'Submit', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();

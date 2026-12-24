@@ -80,7 +80,7 @@ describe('Usage Decision Display', () => {
     expect(screen.getByLabelText('Usage Decision Completed')).toHaveValue('Yes');
     expect(screen.getByLabelText('Completion Date')).toHaveValue('16-12-2026');
     for (const input of within(screen.getByRole('region', { name: 'Usage decision details' })).getAllByRole('textbox')) expect(input).toHaveAttribute('readonly');
-    expect(within(units).getByText('0')).toBeInTheDocument();
+    expect(within(units).getAllByText('0')).toHaveLength(2);
     expect(within(units).getByText('4.02')).toBeInTheDocument();
     expect(within(units).queryByRole('textbox')).toBeNull();
     for (const name of ['Save', 'Submit', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();

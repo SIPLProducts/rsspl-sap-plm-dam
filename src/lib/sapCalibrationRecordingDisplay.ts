@@ -76,7 +76,12 @@ export function parseRecordingDisplayCharacteristics(body: unknown, lot: string)
         const original = text(get(u, 'ORIGINAL_VALUE'));
         const measured = original || text(get(u, 'MEASURED_VALUE'));
         const direction = text(get(u, 'INSP_UNIT_NO'));
-        return { number: direction, unit: direction, description: '', originalValue: original, measuredValue: measured, valuation: text(get(u, 'VALUATION')) };
+        return { number: text(get(u, 'NO')), unit: direction, description: text(get(u, 'INSP_DESCRIPTION')),
+          originalValue: original, measuredValue: measured, valuation: text(get(u, 'VALUATION')),
+          ...(get(c, 'LOWER_LIMIT') != null ? { lowerLimit: text(get(c, 'LOWER_LIMIT')) } : {}),
+          ...(get(c, 'UPPER_LIMIT') != null ? { upperLimit: text(get(c, 'UPPER_LIMIT')) } : {}),
+          ...(get(u, 'LOWER_LIMIT') != null ? { lowerLimit: text(get(u, 'LOWER_LIMIT')) } : {}),
+          ...(get(u, 'UPPER_LIMIT') != null ? { upperLimit: text(get(u, 'UPPER_LIMIT')) } : {}) };
       }) };
   }) };
 }

@@ -23,13 +23,29 @@ describe('read-only Display split controls', () => {
     render(<CalibrationDisplayCharacteristics rows={rows} />);
     expect(screen.queryByRole('table', { name: /Split values/ })).toBeNull();
     fireEvent.click(within(screen.getByRole('row', { name: /Pressure 10/ })).getByRole('button', { name: 'Split' }));
-    expect(within(screen.getByRole('table', { name: 'Split values 10' })).getByText('0')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Split values 10' })).getAllByText('0')).toHaveLength(2);
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(within(screen.getByRole('row', { name: /Pressure 20/ })).getByRole('button', { name: 'Split' }));
     expect(screen.queryByRole('table', { name: 'Split values 10' })).toBeNull();
     expect(screen.getByRole('table', { name: 'Split values 20' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Close$/ }));
     expect(screen.queryByRole('table', { name: /Split values/ })).toBeNull();
+  });
+  it('uses full-precision inclusive SAP limits for symbols and preserves codes without limits', () => {
+    const record = { ...rows[0], values: [
+      { number: '1', unit: 'UP', measuredValue: '4.020', originalValue: '4.020', valuation: 'R', description: 'Upwards', lowerLimit: '3.96', upperLimit: '4.02' },
+      { number: '2', unit: 'DOWN', measuredValue: '4.0201', originalValue: '4.0201', valuation: 'A', description: 'Downwards', lowerLimit: '3.96', upperLimit: '4.02' },
+      { number: '3', unit: 'UP', measuredValue: '4.02', originalValue: '', valuation: 'UNKNOWN', description: '' },
+    ] };
+    render(<CalibrationDisplayCharacteristics rows={[record]} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+    const table = within(screen.getByRole('table', { name: 'Split values 10' }));
+    expect(table.getByRole('img', { name: 'Within tolerance' })).toBeInTheDocument();
+    expect(table.getByRole('img', { name: 'Outside tolerance' })).toBeInTheDocument();
+    expect(table.getByText('UNKNOWN')).toBeInTheDocument();
+    expect(record.values[0].valuation).toBe('R');
+    expect(record.values[1].measuredValue).toBe('4.0201');
+    expect(table.queryByRole('textbox')).toBeNull();
   });
   it('shows SAP empty-unit results only when Split is opened', () => {
     render(<CalibrationDisplayCharacteristics rows={[{ ...rows[0], values: [] }]} />);
