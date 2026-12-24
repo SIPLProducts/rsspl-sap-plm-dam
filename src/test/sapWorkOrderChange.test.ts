@@ -34,7 +34,7 @@ describe('Change Work Order SAP contract', () => {
 
     expect(payload).toHaveLength(1);
     expect(keys).toHaveLength(41);
-    expect(Object.keys(payload[0])).toEqual(keys);
+    expect(Object.keys(payload[0])).toEqual([...keys, 'ZUSER_ID']);
     expect(payload[0]).toMatchObject({
       number: '210000000010', text: 'Changed order', plngrp: 'OPR', mwrk_cent: '3750EL', plant: '3750',
       gstrp: '20260928', gltrp: '20260929', kostl: '3750301100', bukrs: '3116',
@@ -59,19 +59,22 @@ describe('Change Work Order SAP contract', () => {
   });
 
   it('always sends the configured change request as PUT', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+    localStorage.setItem('sap_session', JSON.stringify({ user: 'CURRENT_USER' }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => new Response(JSON.stringify(init?.body ? {
       status: 200, headers: {}, body: JSON.stringify([{ MSGTXT: 'Updated', NUMBER: '200', STATUS: 'TRUE' }]),
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    } : { gateway: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     await callChangeWorkOrder({ ...config, method: 'POST' }, [{ ...templateRow, number: '42' }]);
-    const proxyEnvelope = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    const proxyEnvelope = JSON.parse(String(fetchMock.mock.calls.find(call => call[1]?.body)?.[1]?.body));
     expect(proxyEnvelope.url).toBe('http://sap.example/dam/workorder/order?sap-client=300');
     expect(proxyEnvelope.method).toBe('PUT');
     expect(proxyEnvelope.headers).toMatchObject({
       'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic dXNlcjpwYXNz',
     });
     expect(proxyEnvelope.body).toHaveLength(1);
-    expect(Object.keys(proxyEnvelope.body[0])).toEqual(keys);
+    expect(Object.keys(proxyEnvelope.body[0])).toEqual([...keys, 'ZUSER_ID']);
+    expect(proxyEnvelope.body[0].ZUSER_ID).toBe('CURRENT_USER');
     expect(proxyEnvelope.body[0].number).toBe('42');
     fetchMock.mockRestore();
+    localStorage.removeItem('sap_session');
   });
 });

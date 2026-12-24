@@ -26,8 +26,8 @@ const editScreenSave = () => {
 };
 
 describe('Change Work Order payload', () => {
-  it('sends exactly the Postman body for order 210000000295', () => {
-    expect(editScreenSave()).toEqual(postman);
+  it('preserves the Postman fields and adds current user attribution for order 210000000295', () => {
+    expect(editScreenSave()).toEqual(postman.map(row => ({ ...row, ZUSER_ID: '' })));
   });
 
   it('uses SAP capacity 2, not the template default 0', () => {

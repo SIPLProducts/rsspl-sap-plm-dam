@@ -29,11 +29,11 @@ describe('Change Work Order sends Edit-screen changes', () => {
     expect(row.nmbrper).toBe(3);
     expect(row.anzzl).toBe(3);
   });
-  it('keeps live values for untouched fields and adds no new keys', () => {
+  it('keeps live values for untouched fields and adds only user attribution', () => {
     const row = build({ header: { KTEXT: 'TEIWE EDITED', UNKNOWN_FIELD: 'x' } });
     expect(row.plngrp).toBe('OPR');
     expect(row.steus).toBe('PM01');
     expect(row.mwrk_cent).toBe('3750OP');
-    expect(Object.keys(row).sort()).toEqual(Object.keys(template[0]).sort());
+    expect(Object.keys(row).sort()).toEqual([...Object.keys(template[0]), 'ZUSER_ID'].sort());
   });
 });

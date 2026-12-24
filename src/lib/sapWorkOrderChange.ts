@@ -5,6 +5,7 @@ import { COMPONENT_PURCHASING_FIELDS, componentPurchasingValues } from './workOr
 import { applyWorkOrderComponentOperNos } from './workOrderComponentOperNo';
 import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
 import type { Component, Operation, WorkOrder } from '@/types/sap';
+import { getSapSession } from './sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -77,6 +78,26 @@ const parseSapBody = (body: unknown): unknown => {
 
 const clonePayload = <T>(payload: T): T => JSON.parse(JSON.stringify(payload ?? {})) as T;
 
+const currentChangeWorkOrderUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+
+/** Attribute only Change headers/legacy rows, retaining every other configured value. */
+const withChangeWorkOrderUser = (payload: unknown, rootKey: string, user: string): unknown => {
+  const source = clonePayload(payload);
+  const addUser = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(addUser);
+    const row = { ...asRecord(value) };
+    Object.keys(row).forEach(key => {
+      if (key.toUpperCase() === 'ZUSER_ID') delete row[key];
+    });
+    return { ...row, ZUSER_ID: user };
+  };
+  if (!rootKey) return addUser(source);
+  return { ...asRecord(source), [rootKey]: addUser(asRecord(source)[rootKey]) };
+};
+
 const parseTemplate = (config: Pick<SapApiConfig, 'bodyTemplate'>): unknown => {
   try { return config.bodyTemplate?.trim() ? JSON.parse(config.bodyTemplate) : {}; } catch { return {}; }
 };
@@ -84,7 +105,7 @@ const parseTemplate = (config: Pick<SapApiConfig, 'bodyTemplate'>): unknown => {
 const templateTarget = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>) => {
   const template = parseTemplate(config);
   const rootKey = String(config.bodyRootKey || '').trim();
-  const root = rootKey ? asRecord(asRecord(template)[rootKey]) : template;
+  const root = rootKey ? asRecord(template)[rootKey] : template;
   const isArray = Array.isArray(root);
   return { template, rootKey, isArray, row: clonePayload(asRecord(isArray ? root[0] : root)) };
 };
@@ -365,14 +386,14 @@ export const getChangeWorkOrderConfig = async (): Promise<SapApiConfig | undefin
   return selectChangeWorkOrderConfig(configs);
 };
 
-/** Build the configured PUT shape and overlay current live/display values without adding keys. */
+/** Preserve the configured PUT shape, adding only the current SAP user attribution. */
 export const buildChangeWorkOrderPayload = (
   config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>,
   screen: ChangeScreenValues,
 ) => {
   const parsed = parseTemplate(config);
   if (!String(config.bodyRootKey || '').trim() && isItemizedChangeTemplate(parsed)) {
-    return buildItemizedChangePayload(asRecord(parsed), screen);
+    return withChangeWorkOrderUser(buildItemizedChangePayload(asRecord(parsed), screen), '', currentChangeWorkOrderUser());
   }
   const { template, rootKey, isArray, row } = templateTarget(config);
   const placeholders = clonePayload(row);
@@ -446,8 +467,8 @@ export const buildChangeWorkOrderPayload = (
 
   applyWorkOrderMalfunction(row, screen.Malfunction);
   const shaped = isArray ? [row] : row;
-  if (!rootKey) return shaped;
-  return { ...asRecord(template), [rootKey]: shaped };
+  const payload = rootKey ? { ...asRecord(template), [rootKey]: shaped } : shaped;
+  return withChangeWorkOrderUser(payload, rootKey, currentChangeWorkOrderUser());
 };
 
 export const normalizeChangeWorkOrderPayload = (payload: unknown) => clonePayload(payload);
@@ -491,7 +512,9 @@ export const callChangeWorkOrder = async (
   payload: unknown,
 ): Promise<SapProxyResult & { business: ReturnType<typeof getSapWorkOrderBusinessResult>; displayMessage: string }> => {
   const writeConfig = { ...config, method: 'PUT' } as SapApiConfig;
-  const normalizedPayload = normalizeChangeWorkOrderPayload(payload);
+  const user = currentChangeWorkOrderUser();
+  if (!user) throw new Error('Sign in with your SAP account before changing a Work Order.');
+  const normalizedPayload = withChangeWorkOrderUser(normalizeChangeWorkOrderPayload(payload), (config.bodyRootKey || '').trim(), user);
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return {
     ...result,

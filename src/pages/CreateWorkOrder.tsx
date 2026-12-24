@@ -907,8 +907,8 @@ const CreateWorkOrder = () => {
   const configuredFields = useMemo(() => {
     if (!isEditMode) return getConfiguredWorkOrderFields({ fields: createConfig?.fields || [] }, configuredPayload).filter(field => field.key.toUpperCase() !== 'ZUSER_ID');
     const detail = getConfiguredWorkOrderFields({ fields: detailFields }, configuredPayload);
-    if (!createLayoutConfig?.fields?.length) return detail;
-    return alignEditFieldsToCreate(getConfiguredWorkOrderFields({ fields: createLayoutConfig.fields }, createTemplate), detail);
+    if (!createLayoutConfig?.fields?.length) return detail.filter(field => field.key.toUpperCase() !== 'ZUSER_ID');
+    return alignEditFieldsToCreate(getConfiguredWorkOrderFields({ fields: createLayoutConfig.fields }, createTemplate), detail).filter(field => field.key.toUpperCase() !== 'ZUSER_ID');
   }, [createConfig, createLayoutConfig, createTemplate, configuredPayload, detailFields, isEditMode]);
   const runEquipmentLookup = async (equipment: string) => {
     const entered = equipment.trim();
