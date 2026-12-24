@@ -463,13 +463,6 @@ const OrderConfirmation = () => {
           onStampChange={(pos, values) => { const i = tickedIndexes[pos]; if (i !== undefined) updateLineFields(i, values); }} />
       )}
 
-      {groups.additional.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-          {sectionHead('Additional fields')}
-          <div className="grid grid-cols-1 gap-x-8 gap-y-2 p-4 md:grid-cols-2">{renderGroup(groups.additional)}</div>
-        </div>
-      )}
-
       </>)}
 
       {stage === 'lines' && orderDetails && !orderDetails.MASS_FETCH && (
