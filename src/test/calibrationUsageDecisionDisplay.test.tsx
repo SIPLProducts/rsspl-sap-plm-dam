@@ -79,7 +79,7 @@ describe('Usage Decision Display', () => {
     const units = await screen.findByRole('table', { name: 'Split values 10' });
     expect(screen.getByLabelText('UD Code')).toHaveValue('A');
     expect(screen.getByLabelText('Valuation')).toHaveValue('A Accepted (OK)');
-    expect(screen.getByLabelText('Usage Decision Completed')).toHaveValue('Yes');
+    expect(screen.queryByLabelText('Usage Decision Completed')).toBeNull();
     expect(screen.getByLabelText('Completion Date')).toHaveValue('16-12-2026');
     for (const input of within(screen.getByRole('region', { name: 'Usage decision details' })).getAllByRole('textbox')) expect(input).toHaveAttribute('readonly');
     expect(within(units).getAllByText('0')).toHaveLength(2);

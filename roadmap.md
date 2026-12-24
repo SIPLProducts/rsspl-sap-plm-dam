@@ -244,3 +244,5 @@
 - [x] Map TAX_TARIF and SRV_LINE in Create/Change Services; 78 focused tests and full-screen intercepted Create/Change requests pass. Saved line identities, explicit tax clears, old templates and untouched-service preservation verified; no live SAP writes or deployment.
 
 - [x] Fix competing Notification Loading/Saving indicators: 26 focused tests and delayed-response browser checks passed for Create, Change detail-PUT and fallback-GET paths; one central indicator, cleanup and existing SAP methods verified. Broader failures reproduced on unchanged HEAD; no live SAP writes or deployment.
+
+- [x] Remove Usage Decision Completed from Usage Decision and Usage Decision Display; 19 focused tests and controlled-response browser checks verify the field is absent while Inspection Lot, Order No, Equipment No, Equipment Description, Plant, UD Code, Valuation and Completion Date still load. SAP request shapes unchanged; no live SAP writes or deployment.

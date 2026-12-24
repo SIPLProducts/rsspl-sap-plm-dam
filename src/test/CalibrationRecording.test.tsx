@@ -42,6 +42,7 @@ it('populates Usage Decision from the selected lot and retains decision edits', 
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   fireEvent.click(await screen.findByRole('button', { name: '140000000014' }));
   expect(screen.getByLabelText('Equipment No')).toHaveValue('10000136');
+  expect(screen.queryByLabelText('Usage Decision Completed')).toBeNull();
   await waitFor(() => expect(screen.getByLabelText('Completion Date')).toHaveValue('09-12-2026'));
   fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'A' } });
   expect(screen.getByLabelText('UD Code')).toHaveValue('A');
