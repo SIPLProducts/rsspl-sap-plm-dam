@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import sample from '@/test/fixtures/orderMassFetch.json';
 import { buildMassFetchPayload, mapMassFetchRowToForm, parseMassFetchResponse, pickMassFetchConfig } from '@/lib/sapOrderConfirmation';
 import { buildLineColumns, formatLineCell } from '@/lib/orderConfirmationLines';
@@ -6,6 +6,7 @@ import { buildLineColumns, formatLineCell } from '@/lib/orderConfirmationLines';
 const cfg = (o: any) => ({ status: 'Active', method: 'POST', name: 'x', endpointPath: '/a', bodyTemplate: '{}', ...o });
 
 describe('order confirmation mass fetch', () => {
+  beforeEach(() => { localStorage.setItem('sap_session', JSON.stringify({ user: 'FETCH_USER' })); });
   it('picks config by ACTION=MASS_FETCH, not name', () => {
     const c = pickMassFetchConfig([cfg({ name: 'Other' }), cfg({ name: 'Anything', bodyTemplate: '{"ACTION":"MASS_FETCH","ORDER":""}' })] as any);
     expect(c?.name).toBe('Anything');
@@ -14,9 +15,9 @@ describe('order confirmation mass fetch', () => {
     expect(pickMassFetchConfig([cfg({ status: 'Inactive', bodyTemplate: '{"ACTION":"MASS_FETCH"}' })] as any)).toBeUndefined();
   });
   it('sends ACTION and typed order', () => {
-    expect(buildMassFetchPayload({ bodyTemplate: '{"ORDER":""}' } as any, '210000000316')).toEqual({ ORDER: '210000000316' });
-    expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"FETCH","ORDER":""}' } as any, '210000000315')).toEqual({ ACTION: 'FETCH', ORDER: '210000000315' });
-    expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"MASS_FETCH","ORDER":"1"}' } as any, ' 210000000316 ')).toEqual({ ACTION: 'MASS_FETCH', ORDER: '210000000316' });
+    expect(buildMassFetchPayload({ bodyTemplate: '{"ORDER":""}' } as any, '210000000316')).toEqual({ ZUSER_ID: 'FETCH_USER', ORDER: '210000000316' });
+    expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"FETCH","ORDER":""}' } as any, '210000000315')).toEqual({ ZUSER_ID: 'FETCH_USER', ACTION: 'FETCH', ORDER: '210000000315' });
+    expect(buildMassFetchPayload({ bodyTemplate: '{"ACTION":"MASS_FETCH","ORDER":"1"}' } as any, ' 210000000316 ')).toEqual({ ZUSER_ID: 'FETCH_USER', ACTION: 'MASS_FETCH', ORDER: '210000000316' });
   });
   it('flattens rows and reads header', () => {
     const d = parseMassFetchResponse(JSON.stringify(sample))!;

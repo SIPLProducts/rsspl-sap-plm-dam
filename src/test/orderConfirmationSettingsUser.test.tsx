@@ -27,3 +27,23 @@ it('Create Order Confirmation sends the current user without Work Order fields, 
   await waitFor(() => expect((screen.getByPlaceholderText('Response will appear here…') as HTMLTextAreaElement).value).toContain('Sign in with your SAP account before creating an Order Confirmation.'));
   expect(fixtures.send).toHaveBeenCalledTimes(1);
 });
+
+it('Mass Fetch Settings uses typed fields and current user without invoking single Create', async () => {
+  const previous = fixtures.configs;
+  fixtures.configs = [{ ...previous[0], name: 'Mass Fetch In Order Confirmation', bodyTemplate: '{"ACTION":"MASS_FETCH","ORDER":"","ZUSER_ID":"OLD"}' }];
+  try {
+    localStorage.setItem('sap_session', '{"user":"MASS_USER"}');
+    render(<MemoryRouter><Settings /></MemoryRouter>);
+    const heading = await screen.findByRole('heading', { name: 'Mass Fetch In Order Confirmation' });
+    fireEvent.click(within(heading.parentElement!.parentElement!.parentElement!).getByRole('button', { name: 'Test' }));
+    fireEvent.change(screen.getByPlaceholderText('Paste your JSON request body here...'), { target: { value: '{"ACTION":"MASS_FETCH","ORDER":"7003","EXTRA":"keep","ZUSER_ID":"STALE"}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send Request' }));
+    await waitFor(() => expect(fixtures.send).toHaveBeenCalledTimes(1));
+    expect(fixtures.send.mock.calls[0][1]).toEqual({ ACTION: 'MASS_FETCH', ORDER: '7003', EXTRA: 'keep', ZUSER_ID: 'MASS_USER' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send Request' })).toBeEnabled());
+    localStorage.removeItem('sap_session');
+    fireEvent.click(screen.getByRole('button', { name: 'Send Request' }));
+    await waitFor(() => expect((screen.getByPlaceholderText('Response will appear here…') as HTMLTextAreaElement).value).toContain('Sign in with your SAP account before fetching Order Confirmations.'));
+    expect(fixtures.send).toHaveBeenCalledTimes(1);
+  } finally { fixtures.configs = previous; }
+});

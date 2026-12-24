@@ -271,7 +271,24 @@ export const callOrderConfirmationFetchDisplay = async (config: SapApiConfig, or
 export const buildMassFetchPayload = (cfg: Pick<SapApiConfig, 'bodyTemplate'>, order: string) => {
   let t: Record<string, unknown> = {};
   try { const p = typeof cfg.bodyTemplate === 'string' ? JSON.parse(cfg.bodyTemplate || '{}') : cfg.bodyTemplate; if (p && typeof p === 'object' && !Array.isArray(p)) t = p as any; } catch { /* ignore */ }
-  return { ...t, ORDER: String(order).trim() };
+  return withMassFetchUser({ ...t, ORDER: String(order).trim() });
+};
+
+const withMassFetchUser = (payload: unknown) => {
+  const body = Object.fromEntries(Object.entries(asRecord(payload)).filter(([key]) => key.toUpperCase() !== 'ZUSER_ID'));
+  const user = getSapSession()?.user;
+  return { ...body, ZUSER_ID: typeof user === 'string' ? user.trim() : '' };
+};
+
+/** Isolate Mass Fetch from other actions even when configurations share an address. */
+export const isMassFetchRequest = (config: SapApiConfig, payload: unknown) => {
+  if (String(config.method).toUpperCase() !== 'POST' || !/\/dam\/iw41\/confirmation(?:\?|\/?$)/i.test(config.endpointPath || '')) return false;
+  const body = asRecord(payload);
+  const actionKey = Object.keys(body).find(key => key.toUpperCase() === 'ACTION');
+  const action = String(actionKey ? body[actionKey] : '').trim().toUpperCase();
+  if (action === 'MASS_FETCH') return true;
+  if (action && action !== 'FETCH') return false;
+  return Boolean(pickMassFetchConfig([{ ...config, status: 'Active' }]));
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -325,8 +342,9 @@ export const mapMassFetchRowToForm = <T extends Record<string, unknown>>(prev: T
   return next as T;
 };
 
-export const callOrderConfirmationMassFetch = async (config: SapApiConfig, order: string) => {
-  const payload = buildMassFetchPayload(config, order);
+export const callOrderConfirmationMassFetch = async (config: SapApiConfig, order: string, options?: { requestBody: unknown }) => {
+  const payload = options ? withMassFetchUser(options.requestBody) : buildMassFetchPayload(config, order);
+  if (!payload.ZUSER_ID) throw new Error('Sign in with your SAP account before fetching Order Confirmations.');
   const result = await callSapViaProxy({ ...config, method: 'POST' } as SapApiConfig, payload);
   const isHtml = typeof result.body === 'string' && /^\s*</.test(result.body);
   return { ...result, isHtml, orderDetails: isHtml ? null : parseMassFetchResponse(result.body) };

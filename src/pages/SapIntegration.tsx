@@ -30,7 +30,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
-import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, isMassFetchRequest, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
@@ -1077,7 +1077,9 @@ export default function SapIntegration() {
           return;
         }
         proxyPayload.body = parsedRequest.value;
-        if (isChangeEquipmentConfig(editingConfig)) {
+        if (isMassFetchRequest(resolved as unknown as SapApiConfig, proxyPayload.body)) {
+          // Preserve the complete typed Mass Fetch body; its sender supplies the current user.
+        } else if (isChangeEquipmentConfig(editingConfig)) {
           proxyPayload.body = normalizeChangeEquipmentPayload(proxyPayload.body);
         } else if (isCreateNotificationConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateNotificationPayload(proxyPayload.body);
@@ -1119,7 +1121,9 @@ export default function SapIntegration() {
         }
         proxyPayload.body = parsedRequest.value;
       }
-      const result = notificationRead
+      const result = isMassFetchRequest(sapConfig, proxyPayload.body)
+        ? await callOrderConfirmationMassFetch(sapConfig, '', { requestBody: proxyPayload.body })
+        : notificationRead
         ? await callNotificationDisplay(sapConfig, proxyPayload.body, setNotificationReadDiagnostic)
         : pickNotificationFetchConfig([{ ...sapConfig, status: 'Active' }])
         ? await callNotificationFetch(sapConfig, proxyPayload.body)
