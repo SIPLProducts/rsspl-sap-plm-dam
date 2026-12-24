@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Show DD-MM-YYYY only and enable Plant F4 on both calibration Display screens. All 28 focused tests and controlled Chromium date/calendar/Plant keyboard/button/search checks pass; SAP filter payloads retain ISO dates. Live SAP Plant connectivity and QAS deployment remain unverified.
 - [x] Remove the Save button from Calibration Usage Decision so only UD Submit remains; UD Submit saves the selected UD Code and Completion Date, then submits. 17 focused tests and signed-in Chromium checks on both calibration screens pass. Live SAP acceptance and QAS deployment remain unverified.
 - [x] Synchronize Work Order Indicator with Order Planning ID 1/2; 33 focused tests and controlled Chromium Create/Change outgoing-request and read-only Display checks pass. Build clean; live SAP acceptance and QAS deployment remain unverified.
 - [x] Make Component Fetch independent of Material/Quantity entry order. Focused tests and controlled Chromium Create/Change checks verify both orders, changed quantities and matching details; live SAP acceptance and QAS deployment remain unverified.

@@ -6,6 +6,8 @@ import { buildUsageDisplayList, fetchUsageDisplayDetail, fetchUsageDisplayLots, 
 import CalibrationUsageDecisionDisplay from '@/pages/CalibrationUsageDecisionDisplay';
 import type { SapApiConfig } from '@/lib/sapConfig';
 
+vi.mock('@/lib/userManagementService', () => ({ fetchPlants: async () => ({ ok: true, connected: true, message: '', plants: [{ code: '3750', name: 'Plant 3750' }] }) }));
+
 const sap = vi.hoisted(() => ({ call: vi.fn(), configs: [] as SapApiConfig[], system: 'QAS', hydrate: vi.fn().mockResolvedValue([]) }));
 vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: sap.hydrate, fetchMiddlewareSettings: sap.hydrate,
   getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs }));
