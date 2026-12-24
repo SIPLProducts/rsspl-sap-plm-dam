@@ -7,3 +7,12 @@ export const WORK_ORDER_ORDER_TYPES: ReadonlyArray<{ code: string; description: 
   { code: 'ZM06', description: 'RSPL-Condition Based Maintenance Order' },
   { code: 'ZM07', description: 'RSPL-Refurbishment Order' },
 ];
+
+/** Only hide legacy types from the Actions picker, never from the loaded records. */
+export const workOrderActionTypeOptions = (codes: readonly string[]): string[] =>
+  [...new Set(codes.filter(code => code && !['PM01', 'RP01', 'RP02'].includes(code)))];
+
+export const workOrderTypeFilterLabel = (code: string): string => {
+  const option = WORK_ORDER_ORDER_TYPES.find(option => option.code === code);
+  return option ? `${code} - ${option.description}` : code;
+};

@@ -24,6 +24,7 @@ import {
 import { workOrderToast as toast, workOrderMessage } from '@/lib/workOrderFeedback';
 import Swal from 'sweetalert2';
 import { matchesCreatedDateRange } from '@/lib/workOrderDateFilter';
+import { workOrderActionTypeOptions, workOrderTypeFilterLabel } from '@/lib/workOrderOrderTypes';
 import { fetchSapConfigs, fetchSapSystems, fetchMiddlewareSettings, getActiveConfigs, getActiveSapSystem } from '@/lib/sapConfig';
 import { releaseWorkOrder, selectWorkOrderReleaseConfig } from '@/lib/sapWorkOrderRelease';
 import { technicallyCompleteWorkOrder, selectWorkOrderTechCompleteConfig } from '@/lib/sapWorkOrderTechComplete';
@@ -337,7 +338,7 @@ const WorkOrders = () => {
 
   const hasActiveFilters = search || statusFilter !== 'all' || priorityFilter !== 'all' || orderTypeFilter !== 'all' || plantFilter !== 'all' || equipmentFilter !== 'all' || funcLocFilter !== 'all' || dateFrom || dateTo;
 
-  const orderTypes = useMemo(() => [...new Set(workOrders.map(wo => wo.OrderType).filter(Boolean))], [workOrders]);
+  const orderTypes = useMemo(() => workOrderActionTypeOptions(workOrders.map(wo => wo.OrderType)), [workOrders]);
   const plants = useMemo(() => [...new Set(workOrders.map(wo => wo.PlanningPlant).filter(Boolean))], [workOrders]);
   const equipments = useMemo(() => [...new Set(workOrders.map(wo => wo.Equipment).filter(Boolean))], [workOrders]);
   const funcLocations = useMemo(() => [...new Set(workOrders.map(wo => wo.FunctionalLocation).filter(Boolean))], [workOrders]);
@@ -438,7 +439,7 @@ const WorkOrders = () => {
               <SelectTrigger className="text-xs"><SelectValue placeholder="Order Type" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
-                {orderTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                {orderTypes.map(t => <SelectItem key={t} value={t}>{workOrderTypeFilterLabel(t)}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={plantFilter} onValueChange={setPlantFilter}>
