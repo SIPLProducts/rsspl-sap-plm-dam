@@ -22,6 +22,9 @@ export const selectComponentFetchConfig = (configs: SapApiConfig[], system: stri
 
 export type ComponentFetchRow = { MATNR: string; ITEMNO?: string; ACTIVITY?: string; ITEM_CAT?: string; MENGE?: string; PLANT?: string };
 
+/** Identity of every input that determines a component lookup result. */
+export const componentFetchIdentity = (row: ComponentFetchRow) => JSON.stringify([row.MATNR.trim(), row.MENGE ?? '', row.PLANT ?? '', row.ACTIVITY ?? '', row.ITEMNO ?? '', row.ITEM_CAT ?? '']);
+
 export const buildComponentFetchPayload = (config: SapApiConfig, row: ComponentFetchRow) => {
   const body = { ...record(buildRequestBody(config)) };
   const set = (key: string, value: string | undefined) => {

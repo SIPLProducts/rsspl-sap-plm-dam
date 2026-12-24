@@ -40,7 +40,7 @@ const workOrderTabIcons: Record<string, LucideIcon> = { header: ClipboardList, o
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { workOrderToast as toast, workOrderMessage, workOrderFailureMessage } from '@/lib/workOrderFeedback';
 import { fetchOrderTypeActivities } from '@/lib/sapWorkOrderOrderTypeActivity';
-import { fetchComponentDetails, COMPONENT_POPUP_FIELDS, componentPopupDrafts, type ComponentPopupFetch } from '@/lib/sapWorkOrderComponentFetch';
+import { fetchComponentDetails, componentFetchIdentity, COMPONENT_POPUP_FIELDS, componentPopupDrafts, type ComponentPopupFetch } from '@/lib/sapWorkOrderComponentFetch';
 import { componentPurchasingDrafts } from '@/lib/workOrderComponentPurchasing';
 import { fetchServiceDetails } from '@/lib/sapWorkOrderServiceFetch';
 import Swal from 'sweetalert2';
@@ -651,7 +651,7 @@ const CreateWorkOrder = () => {
   };
 
   const componentFetchSeq = useRef<Record<number, number>>({});
-  const componentFetchedMaterial = useRef<Record<number, string>>({});
+  const componentFetchedInputs = useRef<Record<number, string>>({});
   const [componentPopupFetches, setComponentPopupFetches] = useState<Record<number, ComponentPopupFetch>>({});
   const componentCellValue = (idx: number, aliases: string[]) => {
     const col = componentColumns.find(c => c.aliases?.some(a => aliases.includes(a)));
@@ -661,6 +661,12 @@ const CreateWorkOrder = () => {
     if (bound) return String(components[idx]?.[bound] ?? '');
     if (col.field.path.startsWith('ui.')) return String(uiFields[`components.${idx}.${col.field.key}`] ?? pickByAliases(configuredRows('components')[idx], [col.field.key]) ?? '');
     return String(configuredRows('components')[idx]?.[col.field.key] ?? pickByAliases(configuredRows('components')[idx] || {}, [col.field.key]) ?? '');
+  };
+  const currentComponentCellValue = useRef(componentCellValue);
+  currentComponentCellValue.current = componentCellValue;
+  const componentLookupRow = (idx: number, picked?: string) => {
+    const cell = (aliases: string[]) => currentComponentCellValue.current(idx, aliases);
+    return { MATNR: (picked ?? cell(['MATNR'])).trim(), ITEMNO: cell(['ITEMNO']), ACTIVITY: cell(['ACTIVITY', 'VORNR']), ITEM_CAT: cell(['ITEM_CAT']), MENGE: cell(['MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY']), PLANT: String(formRef.current?.PlanningPlant || cell(['WERKS', 'PLANT']) || '') };
   };
   const setComponentCell = (idx: number, alias: string, value: string) => {
     const col = componentColumns.find(c => c.aliases?.includes(alias));
@@ -673,8 +679,10 @@ const CreateWorkOrder = () => {
   };
   const lookupComponent = async (idx: number, picked?: string) => {
     if (isDisplayMode) return;
-    const matnr = (picked ?? componentCellValue(idx, ['MATNR'])).trim();
-    if (!matnr || componentFetchedMaterial.current[idx] === matnr) return;
+    const row = componentLookupRow(idx, picked);
+    const matnr = row.MATNR;
+    const identity = componentFetchIdentity(row);
+    if (!matnr || componentFetchedInputs.current[idx] === identity) return;
     const sameMaterial = componentPopupFetches[idx]?.material === matnr;
     if (!sameMaterial) {
       setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])) } }));
@@ -684,17 +692,20 @@ const CreateWorkOrder = () => {
         return next;
       });
     }
-    componentFetchedMaterial.current[idx] = matnr;
+    componentFetchedInputs.current[idx] = identity;
     const seq = (componentFetchSeq.current[idx] ?? 0) + 1;
     componentFetchSeq.current[idx] = seq;
     try {
-      const result = await fetchComponentDetails({ MATNR: matnr, ITEMNO: componentCellValue(idx, ['ITEMNO']), ACTIVITY: componentCellValue(idx, ['ACTIVITY', 'VORNR']), ITEM_CAT: componentCellValue(idx, ['ITEM_CAT']), MENGE: componentCellValue(idx, ['MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY']), PLANT: String(formRef.current?.PlanningPlant || form.PlanningPlant || componentCellValue(idx, ['WERKS', 'PLANT']) || '') });
-      if (componentFetchSeq.current[idx] !== seq || (picked === undefined && componentCellValue(idx, ['MATNR']).trim() !== matnr)) return;
-      if (!result.success) { componentFetchedMaterial.current[idx] = ''; toast.error(result.message); return; }
+      const result = await fetchComponentDetails(row);
+      if (componentFetchSeq.current[idx] !== seq || componentFetchIdentity(componentLookupRow(idx)) !== identity) {
+        if (componentFetchedInputs.current[idx] === identity) componentFetchedInputs.current[idx] = '';
+        return;
+      }
+      if (!result.success) { componentFetchedInputs.current[idx] = ''; toast.error(result.message); return; }
       setComponentPopupFetches(previous => ({ ...previous, [idx]: { material: matnr, values: { ...Object.fromEntries(Object.keys(COMPONENT_POPUP_FIELDS).map(key => [key, ''])), ...result.popupValues } } }));
       for (const [alias, value] of Object.entries(result.values)) setComponentCell(idx, alias, value);
     } catch (error) {
-      if (componentFetchSeq.current[idx] === seq) toast.error(error instanceof Error ? error.message : 'Component fetch failed');
+      if (componentFetchSeq.current[idx] === seq && componentFetchIdentity(componentLookupRow(idx)) === identity) { componentFetchedInputs.current[idx] = ''; toast.error(error instanceof Error ? error.message : 'Component fetch failed'); }
     }
   };
 
@@ -1557,7 +1568,13 @@ const CreateWorkOrder = () => {
                   {components.length === 0 ? (
                     <TableRow><TableCell colSpan={componentColumns.length + extraComponentKeys.length + 1} className="text-center text-sm text-muted-foreground py-8">No components added. Click "Add" to add components.</TableCell></TableRow>
                   ) : components.map((comp, idx) => (
-                    <TableRow key={idx}>
+                    <TableRow key={idx} onBlur={event => {
+                      const name = (event.target as HTMLElement).getAttribute('aria-label');
+                      if (componentColumns.some(col => col.aliases?.some(alias => ['MATNR', 'MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY'].includes(alias)) && name === `${col.title} ${idx + 1}`)) void lookupComponent(idx);
+                    }} onKeyDown={event => {
+                      const name = (event.target as HTMLElement).getAttribute('aria-label');
+                      if (event.key === 'Enter' && componentColumns.some(col => col.aliases?.some(alias => ['MATNR', 'MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY'].includes(alias)) && name === `${col.title} ${idx + 1}`)) { event.preventDefault(); void lookupComponent(idx); }
+                    }}>
                       {componentColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
@@ -1592,7 +1609,7 @@ const CreateWorkOrder = () => {
                           touchedComponents.current = true;
                           const next = componentsRef.current.filter((_, i) => i !== idx);
                           for (const key of Object.keys(componentFetchSeq.current)) componentFetchSeq.current[Number(key)] += 1;
-                          componentFetchedMaterial.current = {};
+                          componentFetchedInputs.current = {};
                           setComponentPopupFetches(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => Number(key) !== idx).map(([key, value]) => [Number(key) > idx ? Number(key) - 1 : Number(key), value])));
                           setUiFields(previous => { const next = { ...previous }; Object.keys(next).filter(key => key.startsWith('components.')).forEach(key => delete next[key]); Object.entries(previous).forEach(([key, value]) => { const match = key.match(/^components\.(\d+)\.(.+)$/); if (match && Number(match[1]) !== idx) next[`components.${Number(match[1]) > idx ? Number(match[1]) - 1 : Number(match[1])}.${match[2]}`] = value; }); return next; });
                           componentsRef.current = next;
