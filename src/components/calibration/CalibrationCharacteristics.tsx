@@ -69,9 +69,9 @@ export function CalibrationCharacteristics({ rows, onChange, readOnly = false, l
   </div>;
 }
 
-export function CalibrationRecordingActions({ decision = false, onSave, onSubmit, busy = false }: { decision?: boolean; onSave?: () => void; onSubmit?: () => void; busy?: boolean }) {
+export function CalibrationRecordingActions({ decision = false, showSave = true, onSave, onSubmit, busy = false }: { decision?: boolean; showSave?: boolean; onSave?: () => void; onSubmit?: () => void; busy?: boolean }) {
   return <div className="flex flex-wrap justify-end gap-2" title={onSave || onSubmit ? undefined : 'SAP action is not connected'}>
-    <Button variant="outline" disabled={!onSave || busy} onClick={onSave}><Save className="mr-2 h-4 w-4" />Save</Button>
+    {showSave && <Button variant="outline" disabled={!onSave || busy} onClick={onSave}><Save className="mr-2 h-4 w-4" />Save</Button>}
     <Button disabled={!onSubmit || busy} onClick={onSubmit}><Send className="mr-2 h-4 w-4" />{decision ? 'UD Submit' : 'Submit'}</Button>
   </div>;
 }

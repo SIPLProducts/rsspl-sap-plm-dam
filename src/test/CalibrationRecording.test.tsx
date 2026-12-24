@@ -83,6 +83,14 @@ it('fetches result recording only when its view button is used', async () => {
   expect(details).toHaveBeenCalledWith(lotFixture.inspectionLot, '0010');
 });
 
+it('shows only UD Submit on Usage Decision', async () => {
+  render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={loadSplit} decision loadCharacteristics={loadCharacteristics} loadDecision={loadDecision} loadLots={async () => [lotFixture]} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  fireEvent.click(await screen.findByRole('button', { name: lotFixture.inspectionLot }));
+  expect(screen.getByRole('button', { name: 'UD Submit' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+});
+
 it('Split calls SAP with the selected lot and the row Char No and shows the returned units', async () => {
   const split = vi.fn().mockResolvedValue([{ number: '1', measuredValue: '', originalValue: '', valuation: '', unit: 'UP', description: 'Upwards' }, { number: '2', measuredValue: '', originalValue: '', valuation: '', unit: 'DOWN', description: 'Downwards' }]);
   render(<MemoryRouter><CalibrationRecordingWorkspace loadSplit={split} loadLots={async () => [lotFixture]} loadCharacteristics={async () => lotFixture.characteristics.map(c => ({ ...c, values: [] }))} /></MemoryRouter>);

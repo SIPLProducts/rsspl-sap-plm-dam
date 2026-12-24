@@ -220,3 +220,9 @@ export const submitUsageDecision = async (lot: string) => {
   if (!lot.trim()) throw new Error('Select an inspection lot first.');
   return (await writeResult({ SUBMIT: { INSPLOT: lot.trim() } }, 'SAP did not confirm the usage decision was submitted.', UD_ENDPOINT)) || 'Usage decision submitted';
 };
+
+/** Usage Decision UD Submit: records the selected UD Code and Completion Date, then releases the lot. */
+export const submitUsageDecisionWithSave = async (lot: string, udCode: string, completionDate: string) => {
+  await saveUsageDecision(lot, udCode, completionDate);
+  return submitUsageDecision(lot);
+};
