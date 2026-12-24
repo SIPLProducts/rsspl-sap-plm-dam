@@ -1209,6 +1209,8 @@ const CreateWorkOrder = () => {
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
+      // Organization presentation only; preserve PROCESS_GROUP data and mappings.
+      if (slot.aliases.includes('PROCESS_GROUP')) return null;
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="flex flex-wrap items-center gap-2">
         {slot.kind !== 'radio' && <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>}
@@ -1292,7 +1294,7 @@ const CreateWorkOrder = () => {
     return <>{sections}{tables}{extras}</>;
   };
   const renderHeaderField = (field: WorkOrderConfiguredField, instance?: string, planningAliases?: string[]) => {
-              if (field.key.toUpperCase() === 'PREV_CALL') return null;
+              if (['PREV_CALL', 'PROCESS_GROUP'].includes(field.key.toUpperCase())) return null;
               const binding = headerBindings[field.key];
               const identity = isEditMode && ['AUFNR', 'NUMBER'].includes(field.key.toUpperCase());
               const uiOnly = field.path.startsWith('ui.');
