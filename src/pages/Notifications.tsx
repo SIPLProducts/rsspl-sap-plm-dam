@@ -353,10 +353,18 @@ const Notifications = () => {
       {/* Filters */}
       <Card className="glass-card">
         <CardContent className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+            <div className="relative min-w-0 sm:flex-[2]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search by notification number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder="Search by notification number or description..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+              <label htmlFor="notification-date-from" className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From</label>
+              <Input id="notification-date-from" type="date" value={dateFromFilter} onChange={(e) => setDateFromFilter(e.target.value)} className="text-xs h-9 min-w-0" max={dateToFilter || undefined} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+              <label htmlFor="notification-date-to" className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To</label>
+              <Input id="notification-date-to" type="date" value={dateToFilter} onChange={(e) => setDateToFilter(e.target.value)} className="text-xs h-9 min-w-0" min={dateFromFilter || undefined} />
             </div>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs text-muted-foreground">
@@ -414,16 +422,6 @@ const Notifications = () => {
                 {funcLocations.map(fl => <SelectItem key={fl} value={fl}>{fl}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-            <div className="flex flex-col gap-1">
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date From</label>
-              <Input type="date" value={dateFromFilter} onChange={(e) => setDateFromFilter(e.target.value)} className="text-xs h-9" max={dateToFilter || undefined} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notif. Date To</label>
-              <Input type="date" value={dateToFilter} onChange={(e) => setDateToFilter(e.target.value)} className="text-xs h-9" min={dateFromFilter || undefined} />
-            </div>
           </div>
         </CardContent>
       </Card>
