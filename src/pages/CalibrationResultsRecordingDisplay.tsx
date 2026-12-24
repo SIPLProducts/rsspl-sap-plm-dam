@@ -1,6 +1,7 @@
 import { useAppBack } from '@/hooks/useAppBack';
 import { useState } from 'react';
 import { CalibrationDisplayCharacteristics } from '@/components/calibration/CalibrationDisplayCharacteristics';
+import { CalibrationRecordingDate } from '@/components/calibration/CalibrationRecordingDate';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Eye, Search } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function CalibrationResultsRecordingDisplay() {
   return <div className="calibration-data-tables min-w-0 space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="flex items-center gap-2 text-2xl font-bold"><Eye className="h-6 w-6 text-primary" />Result Recording Display</h1><Button variant="outline" onClick={returnToPrevious}><ArrowLeft className="mr-2 h-4 w-4" />Back to Calibration</Button></header>
     <section aria-label="Inspection lot filters" className="grid gap-4 border-y border-border py-5 sm:grid-cols-2 xl:grid-cols-5">
-      {([['Plant', 'plant', filters.plant], ['From Date', 'from', filters.fromDate], ['To Date', 'to', filters.toDate], ['Inspection Type', 'type', filters.inspectionType]] as const).map(([label, key, value]) => <div key={key} className="space-y-1.5"><Label htmlFor={`display-${key}`}>{label}</Label><Input id={`display-${key}`} value={value} placeholder={key === 'from' || key === 'to' ? 'DD-MM-YYYY or YYYY-MM-DD' : undefined} onChange={e => update(key, e.target.value)} /></div>)}
+      {([['Plant', 'plant', filters.plant], ['From Date', 'from', filters.fromDate], ['To Date', 'to', filters.toDate], ['Inspection Type', 'type', filters.inspectionType]] as const).map(([label, key, value]) => <div key={key} className="space-y-1.5"><Label htmlFor={`display-${key}`}>{label}</Label>{key === 'from' || key === 'to' ? <CalibrationRecordingDate id={`display-${key}`} label={label} value={value} allowIsoDate onInputChange={date => update(key, date)} onChange={date => update(key, date)} /> : <Input id={`display-${key}`} value={value} onChange={e => update(key, e.target.value)} />}</div>)}
       <div className="flex items-end"><Button variant="outline" disabled={list.isFetching} onClick={() => { setLot(''); setRequest({ filters, system, id: (request?.id || 0) + 1 }); }}><Download className="mr-2 h-4 w-4" />{list.isFetching ? 'Loading…' : 'Get Details'}</Button></div>
     </section>
     {error && <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>}
