@@ -1,13 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import sample from '@/test/fixtures/notificationFetch110000000615.json';
 import { pickNotificationFetchConfig, buildNotificationFetchBody, parseNotificationFetchReply } from './sapNotificationFetch';
 const cfg = (id: string, body: object) => ({ id, name: id, method: 'PUT', status: 'Active', endpointPath: '/dam/notification/notification?sap-client=300', bodyTemplate: JSON.stringify(body) }) as any;
 describe('notification fetch', () => {
+  afterEach(() => localStorage.removeItem('sap_session'));
+  beforeEach(() => localStorage.setItem('sap_session', JSON.stringify({ user: 'FETCH_USER' })));
   it('picks the PUT with QMNUM and no ACTION', () => {
     expect(pickNotificationFetchConfig([cfg('post', { ACTION: 'POSTPONE', QMNUM: '' }), cfg('fetch', { QMNUM: '' })])?.id).toBe('fetch');
   });
-  it('sends only QMNUM', () => {
-    expect(buildNotificationFetchBody(cfg('f', { QMNUM: '' }), '110000000615')).toEqual({ QMNUM: '110000000615' });
+  it('sends QMNUM and the signed-in user', () => {
+    expect(buildNotificationFetchBody(cfg('f', { QMNUM: '' }), '110000000615')).toEqual({ QMNUM: '110000000615', ZUSER_ID: 'FETCH_USER' });
   });
   it('maps header and tables from the sample', () => {
     const row = parseNotificationFetchReply(sample, '110000000615')!;

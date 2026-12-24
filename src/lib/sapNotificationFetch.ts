@@ -1,3 +1,4 @@
+import { getSapSession } from '@/lib/sapLogin';
 import { trackSapRequest } from '@/lib/sapActivity';
 import { callSapViaProxySilent as callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
 
@@ -19,12 +20,26 @@ export function pickNotificationFetchConfig(configs: SapApiConfig[] = getActiveC
     && field(template(config), 'ACTION') === undefined);
 }
 
+export const currentFetchNotificationUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireFetchUser = () => {
+  const user = currentFetchNotificationUser();
+  if (!user) throw new Error('Sign in with your SAP account before fetching a Notification.');
+  return user;
+};
+const withFetchUser = (body: unknown, user: string): Record<string, unknown> => ({
+  ...Object.fromEntries(Object.entries(record(body)).filter(([key]) => key.toUpperCase() !== 'ZUSER_ID')),
+  ZUSER_ID: user,
+});
+
 export function buildNotificationFetchBody(config: SapApiConfig, notificationNumber: string): Record<string, unknown> {
   const body = template(config);
   const key = Object.keys(body).find(k => k.toLowerCase() === 'qmnum') || 'QMNUM';
   const digits = String(notificationNumber).trim();
   body[key] = /^\d+$/.test(digits) ? digits.padStart(12, '0') : digits;
-  return body;
+  return withFetchUser(body, currentFetchNotificationUser());
 }
 
 const snake = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
@@ -55,19 +70,24 @@ export function parseNotificationFetchReply(payload: unknown, notificationNumber
   return out;
 }
 
-export async function fetchNotificationDetail(config: SapApiConfig, notificationNumber: string) {
-  // SAP uses PUT for this read: track its semantic intent, not its HTTP method.
+/** Shared raw Fetch transport also used by API Settings; never modifies the supplied body. */
+export async function callNotificationFetch(config: SapApiConfig, payload: unknown) {
+  requireFetchUser();
   return trackSapRequest(async () => {
     const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
     const token = field(record(csrf.headers), 'x-csrf-token');
     const cookies = field(record(csrf.headers), 'set-cookie');
     const cookie = (Array.isArray(cookies) ? cookies : cookies ? [cookies] : []).map(v => String(v).split(';')[0]).join('; ');
-    const response = await callSapViaProxy({ ...config, method: 'PUT', _csrfToken: token ? String(token) : undefined, _csrfCookie: cookie } as SapApiConfig,
-      buildNotificationFetchBody(config, notificationNumber));
-    if (response.status < 200 || response.status >= 300) return { row: null, reason: `Fetch Notification returned ${response.status}.` };
-    let parsed: unknown;
-    try { parsed = JSON.parse(response.body); } catch { return { row: null, reason: 'Fetch Notification response could not be parsed.' }; }
-    const row = parseNotificationFetchReply(parsed, notificationNumber);
-    return { row, reason: row ? '' : `Notification ${notificationNumber} not found in SAP.` };
+    return callSapViaProxy({ ...config, method: 'PUT', _csrfToken: token ? String(token) : undefined, _csrfCookie: cookie } as SapApiConfig,
+      withFetchUser(payload, requireFetchUser()));
   }, 'read');
+}
+
+export async function fetchNotificationDetail(config: SapApiConfig, notificationNumber: string) {
+  const response = await callNotificationFetch(config, buildNotificationFetchBody(config, notificationNumber));
+  if (response.status < 200 || response.status >= 300) return { row: null, reason: `Fetch Notification returned ${response.status}.` };
+  let parsed: unknown;
+  try { parsed = JSON.parse(response.body); } catch { return { row: null, reason: 'Fetch Notification response could not be parsed.' }; }
+  const row = parseNotificationFetchReply(parsed, notificationNumber);
+  return { row, reason: row ? '' : `Notification ${notificationNumber} not found in SAP.` };
 }

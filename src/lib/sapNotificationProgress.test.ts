@@ -1,11 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchNotificationDetail } from './sapNotificationFetch';
 import { beginSapRequest, getSapActivity } from './sapActivity';
 import type { SapApiConfig } from './sapConfig';
 const config = { id: 'fetch', method: 'PUT', baseUrl: 'https://sap.test', endpointPath: '/dam/notification/notification', authType: 'None', timeout: '30000', bodyTemplate: '{"QMNUM":""}' } as SapApiConfig;
 const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; };
 const response = (body: string) => ({ ok: true, status: 200, json: async () => ({ status: 200, headers: {}, body }) });
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => localStorage.setItem('sap_session', JSON.stringify({ user: 'FETCH_USER' })));
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 describe('Notification detail read activity', () => {
   it('shows Loading across the token and PUT without changing the request', async () => {
     const token = deferred<any>(); const detail = deferred<any>();

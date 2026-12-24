@@ -1,3 +1,4 @@
+import { callNotificationFetch, pickNotificationFetchConfig } from '@/lib/sapNotificationFetch';
 import { RingSpinner } from '@/components/shared/RingSpinner';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { matchesApiSearch, type SearchableApi } from '@/lib/apiSearch';
@@ -1120,6 +1121,8 @@ export default function SapIntegration() {
       }
       const result = notificationRead
         ? await callNotificationDisplay(sapConfig, proxyPayload.body, setNotificationReadDiagnostic)
+        : pickNotificationFetchConfig([{ ...sapConfig, status: 'Active' }])
+        ? await callNotificationFetch(sapConfig, proxyPayload.body)
         : isChangeNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
         ? await callChangeNotification(sapConfig, proxyPayload.body)
         : isCreateNotificationConfig(editingConfig) && ['POST', 'PUT', 'PATCH'].includes(method)
