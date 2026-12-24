@@ -1857,7 +1857,7 @@ const CreateNotification = () => {
           <p className="mt-1.5 text-sm text-muted-foreground">{isDisplayMode ? 'View maintenance notification (SAP PM)' : isEditMode ? 'Update maintenance notification (SAP PM)' : 'Create a new maintenance notification (SAP PM)'}</p>
           {isCompletedLocked && <p role="status" className="mt-1 text-sm font-medium text-warning">This notification is completed in SAP and can't be changed.</p>}
         </div>
-        {!isLocked && <div className="flex items-center gap-2">
+        {!isLocked && <div className="notification-header-actions flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => setShowQrDialog(true)} className="border-primary/50 text-primary">
           <ScanLine className="h-4 w-4 mr-1" /> Scan QR
         </Button>

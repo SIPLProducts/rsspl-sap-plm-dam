@@ -253,3 +253,5 @@
 - [x] Remove Usage Decision Completed from Usage Decision and Usage Decision Display; 19 focused tests and controlled-response browser checks verify the field is absent while Inspection Lot, Order No, Equipment No, Equipment Description, Plant, UD Code, Valuation and Completion Date still load. SAP request shapes unchanged; no live SAP writes or deployment.
 
 - [x] Add F4 unit searches to Order Confirmation Actual Data. All 24 focused tests and controlled Chromium checks at 1280/889/390px pass; keyboard/icon search, manual entry, current-line isolation and existing request keys preserved. Live SAP connectivity and QAS deployment not verified.
+
+- [x] Refresh Notification header card title/actions and compact summary styling. Seven focused tests and controlled Chromium Create/Change/Display/completed-record checks pass across Light/Dark/Glass at 1280/889/390px, including long descriptions, QR and Save validation. Three unrelated older assertions remain (two expect no companyCode from the unchanged helper; one expects a removed Change button). SAP behavior unchanged; no publishing or QAS deployment.
