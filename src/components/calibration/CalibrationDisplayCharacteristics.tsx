@@ -4,6 +4,18 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { InspectionCharacteristic } from './calibrationRecordingData';
 
+/** Format only the displayed value; retain SAP precision in the loaded record. */
+export function formatMeasuredValue(value: string): string {
+  const text = value.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return value;
+  const number = Number(text);
+  if (!Number.isFinite(number)) return value;
+  const decimals = text.split(/[eE]/)[0].split('.')[1]?.length ?? 0;
+  return new Intl.NumberFormat('en-US', {
+    useGrouping: false, minimumFractionDigits: Math.min(decimals, 2), maximumFractionDigits: 2,
+  }).format(number);
+}
+
 /** Read-only expansion of units already returned by the Display GET; no SAP SPLIT call. */
 export function CalibrationDisplayCharacteristics({ rows, loading, info }: {
   rows: InspectionCharacteristic[]; loading?: boolean; info?: string;
@@ -17,7 +29,7 @@ export function CalibrationDisplayCharacteristics({ rows, loading, info }: {
       </TableRow>
       {expanded === index && <TableRow><TableCell colSpan={6} className="bg-muted/20 p-4"><Table aria-label={`Split values ${row.number}`}>
         <TableHeader><TableRow><TableHead>Inspection Unit (UP / DOWN)</TableHead><TableHead>Measured Value</TableHead><TableHead>Valuation</TableHead></TableRow></TableHeader>
-        <TableBody>{row.values.length ? row.values.map((unit, i) => <TableRow key={`${unit.unit}-${i}`}><TableCell>{unit.unit}</TableCell><TableCell>{unit.measuredValue}</TableCell><TableCell>{unit.valuation}</TableCell></TableRow>) : <TableRow><TableCell colSpan={3} className="text-muted-foreground">No recorded split values.</TableCell></TableRow>}</TableBody>
+        <TableBody>{row.values.length ? row.values.map((unit, i) => <TableRow key={`${unit.unit}-${i}`}><TableCell>{unit.unit}</TableCell><TableCell>{formatMeasuredValue(unit.measuredValue)}</TableCell><TableCell>{unit.valuation}</TableCell></TableRow>) : <TableRow><TableCell colSpan={3} className="text-muted-foreground">No recorded split values.</TableCell></TableRow>}</TableBody>
       </Table></TableCell></TableRow>}
     </Fragment>)}</TableBody>
   </Table></div>;
