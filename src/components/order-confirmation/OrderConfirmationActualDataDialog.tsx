@@ -6,6 +6,18 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-rea
 import { lineDateToInput, inputToLineDate } from '@/lib/orderConfirmationLines';
 import { CONFIRMATION_SLOTS, TOTAL_SLOTS, presentSlots, resolveKey, slotText, type DetailSlot } from '@/lib/orderConfirmationDetailLayout';
 import OrderConfirmationTimeInput, { confirmationStampValues } from './OrderConfirmationTimeInput';
+import { useState } from 'react';
+import { SapF4PickerButton } from '@/components/shared/SapF4PickerButton';
+
+function ConfirmationUnitInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return <div className="flex shrink-0 items-center gap-1" onKeyDown={event => {
+    if (event.key === 'F4') { event.preventDefault(); event.stopPropagation(); setOpen(true); }
+  }}>
+    <Input aria-label={label} className="h-8 w-20 text-sm" value={value} onChange={event => onChange(event.target.value)} />
+    <SapF4PickerButton field="units" label={label} open={open} onOpenChange={setOpen} onSelect={onChange} />
+  </div>;
+}
 
 type Row = Record<string, unknown>;
 const fieldLabelClass = 'rounded-sm bg-primary/5 px-1 py-0.5 text-foreground';
@@ -30,17 +42,20 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
   const renderSlot = (s: DetailSlot) => {
     const ro = !!s.readOnly;
     const unit = resolveKey(row, s.unitKeys); const time = resolveKey(row, s.timeKeys);
+    const editableUnit = !!unit && !ro && ['work', 'rem', 'dur'].includes(s.id);
     return (
       <div key={s.id} className={`grid items-center gap-2 ${s.kind === 'flag' ? 'grid-cols-[1rem_1fr]' : 'grid-cols-[9rem_1fr]'}`}>
         {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className={`text-xs ${fieldLabelClass}`}>{s.label}</span></> : <>
           <span className={`text-xs ${fieldLabelClass}`}>{s.label}</span>
-          <div className={`flex gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'min-w-0 flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind)}{time && (['start', 'finish', 'fcend'].includes(s.id)
+          <div className={`flex min-w-0 items-center gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind, editableUnit ? 'min-w-0 flex-1' : '')}{time && (['start', 'finish', 'fcend'].includes(s.id)
             ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} onNow={now => {
               const values = confirmationStampValues(row, time, now);
               if (onStampChange) onStampChange(index, values);
               else Object.entries(values).forEach(([key, value]) => set(key, value));
             }} />
-            : <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />)}{unit && <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />}</div>
+            : <Input disabled={ro} className="h-8 w-28 text-sm" value={slotText(row, time)} onChange={e => set(time, e.target.value)} />)}{unit && (editableUnit
+              ? <ConfirmationUnitInput key={`${index}-${unit}`} label={`${s.label} Unit`} value={slotText(row, unit)} onChange={value => set(unit, value)} />
+              : <Input disabled={ro} className="h-8 w-20 text-sm" value={slotText(row, unit)} onChange={e => set(unit, e.target.value)} />)}</div>
         </>}
       </div>
     );
