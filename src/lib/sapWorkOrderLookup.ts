@@ -16,6 +16,7 @@ import {
 } from '@/lib/sapConfig';
 import { normalizeWorkOrderRows, type SapWorkOrder } from '@/lib/sapWorkOrders';
 import { trackSapRequest } from '@/lib/sapActivity';
+import { getSapSession } from '@/lib/sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 export type WorkOrderLookupData = { row: SapWorkOrder; fields: SapFieldMapping[] };
@@ -51,7 +52,8 @@ export const isOrderTypeActivityTemplate = (template?: string) => /"WORD_TYPE"\s
 export const normalizeWorkOrderLookupPayload = (payload: unknown) => {
   const source = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
   const order = String(source.order ?? source.ORDER ?? source.AUFNR ?? '').trim();
-  return { order };
+  const user = getSapSession()?.user;
+  return { order, ZUSER_ID: typeof user === 'string' ? user.trim() : '' };
 };
 
 export const callProxyWithGetRawBody = async (
@@ -111,6 +113,7 @@ export const callWorkOrderLookup = async (
   payload: unknown,
 ): Promise<SapProxyResult> => {
   const normalized = normalizeWorkOrderLookupPayload(payload);
+  if (!normalized.ZUSER_ID) throw new Error('Sign in with your SAP account before fetching a Work Order.');
   return trackSapRequest(() => callProxyWithGetRawBody(config, normalized));
 };
 

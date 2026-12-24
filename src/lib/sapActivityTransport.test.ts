@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSapActivity } from './sapActivity';
 import { callSapViaProxy, type SapApiConfig } from './sapConfig';
 import { callWorkOrderLookup } from './sapWorkOrderLookup';
@@ -6,7 +6,8 @@ import { callWorkOrderLookup } from './sapWorkOrderLookup';
 const config = { id: 'activity-test', name: 'Activity test', baseUrl: 'http://sap-test.invalid',
   endpointPath: '/dam/workorder/order', method: 'GET', authType: 'None', timeout: '30000' } as SapApiConfig;
 
-afterEach(() => { vi.unstubAllGlobals(); });
+beforeEach(() => { localStorage.setItem('sap_session', JSON.stringify({ user: 'FETCH_USER' })); });
+afterEach(() => { vi.unstubAllGlobals(); localStorage.removeItem('sap_session'); });
 
 describe('activity at SAP transport boundaries', () => {
   it('waits for the complete shared response body, not just HTTP headers', async () => {
@@ -40,7 +41,7 @@ describe('activity at SAP transport boundaries', () => {
 
   it('cleans up invalid JSON on the separate Work Order path', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<html>error</html>' })));
-    await expect(callWorkOrderLookup(config, { ORDER: '210000000340' })).rejects.toThrow('<html>error</html>');
+    await expect(callWorkOrderLookup(config, { ORDER: '210000000340' })).rejects.toThrow('Could not reach the SAP middleware (got a web page instead of SAP data).');
     expect(getSapActivity()).toBe('idle');
   });
 });

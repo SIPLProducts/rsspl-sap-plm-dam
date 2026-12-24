@@ -10,14 +10,14 @@ const config: SapApiConfig = {
   sapClient: '300', timeout: '30000', status: 'Active', fields: [],
 };
 
-beforeEach(() => setSapGatewayMode(true));
-afterEach(() => { vi.restoreAllMocks(); setSapGatewayMode(null); });
+beforeEach(() => { setSapGatewayMode(true); localStorage.setItem('sap_session', JSON.stringify({ user: 'FETCH_USER' })); });
+afterEach(() => { vi.restoreAllMocks(); setSapGatewayMode(null); localStorage.removeItem('sap_session'); });
 
 describe('Work Order detail lookup request', () => {
   it('uses the entered order directly without a hardcoded fallback or padding', () => {
-    expect(normalizeWorkOrderLookupPayload({ order: ' 210000000015 ' })).toEqual({ order: '210000000015' });
-    expect(normalizeWorkOrderLookupPayload({ AUFNR: '7001' })).toEqual({ order: '7001' });
-    expect(normalizeWorkOrderLookupPayload({})).toEqual({ order: '' });
+    expect(normalizeWorkOrderLookupPayload({ order: ' 210000000015 ' })).toEqual({ order: '210000000015', ZUSER_ID: 'FETCH_USER' });
+    expect(normalizeWorkOrderLookupPayload({ AUFNR: '7001' })).toEqual({ order: '7001', ZUSER_ID: 'FETCH_USER' });
+    expect(normalizeWorkOrderLookupPayload({})).toEqual({ order: '', ZUSER_ID: 'FETCH_USER' });
   });
 
   it('sends the configured GET URL, JSON body, headers, and proxy authentication', async () => {
@@ -37,7 +37,7 @@ describe('Work Order detail lookup request', () => {
     expect(proxyPayload).toMatchObject({
       url: 'http://sap.example/dam/workorder/order?sap-client=300',
       method: 'GET',
-      body: '{"order":"210000000018"}',
+      body: '{"order":"210000000018","ZUSER_ID":"FETCH_USER"}',
     });
     expect(proxyPayload.headers).toMatchObject({
       Accept: 'application/json',
@@ -64,6 +64,6 @@ describe('Work Order detail lookup request', () => {
     await callWorkOrderLookup(config, { order: '7001' }).catch(() => undefined);
     const [url, request] = fetchMock.mock.calls[0];
     expect(url).toBe('https://middleware.example/proxy');
-    expect(request?.headers).toEqual({ 'Content-Type': 'application/json', 'x-proxy-secret': 'secret' });
+    expect(request?.headers).toEqual({ 'Content-Type': 'application/json', 'x-proxy-secret': 'secret', 'ngrok-skip-browser-warning': 'true' });
   });
 });
