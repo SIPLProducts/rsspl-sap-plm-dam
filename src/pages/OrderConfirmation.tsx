@@ -50,7 +50,7 @@ const dateFields = new Set(['POSTG_DATE', 'ISDD', 'IEDD']);
 const timeFields = new Set(['ISDZ', 'IEDZ']);
 
 export const getConfiguredOrderConfirmationFields = (config?: Pick<SapApiConfig, 'fields'>): SapFieldMapping[] =>
-  (config?.fields || []).filter(field => Boolean(field.sapParameter?.trim()));
+  (config?.fields || []).filter(field => Boolean(field.sapParameter?.trim()) && field.sapParameter.trim().toUpperCase() !== 'ZUSER_ID');
 
 const toDateInputValue = (value: unknown) => {
   const compact = String(value ?? '').replace(/-/g, '');
@@ -244,9 +244,9 @@ const OrderConfirmation = () => {
       return;
     }
 
-    const payload = buildOrderConfirmationPayload(postConfig, form);
     setSaving(true);
     try {
+      const payload = buildOrderConfirmationPayload(postConfig, form);
       const result = await callOrderConfirmation(postConfig as any, payload);
       const business = getSapOrderConfirmationBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {

@@ -16,7 +16,7 @@ describe('Order Confirmation SAP create contract', () => {
       IEDD: '2026-09-28',
     });
 
-    expect(Object.keys(payload)).toEqual(Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD));
+    expect(Object.keys(payload)).toEqual([...Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD), 'ZUSER_ID']);
     expect(payload).toMatchObject({
       AUFNRD: '250000000099',
       PLANT: '3750',
@@ -58,7 +58,7 @@ describe('Order Confirmation SAP create contract', () => {
       edited,
     );
 
-    expect(Object.keys(payload)).toEqual(Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD));
+    expect(Object.keys(payload)).toEqual([...Object.keys(ORDER_CONFIRMATION_SAMPLE_PAYLOAD), 'ZUSER_ID']);
     expect(payload).toMatchObject({
       PLANT: edited.PLANT,
       WORK_CNTR: edited.WORK_CNTR,

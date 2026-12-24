@@ -30,7 +30,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
-import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
@@ -110,7 +110,7 @@ const isCreateNotificationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
 const isChangeEquipmentConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(equipment|euipment|equi?p?ment)|change.*equi|update.*equi/i.test(cfg.name.toLowerCase().trim());
 const isCreateWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
-  /(create|add)\s+(work\s*order|workorder|order)|work\s*order\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
+  !/confirmation/i.test(cfg.name) && /(create|add)\s+(work\s*order|workorder|order)|work\s*order\s*(create|creation)/i.test(cfg.name.toLowerCase().trim());
 const isChangeWorkOrderConfig = (cfg: Pick<ApiConfig, 'name'>) =>
   /(change|update)\s+(work\s*order|workorder|order)|change.*work|update.*work/i.test(cfg.name.toLowerCase().trim());
 const isOrderConfirmationConfig = (cfg: Pick<ApiConfig, 'name'>) =>
@@ -1096,7 +1096,7 @@ export default function SapIntegration() {
         } else if (isCreateTaskListConfig(editingConfig)) {
           proxyPayload.body = normalizeCreateTaskListPayload(proxyPayload.body);
         } else if (isOrderConfirmationConfig(editingConfig) && isSingleLineOrderConfirmationBody(proxyPayload.body)) {
-          proxyPayload.body = normalizeOrderConfirmationPayload(proxyPayload.body);
+          proxyPayload.body = buildOrderConfirmationPayload(resolved as unknown as SapApiConfig, proxyPayload.body);
         }
       }
 

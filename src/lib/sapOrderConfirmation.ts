@@ -1,4 +1,5 @@
 import { buildRequestBody, callSapViaProxy, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -110,6 +111,8 @@ export const normalizeOrderConfirmationPayload = (payload: unknown) => {
     if (typeof normalized[key] === 'string') normalized[key] = normalized[key].replace(/-/g, '');
   });
 
+  const user = getSapSession()?.user;
+  normalized.ZUSER_ID = typeof user === 'string' ? user.trim() : '';
   return normalized;
 };
 
@@ -118,10 +121,11 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 /** Merge the current form values into the endpoint's configured SAP payload template. */
 export const buildOrderConfirmationPayload = (config: Pick<SapApiConfig, 'bodyTemplate' | 'bodyRootKey'>, form: unknown) => {
-  const source = asRecord(form);
+  const incoming = asRecord(form);
   const template = buildRequestBody(config) ?? ORDER_CONFIRMATION_SAMPLE_PAYLOAD;
   const templateRecord = asRecord(template);
   const rootKey = (config.bodyRootKey || '').trim();
+  const source = rootKey && incoming[rootKey] !== undefined ? asRecord(incoming[rootKey]) : incoming;
   const configuredValues = rootKey ? asRecord(templateRecord[rootKey]) : templateRecord;
   const value = (primary: string, legacy?: string) => source[primary] ?? (legacy ? source[legacy] : undefined);
 
@@ -203,6 +207,9 @@ export const callOrderConfirmation = async (
   const method = (config.method || 'POST').toUpperCase();
   const writeConfig = { ...config, method } as SapApiConfig;
   const normalizedPayload = buildOrderConfirmationPayload(config, payload);
+  const rootKey = (config.bodyRootKey || '').trim();
+  const header = rootKey ? asRecord(normalizedPayload[rootKey]) : normalizedPayload;
+  if (!header.ZUSER_ID) throw new Error('Sign in with your SAP account before creating an Order Confirmation.');
   const result = await callSapViaProxy(writeConfig, normalizedPayload);
   return {
     ...result,
