@@ -1,6 +1,6 @@
 import * as React from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -57,13 +57,31 @@ CommandInput.displayName = CommandPrimitive.Input.displayName;
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.List>
->(({ className, ...props }, ref) => (
-  <CommandPrimitive.List
-    ref={ref}
+>(({ className, style, ...props }, ref) => {
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const search = useCommandState(state => state.search);
+  const count = useCommandState(state => state.filtered.count);
+
+  React.useEffect(() => {
+    // Run after cmdk filters/reorders results. Do not reset on selection changes,
+    // so Arrow keys can still scroll through the matching results normally.
+    const frame = requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.scrollTop = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [search, count]);
+
+  return <CommandPrimitive.List
+    ref={node => {
+      listRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    }}
     className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    style={{ ...style, overflowAnchor: "none" }}
     {...props}
-  />
-));
+  />;
+});
 
 CommandList.displayName = CommandPrimitive.List.displayName;
 
