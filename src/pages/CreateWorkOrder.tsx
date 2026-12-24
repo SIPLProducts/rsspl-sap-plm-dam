@@ -81,6 +81,8 @@ const blankLeaves = (value: unknown): unknown => {
   return typeof value === 'string' ? '' : value;
 };
 const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
+/** Visible serials never replace SAP component/operation identities. */
+export const workOrderRowSerial = (index: number): string => String((index + 1) * 10);
 /** Allocate above existing item identities; deleting a component must not reuse a surviving number. */
 export const nextComponentItemNumber = (numbers: unknown[]): string => {
   const highest = numbers.reduce<number>((max, value) => {
@@ -1483,6 +1485,7 @@ const CreateWorkOrder = () => {
                       {visibleOperationColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
+                        if ((col.aliases ?? []).some(alias => ['ACTIVITY', 'VORNR'].includes(alias))) return <TableCell key={col.id} className={cellClass}><Input readOnly aria-label={`${col.title} ${idx + 1}`} value={workOrderRowSerial(idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         if (!isDisplayMode && (col.aliases ?? []).includes('INDET')) { const draftKey = `operations.${idx}.${col.id}`; const live = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''; const current = String(uiFields[draftKey] ?? (live || (field ? pickByAliases(configuredRows('operations')[idx] || {}, col.aliases ?? []) : '')) ?? '').trim(); return <TableCell key={col.id} className={cellClass}><select aria-label={`${col.title} ${idx + 1}`} value={current} onChange={e => { const next = e.target.value; setUiFields(previous => ({ ...previous, [draftKey]: next })); /* Create: the chosen code must reach the SAP operation row, not only the screen draft. */ if (!isEditMode && field) updateConfiguredValue('operations', field.key, next, idx); }} className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ minWidth: col.width - 8 }}><option value="">Select</option>{calculationKeyOptions(current).map(o => <option key={o.code} value={o.code}>{o.label ? `${o.code} ${o.label}` : o.code}</option>)}</select></TableCell>; }
                         if (col.readOnly) return <TableCell key={col.id} className={cellClass}><Input readOnly tabIndex={-1} aria-label={`${col.title} ${idx + 1}`} value={isEditMode && (!col.pm03Only || operationControlKey(idx) === 'PM03') ? readOnlyOperationCell(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : ''} className="h-7 text-xs bg-muted" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         if (!field) { const draftKey = `operations.${idx}.${col.id}`; return <TableCell key={col.id} className={cellClass}><WorkOrderDraftInput id={draftKey} label={`${col.title} ${idx + 1}`} value={uiFields[draftKey] ?? (isEditMode ? liveRowCellValue(liveRows(liveDetails, 'OPERATIONS')[idx], col.aliases ?? []) : '')} onChange={value => setUiFields(previous => ({ ...previous, [draftKey]: value }))} /></TableCell>; }
@@ -1553,6 +1556,7 @@ const CreateWorkOrder = () => {
                       {componentColumns.map((col, ci) => {
                         const field = col.field;
                         const cellClass = `px-1 py-1 ${ci === 0 ? 'sticky left-0 z-10 bg-background' : ''}`;
+                        if ((col.aliases ?? []).some(alias => ['ITEMNO', 'POSNR', 'ITEM_NUMBER'].includes(alias))) return <TableCell key={col.id} className={cellClass}><Input readOnly aria-label={`${col.title} ${idx + 1}`} value={workOrderRowSerial(idx)} className="h-7 text-xs" style={{ minWidth: col.width - 8 }} /></TableCell>;
                         const isItemCat = (col.aliases ?? []).some(a => ['ITEM_CAT', 'POSTP'].includes(a));
                         if (col.readOnly) { const v = isEditMode ? liveRowCellValue(liveRows(liveDetails, 'COMPONENTS')[idx], col.aliases ?? []) : ''; return <TableCell key={col.id} className={`${cellClass} text-xs text-muted-foreground`} style={{ minWidth: col.width }}>{v === undefined || v === null || v === '' ? '—' : String(v)}</TableCell>; }
                         if (isDisplayMode && isItemCat) {
