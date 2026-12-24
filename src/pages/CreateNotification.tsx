@@ -20,7 +20,7 @@ import { useRole } from '@/lib/roles';
 import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
 import { isTaskStatusKey, taskStatusText } from '@/lib/notificationTaskStatus';
 import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
-import { fillNotificationSortNumbers } from '@/lib/notificationSortNumbers';
+import { fillNotificationSortNumbers, prepareNotificationActivities } from '@/lib/notificationSortNumbers';
 import '@/styles/notification-workspace.css';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
@@ -1007,7 +1007,7 @@ const CreateNotification = () => {
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
       ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
-      ...(activities.length ? { ACTIVITY: fillNotificationSortNumbers(activities, 'ITEM_SORT_NO') } : {}),
+      ...(activities.length ? { ACTIVITY: prepareNotificationActivities(activities) } : {}),
     };
     const finalPayload = buildCreateNotificationPayload(config, screenPayload);
     const rootKey = String(config.bodyRootKey || '').trim();
@@ -1089,7 +1089,7 @@ const CreateNotification = () => {
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),
         ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),
-        ...arrays('ACTIVITY', fillNotificationSortNumbers(activities, 'ITEM_SORT_NO')),
+        ...arrays('ACTIVITY', prepareNotificationActivities(activities)),
       },
     }), { ...templateChange, [matchingRowKey(templateChange, 'ITEMS')]: configuredTemplate[matchingRowKey(configuredTemplate, 'ITEMS')] }, objectPartDescriptionKey);
   };

@@ -17,3 +17,12 @@ export const fillNotificationSortNumbers = <T extends Record<string, unknown>>(r
     return { ...row, [key]: width ? String(next).padStart(width, '0') : String(next) };
   });
 };
+
+/** New form Activities need both numbers before legacy payload projection. */
+export const prepareNotificationActivities = <T extends Record<string, unknown>>(rows: T[]): T[] =>
+  fillNotificationSortNumbers(rows, 'ITEM_SORT_NO').map(row => {
+    const itemKey = Object.keys(row).find(key => key.toLowerCase() === 'item_sort_no') || 'ITEM_SORT_NO';
+    if (!String(row[itemKey] ?? '').trim()) return row;
+    const actKey = Object.keys(row).find(key => key.toLowerCase() === 'act_sort_no') || 'ACT_SORT_NO';
+    return String(row[actKey] ?? '').trim() ? row : { ...row, [actKey]: '1' };
+  });
