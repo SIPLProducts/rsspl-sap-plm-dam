@@ -191,6 +191,7 @@ const NrgpDisplayScreen = () => {
               <p>Sending to: {v(rec.address)}</p>
               <p>Vehicle Number: {v(rec.vehicle)}</p>
             </div>
+            <p>To carry following materials</p>
             <table className="w-full border text-sm">
               <thead><tr className="border-b text-left"><th className="border p-1.5 w-12">S.No.</th><th className="border p-1.5">Material Code</th><th className="border p-1.5">Material Description</th><th className="border p-1.5">Material Condition</th><th className="border p-1.5">UOM</th><th className="border p-1.5 text-right">Quantity</th></tr></thead>
               <tbody>{filled.length ? filled.map((r, i) => (
