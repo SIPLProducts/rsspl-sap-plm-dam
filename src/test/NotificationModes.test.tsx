@@ -228,6 +228,8 @@ describe('Notification Create / Edit / Display modes', () => {
     for (const number of [1, 2]) {
       expect(screen.getByLabelText(`Act Sort No ${number}`)).toHaveValue('1');
       expect(screen.getByLabelText(`Act Sort No ${number}`)).toHaveAttribute('readonly');
+      expect(screen.getByLabelText(`Activity Item Sort Number ${number}`)).toHaveAttribute('readonly');
+      expect(screen.getByLabelText(`Activity Item Sort Number ${number}`)).toHaveValue(String(path.endsWith('/create') ? number : 3 - number));
     }
     if (!path.endsWith('/display')) {
       fireEvent.click(screen.getByRole('button', { name: /^Remove activity 1$/ }));

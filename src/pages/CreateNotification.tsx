@@ -1441,8 +1441,7 @@ const CreateNotification = () => {
                             <Input aria-label={`Activity Item Sort Number ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={String(displayIndex + 1)} readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(serialKey) ? (
                             <Input aria-label={`${section === 'CAUSE' ? 'Cause' : section === 'TASK' ? 'Task' : 'Activity'} ${REQUEST_FIELD_LABELS[serialKey]} ${displayIndex + 1}`} className="notification-item-sort-number h-8 font-mono text-sm" value={section === 'CAUSE' ? String(displayIndex + 1) : String(row[matchingRowKey(row, serialKey)] ?? '')}
-                              placeholder={String(displayIndex + 1)} inputMode="numeric" maxLength={4} readOnly={section === 'CAUSE' || isDisplayMode}
-                              onChange={section === 'CAUSE' || isDisplayMode ? undefined : event => { const value = event.target.value.replace(/\D/g, '').slice(0, 4); setRows(current => current.map((item, index) => index === rowIndex ? { ...item, [matchingRowKey(item, serialKey)]: value } : item)); }} />
+                              placeholder={String(displayIndex + 1)} inputMode="numeric" maxLength={4} readOnly />
                           ) : section === 'CAUSE' && normalizedSapKey(column.key) === normalizedSapKey('CAUSE_SORT_NO') ? (
                             <Input aria-label={`Cause Sort No ${displayIndex + 1}`} className="notification-cause-sort-no h-8 font-mono text-sm" value="1" readOnly />
                           ) : normalizedSapKey(column.key) === normalizedSapKey(f4Targets(section).groupField) ? (() => {
