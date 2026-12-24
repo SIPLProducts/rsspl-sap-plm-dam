@@ -307,7 +307,7 @@ const WorkOrders = () => {
     if (col > frozenLastIndex) return { className: '', style: undefined };
     const last = col === frozenLastIndex || (frozenLastIndex < 0 && col === -1);
     return {
-      className: `sticky ${head ? 'z-20 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
+      className: `sticky ${head ? 'top-0 z-30 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
       style: { left: frozenLefts[pos] ?? 0 },
     };
   };
@@ -578,8 +578,8 @@ const WorkOrders = () => {
       {/* Grid */}
       <Card className="glass-card">
         <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
-          <Table>
-            <TableHeader className="sticky top-0 z-10 bg-card [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
+          <Table className="work-order-actions-table">
+            <TableHeader className="sticky top-0 z-20 bg-card [&_th]:sticky [&_th]:top-0 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
                 <TableRow>
                 <TableHead ref={el => { headRefs.current[0] = el; }} style={frozenCell(-1, true).style} className={`w-12 text-[10px] uppercase ${frozenCell(-1, true).className}`}>Select</TableHead>
                 {displayFields.map((field, fi) => (

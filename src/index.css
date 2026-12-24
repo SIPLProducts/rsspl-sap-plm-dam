@@ -458,8 +458,9 @@ html.glass ::selection { background: hsl(var(--accent) / 0.38); color: hsl(var(-
   table thead th.sticky {
     background: linear-gradient(hsl(var(--muted) / .6), hsl(var(--muted) / .6)), hsl(var(--background)) !important;
   }
-  /* Notification Actions: every pinned header has the same opaque surface. */
-  table.notification-actions-table thead th {
+  /* Notification and Work Order Actions: every pinned header has the same opaque surface. */
+  table.notification-actions-table thead th,
+  table.work-order-actions-table thead th {
     background: linear-gradient(hsl(var(--muted) / .6), hsl(var(--muted) / .6)), hsl(var(--background)) !important;
   }
   table tbody td { padding: .375rem .75rem !important; font-size: 13px; color: hsl(var(--foreground)); }
