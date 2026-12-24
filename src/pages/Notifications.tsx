@@ -38,7 +38,7 @@ import { callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagC
 import { callPutNotificationInProcess, getNotificationPutInProcessConfigs, selectNotificationPutInProcessConfig } from '@/lib/sapNotificationPutInProcess';
 import { callCompleteNotification, selectNotificationCompleteConfig } from '@/lib/sapNotificationComplete';
 import { notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
-import { newestNotificationsFirst, notificationTypeFilterLabel } from '@/lib/notificationListPresentation';
+import { newestNotificationsFirst, notificationActionTypeOptions, notificationTypeFilterLabel } from '@/lib/notificationListPresentation';
 
 
 const statusColors: Record<string, string> = {
@@ -181,7 +181,7 @@ const Notifications = () => {
   }, [highlightId, searchParams, setSearchParams]);
 
   // Compute filter options from current data
-  const notifTypes = useMemo(() => [...new Set(notifications.map(n => n.NotificationType))].filter(Boolean), [notifications]);
+  const notifTypes = useMemo(() => notificationActionTypeOptions(notifications.map(n => n.NotificationType)), [notifications]);
   const plants = useMemo(() => [...new Set(notifications.map(n => n.Plant))].filter(Boolean), [notifications]);
   const equipments = useMemo(() => [...new Set(notifications.map(n => n.Equipment))].filter(Boolean), [notifications]);
   const funcLocations = useMemo(() => [...new Set(notifications.map(n => n.FunctionalLocation))].filter(Boolean), [notifications]);
@@ -262,7 +262,7 @@ const Notifications = () => {
     if (col > frozenLastIndex) return { className: '', style: undefined };
     const last = col === frozenLastIndex || (frozenLastIndex < 0 && col === -1);
     return {
-      className: `sticky ${head ? 'top-0 z-30 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
+      className: `sticky ${head ? 'top-0 z-30' : 'z-10'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
       style: { left: frozenLefts[col + 1] ?? 0 },
     };
   };
@@ -513,7 +513,7 @@ const Notifications = () => {
         />
         <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
           <Table className="notification-actions-table">
-            <TableHeader className="sticky top-0 z-20 bg-card [&_th]:sticky [&_th]:top-0 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
+            <TableHeader className="sticky top-0 z-20 [&_th]:sticky [&_th]:top-0 [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
               <TableRow>
                 <TableHead ref={el => { headRefs.current[0] = el; }} style={frozenCell(-1, true).style} className={`w-12 text-[10px] uppercase ${frozenCell(-1, true).className}`}>Select</TableHead>
                 {displayFields.map((field, fi) => (

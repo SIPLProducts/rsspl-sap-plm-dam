@@ -10,7 +10,7 @@ export const WORK_ORDER_ORDER_TYPES: ReadonlyArray<{ code: string; description: 
 
 /** Only hide legacy types from the Actions picker, never from the loaded records. */
 export const workOrderActionTypeOptions = (codes: readonly string[]): string[] =>
-  [...new Set(codes.filter(code => code && !['PM01', 'RP01', 'RP02'].includes(code)))];
+  [...new Set(codes.filter(code => code && !['PM01', 'RP01', 'RP02'].includes(code)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
 export const workOrderTypeFilterLabel = (code: string): string => {
   const option = WORK_ORDER_ORDER_TYPES.find(option => option.code === code);

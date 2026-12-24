@@ -12,3 +12,7 @@ export const notificationTypeFilterLabel = (code: string): string => {
   const option = NOTIFICATION_TYPE_OPTIONS.find(option => option.value === code);
   return option ? `${code} - ${option.text}` : code;
 };
+
+/** Sort filter codes only; preserve newest-first table rows. */
+export const notificationActionTypeOptions = (codes: readonly string[]): string[] =>
+  [...new Set(codes.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));

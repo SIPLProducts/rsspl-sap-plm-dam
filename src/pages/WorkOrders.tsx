@@ -307,7 +307,7 @@ const WorkOrders = () => {
     if (col > frozenLastIndex) return { className: '', style: undefined };
     const last = col === frozenLastIndex || (frozenLastIndex < 0 && col === -1);
     return {
-      className: `sticky ${head ? 'top-0 z-30 bg-card' : 'z-10 bg-card group-hover:bg-muted'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
+      className: `sticky ${head ? 'top-0 z-30' : 'z-10'}${last ? ' shadow-[inset_-1px_0_0_hsl(var(--border))]' : ''}`,
       style: { left: frozenLefts[pos] ?? 0 },
     };
   };
@@ -579,7 +579,7 @@ const WorkOrders = () => {
       <Card className="glass-card">
         <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
           <Table className="work-order-actions-table">
-            <TableHeader className="sticky top-0 z-20 bg-card [&_th]:sticky [&_th]:top-0 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
+            <TableHeader className="sticky top-0 z-20 [&_th]:sticky [&_th]:top-0 [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
                 <TableRow>
                 <TableHead ref={el => { headRefs.current[0] = el; }} style={frozenCell(-1, true).style} className={`w-12 text-[10px] uppercase ${frozenCell(-1, true).className}`}>Select</TableHead>
                 {displayFields.map((field, fi) => (
@@ -617,7 +617,7 @@ const WorkOrders = () => {
                 filtered.map((wo) => {
                   const openChangeWorkOrder = () => setSelectedOrder(wo.OrderNumber);
                   return (
-                  <TableRow key={wo.OrderNumber} onClick={openChangeWorkOrder} className="group cursor-pointer hover:bg-muted/50">
+                  <TableRow key={wo.OrderNumber} aria-selected={selectedOrder === wo.OrderNumber} onClick={openChangeWorkOrder} className="group cursor-pointer hover:bg-muted/50">
                     <TableCell style={frozenCell(-1, false).style} className={`w-12 ${frozenCell(-1, false).className}`} onClick={event => event.stopPropagation()}>
                       <Checkbox aria-label={`Select work order ${wo.OrderNumber}`} checked={selectedOrder === wo.OrderNumber} onCheckedChange={checked => setSelectedOrder(checked === true ? wo.OrderNumber : null)} />
                     </TableCell>

@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { newestNotificationsFirst, notificationTypeFilterLabel } from '@/lib/notificationListPresentation';
+import { newestNotificationsFirst, notificationActionTypeOptions, notificationTypeFilterLabel } from '@/lib/notificationListPresentation';
 import { NOTIFICATION_TYPE_OPTIONS } from '@/lib/notificationTypes';
 
 describe('Notification Actions list presentation', () => {
+  it('orders All Types numerically without changing input or dropping unknown codes', () => {
+    const codes = ['R6', 'R2', 'R1', 'R10', 'R3', '', 'R2'];
+    expect(notificationActionTypeOptions(codes)).toEqual(['R1', 'R2', 'R3', 'R6', 'R10']);
+    expect(codes).toEqual(['R6', 'R2', 'R1', 'R10', 'R3', '', 'R2']);
+  });
   it('puts the latest notification first across types without mutating SAP rows', () => {
     const rows = [
       { NotificationNumber: '160000000003', ReportedDate: '2026-12-21', NotificationType: 'R6' },

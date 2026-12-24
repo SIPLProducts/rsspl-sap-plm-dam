@@ -459,9 +459,31 @@ html.glass ::selection { background: hsl(var(--accent) / 0.38); color: hsl(var(-
     background: linear-gradient(hsl(var(--muted) / .6), hsl(var(--muted) / .6)), hsl(var(--background)) !important;
   }
   /* Notification and Work Order Actions: every pinned header has the same opaque surface. */
+  table:is(.notification-actions-table, .work-order-actions-table) {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
   table.notification-actions-table thead th,
   table.work-order-actions-table thead th {
     background: linear-gradient(hsl(var(--muted) / .6), hsl(var(--muted) / .6)), hsl(var(--background)) !important;
+    overflow: hidden;
+  }
+  /* Opaque cell surfaces keep frozen and scrolling sections visually identical,
+     without applying glass-card blur or panel shadows to individual cells. */
+  table:is(.notification-actions-table, .work-order-actions-table) tbody tr {
+    --actions-row-tint: transparent;
+  }
+  table:is(.notification-actions-table, .work-order-actions-table) tbody tr[aria-selected='true'] {
+    --actions-row-tint: hsl(var(--primary) / .1);
+  }
+  table.notification-actions-table tbody tr.bg-success\/10 {
+    --actions-row-tint: hsl(var(--success) / .1);
+  }
+  table:is(.notification-actions-table, .work-order-actions-table) tbody tr:hover {
+    --actions-row-tint: hsl(var(--primary) / .05);
+  }
+  table:is(.notification-actions-table, .work-order-actions-table) tbody td {
+    background: linear-gradient(var(--actions-row-tint), var(--actions-row-tint)), hsl(var(--background));
   }
   table tbody td { padding: .375rem .75rem !important; font-size: 13px; color: hsl(var(--foreground)); }
   table tbody tr { border-bottom: 1px solid hsl(var(--border) / .7); }
