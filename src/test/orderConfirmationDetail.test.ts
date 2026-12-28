@@ -30,4 +30,31 @@ describe('Actual Data confirmation detail', () => {
     const c: any = { status: 'Active', method: 'PUT', endpointPath: '/dam/iw41/confirmation?sap-client=300', name: 'Anything', bodyTemplate: tpl };
     expect(pickConfirmationDetailConfig([{ ...c, bodyTemplate: '{"ACTION":"FETCH_DISPLAY"}' }, c])).toBe(c);
   });
+  it('maps SAP underscore Forecast End keys without blanking the zero date or 24-hour time', () => {
+    const row = sample.operationDetails[0];
+    const { forecastEndDate, forecastEndTime, ...input } = row.confirmationInput;
+    const { detail } = parseConfirmationDetail({ ...sample, operationDetails: [{ ...row, confirmationInput: {
+      ...input, FORECAST_END_DATE: '0000-00-00', FORECAST_END_TIME: '24:00:00', workStartDate: '0000-00-00',
+    } }] }, '0010');
+    expect(detail).toMatchObject({ forecastEndDate: '0000-00-00', forecastEndTime: '24:00:00', workStartDate: '', workStartTime: '' });
+  });
+  it('maps real SAP underscore Forecast End dates and keeps each operation isolated', () => {
+    const row = sample.operationDetails[0];
+    const { forecastEndDate, forecastEndTime, ...input } = row.confirmationInput;
+    const { detail } = parseConfirmationDetail({ ...sample, operationDetails: [row, {
+      ...row, headerData: { ...row.headerData, operation: '0030' }, confirmationInput: {
+        ...input, FORECAST_END_DATE: '2026-12-28', FORECAST_END_TIME: '17:45:09',
+      },
+    }] }, '0030');
+    expect(detail).toMatchObject({ operation: '0030', forecastEndDate: '28.12.2026', forecastEndTime: '17:45:09' });
+  });
+  it('preserves camel-case Forecast End precedence, including explicit blanks', () => {
+    const row = sample.operationDetails[0];
+    const input = { ...row.confirmationInput, FORECAST_END_DATE: '2026-12-28', FORECAST_END_TIME: '24:00:00' };
+    expect(parseConfirmationDetail({ ...sample, operationDetails: [{ ...row, confirmationInput: input }] }, '0010').detail)
+      .toMatchObject({ forecastEndDate: '0000-00-00', forecastEndTime: '00:00:00' });
+    expect(parseConfirmationDetail({ ...sample, operationDetails: [{ ...row, confirmationInput: {
+      ...input, forecastEndDate: '', forecastEndTime: '',
+    } }] }, '0010').detail).toMatchObject({ forecastEndDate: '', forecastEndTime: '' });
+  });
 });

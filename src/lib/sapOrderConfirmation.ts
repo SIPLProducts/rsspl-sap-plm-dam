@@ -445,7 +445,8 @@ export const parseConfirmationDetail = (body: unknown, operation?: string): { de
   const g = (k: string) => { const v = ciGet(row, k); return isObj(v) ? v : {}; };
   const h = g('headerData'), c = g('confirmationInput'), t = g('totalConfirmationData');
   const C = (k: string) => ciGet(c, k), T = (k: string) => ciGet(t, k), H = (k: string) => ciGet(h, k);
-  const rawForecastEndDate = txt(C('forecastEndDate'));
+  const rawForecastEndDate = txt(C('forecastEndDate') ?? C('FORECAST_END_DATE'));
+  const rawForecastEndTime = C('forecastEndTime') ?? C('FORECAST_END_TIME');
   const wsd = ds(C('workStartDate')), wfd = ds(C('workFinishDate')), fed = rawForecastEndDate === '0000-00-00' ? rawForecastEndDate : ds(rawForecastEndDate), asd = ds(T('actualStartDate')), aed = ds(T('actualEndDate'));
   return { message, detail: {
     order: txt(H('order') ?? ciGet(root, 'order')), orderDescription: txt(H('orderDescription') ?? ciGet(root, 'orderDescription')),
@@ -457,7 +458,7 @@ export const parseConfirmationDetail = (body: unknown, operation?: string): { de
     remainingWork: num(C('remainingWork')), remainingWorkUnit: txt(C('remainingWorkUnit')),
     actualDuration: num(C('actualDuration')), actualDurationUnit: txt(C('actualDurationUnit')),
     workStartDate: wsd, workStartTime: ts(C('workStartTime'), !!wsd), workFinishDate: wfd, workFinishTime: ts(C('workFinishTime'), !!wfd),
-    forecastEndDate: fed, forecastEndTime: ts(C('forecastEndTime'), !!fed), reason: txt(C('reason')), confirmationText: txt(C('confirmationText')),
+    forecastEndDate: fed, forecastEndTime: ts(rawForecastEndTime, !!fed), reason: txt(C('reason')), confirmationText: txt(C('confirmationText')),
     cumulativeActualWork: num(T('cumulativeActualWork')), cumulativeActualWorkUnit: txt(T('cumulativeActualWorkUnit')),
     totalActualDuration: num(T('actualDuration')), totalActualDurationUnit: txt(T('actualDurationUnit')),
     forecastWork: num(T('forecastWork')), forecastWorkUnit: txt(T('forecastWorkUnit')),
