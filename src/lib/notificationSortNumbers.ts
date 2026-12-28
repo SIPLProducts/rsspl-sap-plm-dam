@@ -26,3 +26,17 @@ export const prepareNotificationActivities = <T extends Record<string, unknown>>
     const actKey = Object.keys(row).find(key => key.toLowerCase() === 'act_sort_no') || 'ACT_SORT_NO';
     return String(row[actKey] ?? '').trim() ? row : { ...row, [actKey]: '1' };
   });
+
+/** Only new task rows get defaults; saved item/task identities are never repaired or relinked. */
+export const prepareNotificationTasks = <T extends Record<string, unknown>>(rows: T[]): T[] => {
+  const keyOf = (row: T, name: string) => Object.keys(row).find(key => key.toLowerCase() === name.toLowerCase()) || name;
+  let next = rows.reduce((max, row) => Math.max(max, Number.parseInt(String(row[keyOf(row, 'ITEM_SORT_NO')] ?? ''), 10) || 0), 0);
+  return rows.map(row => {
+    const taskKey = keyOf(row, 'TASK_SORT_NO');
+    if (String(row[taskKey] ?? '').trim()) return row;
+    if (Object.values(row).every(value => value == null || (typeof value !== 'object' && String(value).trim() === ''))) return row;
+    const itemKey = keyOf(row, 'ITEM_SORT_NO');
+    const item = String(row[itemKey] ?? '').trim() || String(++next);
+    return { ...row, [itemKey]: item, [taskKey]: '1' };
+  });
+};

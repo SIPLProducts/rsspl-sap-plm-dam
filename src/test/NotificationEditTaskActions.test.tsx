@@ -51,6 +51,22 @@ beforeEach(() => {
 });
 
 describe('Edit task actions', () => {
+  it.each(['Release Task', 'Complete Task'])('clears selection after reordered %s readback instead of targeting another saved pair', async name => {
+    const first = { ITEM_SORT_NO: '0004', TASK_SORT_NO: '0007', TASK_TEXT: 'First task', TASK_STATUS: 'TSOS' };
+    const second = { ITEM_SORT_NO: '0008', TASK_SORT_NO: '0001', TASK_TEXT: 'Second task', TASK_STATUS: 'TSOS' };
+    vi.mocked(loadSapConfigs).mockReturnValue([{ id: 'change', name: 'Change Notification', method: 'PUT', status: 'Active', bodyTemplate: JSON.stringify({ CHANGE: { TASK: [first] } }) }] as ReturnType<typeof loadSapConfigs>);
+    vi.mocked(callNotificationDisplay).mockResolvedValue(response([first, second]));
+    await ready();
+    fireEvent.click(screen.getByRole('radio', { name: 'Select task 0007' }));
+    vi.mocked(callNotificationDisplay).mockResolvedValue(response([second, first]));
+    await submit(name);
+    const call = name === 'Release Task' ? callReleaseNotificationTask : callCompleteNotificationTask;
+    expect(call).toHaveBeenCalledWith(expect.objectContaining({ id: name === 'Release Task' ? 'release' : 'complete' }), '456', '7', '4');
+    expect(screen.getByRole('radio', { name: 'Select task 0007' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Select task 0001' })).not.toBeChecked();
+    expect(screen.getByLabelText('Selected task actions')).not.toHaveTextContent('/ Task');
+    expect(screen.getByRole('button', { name })).toBeDisabled();
+  });
   it.each(['Release Task', 'Complete Task'])('runs %s with the real saved ID, refreshes tasks only and preserves other edits', async name => {
     await ready();
     expect(screen.getByRole('button', { name })).toBeDisabled();

@@ -95,6 +95,20 @@ export const withScreenValues = (base: Record<string, unknown>, screen: Record<s
   return { ...out, ...screen };
 };
 
+/** These screen-owned row fields must survive older templates and final transport overlays. */
+export const withNotificationMappedRowValues = (base: Record<string, unknown>, screen: Record<string, unknown>, section: string) => {
+  const fields = section.toUpperCase() === 'ITEMS' ? ['FETXT'] : section.toUpperCase() === 'TASK' ? ['ITEM_SORT_NO', 'TASK_SORT_NO'] : [];
+  const edits: Record<string, unknown> = {};
+  fields.forEach(field => {
+    const sourceKey = Object.prototype.hasOwnProperty.call(screen, field) ? field : matchingKey(screen, field);
+    if (!sourceKey) return;
+    const value = screen[sourceKey];
+    if (value !== null && typeof value === 'object') return;
+    edits[matchingKey(base, field) || field] = value ?? '';
+  });
+  return withScreenValues(base, edits);
+};
+
 const comparableSapValue = (value: unknown) => String(value ?? '').trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
 
 /**
@@ -125,7 +139,7 @@ const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown
     // Never fall back to configured sample rows.
     if (!Array.isArray(edits)) return [];
     const rowTemplate = template[0] ?? {};
-    return edits.map(row => overlayConfigured(rowTemplate, row));
+    return edits.map(row => withNotificationMappedRowValues(asRecord(overlayConfigured(rowTemplate, row)), asRecord(row), key));
   }
   if (template && typeof template === 'object') {
     const result = clonePayload(asRecord(template));
@@ -247,7 +261,7 @@ export const CHANGE_NOTIFICATION_STRUCTURE = {
   header: ['QMNUM', 'EQUNR', 'QMTXT', 'PRIOK', 'MSAUS', 'STRMN', 'DESSTTIME', 'LTRMN', 'DESENDTM', 'AUSVN',
     'ENDMLFNDATE', 'AUZTV', 'ENDMLFNTIME', 'LONG_TEXT', 'REVISION', 'MALFUNCTION_TPLNR', 'MALFUNCTION_EQUIPMENT',
     'EFFECT', 'USER_RESPONSIBLE', 'BUKRS', 'qmnam', 'inspk', 'datan'],
-  ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD'],
+  ITEMS: ['QLFDPOS', 'DAMAGE_ITEM_SORT', 'OTGRP', 'OTEIL', 'FEGRP', 'FECOD', 'FETXT'],
   TASK: ['ITEM_SORT_NO', 'TASK_SORT_NO', 'TASK_CODEGRP', 'TASK_CODE'],
   CAUSE: ['ITEM_SORT_NO', 'CAUSE_SORT_NO', 'CAUSE_CODEGRP', 'CAUSE_CODE'],
   ACTIVITY: ['ITEM_SORT_NO', 'ACT_SORT_NO', 'ACT_CODEGRP', 'ACT_CODE', 'ACT_CODE_TEXT'],
@@ -308,7 +322,7 @@ export const shapeChangeNotificationPayload = (built: unknown, configuredChange:
   });
   const rows = (key: string) => (Array.isArray(src[matchingKey(src, key) || key]) ? src[matchingKey(src, key) || key] as unknown[] : []).map(asRecord);
   const configuredDescriptionKey = configuredChangeItemDescriptionKey(configuredChange, descriptionKey);
-  out.ITEMS = rows('ITEMS').map((r, i) => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), DAMAGE_ITEM_SORT: damageItemSort(pickValue(r, 'DAMAGE_ITEM_SORT'), pickValue(r, 'QLFDPOS'), i), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD'), ...(configuredDescriptionKey ? { [configuredDescriptionKey]: pickValue(r, configuredDescriptionKey) } : {}) }));
+  out.ITEMS = rows('ITEMS').map((r, i) => ({ QLFDPOS: pad4(pickValue(r, 'QLFDPOS')), DAMAGE_ITEM_SORT: damageItemSort(pickValue(r, 'DAMAGE_ITEM_SORT'), pickValue(r, 'QLFDPOS'), i), OTGRP: pickValue(r, 'OTGRP'), OTEIL: pickValue(r, 'OTEIL'), FEGRP: pickValue(r, 'FEGRP'), FECOD: pickValue(r, 'FECOD'), FETXT: pickValue(r, 'FETXT'), ...(configuredDescriptionKey ? { [configuredDescriptionKey]: pickValue(r, configuredDescriptionKey) } : {}) }));
   out.TASK = rows('TASK').map(r => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO') || pickValue(r, 'QLFDPOS')), TASK_SORT_NO: pad4(pickValue(r, 'TASK_SORT_NO')), TASK_CODEGRP: pickValue(r, 'TASK_CODEGRP'), TASK_CODE: pickValue(r, 'TASK_CODE') }));
   out.CAUSE = rows('CAUSE').map((r, i) => ({ ITEM_SORT_NO: pad4(pickValue(r, 'ITEM_SORT_NO')), CAUSE_SORT_NO: pad4(pickValue(r, 'CAUSE_SORT_NO') || i + 1), CAUSE_CODEGRP: pickValue(r, 'CAUSE_CODEGRP'), CAUSE_CODE: pickValue(r, 'CAUSE_CODE') }));
   out.ACTIVITY = rows('ACTIVITY').map(r => {

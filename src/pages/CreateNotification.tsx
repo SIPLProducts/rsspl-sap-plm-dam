@@ -20,7 +20,7 @@ import { useRole } from '@/lib/roles';
 import { callReleaseNotificationTask, getNotificationTaskReleaseConfigs, selectNotificationTaskReleaseConfig } from '@/lib/sapNotificationTaskRelease';
 import { isTaskStatusKey, taskStatusText } from '@/lib/notificationTaskStatus';
 import { callCompleteNotificationTask, selectNotificationTaskCompleteConfig, notificationTaskSortNumber } from '@/lib/sapNotificationTaskComplete';
-import { fillNotificationSortNumbers, prepareNotificationActivities } from '@/lib/notificationSortNumbers';
+import { fillNotificationSortNumbers, prepareNotificationActivities, prepareNotificationTasks } from '@/lib/notificationSortNumbers';
 import '@/styles/notification-workspace.css';
 import { NotificationWorkspace } from '@/components/shared/NotificationWorkspace';
 import { NotificationHeader } from '@/components/shared/NotificationHeader';
@@ -340,7 +340,7 @@ const CreateNotification = () => {
         verifiedTasks.current = collectTasks(live.row, rows);
         if (JSON.stringify(currentTaskContext.current.tasks) === taskBaseline.current) {
           hydratingEdit.current = true;
-          try { setTasks(verifiedTasks.current); taskBaseline.current = JSON.stringify(verifiedTasks.current); }
+          try { setSelectedTaskRows([]); setTasks(verifiedTasks.current); taskBaseline.current = JSON.stringify(verifiedTasks.current); }
           finally { hydratingEdit.current = false; }
         }
         if (!taskExistsOnce(verifiedTasks.current, taskNumber)) setSelectedTasks(prev => prev.filter(id => id !== taskNumber));
@@ -797,6 +797,7 @@ const CreateNotification = () => {
     const liveTasks = liveArray('TASK');
     const liveActivities = liveArray('ACTIVITY');
     setCauses(liveCauses);
+    setSelectedTaskRows([]);
     setTasks(liveTasks);
     taskBaseline.current = JSON.stringify(liveTasks);
     setActivities(liveActivities);
@@ -1006,7 +1007,7 @@ const CreateNotification = () => {
       REVISION: resolveCreateRevision(shownFields, { ...apiFieldValues, ...renderedEffectValues }, screenRevision),
       ...(payloadItems.length ? { ITEMS: fillNotificationSortNumbers(payloadItems, 'QLFDPOS') } : {}),
       ...(causes.length ? { CAUSE: fillNotificationSortNumbers(causes, 'ITEM_SORT_NO') } : {}),
-      ...(tasks.length ? { TASK: fillNotificationSortNumbers(tasks, 'TASK_SORT_NO') } : {}),
+      ...(tasks.length ? { TASK: prepareNotificationTasks(tasks) } : {}),
       ...(activities.length ? { ACTIVITY: prepareNotificationActivities(activities) } : {}),
     };
     const finalPayload = buildCreateNotificationPayload(config, screenPayload);
@@ -1036,7 +1037,7 @@ const CreateNotification = () => {
     const payloadItems = items.map((item) => withScreenValues({
       ...item,
       QLFDPOS: firstNonEmpty(item.QLFDPOS, liveRow.QLFDPOS),
-      FETXT: String(item.FETXT ?? liveRow.FETXT ?? ''),
+      FETXT: String(item.FETXT ?? ''),
       OTGRP: item.OTGRP,
       OTEIL: item.OTEIL,
       FEGRP: item.FEGRP,
@@ -1088,7 +1089,7 @@ const CreateNotification = () => {
         }),
         ...arrays('ITEMS', fillNotificationSortNumbers(payloadItems, 'QLFDPOS')),
         ...arrays('CAUSE', fillNotificationSortNumbers(causes, 'ITEM_SORT_NO')),
-        ...arrays('TASK', fillNotificationSortNumbers(tasks, 'TASK_SORT_NO')),
+        ...arrays('TASK', prepareNotificationTasks(tasks)),
         ...arrays('ACTIVITY', prepareNotificationActivities(activities)),
       },
     }), { ...templateChange, [matchingRowKey(templateChange, 'ITEMS')]: configuredTemplate[matchingRowKey(configuredTemplate, 'ITEMS')] }, objectPartDescriptionKey);
@@ -1360,6 +1361,9 @@ const CreateNotification = () => {
           columns.unshift({ key: serialKey, label: REQUEST_FIELD_LABELS[serialKey], writable: false });
         }
         if (section === 'TASK') {
+          if (!columns.some(column => normalizedSapKey(column.key) === normalizedSapKey('ITEM_SORT_NO'))) {
+            columns.unshift({ key: 'ITEM_SORT_NO', label: REQUEST_FIELD_LABELS.ITEM_SORT_NO, writable: false });
+          }
           // Display order only: Item Sort Number first, then Task Sort Number.
           const itemIdx = columns.findIndex(c => normalizedSapKey(c.key) === normalizedSapKey('ITEM_SORT_NO'));
           const taskIdx = columns.findIndex(c => normalizedSapKey(c.key) === normalizedSapKey('TASK_SORT_NO'));

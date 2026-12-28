@@ -1,5 +1,5 @@
 import { buildRequestBody, callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
-import { parseSapBody } from '@/lib/sapNotificationChange';
+import { parseSapBody, withNotificationMappedRowValues } from '@/lib/sapNotificationChange';
 import { getSapSession } from '@/lib/sapLogin';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
@@ -64,7 +64,7 @@ const blankShape = (value: unknown): unknown => {
 const overlayConfigured = (template: unknown, edits: unknown, key = ''): unknown => {
   if (Array.isArray(template)) {
     if (!Array.isArray(edits) || !edits.length) return template.length ? [blankShape(template[0])] : [];
-    return edits.map(row => overlayConfigured(template[0] ?? {}, row));
+    return edits.map(row => withNotificationMappedRowValues(asRecord(overlayConfigured(template[0] ?? {}, row)), asRecord(row), key));
   }
   if (template !== null && typeof template === 'object') {
     const result = clone(asRecord(template));

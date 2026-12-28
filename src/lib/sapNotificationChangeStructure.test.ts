@@ -4,7 +4,10 @@ import { shapeChangeNotificationPayload, CHANGE_NOTIFICATION_STRUCTURE, blankCha
 
 describe('Change Notification payload structure', () => {
   it('keeps the required sample structure exactly', () => {
-    expect(shapeChangeNotificationPayload(sample)).toEqual(sample);
+    expect(shapeChangeNotificationPayload(sample)).toEqual({ CHANGE: {
+      ...sample.CHANGE, qmnam: '', inspk: '', datan: '',
+      ITEMS: sample.CHANGE.ITEMS.map(row => ({ ...row, FETXT: '' })),
+    } });
   });
   it('drops keys outside the structure and formats values', () => {
     const out = shapeChangeNotificationPayload({ CHANGE: { QMNUM: '615', TPLNR: 'X', STRMN: '2026-10-04', DESSTTIME: '10:30:00', ACTIVITY: [{ ITEM_SORT_NO: '2', ACT_CODE: 'A' }] } }).CHANGE as any;
@@ -19,7 +22,7 @@ describe('Change Notification payload structure', () => {
     const target = key.toUpperCase();
     for (const text of ['Edited description', '']) {
       const out = shapeChangeNotificationPayload({ CHANGE: { ITEMS: [{ QLFDPOS: '2', OTGRP: 'G', OTEIL: 'C', [target]: text, FETXT: 'Independent', UNRELATED: 'omit' }] } }, configured, target).CHANGE as any;
-      expect(out.ITEMS).toEqual([{ QLFDPOS: '0002', DAMAGE_ITEM_SORT: '2', OTGRP: 'G', OTEIL: 'C', FEGRP: '', FECOD: '', [key]: text }]);
+      expect(out.ITEMS).toEqual([{ QLFDPOS: '0002', DAMAGE_ITEM_SORT: '2', OTGRP: 'G', OTEIL: 'C', FEGRP: '', FECOD: '', FETXT: 'Independent', [key]: text }]);
     }
   });
   it('does not extend the default or unsupported Change item contract', () => {
