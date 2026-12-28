@@ -14,7 +14,7 @@ const Tick = ({ on, label }: { on?: boolean; label: string }) => (
   <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" disabled checked={!!on} readOnly className="h-3.5 w-3.5 accent-primary" />{label}</label>
 );
 const Row = ({ label, children }: { label: string; children?: ReactNode }) => (
-  <div className="flex min-h-8 items-center gap-1 border-b border-border/40 py-0.5"><span className="w-36 shrink-0 text-xs">{label}</span>{children}</div>
+  <div className="flex min-h-8 items-center gap-1 py-0.5"><span className="w-36 shrink-0 text-xs">{label}</span>{children}</div>
 );
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="overflow-hidden rounded-md border"><h2 className="border-b bg-muted/50 px-3 py-1.5 text-sm font-medium">{title}</h2><div className="p-3">{children}</div></section>
@@ -60,7 +60,7 @@ const ActualDataView = ({ order, orderText, op, opText, line, onBack, cancel = '
             <Row label="Personnel no."><Box /></Row>
             <Row label="Actual Work"><Box v={d ? d.actualWork : line.actualWork} w="w-24" right /><Box v={d?.unit || line.unit} w="w-12" /></Row>
             <Row label="Posting Date"><Box v={d?.postingDate || line.postingDate} /></Row>
-            <div className="flex flex-wrap gap-4 border-b border-border/40 py-1.5 md:col-span-2">
+            <div className="flex flex-wrap gap-4 py-1.5 md:col-span-2">
               <Tick on={d ? d.finalConfirmation : line.finalConf} label="Final Confirmation" /><Tick on={d?.noRemainingWork} label="No Remaining Work" /><Tick on={d ? d.clearOpenReservations : line.clearRes} label="Clear Open Reservations" />
             </div>
             <Row label="Remaining Work"><Box v={d?.remainingWork} w="w-24" right /><Box v={d?.remainingWorkUnit} w="w-12" /></Row>
