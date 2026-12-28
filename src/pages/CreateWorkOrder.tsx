@@ -83,7 +83,7 @@ const blankLeaves = (value: unknown): unknown => {
 };
 const KEEP_ROW_KEYS = new Set(['ACTIVITY', 'VORNR', 'ITEMNO', 'POSNR']);
 /** Visible serials never replace SAP component/operation identities. */
-export const workOrderRowSerial = (index: number): string => String((index + 1) * 10);
+export const workOrderRowSerial = (index: number): string => String((index + 1) * 10).padStart(4, '0');
 /** Allocate above existing item identities; deleting a component must not reuse a surviving number. */
 export const nextComponentItemNumber = (numbers: unknown[]): string => {
   const highest = numbers.reduce<number>((max, value) => {
