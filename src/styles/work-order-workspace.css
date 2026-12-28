@@ -485,3 +485,42 @@ html.glass .work-order-screen .work-order-tab[data-state='active'] svg { color: 
 html.glass .work-order-screen input:not([type='checkbox']),
 html.glass .work-order-screen textarea,
 html.glass .work-order-screen [role='combobox'] { background-color: hsl(0 0% 100% / 0.76); }
+
+/* Change-only emphasis for the Damage and Notification dates cards. */
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) {
+  border-color: hsl(var(--primary) / .3);
+  box-shadow: 0 2px 8px hsl(var(--foreground) / .05);
+}
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) > .work-order-section-title {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: .625rem .875rem;
+  color: hsl(var(--foreground));
+  background: hsl(var(--primary) / .08);
+  border-bottom: 1px solid hsl(var(--primary) / .2);
+  font-size: .875rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) > .work-order-section-grid {
+  padding: .875rem;
+  row-gap: .5rem;
+}
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) input:not(:disabled):not([readonly]) {
+  border-color: hsl(var(--primary) / .35);
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--card));
+}
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) input:focus-visible {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary) / .18);
+}
+html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) > .work-order-section-title {
+  color: hsl(0 0% 100%);
+  padding-right: 4rem;
+  background: linear-gradient(105deg, hsl(var(--primary)) 0%, hsl(var(--primary)) calc(100% - 3.5rem), hsl(45 100% 50%) calc(100% - 3.35rem), hsl(45 100% 50%) 100%);
+}
