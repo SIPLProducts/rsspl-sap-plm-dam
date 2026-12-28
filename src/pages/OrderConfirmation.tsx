@@ -110,16 +110,22 @@ const OrderConfirmation = () => {
       toast.error('Enter a Work Order Number');
       return;
     }
+    const resetFetchedLines = () => {
+      setOrderDetails(null); setSelectedLines(new Set()); setSelectedIndex(null);
+      setActualDataOpen(false); setStage('start');
+    };
     const massConfig = pickMassFetchConfig(loadSapConfigs());
     if (massConfig) {
+      resetFetchedLines();
       setFetchingDetails(true);
       try {
         const result = await callOrderConfirmationMassFetch(massConfig, String(form.AUFNRD));
         const details = result.orderDetails as OrderDetails | null;
-        const apiMessage = getSapOrderConfirmationBusinessResult(result.body).message;
+        const business = getSapOrderConfirmationBusinessResult(result.body);
+        const apiMessage = business.message;
         if (result.isHtml) {
           void showOrderConfirmationResponseAlert({ success: false, message: `SAP returned an error page for order ${form.AUFNRD} (${result.status}). Check the request body in API Settings.` });
-        } else if (result.status >= 200 && result.status < 300 && details) {
+        } else if (result.status >= 200 && result.status < 300 && !business.failed && details && details.OPERATIONS?.length) {
           setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);
           setStage('lines');
           setForm(prev => mapMassFetchRowToForm({ ...prev, AUFNRD: String(details.AUFNR || prev.AUFNRD || '') }, details.OPERATIONS[0]));
@@ -142,12 +148,14 @@ const OrderConfirmation = () => {
       return;
     }
 
+    resetFetchedLines();
     setFetchingDetails(true);
     try {
       const result = await callOrderConfirmationDetails(displayConfig as any, { ORDER: form.AUFNRD });
       const details = result.orderDetails as OrderDetails;
-      const apiMessage = getSapOrderConfirmationBusinessResult(result.body).message;
-      const hasDetails = details && typeof details === 'object' && (!apiMessage || Array.isArray(details.OPERATIONS));
+      const business = getSapOrderConfirmationBusinessResult(result.body);
+      const apiMessage = business.message;
+      const hasDetails = !business.failed && Array.isArray(details?.OPERATIONS) && details.OPERATIONS.some(row => String(row.ACTIVITY ?? (row as any).OPERATION ?? '').trim() !== '');
       if (result.status >= 200 && result.status < 300 && hasDetails) {
         const firstOperation = Array.isArray(details.OPERATIONS) ? details.OPERATIONS[0] : undefined;
         setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);

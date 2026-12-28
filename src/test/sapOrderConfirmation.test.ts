@@ -128,3 +128,7 @@ describe('Order Confirmation Mass Fetch response messages', () => {
     expect(result?.OPERATIONS[0]).toMatchObject({ ORDER: '210000000402', OPERATION: '0010', ACTIVITY: '0010' });
   });
 });
+
+it('rejects the exact closed-order Mass Fetch reply despite empty operation and zero counters', () => {
+  expect(parseMassFetchResponse([{ MSGTXT: 'Order 210000000402 is closed', NUMBER: '001', STATUS: 'FALSE', ORDER: '210000000402', OPERATION: '', CONFIRMATION: 0, CONFIRMATION_COUNTER: 0 }])).toBeNull();
+});

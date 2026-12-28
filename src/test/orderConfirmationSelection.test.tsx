@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderConfirmation from '@/pages/OrderConfirmation';
 import Swal from 'sweetalert2';
+import { findActiveConfig } from '@/lib/sapConfig';
+import { pickMassFetchConfig } from '@/lib/sapOrderConfirmation';
 
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
 
@@ -33,12 +35,14 @@ vi.mock('@/lib/sapConfig', async importOriginal => ({
   fetchSapConfigs: vi.fn().mockResolvedValue([]),
   loadSapConfigs: vi.fn().mockReturnValue([]),
   callSapViaProxy: fixture.send,
+  findActiveConfig: vi.fn(),
 }));
 
 vi.mock('@/lib/sapOrderConfirmation', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/sapOrderConfirmation')>()),
   pickMassFetchConfig: vi.fn().mockReturnValue({ id: 'mass-fetch', name: 'Mass Fetch', method: 'POST', status: 'Active' }),
   callOrderConfirmationMassFetch: fixture.fetchDetails,
+  callOrderConfirmationDetails: fixture.fetchDetails,
 }));
 
 vi.mock('@/lib/orderConfirmationMassCreate', async importOriginal => ({
@@ -48,6 +52,8 @@ vi.mock('@/lib/orderConfirmationMassCreate', async importOriginal => ({
 
 beforeEach(() => {
   vi.mocked(Swal.fire).mockClear();
+  vi.mocked(findActiveConfig).mockReset();
+  vi.mocked(pickMassFetchConfig).mockReturnValue({ id: 'mass-fetch', name: 'Mass Fetch', method: 'POST', status: 'Active' } as any);
   fixture.fetchDetails.mockReset().mockImplementation(async () => ({
     status: 200,
     isHtml: false,
@@ -253,5 +259,32 @@ describe('Order Confirmation API response alerts', () => {
     })));
     expect(vi.mocked(Swal.fire).mock.calls.some(([options]) => String(alertOptions(options).text ?? '').includes('MSGTXT'))).toBe(false);
     expect(fixture.fetchDetails).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe('closed-order Fetch state', () => {
+  it.each(['mass', 'fallback'])('clears previously loaded and selected lines on a failed %s Fetch', async (path) => {
+    if (path === 'fallback') {
+      vi.mocked(pickMassFetchConfig).mockReturnValue(undefined);
+      vi.mocked(findActiveConfig).mockReturnValue({ id: 'fallback', status: 'Active', method: 'POST' } as any);
+    }
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change order' }));
+    fixture.fetchDetails.mockResolvedValueOnce({ status: 200, isHtml: false,
+      body: [{ STATUS: 'FALSE', MSGTXT: 'Order 210000000402 is closed', NUMBER: '001', ORDER: '210000000402', OPERATION: '', CONFIRMATION: 0, CONFIRMATION_COUNTER: 0 }],
+      orderDetails: structuredClone(fixture.details),
+    });
+    fireEvent.change(screen.getByLabelText('Work Order Number'), { target: { value: '210000000402' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch' }));
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'error', text: 'Order 210000000402 is closed' })));
+    expect(screen.queryByRole('columnheader', { name: 'Op. Text' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Work Order Number')).toHaveValue('210000000402');
+    fixture.fetchDetails.mockResolvedValueOnce({ status: 200, isHtml: false, body: '', orderDetails: structuredClone(fixture.details) });
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch' }));
+    await screen.findByRole('columnheader', { name: 'Op. Text' });
+    expect(screen.getByRole('checkbox', { name: 'Select line 1' })).not.toBeChecked();
   });
 });

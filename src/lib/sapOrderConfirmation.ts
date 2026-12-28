@@ -313,9 +313,9 @@ export const parseMassFetchResponse = (body: unknown) => {
   }
   const rows = (Array.isArray(parsed) ? parsed : []).filter(isObj);
   const operationRows = rows.filter(r => {
-    const messageKey = Object.keys(r).find(k => /^(MSGTXT|MESSAGE)$/i.test(k));
-    if (!messageKey || !String(r[messageKey] ?? '').trim()) return true;
-    return Object.keys(r).some(k => ['OPERATION', 'ACTIVITY', 'CONFIRMATION_INPUT', 'HEADER_DATA', 'TOTAL_CONFIRMATION_DATA'].includes(k.toUpperCase()));
+    if (getSapOrderConfirmationBusinessResult(r).failed) return false;
+    const identity = Object.entries(r).find(([k]) => /^(OPERATION|ACTIVITY)$/i.test(k))?.[1];
+    return String(identity ?? '').trim() !== '';
   });
   const operations = operationRows.map(r => {
     const out: Record<string, unknown> = {};
