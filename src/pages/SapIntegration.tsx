@@ -30,7 +30,7 @@ import { CHANGE_EQUIPMENT_SAMPLE_PAYLOAD, callChangeEquipment, getSapEquipmentBu
 import { CREATE_EQUIPMENT_FIELDS, CREATE_EQUIPMENT_SAMPLE_PAYLOAD, CREATE_EQUIPMENT_SAMPLE_RESPONSE } from '@/lib/sapEquipmentCreate';
 import { CREATE_WORK_ORDER_SAMPLE_RESPONSE, callCreateWorkOrder, getSapCreateWorkOrderBusinessResult, loadCreateWorkOrderTemplate, normalizeCreateWorkOrderPayload, saveCreateWorkOrderTemplate } from '@/lib/sapWorkOrderCreate';
 import { callChangeWorkOrder, formatChangeWorkOrderSuccessMessage, getSapWorkOrderBusinessResult, normalizeChangeWorkOrderPayload } from '@/lib/sapWorkOrderChange';
-import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, isMassFetchRequest, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
+import { ORDER_CONFIRMATION_FETCH_SAMPLE_PAYLOAD, ORDER_CONFIRMATION_FETCH_SAMPLE_RESPONSE, ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, isMassFetchRequest, formatOrderConfirmationMassFetchSuccessMessage, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationFetchPayload, normalizeOrderConfirmationPayload, isSingleLineOrderConfirmationBody } from '@/lib/sapOrderConfirmation';
 import { CREATE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CREATE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callCreateFunctionalLocation, getCreateFunctionalLocationBusinessResult, normalizeCreateFunctionalLocationPayload } from '@/lib/sapFunctionalLocationCreate';
 import { CHANGE_FUNCTIONAL_LOCATION_SAMPLE_PAYLOAD, CHANGE_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE, callChangeFunctionalLocation, getSapFunctionalLocationChangeBusinessResult, normalizeChangeFunctionalLocationPayload } from '@/lib/sapFunctionalLocationChange';
 import { DISPLAY_FUNCTIONAL_LOCATION_SAMPLE_RESPONSE } from '@/lib/sapFunctionalLocations';
@@ -1121,7 +1121,8 @@ export default function SapIntegration() {
         }
         proxyPayload.body = parsedRequest.value;
       }
-      const result = isMassFetchRequest(sapConfig, proxyPayload.body)
+      const massFetchRequest = isMassFetchRequest(sapConfig, proxyPayload.body);
+      const result = massFetchRequest
         ? await callOrderConfirmationMassFetch(sapConfig, '', { requestBody: proxyPayload.body })
         : notificationRead
         ? await callNotificationDisplay(sapConfig, proxyPayload.body, setNotificationReadDiagnostic)
@@ -1174,7 +1175,9 @@ export default function SapIntegration() {
         ? formatChangeWorkOrderSuccessMessage(result.body, proxyPayload.body)
         : '';
       const orderConfirmationDisplayMessage = isOrderConfirmationConfig(editingConfig) && statusCode >= 200 && statusCode < 300
-        ? formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
+        ? massFetchRequest
+          ? formatOrderConfirmationMassFetchSuccessMessage(proxyPayload.body)
+          : formatOrderConfirmationSuccessMessage(result.body, proxyPayload.body)
         : '';
       const createWorkOrderDisplayMessage = isCreateWorkOrderConfig(editingConfig) && statusCode >= 200 && statusCode < 300
         ? String(('displayMessage' in result ? result.displayMessage : '') || '')

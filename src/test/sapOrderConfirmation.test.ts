@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ORDER_CONFIRMATION_SAMPLE_PAYLOAD,
   buildOrderConfirmationPayload,
+  formatOrderConfirmationMassFetchSuccessMessage,
   getSapOrderConfirmationBusinessResult,
 } from '@/lib/sapOrderConfirmation';
 
@@ -89,6 +90,13 @@ describe('Order Confirmation SAP create contract', () => {
       failed: false,
       success: true,
     });
+  });
+
+  it('does not stringify Mass Fetch rows and formats an order-based fetch message', () => {
+    const rows = [{ ORDER: '210000000444', OPERATION: '0010' }, { ORDER: '210000000444', OPERATION: '0020' }];
+    expect(getSapOrderConfirmationBusinessResult(rows)).toMatchObject({ message: '', failed: false });
+    expect(formatOrderConfirmationMassFetchSuccessMessage({ ACTION: 'MASS_FETCH', ORDER: '210000000444' }))
+      .toBe('Order 210000000444 details fetched successfully');
   });
 
   it('unwraps proxy response bodies and surfaces SAP failures', () => {

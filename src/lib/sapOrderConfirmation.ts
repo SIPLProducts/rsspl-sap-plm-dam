@@ -156,9 +156,15 @@ export const buildOrderConfirmationPayload = (config: Pick<SapApiConfig, 'bodyTe
 
 export const getSapOrderConfirmationBusinessResult = (body: unknown) => {
   const parsed = parseSapBody(body);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  const response = parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'status' in parsed && 'body' in parsed
+    ? parseSapBody((parsed as Record<string, unknown>).body)
+    : parsed;
+  const first = Array.isArray(response) ? response[0] : response;
   const obj = first && typeof first === 'object' ? first as Record<string, unknown> : {};
-  const message = String(obj.MSGTXT || parsed || '').replace(/^"|"$/g, '').trim();
+  const rawMessage = obj.MSGTXT || obj.MESSAGE;
+  const message = (typeof rawMessage === 'string' || typeof rawMessage === 'number' || typeof rawMessage === 'boolean'
+    ? String(rawMessage)
+    : typeof response === 'string' ? response : '').replace(/^"|"$/g, '').trim();
   const status = String(obj.STATUS || '').toUpperCase();
   const number = String(obj.NUMBER || '').trim();
 
@@ -178,6 +184,11 @@ export const formatOrderConfirmationSuccessMessage = (body: unknown, payload: un
   const normalized = normalizeOrderConfirmationPayload(payload);
   const orderNumber = String(normalized.AUFNRD || '').trim();
   return `Confirmation of order ${orderNumber} saved successfully`;
+};
+
+export const formatOrderConfirmationMassFetchSuccessMessage = (payload: unknown) => {
+  const order = String(asRecord(payload).ORDER || '').trim();
+  return order ? `Order ${order} details fetched successfully` : 'Order Confirmation details fetched successfully';
 };
 
 export const normalizeOrderConfirmationFetchPayload = (payload: unknown) => {
