@@ -34,6 +34,10 @@ describe('order confirmation mass fetch', () => {
     expect(cols.some(c => c.key === 'FORECAST_END_DATE')).toBe(false);
     expect(formatLineCell('2026-11-18', 'date')).toBe('18.11.2026');
   });
+  it('preserves only Forecast End zero dates when mapping form values', () => {
+    const f = mapMassFetchRowToForm({ PEDD: '', IEDD: '', BUDAT: '' }, { FORECAST_END_DATE: '0000-00-00', WORK_FINISH_DATE: '0000-00-00', POSTING_DATE: '2026-12-28' });
+    expect(f).toEqual({ PEDD: '0000-00-00', IEDD: '', BUDAT: '2026-12-28' });
+  });
   it('maps a row onto existing form keys only', () => {
     const d = parseMassFetchResponse(sample)!;
     const f = mapMassFetchRowToForm({ VORNR: '', ACT_WORK: 0, ISDD: '' }, d.OPERATIONS[0]);

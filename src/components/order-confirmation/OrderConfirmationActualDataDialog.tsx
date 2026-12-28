@@ -32,11 +32,14 @@ interface Props {
 export default function OrderConfirmationActualDataDialog({ open, onOpenChange, lines, index, onIndexChange, order, orderText, systemStatus, onChange, onStampChange }: Props) {
   const row = lines[index];
   const set = (key: string, v: string) => onChange(index, key, v);
-  const box = (key: string | undefined, ro: boolean, kind: DetailSlot['kind'] = 'text', cls = '') => {
+  const box = (key: string | undefined, ro: boolean, kind: DetailSlot['kind'] = 'text', cls = '', label?: string) => {
     if (!key) return null;
     const v = slotText(row, key);
     if (kind === 'flag') return <Checkbox disabled={ro} checked={v.toUpperCase() === 'X'} onCheckedChange={c => set(key, c === true ? 'X' : '')} />;
-    if (kind === 'date') return <Input type="date" disabled={ro} className={`h-8 w-40 text-sm ${cls}`} value={lineDateToInput(v)} onChange={e => set(key, inputToLineDate(e.target.value, row?.[key]))} />;
+    if (kind === 'date') {
+      const sapZeroForecastEnd = key === 'FORECAST_END_DATE' && v === '0000-00-00';
+      return <Input type={sapZeroForecastEnd ? 'text' : 'date'} aria-label={label} disabled={ro} className={`h-8 w-40 text-sm ${cls}`} value={sapZeroForecastEnd ? v : lineDateToInput(v)} onChange={e => set(key, inputToLineDate(e.target.value, row?.[key]))} />;
+    }
     return <Input disabled={ro} className={`h-8 text-sm ${cls}`} value={v} onChange={e => set(key, e.target.value)} />;
   };
   const renderSlot = (s: DetailSlot) => {
@@ -47,7 +50,7 @@ export default function OrderConfirmationActualDataDialog({ open, onOpenChange, 
       <div key={s.id} className={`grid items-center gap-2 ${s.kind === 'flag' ? 'grid-cols-[1rem_1fr]' : 'grid-cols-[9rem_1fr]'}`}>
         {s.kind === 'flag' ? <>{box(resolveKey(row, s.keys), ro, 'flag')}<span className={`text-xs ${fieldLabelClass}`}>{s.label}</span></> : <>
           <span className={`text-xs ${fieldLabelClass}`}>{s.label}</span>
-          <div className={`flex min-w-0 items-center gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind, editableUnit ? 'min-w-0 flex-1' : '')}{time && (['start', 'finish', 'fcend'].includes(s.id)
+          <div className={`flex min-w-0 items-center gap-1.5 ${time && ['start', 'finish', 'fcend'].includes(s.id) ? 'flex-wrap' : ''}`}>{box(resolveKey(row, s.keys), ro, s.kind, editableUnit ? 'min-w-0 flex-1' : '', s.label)}{time && (['start', 'finish', 'fcend'].includes(s.id)
             ? <OrderConfirmationTimeInput label={`${s.label} Time`} disabled={ro} value={slotText(row, time)} onChange={v => set(time, v)} onNow={now => {
               const values = confirmationStampValues(row, time, now);
               if (onStampChange) onStampChange(index, values);

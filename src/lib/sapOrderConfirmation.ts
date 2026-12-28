@@ -336,7 +336,7 @@ export const mapMassFetchRowToForm = <T extends Record<string, unknown>>(prev: T
   const next: Record<string, unknown> = { ...prev };
   for (const [src, targets] of Object.entries(MASS_FETCH_FORM_ALIASES)) {
     const v = row[src];
-    if (v === undefined || v === null || String(v).trim() === '' || String(v) === '0000-00-00') continue;
+    if (v === undefined || v === null || String(v).trim() === '' || (String(v) === '0000-00-00' && src !== 'FORECAST_END_DATE')) continue;
     for (const t of targets) if (t in prev) next[t] = typeof prev[t] === 'number' ? Number(v) : String(v);
   }
   return next as T;
@@ -434,7 +434,8 @@ export const parseConfirmationDetail = (body: unknown, operation?: string): { de
   const g = (k: string) => { const v = ciGet(row, k); return isObj(v) ? v : {}; };
   const h = g('headerData'), c = g('confirmationInput'), t = g('totalConfirmationData');
   const C = (k: string) => ciGet(c, k), T = (k: string) => ciGet(t, k), H = (k: string) => ciGet(h, k);
-  const wsd = ds(C('workStartDate')), wfd = ds(C('workFinishDate')), fed = ds(C('forecastEndDate')), asd = ds(T('actualStartDate')), aed = ds(T('actualEndDate'));
+  const rawForecastEndDate = txt(C('forecastEndDate'));
+  const wsd = ds(C('workStartDate')), wfd = ds(C('workFinishDate')), fed = rawForecastEndDate === '0000-00-00' ? rawForecastEndDate : ds(rawForecastEndDate), asd = ds(T('actualStartDate')), aed = ds(T('actualEndDate'));
   return { message, detail: {
     order: txt(H('order') ?? ciGet(root, 'order')), orderDescription: txt(H('orderDescription') ?? ciGet(root, 'orderDescription')),
     operation: txt(H('operation')), operationShortText: txt(H('operationShortText')), systemStatus: txt(H('systemStatus')),

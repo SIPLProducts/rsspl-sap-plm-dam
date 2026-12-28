@@ -19,7 +19,12 @@ describe('Actual Data confirmation detail', () => {
   });
   it('maps the sample reply', () => {
     const { detail } = parseConfirmationDetail(sample, '0010');
-    expect(detail).toMatchObject({ confirmationNumber: '136301', confirmationCounter: '1', workCenter: '3750EL', plant: '3750', postingDate: '26.11.2026', workFinishTime: '14:53:52', finalConfirmation: true, noRemainingWork: true, systemStatus: 'CNF JBFI ORSP REL', actualStartDate: '26.11.2026', actualEndTime: '15:07:40', forecastEndDate: '', forecastEndTime: '' });
+    expect(detail).toMatchObject({ confirmationNumber: '136301', confirmationCounter: '1', workCenter: '3750EL', plant: '3750', postingDate: '26.11.2026', workFinishTime: '14:53:52', finalConfirmation: true, noRemainingWork: true, systemStatus: 'CNF JBFI ORSP REL', actualStartDate: '26.11.2026', actualEndTime: '15:07:40', forecastEndDate: '0000-00-00', forecastEndTime: '00:00:00' });
+  });
+  it('converts real Forecast End dates and still blanks other zero dates', () => {
+    const row = sample.operationDetails[0];
+    const { detail } = parseConfirmationDetail({ ...sample, operationDetails: [{ ...row, confirmationInput: { ...row.confirmationInput, forecastEndDate: '2026-12-28', workStartDate: '0000-00-00' } }] }, '0010');
+    expect(detail).toMatchObject({ forecastEndDate: '28.12.2026', workStartDate: '', workStartTime: '' });
   });
   it('is picked by template action, not name', () => {
     const c: any = { status: 'Active', method: 'PUT', endpointPath: '/dam/iw41/confirmation?sap-client=300', name: 'Anything', bodyTemplate: tpl };
