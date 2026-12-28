@@ -4,6 +4,7 @@ import {
   buildOrderConfirmationPayload,
   formatOrderConfirmationMassFetchSuccessMessage,
   getSapOrderConfirmationBusinessResult,
+  parseMassFetchResponse,
 } from '@/lib/sapOrderConfirmation';
 
 describe('Order Confirmation SAP create contract', () => {
@@ -110,5 +111,20 @@ describe('Order Confirmation SAP create contract', () => {
       failed: true,
       success: false,
     });
+  });
+});
+
+describe('Order Confirmation Mass Fetch response messages', () => {
+  it('does not turn a message-only closed-order reply into an operation row', () => {
+    expect(parseMassFetchResponse(JSON.stringify([{ MSGTXT: 'Order 210000000402 is closed', NUMBER: '001' }]))).toBeNull();
+  });
+
+  it('keeps real operation rows when a reply also contains a message-only row', () => {
+    const result = parseMassFetchResponse([
+      { MSGTXT: 'Order 210000000402 is closed', NUMBER: '001' },
+      { ORDER: '210000000402', OPERATION: '0010', OPERATION_SHORT_TEXT: 'Inspect pump' },
+    ]);
+    expect(result?.OPERATIONS).toHaveLength(1);
+    expect(result?.OPERATIONS[0]).toMatchObject({ ORDER: '210000000402', OPERATION: '0010', ACTIVITY: '0010' });
   });
 });

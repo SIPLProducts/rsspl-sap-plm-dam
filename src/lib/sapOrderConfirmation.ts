@@ -312,7 +312,12 @@ export const parseMassFetchResponse = (body: unknown) => {
     parsed = arr ?? [parsed];
   }
   const rows = (Array.isArray(parsed) ? parsed : []).filter(isObj);
-  const operations = rows.map(r => {
+  const operationRows = rows.filter(r => {
+    const messageKey = Object.keys(r).find(k => /^(MSGTXT|MESSAGE)$/i.test(k));
+    if (!messageKey || !String(r[messageKey] ?? '').trim()) return true;
+    return Object.keys(r).some(k => ['OPERATION', 'ACTIVITY', 'CONFIRMATION_INPUT', 'HEADER_DATA', 'TOTAL_CONFIRMATION_DATA'].includes(k.toUpperCase()));
+  });
+  const operations = operationRows.map(r => {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(r)) if (!isObj(v) && !Array.isArray(v)) out[k] = v;
     if (isObj(r.CONFIRMATION_INPUT)) for (const [k, v] of Object.entries(r.CONFIRMATION_INPUT)) if (!isObj(v)) out[k] = v;
@@ -321,7 +326,7 @@ export const parseMassFetchResponse = (body: unknown) => {
     if (isObj(r.HEADER_DATA) && String(r.HEADER_DATA.SYSTEM_STATUS ?? '').trim()) out.LINE_SYSTEM_STATUS = String(r.HEADER_DATA.SYSTEM_STATUS);
     return out;
   }).filter(r => Object.values(r).some(v => String(v ?? '').trim() !== '' && String(v) !== '0000-00-00'));
-  const header = rows.map(r => r.HEADER_DATA).find(isObj) || {};
+  const header = operationRows.map(r => r.HEADER_DATA).find(isObj) || {};
   if (!operations.length) return null;
   return {
     AUFNR: String(header.ORDER || operations[0].ORDER || ''),

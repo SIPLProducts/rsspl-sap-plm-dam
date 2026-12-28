@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrderConfirmation from '@/pages/OrderConfirmation';
 
+vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+
 const fixture = vi.hoisted(() => {
   const details = {
     AUFNR: '210000000340',

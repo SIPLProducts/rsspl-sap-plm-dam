@@ -2,6 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderConfirmation from '@/pages/OrderConfirmation';
+import Swal from 'sweetalert2';
+
+vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
 
 const fixture = vi.hoisted(() => ({
   details: {
@@ -44,6 +47,7 @@ vi.mock('@/lib/orderConfirmationMassCreate', async importOriginal => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(Swal.fire).mockClear();
   fixture.fetchDetails.mockReset().mockImplementation(async () => ({
     status: 200,
     isHtml: false,
@@ -177,5 +181,77 @@ describe('Order Confirmation record selection', () => {
     await saveBody();
 
     expect(fixture.send.mock.calls.map(([, body]) => body.ACTION)).toEqual(['MASS_CREATE']);
+  });
+});
+
+
+type AlertOptions = { icon?: string; text?: string };
+const alertOptions = (options: unknown) => options as AlertOptions;
+
+describe('Order Confirmation API response alerts', () => {
+  it('shows the exact Mass Fetch message in an error SweetAlert without opening operation lines', async () => {
+    fixture.fetchDetails.mockResolvedValueOnce({
+      status: 200,
+      isHtml: false,
+      body: JSON.stringify([{ MSGTXT: 'Order 210000000402 is closed', NUMBER: '001' }]),
+      orderDetails: null,
+    });
+    render(<MemoryRouter><OrderConfirmation /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Work Order Number'), { target: { value: '210000000402' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch' }));
+
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({
+      icon: 'error',
+      text: 'Order 210000000402 is closed',
+    })));
+    expect(screen.queryByRole('columnheader', { name: 'Op. Text' })).not.toBeInTheDocument();
+  });
+
+  it('shows the actual mass-Save success message once and suppresses the refresh success alert', async () => {
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    vi.mocked(Swal.fire).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(fixture.fetchDetails).toHaveBeenCalledTimes(2));
+    const successCalls = vi.mocked(Swal.fire).mock.calls.filter(([options]) => alertOptions(options).icon === 'success');
+    expect(successCalls).toHaveLength(1);
+    expect(successCalls[0][0]).toMatchObject({ text: 'Confirmation saved' });
+  });
+
+  it('joins multiple SAP mass-Save messages in their returned order', async () => {
+    fixture.send.mockResolvedValueOnce({
+      status: 200,
+      headers: {},
+      body: JSON.stringify([{ STATUS: 'TRUE', MSGTXT: 'First SAP message' }, { STATUS: 'TRUE', MSGTXT: 'Second SAP message' }]),
+    });
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    vi.mocked(Swal.fire).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({
+      icon: 'success',
+      text: 'First SAP message\nSecond SAP message',
+    })));
+  });
+
+  it('shows a mass-Save rejection as SAP text without raw JSON or a refresh', async () => {
+    fixture.send.mockResolvedValueOnce({
+      status: 200,
+      headers: {},
+      body: JSON.stringify([{ MSGTXT: 'Order 210000000402 is closed', NUMBER: '001' }]),
+    });
+    const table = await openTable();
+    fireEvent.click(table.getByRole('checkbox', { name: 'Select line 1' }));
+    vi.mocked(Swal.fire).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({
+      icon: 'error',
+      text: 'Order 210000000402 is closed',
+    })));
+    expect(vi.mocked(Swal.fire).mock.calls.some(([options]) => String(alertOptions(options).text ?? '').includes('MSGTXT'))).toBe(false);
+    expect(fixture.fetchDetails).toHaveBeenCalledTimes(1);
   });
 });

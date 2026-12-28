@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { buildRequestBody, fetchSapConfigs, findActiveConfig, loadSapConfigs, type SapApiConfig, type SapFieldMapping } from '@/lib/sapConfig';
 import { ORDER_CONFIRMATION_SAMPLE_PAYLOAD, buildOrderConfirmationPayload, callOrderConfirmation, callOrderConfirmationDetails, callOrderConfirmationMassFetch, mapMassFetchRowToForm, pickMassFetchConfig, formatOrderConfirmationSuccessMessage, getSapOrderConfirmationBusinessResult, normalizeOrderConfirmationPayload } from '@/lib/sapOrderConfirmation';
+import { showOrderConfirmationResponseAlert } from '@/lib/orderConfirmationResponseAlert';
 
 const ORDER_CONFIRMATION_TEMPLATE_KEY = 'sap_order_confirmation_working_payload';
 
@@ -93,7 +94,8 @@ const OrderConfirmation = () => {
     }));
   };
 
-  const handleFetchDetails = async () => {
+  const handleFetchDetails = async (options: { showSuccess?: boolean } = {}) => {
+    const showSuccess = options.showSuccess !== false;
     if (fetchingDetails) return;
     const displayConfig =
       findActiveConfig('Order Confirmation Display', 'POST') ||
@@ -114,21 +116,22 @@ const OrderConfirmation = () => {
       try {
         const result = await callOrderConfirmationMassFetch(massConfig, String(form.AUFNRD));
         const details = result.orderDetails as OrderDetails | null;
+        const apiMessage = getSapOrderConfirmationBusinessResult(result.body).message;
         if (result.isHtml) {
-          toast.error(`SAP returned an error page for order ${form.AUFNRD} (${result.status}). Check the request body in API Settings.`);
+          void showOrderConfirmationResponseAlert({ success: false, message: `SAP returned an error page for order ${form.AUFNRD} (${result.status}). Check the request body in API Settings.` });
         } else if (result.status >= 200 && result.status < 300 && details) {
           setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);
           setStage('lines');
           setForm(prev => mapMassFetchRowToForm({ ...prev, AUFNRD: String(details.AUFNR || prev.AUFNRD || '') }, details.OPERATIONS[0]));
-          toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
+          if (showSuccess) void showOrderConfirmationResponseAlert({ success: true, message: apiMessage || `Order ${details.AUFNR || form.AUFNRD} details loaded` });
         } else if (result.status >= 200 && result.status < 300) {
-          toast.error(`No line items found for order ${form.AUFNRD}`);
+          void showOrderConfirmationResponseAlert({ success: false, message: apiMessage || `No line items found for order ${form.AUFNRD}` });
         } else {
-          toast.error(String(result.body || '').replace(/^"|"$/g, '') || `SAP Error (${result.status})`);
+          void showOrderConfirmationResponseAlert({ success: false, message: apiMessage || `SAP Error (${result.status})` });
         }
       } catch (err) {
         console.error('Order mass fetch failed:', err);
-        toast.error(err instanceof Error ? err.message : 'Failed to fetch order details');
+        void showOrderConfirmationResponseAlert({ success: false, message: err instanceof Error ? err.message : 'Failed to fetch order details' });
       } finally {
         setFetchingDetails(false);
       }
@@ -143,7 +146,9 @@ const OrderConfirmation = () => {
     try {
       const result = await callOrderConfirmationDetails(displayConfig as any, { ORDER: form.AUFNRD });
       const details = result.orderDetails as OrderDetails;
-      if (result.status >= 200 && result.status < 300 && details && typeof details === 'object') {
+      const apiMessage = getSapOrderConfirmationBusinessResult(result.body).message;
+      const hasDetails = details && typeof details === 'object' && (!apiMessage || Array.isArray(details.OPERATIONS));
+      if (result.status >= 200 && result.status < 300 && hasDetails) {
         const firstOperation = Array.isArray(details.OPERATIONS) ? details.OPERATIONS[0] : undefined;
         setOrderDetails(details); setSelectedLines(new Set()); setSelectedIndex(null);
         setStage('lines');
@@ -156,14 +161,14 @@ const OrderConfirmation = () => {
           OFMNU: String(firstOperation?.ARBEH || prev.OFMNU || 'H'),
           LTXA1: String(firstOperation?.LTXA1 || prev.LTXA1 || ''),
         }));
-        toast.success(`Order ${details.AUFNR || form.AUFNRD} details loaded`);
+        if (showSuccess) void showOrderConfirmationResponseAlert({ success: true, message: apiMessage || `Order ${details.AUFNR || form.AUFNRD} details loaded` });
       } else {
-        const message = String(result.body || '').replace(/^"|"$/g, '');
-        toast.error(/data is not available/i.test(message) ? `No line items found for order ${form.AUFNRD}` : message || `SAP Error (${result.status})`);
+        const fallback = result.status >= 200 && result.status < 300 ? `No line items found for order ${form.AUFNRD}` : `SAP Error (${result.status})`;
+        void showOrderConfirmationResponseAlert({ success: false, message: apiMessage || fallback });
       }
     } catch (err) {
       console.error('Order details fetch failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to fetch order details');
+      void showOrderConfirmationResponseAlert({ success: false, message: err instanceof Error ? err.message : 'Failed to fetch order details' });
     } finally {
       setFetchingDetails(false);
     }
@@ -184,13 +189,13 @@ const OrderConfirmation = () => {
       const result = await callSapViaProxy({ ...cfg, method: 'POST' } as SapApiConfig, buildMassCreatePayload(cfg.bodyTemplate, order, lines));
       const parsed = parseMassCreateResponse(result.body);
       if (result.status >= 200 && result.status < 300 && parsed.ok) {
-        toast.success(parsed.messages.join('\n') || 'Confirmation saved');
-        handleFetchDetails();
+        void showOrderConfirmationResponseAlert({ success: true, message: parsed.messages.join('\n') || 'Confirmation saved' });
+        void handleFetchDetails({ showSuccess: false });
       } else {
-        toast.error(parsed.messages.join('\n') || `SAP Error (${result.status})`);
+        void showOrderConfirmationResponseAlert({ success: false, message: parsed.messages.join('\n') || `SAP Error (${result.status})` });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save confirmation');
+      void showOrderConfirmationResponseAlert({ success: false, message: err instanceof Error ? err.message : 'Failed to save confirmation' });
     } finally { savingRef.current = false; setSaving(false); }
   };
 
@@ -251,15 +256,14 @@ const OrderConfirmation = () => {
       const business = getSapOrderConfirmationBusinessResult(result.body);
       if (result.status >= 200 && result.status < 300 && !business.failed) {
         localStorage.setItem(ORDER_CONFIRMATION_TEMPLATE_KEY, JSON.stringify(payload));
-        const details = [business.status && `Status: ${business.status}`, business.number && `Number: ${business.number}`].filter(Boolean).join(' • ');
-        toast.success(formatOrderConfirmationSuccessMessage(result.body, payload), details ? { description: details } : undefined);
+        void showOrderConfirmationResponseAlert({ success: true, message: formatOrderConfirmationSuccessMessage(result.body, payload) });
         navigate('/work-orders');
       } else {
-        toast.error(business.message || `SAP Error (${result.status})`);
+        void showOrderConfirmationResponseAlert({ success: false, message: business.message || `SAP Error (${result.status})` });
       }
     } catch (err) {
       console.error('Order Confirmation failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to save confirmation');
+      void showOrderConfirmationResponseAlert({ success: false, message: err instanceof Error ? err.message : 'Failed to save confirmation' });
     } finally {
       setSaving(false);
     }
