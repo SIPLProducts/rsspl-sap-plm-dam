@@ -566,6 +566,7 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
 .work-order-mode-change .work-order-page-heading .work-order-facts > div {
   display: grid;
   align-items: start;
+  align-content: start;
   gap: .125rem;
   min-width: 0;
 }
@@ -599,6 +600,11 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   .work-order-mode-change .work-order-page-heading > .min-w-0 { grid-column: 1; grid-row: 1; }
   .work-order-mode-change .work-order-page-heading .work-order-heading-actions { grid-column: 2; grid-row: 1; }
   .work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+}
+@media screen and (min-width: 641px) and (max-width: 1100px) {
+  .work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='SWERK'], [data-header-field='IWERK'], [data-header-field='GEWRK'], [data-header-field='TPLNR']) dt {
+    min-height: 2.8em;
+  }
 }
 @media (max-width: 640px) {
   .work-order-mode-change .work-order-page-heading { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

@@ -423,6 +423,8 @@ const CreateWorkOrder = () => {
     return initial.length ? initial : isEditMode ? [] : createComponentsFromPayload(createTemplate);
   });
   const [uiFields, setUiFields] = useState<Record<string, string>>({});
+  // Presentation only: retain a description from the existing F4 selection, never in SAP drafts.
+  const [mainWorkCenterText, setMainWorkCenterText] = useState<{ order: string; code: string; text: string } | null>(null);
   const [uiTables, setUiTables] = useState<Record<string, Record<string, unknown>[]>>({});
   const [changeTemplateBody, setChangeTemplateBody] = useState<unknown>(null);
   useEffect(() => {
@@ -1027,6 +1029,7 @@ const CreateWorkOrder = () => {
   const lookupFeedback = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentFeedback : isWorkCenterKey(key) ? controlKeyFeedback : null;
   const changeUiField = (key: string, value: string) => {
     noteField(key);
+    if (isEditMode && !isDisplayMode && ['VAPLZ', 'GEWRK', 'MWRK_CENT'].includes(key.toUpperCase())) setMainWorkCenterText(null);
     if (['EQUNR', 'EQUIPMET'].includes(key)) equipmentInput.current = value;
     setUiFields(previous => ({ ...previous, [key]: value }));
   };
@@ -1155,6 +1158,15 @@ const CreateWorkOrder = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plantForSwerk, isDisplayMode]);
   const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
+  const mainWorkCenterField = fieldForAliases(['VAPLZ', 'GEWRK', 'MWRK_CENT']);
+  // Match the Person responsible card's control, including its UI-only fallback and current edits.
+  const mainWorkCenterRaw = mainWorkCenterField
+    ? mainWorkCenterField.path.startsWith('ui.')
+      ? uiFields[mainWorkCenterField.key.toUpperCase()] ?? headerBindings[mainWorkCenterField.key]?.value ?? pickByAliases(liveSource, [mainWorkCenterField.key])
+      : headerBindings[mainWorkCenterField.key]?.value ?? headerValue(mainWorkCenterField.key)
+    : uiFields.VAPLZ ?? pickByAliases(liveSource, ['VAPLZ', 'GEWRK', 'MWRK_CENT']);
+  const mainWorkCenterValue = mainWorkCenterRaw == null || typeof mainWorkCenterRaw === 'object' ? '' : String(mainWorkCenterRaw).trim();
+  const mainWorkCenterDescription = mainWorkCenterText?.order === decodedOrderNumber && mainWorkCenterText.code === mainWorkCenterValue ? mainWorkCenterText.text : '';
   // Read/write a Malfunction slot through the same path the box itself uses.
   const slotIO = (aliases: readonly string[]) => {
     const list = [...aliases];
@@ -1325,9 +1337,13 @@ const CreateWorkOrder = () => {
               const planningLive = isEditMode && planningAliases && !(field.key in hydrationOverlays.current) && !(draftKey in uiFields)
                 ? pickByAliases(liveDetails, planningAliases) : undefined;
               const value = planningLive ?? (identity || uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) ?? (identity ? decodedOrderNumber : '') : binding?.value ?? headerValue(field.key));
-              const onChange = (next: string) => { if (field.key.toUpperCase() === 'SWERK') swerkTouched.current = true; return identity || uiOnly ? changeUiField(draftKey, next) : binding
+              const onChange = (next: string) => { if (isEditMode && !isDisplayMode && field === mainWorkCenterField) setMainWorkCenterText(null); if (field.key.toUpperCase() === 'SWERK') swerkTouched.current = true; return identity || uiOnly ? changeUiField(draftKey, next) : binding
                 ? binding.update(next)
                 : updateConfiguredValue('header', field.key, normalizedFieldValue(field, next)); };
+              const onF4Select = (next: string, text?: string) => {
+                onChange(next);
+                if (isEditMode && !isDisplayMode && field === mainWorkCenterField) setMainWorkCenterText({ order: decodedOrderNumber, code: next.trim(), text: (text ?? '').trim() });
+              };
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{displayFieldLabel(field.label)}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
@@ -1339,7 +1355,7 @@ const CreateWorkOrder = () => {
                     (() => { const input = fieldInputType(field) === 'time'
                       ? <SapTimeInput id={`work-order-${instance || field.path}`} aria-label={displayFieldLabel(field.label)} value={displayFieldValue(field, value)} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} />
                       : <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />;
-                    const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
+                    const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onF4Select} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
                   )}
                   {lookupFeedback(field.key)}
                 </div>
@@ -1359,8 +1375,9 @@ const CreateWorkOrder = () => {
             {(isEditMode && !isDisplayMode
               ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Equipment', 'EQUNR'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Functional Location', 'TPLNR'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
               : [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']]).map(([label, key]) => {
-              const v = String(headerValue(key) ?? '').trim();
-              return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
+              const isChangeWorkCenter = isEditMode && !isDisplayMode && key === 'GEWRK';
+              const v = isChangeWorkCenter ? mainWorkCenterValue : String(headerValue(key) ?? '').trim();
+              return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}{isChangeWorkCenter && mainWorkCenterDescription ? <span className="block text-muted-foreground">{mainWorkCenterDescription}</span> : null}</dd></div> : null;
             })}
           </dl>
         </div>
