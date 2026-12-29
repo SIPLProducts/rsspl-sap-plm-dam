@@ -533,6 +533,12 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   background-color: hsl(var(--muted) / .45);
 }
 
+/* Create/Change summary labels only; values and editable fields keep their sizing. */
+.work-order-screen:is(.work-order-mode-create, .work-order-mode-change) .work-order-page-heading :is(.work-order-facts, .work-order-reference) dt {
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
 /* Change header only: aligned summary rows, with full-width status text. */
 .work-order-mode-change .work-order-page-heading {
   display: grid;
