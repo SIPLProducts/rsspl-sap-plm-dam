@@ -702,6 +702,14 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
     column-gap: 1rem;
   }
 }
+
+/* Notification uses only its natural label width; the value keeps the remaining space. */
+@media (min-width: 641px) {
+  .work-order-screen.work-order-mode-change section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field {
+    grid-template-columns: max-content minmax(0, 1fr) !important;
+    column-gap: .375rem !important;
+  }
+}
 /* Beat the split-row header rule that fixes every section field to a label column. */
 .work-order-screen.work-order-mode-change .work-order-sap-box .work-order-person-compact-pair .work-order-person-pair-field .work-order-field {
   grid-template-columns: minmax(0, 1fr) !important;

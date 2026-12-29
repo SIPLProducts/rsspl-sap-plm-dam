@@ -1276,7 +1276,7 @@ const CreateWorkOrder = () => {
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
       const draftKey = slot.aliases[0].toUpperCase();
       const id = `work-order-sap-${section.key}-${index}`;
-      return <div key={id} className="work-order-field">
+      return <div key={id} className={`work-order-field${section.key === 'sap-person' && draftKey === 'QMNUM' ? ' work-order-notification-field' : ''}`}>
         <Label htmlFor={id} className="text-xs">{slot.label}{!isDisplayMode && isBreakdownRequiredKey(form.OrderType, draftKey) ? ' *' : ''}</Label>
         {isEditMode && !isDisplayMode && draftKey === 'PRIOK' ? renderPrioritySelect(id, uiFields[draftKey] ?? shown, value => changeUiField(draftKey, value)) : <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />}
         {lookupFeedback(draftKey)}
@@ -1361,7 +1361,7 @@ const CreateWorkOrder = () => {
                 if (isEditMode && !isDisplayMode && field === mainWorkCenterField) setMainWorkCenterText({ order: decodedOrderNumber, code: next.trim(), text: (text ?? '').trim() });
               };
     return (
-                <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
+                <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''} ${field.key.toUpperCase() === 'QMNUM' ? 'work-order-notification-field' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{displayFieldLabel(field.label)}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
                   {field.key.toUpperCase() === 'PRIOK' && (!isDisplayMode || field.key === 'PRIOK') ? renderPrioritySelect(`work-order-${instance || field.path}`, value, onChange) : isEditMode && (uiOnly || ['AUART', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
