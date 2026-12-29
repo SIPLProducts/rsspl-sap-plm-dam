@@ -12,9 +12,9 @@ vi.mock('@/lib/sapWorkOrderLookup', () => ({ fetchWorkOrderLookupData: vi.fn(asy
 vi.mock('@/lib/sapWorkOrderChange', async original => ({ ...await original<typeof import('@/lib/sapWorkOrderChange')>(), getChangeWorkOrderConfig: vi.fn(async () => ({ ...config(), method: 'PUT' })) }));
 vi.mock('@/components/shared/SapF4PickerButton', async original => ({ ...await original<typeof import('@/components/shared/SapF4PickerButton')>(), SapF4PickerButton: ({ field, onSelect }: { field: string; onSelect: (code: string, text: string) => void }) => <button onClick={() => onSelect('3750CI', 'Civil')}>Choose {field}</button> }));
 afterEach(() => { cleanup(); fixture.plant = '3750'; fixture.maintenance = '3751'; });
-async function open() {
- render(<TooltipProvider><MemoryRouter initialEntries={['/work-orders/42']}><Routes><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /><Route path="/notifications/:notificationNumber/display" element={<div>Notification display destination</div>} /></Routes></MemoryRouter></TooltipProvider>);
- await waitFor(() => expect(screen.getByLabelText('Description')).toHaveValue('Paired fields order'));
+async function open(path = '/work-orders/42') {
+ render(<TooltipProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber/display" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /><Route path="/notifications/:notificationNumber/display" element={<div>Notification display destination</div>} /></Routes></MemoryRouter></TooltipProvider>);
+ await waitFor(() => expect(screen.getByRole('group', { name: 'Planner Group / Planning Plant' })).toBeInTheDocument());
  return screen.getByRole('region', { name: 'Person responsible' });
 }
 it('retains distinct plant values and existing manual and work center search bindings', async () => {
@@ -41,6 +41,25 @@ it('retains distinct plant values and existing manual and work center search bin
  expect(within(work).getByLabelText('Maintenance Plant')).toHaveValue('3753');
  expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3752');
 });
+it.each([['/work-orders/create', false], ['/work-orders/42/display', true]])('shares the paired Person responsible layout in %s', async (path, display) => {
+ const card = await open(path);
+ expect(within(card).getByRole('group', { name: 'Planner Group / Planning Plant' })).toBeInTheDocument();
+ expect(within(card).getByRole('group', { name: 'Work Centre / Plant' })).toBeInTheDocument();
+ const plant = within(card).getByLabelText('Work Center Plant', { exact: true });
+ expect(plant).toBeInTheDocument();
+ expect(plant).toHaveValue(display ? '9999' : '');
+ if (display) expect(plant).toBeDisabled();
+ else {
+   expect(plant).toBeEnabled();
+   fireEvent.change(plant, { target: { value: '3752' } });
+   expect(plant).toHaveValue('3752');
+ }
+ const notification = within(card).getByLabelText('Notification Number');
+ expect(notification.closest('.work-order-field')).toHaveClass('work-order-notification-field');
+ expect(notification).toHaveValue(display ? '110000000518' : '');
+ if (display) expect(notification.parentElement).toHaveClass('work-order-notification-value');
+});
+
 it.each(['', 'ZZZZ'])('retains Planning Plant blanks and existing Maintenance Plant defaulting', async value => {
  fixture.plant = value; fixture.maintenance = value;
  const card = await open();

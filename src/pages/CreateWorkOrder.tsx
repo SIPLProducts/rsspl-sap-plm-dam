@@ -1287,7 +1287,7 @@ const CreateWorkOrder = () => {
     <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !(isEditMode && !isDisplayMode) && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       // Change presentation only: hide Plant while retaining VAWRK values, defaults and SAP mappings.
       if (section.key === 'sap-person' && isEditMode && !isDisplayMode && slot.aliases.includes('VAWRK')) return null;
-      if (section.key === 'sap-person' && isEditMode && !isDisplayMode && index < 4) {
+      if (section.key === 'sap-person' && index < 4) {
         if (index % 2) return null;
         const pairLabel = index === 0 ? 'Planner Group / Planning Plant' : 'Work Centre / Plant';
         const required = section.slots.slice(index, index + 2).some(item => fieldForAliases(item.aliases)?.required);
