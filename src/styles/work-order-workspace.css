@@ -713,7 +713,8 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
 }
 @media (min-width: 1024px) {
   .work-order-mode-change .work-order-person-compact-pair {
-    --pair-box-width: max(0px, calc((100% - 1rem) / 2 - 7rem - .375rem));
+    /* Keep the four value controls compact instead of growing with the card. */
+    --pair-box-width: 92px;
   }
 }
 @media (max-width: 640px) {
