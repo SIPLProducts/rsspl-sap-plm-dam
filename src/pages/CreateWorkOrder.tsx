@@ -1290,14 +1290,10 @@ const CreateWorkOrder = () => {
         const pairLabel = index === 0 ? 'Planner Group / Planning Plant' : 'Work Centre / Plant';
         const required = section.slots.slice(index, index + 2).some(item => fieldForAliases(item.aliases)?.required);
         return <div key={`${section.key}-pair-${index}`} role="group" aria-label={pairLabel} className="work-order-person-compact-pair">
-          <div className="work-order-person-pair-first">
-            <span aria-hidden="true" className="work-order-person-pair-label">{pairLabel}{required ? ' *' : ''}</span>
-            {renderSapSlot(section, slot, index)}
-          </div>
-          <div className="work-order-person-pair-second">
-            <span aria-hidden="true" className="work-order-person-pair-separator">/</span>
-            {renderSapSlot(section, section.slots[index + 1], index + 1)}
-          </div>
+          <span aria-hidden="true" className="work-order-person-pair-label">{pairLabel}{required ? ' *' : ''}</span>
+          <div className="work-order-person-pair-field">{renderSapSlot(section, slot, index)}</div>
+          <span aria-hidden="true" className="work-order-person-pair-separator">/</span>
+          <div className="work-order-person-pair-field">{renderSapSlot(section, section.slots[index + 1], index + 1)}</div>
         </div>;
       }
       return renderSapSlot(section, slot, index);
