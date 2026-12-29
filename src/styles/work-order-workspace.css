@@ -539,6 +539,16 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   line-height: 1.4;
 }
 
+/* Change/Display summary readability: only field labels and values grow. */
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts dt {
+  font-size: .9375rem;
+  line-height: 1.25rem;
+}
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts dd {
+  font-size: .875rem;
+  line-height: 1.125rem;
+}
+
 /* Change/Display headers: aligned summary rows and side-by-side status fields. */
 .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading {
   display: grid;
