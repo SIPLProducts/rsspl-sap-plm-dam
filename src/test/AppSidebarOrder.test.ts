@@ -5,6 +5,7 @@ import { hasAccess } from '@/lib/roles';
 
 const notificationUrls = ['/notifications', '/notifications/create', '/notifications/edit', '/notifications/display'];
 const workOrderUrls = ['/work-orders', '/work-orders/create', '/work-orders/edit', '/work-orders/display'];
+const confirmationUrls = ['/order-confirmation', '/order-confirmation/display', '/order-confirmation/cancel'];
 
 const operations = () => {
   const section = navSections.find(item => item.label === 'Operations');
@@ -43,5 +44,31 @@ describe('Operations sidebar order', () => {
     const groups = getRoleScreenGroups();
     expect(groups.find(group => group.label === 'Notifications')?.screens.map(screen => screen.key)).toEqual(notificationUrls);
     expect(groups.find(group => group.label === 'Work Orders')?.screens.map(screen => screen.key)).toEqual(workOrderUrls);
+  });
+
+  it('lists all three existing screens under Confirmations', () => {
+    const item = operations().items.find(entry => entry.title === 'Confirmations');
+    expect(item?.url).toBe('/order-confirmation');
+    expect(item?.children?.map(child => child.title)).toEqual(['Order Confirmation', 'Display', 'Cancel Confirmation']);
+    expect(item?.children?.map(child => child.url)).toEqual(confirmationUrls);
+    expect(item?.children?.[0].match('/order-confirmation')).toBe(true);
+    expect(item?.children?.[0].match('/order-confirmation/display')).toBe(false);
+    expect(item?.children?.[1].match('/order-confirmation/display')).toBe(true);
+    expect(item?.children?.[2].match('/order-confirmation/cancel')).toBe(true);
+  });
+
+  it('keeps Confirmation role access unchanged', () => {
+    for (const role of ['ADMIN', 'PLANNER', 'TECHNICIAN', 'VIEWER'] as const) {
+      confirmationUrls.forEach(url => expect(hasAccess(url, role)).toBe(true));
+    }
+    for (const role of ['PRODUCTION_USER', 'PROCUREMENT_USER'] as const) {
+      confirmationUrls.forEach(url => expect(hasAccess(url, role)).toBe(false));
+    }
+  });
+
+  it('derives the Confirmations User Management group from the same three routes', () => {
+    const screens = getRoleScreenList().filter(screen => confirmationUrls.includes(screen.key));
+    expect(screens.map(screen => screen.key)).toEqual(confirmationUrls);
+    expect(getRoleScreenGroups().find(group => group.label === 'Confirmations')?.screens.map(screen => screen.key)).toEqual(confirmationUrls);
   });
 });

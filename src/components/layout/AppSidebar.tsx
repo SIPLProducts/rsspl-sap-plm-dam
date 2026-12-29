@@ -49,6 +49,7 @@ const calibrationChildren: NavChild[] = [
 ];
 
 const orderConfirmationChildren: NavChild[] = [
+  { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList, match: p => p === '/order-confirmation' || p === '/order-confirmation/' },
   { title: 'Display', url: '/order-confirmation/display', icon: FileText, match: p => p === '/order-confirmation/display' },
   { title: 'Cancel Confirmation', url: '/order-confirmation/cancel', icon: XCircle, match: p => p === '/order-confirmation/cancel' },
 ];
@@ -101,7 +102,7 @@ export const navSections: NavSection[] = [
     { title: 'Notifications', url: '/notifications', icon: Bell, children: notificationChildren },
     { title: 'Work Orders', url: '/work-orders', icon: Wrench, children: workOrderChildren },
     { title: 'Calibration', url: '/calibration', icon: Gauge, children: calibrationChildren },
-    { title: 'Order Confirmation', url: '/order-confirmation', icon: ClipboardList, children: orderConfirmationChildren },
+    { title: 'Confirmations', url: '/order-confirmation', icon: ClipboardList, children: orderConfirmationChildren },
     { title: 'Measuring Documents', url: '/measuring-documents', icon: FileText },
   ] },
   { label: 'Inventory', icon: Archive, items: [
