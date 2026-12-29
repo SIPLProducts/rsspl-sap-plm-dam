@@ -71,7 +71,7 @@ Deno.test(`offline login with saved ${saved.join(' + ')} forwards exact ${endpoi
     if (address.origin === 'http://qas-test.invalid' && address.pathname === '/rest/v1/sap_middleware_settings') return json([{
       middleware_url: 'http://middleware-test.invalid', proxy_secret: 'test-only',
     }]);
-    if (address.href === 'http://middleware-test.invalid/proxy') return json({ status: 200, body: JSON.stringify({ USER: 'LOCALTEST', STATUS: 'ACTIVE', PLANTS: [] }) });
+    if (address.href === 'http://middleware-test.invalid/proxy') return json({ status: 200, body: JSON.stringify({ USER: 'LOCALTEST', STATUS: 'ACTIVE', PLANTS: [{ ROLES: [{ ROLE: 'ADMIN' }] }] }) });
     throw new Error('Unexpected outbound request');
   };
   try {
@@ -100,4 +100,83 @@ for (const name of ['demo-admin-session', 'sharvi-ai']) {
     const response = await callback(new Request(`http://localhost/${name}`, { method: 'OPTIONS' }));
     assert(response.status === 200 && response.headers.get('Access-Control-Allow-Origin') === '*', 'Worker CORS changed');
   });
+}
+Deno.test('offline login reports the current contract and readable settings', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([]);
+  try {
+    const result = await (await handler(request({ probe: true }))).json();
+    assert(result.service === 'sap-login' && result.contract === 3, 'Stale login contract');
+    assert(result.settings.readable === true, 'Settings probe failed');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+Deno.test('offline non-admin SAP login returns a normal application session without replaying SAP', async () => {
+  const originalFetch = globalThis.fetch;
+  let sapCalls = 0;
+  let metadata;
+  globalThis.fetch = async (url, options) => {
+    const address = new URL(String(url));
+    if (address.pathname === '/rest/v1/sap_api_configs') return Response.json([{ status: 'Active', method: 'POST', endpoint_path: '/pr/login/login', body_template: '{"LOGIN":{}}' }]);
+    if (address.pathname === '/rest/v1/sap_systems') return Response.json([{ is_active: true, base_url: 'http://sap-test.invalid' }]);
+    if (address.pathname === '/rest/v1/sap_middleware_settings') return Response.json([{ middleware_url: 'http://middleware-test.invalid' }]);
+    if (address.href === 'http://middleware-test.invalid/proxy') {
+      sapCalls++;
+      return Response.json({ status: 200, body: JSON.stringify({ USER: 'ENGINEER1', STATUS: 'ACTIVE', PLANTS: [{ ROLES: [{ ROLE: 'ENGINEER', ACTIVITIES: ['USER_MANAGEMENT'] }] }] }) });
+    }
+    if (address.pathname === '/auth/v1/admin/users' && options?.method === 'GET') return Response.json({ users: [] });
+    if (address.pathname === '/auth/v1/admin/users' && options?.method === 'POST') {
+      metadata = JSON.parse(options.body).app_metadata;
+      return Response.json({ id: 'offline-user', app_metadata: metadata });
+    }
+    if (address.pathname === '/rest/v1/user_roles') return Response.json([]);
+    if (address.pathname === '/auth/v1/token') return Response.json({ access_token: 'offline-access', refresh_token: 'offline-refresh', token_type: 'bearer', expires_in: 3600, user: { id: 'offline-user' } });
+    throw new Error('Unexpected non-admin service request');
+  };
+  try {
+    const result = await (await handler(request({ user: 'ENGINEER1', password: 'test-only' }))).json();
+    assert(result.appSession?.access_token === 'offline-access' && result.appSession?.refresh_token === 'offline-refresh', 'Non-admin application session missing');
+    assert(metadata.sapUser === 'ENGINEER1' && metadata.sapRoles[0] === 'ENGINEER', 'Verified SAP metadata lost');
+    assert(sapCalls === 1, 'SAP login replayed');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+let roleHandler;
+Deno.serve = callback => { roleHandler = callback; return { finished: Promise.resolve() }; };
+try { await import('./functions/user-management-roles/index.ts'); }
+finally { Deno.serve = originalServe; }
+assert(typeof roleHandler === 'function', 'Role worker not registered');
+const roleRequest = (body, authorized = true) => new Request('http://localhost/user-management-roles', {
+  method: 'POST', headers: { 'Content-Type': 'application/json', ...(authorized ? { Authorization: 'Bearer offline-test-token' } : {}) }, body: JSON.stringify(body),
+});
+Deno.test('offline role service retains preflight and rejects missing authorization', async () => {
+  const preflight = await roleHandler(new Request('http://localhost/user-management-roles', { method: 'OPTIONS' }));
+  assert(preflight.status === 200 && preflight.headers.get('Access-Control-Allow-Origin') === '*', 'Role CORS lost');
+  assert((await roleHandler(roleRequest({ action: 'list' }, false))).status === 401, 'Unauthenticated role read allowed');
+});
+for (const assigned of [true, false]) {
+  for (const action of ['list', 'upsert', 'delete']) {
+    Deno.test(`offline role ${action} preserves verified ${assigned ? 'assigned' : 'unassigned'} role access`, async () => {
+      const originalFetch = globalThis.fetch;
+      let writes = 0;
+      const roles = [{ id: 'role-test', code: 'ENGINEER', name: 'Engineer', permissions: { '/user-management': ['view'] } }];
+      globalThis.fetch = async (url, options) => {
+        const address = new URL(String(url));
+        if (address.pathname === '/auth/v1/user') return Response.json({ id: 'offline-user', app_metadata: { sapUser: 'ENGINEER1', sapRoles: [assigned ? 'ENGINEER' : 'OTHER'], sapActivities: [] } });
+        if (address.pathname === '/rest/v1/um_roles') {
+          if (options?.method === 'GET') return Response.json(roles);
+          writes++;
+          return options?.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(roles[0]);
+        }
+        throw new Error('Unexpected role service request');
+      };
+      try {
+        const body = action === 'upsert' ? { action, role: roles[0] } : action === 'delete' ? { action, code: 'ENGINEER' } : { action };
+        const response = await roleHandler(roleRequest(body));
+        assert(response.status === (action === 'list' || assigned ? 200 : 403), 'Role authorization changed');
+        assert(writes === (action !== 'list' && assigned ? 1 : 0), 'Forbidden or duplicate role write');
+        if (action === 'list') assert((await response.json()).roles[0].code === 'ENGINEER', 'Role list lost');
+      } finally { globalThis.fetch = originalFetch; }
+    });
+  }
 }

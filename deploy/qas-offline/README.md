@@ -4,15 +4,17 @@ This is **self-hosted QAS deployment material**, not a change to the running Lov
 
 ## Login address and this update
 
+The refreshed package includes `sap-login` **contract 3** and the new `user-management-roles` service for server-verified non-admin role reads and changes. No database migration is added by this package.
+
 SAP ABAP confirmed `/pr/login/login` for Login and User Management. The login service uses an active POST `/pr/login/login` row with a `LOGIN` request template; a saved `/dam/login/login` row is used only when no `/pr` row exists. A failed request is never replayed against the other address.
 
 This build of `sap-login` also (1) reports a failed settings read as such instead of "No active Login API", (2) says how many APIs it read from its database, and (3) answers a version check that API Settings shows as "Login service is up to date". An older copy on QAS shows as "older than this app".
 
-To install it, back up and replace **only `volumes/functions/sap-login/index.ts`** with `deploy/qas-offline/functions/sap-login/index.ts`, then restart the QAS `functions` service from the existing Compose directory. The router, jose, `demo-admin-session` and `sharvi-ai` files are unchanged since the previous package. See `deploy/qas/README.md` for the full QAS deployment order.
+For an existing installation with the bundled jose router already working, back up and replace **only `volumes/functions/sap-login/index.ts`** and add **`volumes/functions/user-management-roles/index.ts`** from their matching `deploy/qas-offline/functions/` directories, then restart the QAS `functions` service. Leave the existing router, jose, Compose and environment unchanged. See `deploy/qas/README.md` for the full QAS deployment order.
 
 ## What is fixed locally
 
-The repository contains standalone bundles for `sap-login`, `demo-admin-session`, `sharvi-ai`, and the complete `jose` JWT library. They have **no external module imports**. The build pins library versions in `package.json` and `bun.lock`, includes their transitive dependencies and license notices, and records SHA-256 checksums in `manifest.json`.
+The repository contains standalone bundles for `sap-login`, `user-management-roles`, `demo-admin-session`, `sharvi-ai`, and the complete `jose` JWT library. They have **no external module imports**. The build pins library versions in `package.json` and `bun.lock`, includes their transitive dependencies and license notices, and records SHA-256 checksums in `manifest.json`.
 
 The supplied QAS router imports `jsr:@panva/jose@6` on its first line, matching the failed metadata download in the logs. Your Compose section uses `supabase/edge-runtime:v1.76.2`, container `dam-qas-edge-functions`, a common functions mount, and a separate `main/events` worker. The actual server files are not stored here. The repository's root Compose file is for DAM middleware, **not** the self-hosted backend; do not replace either Compose stack with an invented template.
 
@@ -35,7 +37,7 @@ The offline tests start Deno with an empty cache, `--no-remote`, `--no-npm`, `--
 
 `sharvi-ai` uses the built-in `Deno.serve` adapter only in its generated bundle; its current `serve(handler)` invocation retains port 8000. Its business AI request still needs access to the AI service. Likewise login needs access to QAS's database/API and internal SAP middleware. Offline dependency loading does not mean those services can be disconnected.
 
-Local results: 21 offline worker/router tests, three staging/orchestration checks and 21 focused login/User Management regressions passed. The real preview login screen was also tested against the bundled handler with controlled settings and SAP replies: invalid password was rejected, valid input reached the dashboard with the expected user/plant/role, with no page errors or live SAP writes. Independent code review found no retained defects. Neither QAS nor Production was deployed or modified.
+Run the offline suite for the current package; it checks login contract 3, non-admin application sessions, role read/write authorization, worker startup, JWT validation and staged checksums. The real preview login screen was also tested against the bundled handler with controlled settings and SAP replies: invalid password was rejected, valid input reached the dashboard with the expected user/plant/role, with no page errors or live SAP writes. Independent code review found no retained defects. Neither QAS nor Production was deployed or modified.
 
 ## Stage using your actual QAS router
 
@@ -56,9 +58,9 @@ Expected diff: **only the jose import**. `diff` normally returns 1 for that diff
 
 ## Target-runtime check before installing
 
-Keep the supplied `supabase/edge-runtime:v1.76.2` image, `./volumes/functions:/home/deno/functions:z` mount, `deno-cache:/root/.cache/deno` volume, existing `api-gw` dependency and 9000-port health check. **Keep `--event-worker /home/deno/functions/main/events`**, `--main-service /home/deno/functions/main`, and the 150000ms idle timeout. No Compose correction is needed for the bundled jose path. The cache may remain but these four bundles do not rely on it. Check `main/events` and its helpers for additional imports; the staging audit includes the entire main directory. Confirm `deno.jsonc` does not remap the new relative import or bundles. Preserve existing environment, gateway JWT/API-key policy, resource limits, ports, health checks and user.
+Keep the supplied `supabase/edge-runtime:v1.76.2` image, `./volumes/functions:/home/deno/functions:z` mount, `deno-cache:/root/.cache/deno` volume, existing `api-gw` dependency and 9000-port health check. **Keep `--event-worker /home/deno/functions/main/events`**, `--main-service /home/deno/functions/main`, and the 150000ms idle timeout. No Compose correction is needed for the bundled jose path. The cache may remain but these five artifacts do not rely on it. Check `main/events` and its helpers for additional imports; the staging audit includes the entire main directory. Confirm `deno.jsonc` does not remap the new relative import or bundles. Preserve existing environment, gateway JWT/API-key policy, resource limits, ports, health checks and user.
 
-For a cold offline check on a **local Docker development machine**, preload the exact image while internet is available, then run the helper against your staged actual main directory (including `events`). It creates a disposable container with `--network=none`, no host ports, read-only staged files, fake keys and no shared Deno cache. It tests main/event startup, login validation, all three workers' preflight and missing-auth rejection, then removes only its own container.
+For a cold offline check on a **local Docker development machine**, preload the exact image while internet is available, then run the helper against your staged actual main directory (including `events`). It creates a disposable container with `--network=none`, no host ports, read-only staged files, fake keys and no shared Deno cache. It tests main/event startup, login validation, all four workers' preflight and missing-auth rejection, then removes only its own container.
 
 ```bash
 # Development machine only; image download is not needed on QAS if already present.
@@ -79,7 +81,7 @@ cd "$QAS_DOCKER_DIR"
 docker compose ps functions
 umask 077
 export QAS_BACKUP="$(mktemp -d /tmp/dam-qas-backup.XXXXXX)"
-for name in main sap-login demo-admin-session sharvi-ai _vendor; do
+for name in main sap-login user-management-roles demo-admin-session sharvi-ai _vendor; do
   if test -d "volumes/functions/$name"; then
     cp -a "volumes/functions/$name" "$QAS_BACKUP/$name"
   fi
@@ -88,7 +90,7 @@ done
 cp "$QAS_STAGE/main/index.ts" volumes/functions/main/index.ts
 mkdir -p volumes/functions/_vendor
 cp "$QAS_STAGE/_vendor/jose.js" volumes/functions/_vendor/jose.js
-for name in sap-login demo-admin-session sharvi-ai; do
+for name in sap-login user-management-roles demo-admin-session sharvi-ai; do
   mkdir -p "volumes/functions/$name"
   cp "$QAS_STAGE/$name/index.ts" "volumes/functions/$name/index.ts"
 done
@@ -111,7 +113,7 @@ Your supplied common functions mount already includes `_vendor`; no additional v
 
 ## Rollback
 
-From the QAS backend directory, restore only the five directories from the private backup; for a directory absent from the backup, remove only the newly created directory of that same name. Review paths before any deletion. Then `docker compose restart functions` and recheck logs. Do not restart or replace the entire stack, modify the database, or touch Production.
+From the QAS backend directory, restore only the six directories from the private backup; for a directory absent from the backup, remove only the newly created directory of that same name. Review paths before any deletion. Then `docker compose restart functions` and recheck logs. Do not restart or replace the entire stack, modify the database, or touch Production.
 
 ## Remaining evidence needed
 

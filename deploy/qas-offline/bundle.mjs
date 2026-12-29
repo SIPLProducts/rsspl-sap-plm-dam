@@ -70,9 +70,9 @@ async function bundle(name, options, source) {
   };
 }
 await bundle('_vendor', { stdin: { contents: 'export * from "jose";', resolveDir: here, sourcefile: 'jose-entry.js' } });
-for (const name of ['sap-login', 'demo-admin-session', 'sharvi-ai']) {
+for (const name of ['sap-login', 'user-management-roles', 'demo-admin-session', 'sharvi-ai']) {
   const entry = path.join(root, 'supabase/functions', name, 'index.ts');
   await bundle(name, { entryPoints: [entry] }, await readFile(entry));
 }
 await writeFile(path.join(here, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log('Built four self-contained QAS artifacts; no external module imports remain.');
+console.log('Built five self-contained QAS artifacts; no external module imports remain.');

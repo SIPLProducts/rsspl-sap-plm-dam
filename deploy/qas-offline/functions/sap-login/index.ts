@@ -34,9 +34,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// node_modules/@supabase/supabase-js/dist/cors.cjs
+// deploy/qas-offline/node_modules/@supabase/supabase-js/dist/cors.cjs
 var require_cors = __commonJS({
-  "node_modules/@supabase/supabase-js/dist/cors.cjs"(exports) {
+  "deploy/qas-offline/node_modules/@supabase/supabase-js/dist/cors.cjs"(exports) {
     var SUPABASE_HEADERS = [
       "authorization",
       "x-client-info",
@@ -61,7 +61,7 @@ var require_cors = __commonJS({
   }
 });
 
-// node_modules/tslib/tslib.es6.mjs
+// deploy/qas-offline/node_modules/tslib/tslib.es6.mjs
 function __rest(s, e) {
   var t = {};
   for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
@@ -101,14 +101,14 @@ function __awaiter(thisArg, _arguments, P, generator) {
   });
 }
 var init_tslib_es6 = __esm({
-  "node_modules/tslib/tslib.es6.mjs"() {
+  "deploy/qas-offline/node_modules/tslib/tslib.es6.mjs"() {
   }
 });
 
-// node_modules/@supabase/functions-js/dist/module/helper.js
+// deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/helper.js
 var resolveFetch;
 var init_helper = __esm({
-  "node_modules/@supabase/functions-js/dist/module/helper.js"() {
+  "deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/helper.js"() {
     resolveFetch = (customFetch) => {
       if (customFetch) {
         return (...args) => customFetch(...args);
@@ -118,10 +118,10 @@ var init_helper = __esm({
   }
 });
 
-// node_modules/@supabase/functions-js/dist/module/types.js
+// deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/types.js
 var FunctionsError, FunctionsFetchError, FunctionsRelayError, FunctionsHttpError, FunctionRegion;
 var init_types = __esm({
-  "node_modules/@supabase/functions-js/dist/module/types.js"() {
+  "deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/types.js"() {
     FunctionsError = class extends Error {
       constructor(message, name = "FunctionsError", context) {
         super(message);
@@ -171,10 +171,10 @@ var init_types = __esm({
   }
 });
 
-// node_modules/@supabase/functions-js/dist/module/FunctionsClient.js
+// deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/FunctionsClient.js
 var FunctionsClient;
 var init_FunctionsClient = __esm({
-  "node_modules/@supabase/functions-js/dist/module/FunctionsClient.js"() {
+  "deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/FunctionsClient.js"() {
     init_tslib_es6();
     init_helper();
     init_types();
@@ -446,7 +446,7 @@ var init_FunctionsClient = __esm({
   }
 });
 
-// node_modules/@supabase/functions-js/dist/module/index.js
+// deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/index.js
 var module_exports = {};
 __export(module_exports, {
   FunctionRegion: () => FunctionRegion,
@@ -457,13 +457,13 @@ __export(module_exports, {
   FunctionsRelayError: () => FunctionsRelayError
 });
 var init_module = __esm({
-  "node_modules/@supabase/functions-js/dist/module/index.js"() {
+  "deploy/qas-offline/node_modules/@supabase/functions-js/dist/module/index.js"() {
     init_FunctionsClient();
     init_types();
   }
 });
 
-// node_modules/@supabase/postgrest-js/dist/index.mjs
+// deploy/qas-offline/node_modules/@supabase/postgrest-js/dist/index.mjs
 var dist_exports = {};
 __export(dist_exports, {
   PostgrestBuilder: () => PostgrestBuilder,
@@ -550,7 +550,7 @@ function _objectSpread2(e) {
 }
 var DEFAULT_MAX_RETRIES, getRetryDelay, RETRYABLE_STATUS_CODES, RETRYABLE_METHODS, PostgrestError, PostgrestBuilder, PostgrestTransformBuilder, PostgrestReservedCharsRegexp, PostgrestFilterBuilder, PostgrestQueryBuilder, PostgrestClient, src_default;
 var init_dist = __esm({
-  "node_modules/@supabase/postgrest-js/dist/index.mjs"() {
+  "deploy/qas-offline/node_modules/@supabase/postgrest-js/dist/index.mjs"() {
     DEFAULT_MAX_RETRIES = 3;
     getRetryDelay = (attemptIndex) => Math.min(1e3 * 2 ** attemptIndex, 3e4);
     RETRYABLE_STATUS_CODES = [520, 503];
@@ -5381,10 +5381,10 @@ ${cause.stack}`;
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js
 var WebSocketFactory, websocket_factory_default;
 var init_websocket_factory = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js"() {
     WebSocketFactory = class {
       /**
        * Static-only utility – prevent instantiation.
@@ -5499,18 +5499,18 @@ Suggested solution: ${env.workaround}`;
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/lib/version.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/version.js
 var version;
 var init_version = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/lib/version.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/version.js"() {
     version = "2.104.1";
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/lib/constants.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/constants.js
 var DEFAULT_VERSION, VSN_1_0_0, VSN_2_0_0, DEFAULT_VSN, DEFAULT_TIMEOUT, MAX_PUSH_BUFFER_SIZE, CHANNEL_STATES, CHANNEL_EVENTS, CONNECTION_STATE;
 var init_constants = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/lib/constants.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/constants.js"() {
     init_version();
     DEFAULT_VERSION = `realtime-js/${version}`;
     VSN_1_0_0 = "1.0.0";
@@ -5542,10 +5542,10 @@ var init_constants = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/lib/serializer.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/serializer.js
 var Serializer;
 var init_serializer = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/lib/serializer.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/serializer.js"() {
     Serializer = class {
       constructor(allowedMetadataKeys) {
         this.HEADER_LENGTH = 1;
@@ -5687,10 +5687,10 @@ var init_serializer = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/lib/transformers.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/transformers.js
 var PostgresTypes, convertChangeData, convertColumn, convertCell, noop, toBoolean, toNumber, toJson, toArray, toTimestampString, httpEndpointURL;
 var init_transformers = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/lib/transformers.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/lib/transformers.js"() {
     (function(PostgresTypes2) {
       PostgresTypes2["abstime"] = "abstime";
       PostgresTypes2["bool"] = "bool";
@@ -5854,10 +5854,10 @@ var init_transformers = __esm({
   }
 });
 
-// node_modules/@supabase/phoenix/priv/static/phoenix.mjs
+// deploy/qas-offline/node_modules/@supabase/phoenix/priv/static/phoenix.mjs
 var closure, globalSelf, phxWindow, global2, DEFAULT_VSN2, DEFAULT_TIMEOUT2, WS_CLOSE_NORMAL, MAX_LONGPOLL_BATCH_SIZE, SOCKET_STATES, CHANNEL_STATES2, CHANNEL_EVENTS2, TRANSPORTS, XHR_STATES, AUTH_TOKEN_PREFIX, Push, Timer, Channel, Ajax, arrayBufferToBase64, LongPoll, Presence, serializer_default, Socket;
 var init_phoenix = __esm({
-  "node_modules/@supabase/phoenix/priv/static/phoenix.mjs"() {
+  "deploy/qas-offline/node_modules/@supabase/phoenix/priv/static/phoenix.mjs"() {
     closure = (value) => {
       if (typeof value === "function") {
         return (
@@ -7668,7 +7668,7 @@ var init_phoenix = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js
 function transformState(presences) {
   return presences.metas.map((presence) => {
     presence["presence_ref"] = presence["phx_ref"];
@@ -7688,7 +7688,7 @@ function parseCurrentPresences(currentPresences) {
 }
 var PresenceAdapter;
 var init_presenceAdapter = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js"() {
     init_phoenix();
     PresenceAdapter = class _PresenceAdapter {
       constructor(channel, opts) {
@@ -7764,10 +7764,10 @@ var init_presenceAdapter = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js
 var REALTIME_PRESENCE_LISTEN_EVENTS, RealtimePresence;
 var init_RealtimePresence = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js"() {
     init_presenceAdapter();
     (function(REALTIME_PRESENCE_LISTEN_EVENTS2) {
       REALTIME_PRESENCE_LISTEN_EVENTS2["SYNC"] = "sync";
@@ -7803,7 +7803,7 @@ var init_RealtimePresence = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js
 function phoenixChannelParams(options) {
   return {
     config: Object.assign({
@@ -7815,7 +7815,7 @@ function phoenixChannelParams(options) {
 }
 var ChannelAdapter;
 var init_channelAdapter = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js"() {
     init_constants();
     ChannelAdapter = class {
       constructor(socket, topic, params) {
@@ -7908,10 +7908,10 @@ var init_channelAdapter = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js
 var REALTIME_POSTGRES_CHANGES_LISTEN_EVENT, REALTIME_LISTEN_TYPES, REALTIME_SUBSCRIBE_STATES, REALTIME_CHANNEL_STATES, RealtimeChannel;
 var init_RealtimeChannel = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js"() {
     init_constants();
     init_RealtimePresence();
     init_transformers();
@@ -8589,10 +8589,10 @@ var init_RealtimeChannel = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js
 var SocketAdapter;
 var init_socketAdapter = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js"() {
     init_phoenix();
     init_constants();
     SocketAdapter = class {
@@ -8705,10 +8705,10 @@ var init_socketAdapter = __esm({
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js
 var CONNECTION_TIMEOUTS, RECONNECT_INTERVALS, DEFAULT_RECONNECT_FALLBACK, WORKER_SCRIPT, RealtimeClient;
 var init_RealtimeClient = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js"() {
     init_websocket_factory();
     init_constants();
     init_serializer();
@@ -9306,7 +9306,7 @@ Option 2: Install and provide the "ws" package:
   }
 });
 
-// node_modules/@supabase/realtime-js/dist/module/index.js
+// deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/index.js
 var module_exports2 = {};
 __export(module_exports2, {
   REALTIME_CHANNEL_STATES: () => REALTIME_CHANNEL_STATES,
@@ -9320,7 +9320,7 @@ __export(module_exports2, {
   WebSocketFactory: () => websocket_factory_default
 });
 var init_module2 = __esm({
-  "node_modules/@supabase/realtime-js/dist/module/index.js"() {
+  "deploy/qas-offline/node_modules/@supabase/realtime-js/dist/module/index.js"() {
     init_RealtimeClient();
     init_RealtimeChannel();
     init_RealtimePresence();
@@ -9328,7 +9328,7 @@ var init_module2 = __esm({
   }
 });
 
-// node_modules/iceberg-js/dist/index.mjs
+// deploy/qas-offline/node_modules/iceberg-js/dist/index.mjs
 function buildUrl(baseUrl, path, query) {
   const url = new URL(path, baseUrl);
   if (query) {
@@ -9404,7 +9404,7 @@ function namespaceToPath2(namespace) {
 }
 var IcebergError, NamespaceOperations, TableOperations, IcebergRestCatalog;
 var init_dist2 = __esm({
-  "node_modules/iceberg-js/dist/index.mjs"() {
+  "deploy/qas-offline/node_modules/iceberg-js/dist/index.mjs"() {
     IcebergError = class extends Error {
       constructor(message, opts) {
         super(message);
@@ -9866,7 +9866,7 @@ var init_dist2 = __esm({
   }
 });
 
-// node_modules/@supabase/storage-js/dist/index.mjs
+// deploy/qas-offline/node_modules/@supabase/storage-js/dist/index.mjs
 var dist_exports2 = {};
 __export(dist_exports2, {
   StorageAnalyticsClient: () => StorageAnalyticsClient,
@@ -9991,7 +9991,7 @@ function createFetchApi(namespace = "storage") {
 }
 var StorageError, StorageApiError, StorageUnknownError, StorageVectorsError, StorageVectorsApiError, StorageVectorsUnknownError, StorageVectorsErrorCode, resolveFetch2, isPlainObject, recursiveToCamel, isValidBucketName, _getErrorMessage, handleError, _getRequestParams, defaultApi, get, post, put, head, remove, vectorsApi, BaseApiClient, StreamDownloadBuilder, _Symbol$toStringTag, BlobDownloadBuilder, DEFAULT_SEARCH_OPTIONS, DEFAULT_FILE_OPTIONS, StorageFileApi, version2, DEFAULT_HEADERS, StorageBucketApi, StorageAnalyticsClient, VectorIndexApi, VectorDataApi, VectorBucketApi, StorageVectorsClient, VectorBucketScope, VectorIndexScope, StorageClient;
 var init_dist3 = __esm({
-  "node_modules/@supabase/storage-js/dist/index.mjs"() {
+  "deploy/qas-offline/node_modules/@supabase/storage-js/dist/index.mjs"() {
     init_dist2();
     StorageError = class extends Error {
       constructor(message, namespace = "storage", status, statusCode) {
@@ -12510,18 +12510,18 @@ var init_dist3 = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/version.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/version.js
 var version3;
 var init_version2 = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/version.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/version.js"() {
     version3 = "2.104.1";
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/constants.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/constants.js
 var AUTO_REFRESH_TICK_DURATION_MS, AUTO_REFRESH_TICK_THRESHOLD, EXPIRY_MARGIN_MS, GOTRUE_URL, STORAGE_KEY, DEFAULT_HEADERS2, API_VERSION_HEADER_NAME, API_VERSIONS, BASE64URL_REGEX, JWKS_TTL;
 var init_constants2 = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/constants.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/constants.js"() {
     init_version2();
     AUTO_REFRESH_TICK_DURATION_MS = 30 * 1e3;
     AUTO_REFRESH_TICK_THRESHOLD = 3;
@@ -12541,7 +12541,7 @@ var init_constants2 = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/errors.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/errors.js
 function isAuthError(error) {
   return typeof error === "object" && error !== null && "__isAuthError" in error;
 }
@@ -12565,7 +12565,7 @@ function isAuthWeakPasswordError(error) {
 }
 var AuthError, AuthApiError, AuthUnknownError, CustomAuthError, AuthSessionMissingError, AuthInvalidTokenResponseError, AuthInvalidCredentialsError, AuthImplicitGrantRedirectError, AuthPKCEGrantCodeExchangeError, AuthPKCECodeVerifierMissingError, AuthRetryableFetchError, AuthWeakPasswordError, AuthInvalidJwtError;
 var init_errors = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/errors.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/errors.js"() {
     AuthError = class extends Error {
       constructor(message, status, code) {
         super(message);
@@ -12667,7 +12667,7 @@ var init_errors = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/base64url.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/base64url.js
 function byteToBase64URL(byte, state, emit) {
   if (byte !== null) {
     state.queue = state.queue << 8 | byte;
@@ -12815,7 +12815,7 @@ function bytesToBase64URL(bytes) {
 }
 var TO_BASE64URL, IGNORE_BASE64URL, FROM_BASE64URL;
 var init_base64url = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/base64url.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/base64url.js"() {
     TO_BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".split("");
     IGNORE_BASE64URL = " 	\n\r=".split("");
     FROM_BASE64URL = (() => {
@@ -12834,7 +12834,7 @@ var init_base64url = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/helpers.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/helpers.js
 function expiresAt(expiresIn) {
   const timeNow = Math.round(Date.now() / 1e3);
   return timeNow + expiresIn;
@@ -13047,7 +13047,7 @@ function deepClone(obj) {
 }
 var isBrowser, localStorageWriteTests, supportsLocalStorage, resolveFetch3, looksLikeFetchResponse, setItemAsync, getItemAsync, removeItemAsync, Deferred, API_VERSION_REGEX, UUID_REGEX;
 var init_helpers = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/helpers.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/helpers.js"() {
     init_constants2();
     init_errors();
     init_base64url();
@@ -13124,7 +13124,7 @@ var init_helpers = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/fetch.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/fetch.js
 async function handleError2(error) {
   var _a;
   if (!looksLikeFetchResponse(error)) {
@@ -13251,7 +13251,7 @@ function hasSession(data) {
 }
 var _getErrorMessage2, NETWORK_ERROR_CODES, _getRequestParams2;
 var init_fetch = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/fetch.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/fetch.js"() {
     init_tslib_es6();
     init_constants2();
     init_helpers();
@@ -13270,18 +13270,18 @@ var init_fetch = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/types.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/types.js
 var SIGN_OUT_SCOPES;
 var init_types2 = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/types.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/types.js"() {
     SIGN_OUT_SCOPES = ["global", "local", "others"];
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js
 var GoTrueAdminApi;
 var init_GoTrueAdminApi = __esm({
-  "node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js"() {
     init_tslib_es6();
     init_fetch();
     init_helpers();
@@ -14312,7 +14312,7 @@ var init_GoTrueAdminApi = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/local-storage.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/local-storage.js
 function memoryLocalStorageAdapter(store = {}) {
   return {
     getItem: (key) => {
@@ -14327,11 +14327,11 @@ function memoryLocalStorageAdapter(store = {}) {
   };
 }
 var init_local_storage = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/local-storage.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/local-storage.js"() {
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/locks.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/locks.js
 async function navigatorLock(name, acquireTimeout, fn) {
   if (internals.debug) {
     console.log("@supabase/gotrue-js: navigatorLock: acquire lock", name, acquireTimeout);
@@ -14480,7 +14480,7 @@ async function processLock(name, acquireTimeout, fn) {
 }
 var internals, LockAcquireTimeoutError, NavigatorLockAcquireTimeoutError, ProcessLockAcquireTimeoutError, PROCESS_LOCKS;
 var init_locks = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/locks.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/locks.js"() {
     init_helpers();
     internals = {
       /**
@@ -14502,7 +14502,7 @@ var init_locks = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/polyfills.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/polyfills.js
 function polyfillGlobalThis() {
   if (typeof globalThis === "object")
     return;
@@ -14522,11 +14522,11 @@ function polyfillGlobalThis() {
   }
 }
 var init_polyfills = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/polyfills.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/polyfills.js"() {
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js
 function getAddress(address) {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
     throw new Error(`@supabase/auth-js: Address "${address}" is invalid.`);
@@ -14594,11 +14594,11 @@ Request ID: ${requestId}`;
 ${suffix}`;
 }
 var init_ethereum = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js"() {
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js
 function identifyRegistrationError({ error, options }) {
   var _a, _b, _c;
   const { publicKey } = options;
@@ -14747,7 +14747,7 @@ function identifyAuthenticationError({ error, options }) {
 }
 var WebAuthnError, WebAuthnUnknownError;
 var init_webauthn_errors = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js"() {
     init_webauthn();
     WebAuthnError = class extends Error {
       constructor({ message, code, cause, name }) {
@@ -14772,7 +14772,7 @@ var init_webauthn_errors = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/lib/webauthn.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/webauthn.js
 function deserializeCredentialCreationOptions(options) {
   if (!options) {
     throw new Error("Credential creation options are required");
@@ -14982,7 +14982,7 @@ function mergeCredentialRequestOptions(baseOptions, overrides) {
 }
 var WebAuthnAbortService, webAuthnAbortService, DEFAULT_CREATION_OPTIONS, DEFAULT_REQUEST_OPTIONS, WebAuthnApi;
 var init_webauthn = __esm({
-  "node_modules/@supabase/auth-js/dist/module/lib/webauthn.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/lib/webauthn.js"() {
     init_tslib_es6();
     init_base64url();
     init_errors();
@@ -15305,13 +15305,13 @@ var init_webauthn = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/GoTrueClient.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/GoTrueClient.js
 async function lockNoOp(name, acquireTimeout, fn) {
   return await fn();
 }
 var DEFAULT_OPTIONS, GLOBAL_JWKS, GoTrueClient, GoTrueClient_default;
 var init_GoTrueClient = __esm({
-  "node_modules/@supabase/auth-js/dist/module/GoTrueClient.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/GoTrueClient.js"() {
     init_GoTrueAdminApi();
     init_constants2();
     init_errors();
@@ -19879,27 +19879,27 @@ var init_GoTrueClient = __esm({
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/AuthAdminApi.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/AuthAdminApi.js
 var AuthAdminApi, AuthAdminApi_default;
 var init_AuthAdminApi = __esm({
-  "node_modules/@supabase/auth-js/dist/module/AuthAdminApi.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/AuthAdminApi.js"() {
     init_GoTrueAdminApi();
     AuthAdminApi = GoTrueAdminApi;
     AuthAdminApi_default = AuthAdminApi;
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/AuthClient.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/AuthClient.js
 var AuthClient, AuthClient_default;
 var init_AuthClient = __esm({
-  "node_modules/@supabase/auth-js/dist/module/AuthClient.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/AuthClient.js"() {
     init_GoTrueClient();
     AuthClient = GoTrueClient_default;
     AuthClient_default = AuthClient;
   }
 });
 
-// node_modules/@supabase/auth-js/dist/module/index.js
+// deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/index.js
 var module_exports3 = {};
 __export(module_exports3, {
   AuthAdminApi: () => AuthAdminApi_default,
@@ -19933,7 +19933,7 @@ __export(module_exports3, {
   processLock: () => processLock
 });
 var init_module3 = __esm({
-  "node_modules/@supabase/auth-js/dist/module/index.js"() {
+  "deploy/qas-offline/node_modules/@supabase/auth-js/dist/module/index.js"() {
     init_GoTrueAdminApi();
     init_GoTrueClient();
     init_AuthAdminApi();
@@ -19944,9 +19944,9 @@ var init_module3 = __esm({
   }
 });
 
-// node_modules/@supabase/supabase-js/dist/index.cjs
+// deploy/qas-offline/node_modules/@supabase/supabase-js/dist/index.cjs
 var require_dist = __commonJS({
-  "node_modules/@supabase/supabase-js/dist/index.cjs"(exports) {
+  "deploy/qas-offline/node_modules/@supabase/supabase-js/dist/index.cjs"(exports) {
     var __supabase_functions_js = (init_module(), __toCommonJS(module_exports));
     var __supabase_postgrest_js = (init_dist(), __toCommonJS(dist_exports));
     var __supabase_realtime_js = (init_module2(), __toCommonJS(module_exports2));
@@ -20547,9 +20547,9 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/zod/v3/helpers/util.cjs
+// deploy/qas-offline/node_modules/zod/v3/helpers/util.cjs
 var require_util = __commonJS({
-  "node_modules/zod/v3/helpers/util.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/helpers/util.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getParsedType = exports.ZodParsedType = exports.objectUtil = exports.util = void 0;
@@ -20689,9 +20689,9 @@ var require_util = __commonJS({
   }
 });
 
-// node_modules/zod/v3/ZodError.cjs
+// deploy/qas-offline/node_modules/zod/v3/ZodError.cjs
 var require_ZodError = __commonJS({
-  "node_modules/zod/v3/ZodError.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/ZodError.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ZodError = exports.quotelessJson = exports.ZodIssueCode = void 0;
@@ -20817,9 +20817,9 @@ var require_ZodError = __commonJS({
   }
 });
 
-// node_modules/zod/v3/locales/en.cjs
+// deploy/qas-offline/node_modules/zod/v3/locales/en.cjs
 var require_en = __commonJS({
-  "node_modules/zod/v3/locales/en.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/locales/en.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ZodError_js_1 = require_ZodError();
@@ -20928,9 +20928,9 @@ var require_en = __commonJS({
   }
 });
 
-// node_modules/zod/v3/errors.cjs
+// deploy/qas-offline/node_modules/zod/v3/errors.cjs
 var require_errors = __commonJS({
-  "node_modules/zod/v3/errors.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/errors.cjs"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -20951,9 +20951,9 @@ var require_errors = __commonJS({
   }
 });
 
-// node_modules/zod/v3/helpers/parseUtil.cjs
+// deploy/qas-offline/node_modules/zod/v3/helpers/parseUtil.cjs
 var require_parseUtil = __commonJS({
-  "node_modules/zod/v3/helpers/parseUtil.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/helpers/parseUtil.cjs"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -21082,17 +21082,17 @@ var require_parseUtil = __commonJS({
   }
 });
 
-// node_modules/zod/v3/helpers/typeAliases.cjs
+// deploy/qas-offline/node_modules/zod/v3/helpers/typeAliases.cjs
 var require_typeAliases = __commonJS({
-  "node_modules/zod/v3/helpers/typeAliases.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/helpers/typeAliases.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
   }
 });
 
-// node_modules/zod/v3/helpers/errorUtil.cjs
+// deploy/qas-offline/node_modules/zod/v3/helpers/errorUtil.cjs
 var require_errorUtil = __commonJS({
-  "node_modules/zod/v3/helpers/errorUtil.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/helpers/errorUtil.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.errorUtil = void 0;
@@ -21104,9 +21104,9 @@ var require_errorUtil = __commonJS({
   }
 });
 
-// node_modules/zod/v3/types.cjs
+// deploy/qas-offline/node_modules/zod/v3/types.cjs
 var require_types = __commonJS({
-  "node_modules/zod/v3/types.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/types.cjs"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.discriminatedUnion = exports.date = exports.boolean = exports.bigint = exports.array = exports.any = exports.coerce = exports.ZodFirstPartyTypeKind = exports.late = exports.ZodSchema = exports.Schema = exports.ZodReadonly = exports.ZodPipeline = exports.ZodBranded = exports.BRAND = exports.ZodNaN = exports.ZodCatch = exports.ZodDefault = exports.ZodNullable = exports.ZodOptional = exports.ZodTransformer = exports.ZodEffects = exports.ZodPromise = exports.ZodNativeEnum = exports.ZodEnum = exports.ZodLiteral = exports.ZodLazy = exports.ZodFunction = exports.ZodSet = exports.ZodMap = exports.ZodRecord = exports.ZodTuple = exports.ZodIntersection = exports.ZodDiscriminatedUnion = exports.ZodUnion = exports.ZodObject = exports.ZodArray = exports.ZodVoid = exports.ZodNever = exports.ZodUnknown = exports.ZodAny = exports.ZodNull = exports.ZodUndefined = exports.ZodSymbol = exports.ZodDate = exports.ZodBoolean = exports.ZodBigInt = exports.ZodNumber = exports.ZodString = exports.ZodType = void 0;
@@ -24646,9 +24646,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/zod/v3/external.cjs
+// deploy/qas-offline/node_modules/zod/v3/external.cjs
 var require_external = __commonJS({
-  "node_modules/zod/v3/external.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/v3/external.cjs"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -24676,9 +24676,9 @@ var require_external = __commonJS({
   }
 });
 
-// node_modules/zod/index.cjs
+// deploy/qas-offline/node_modules/zod/index.cjs
 var require_zod = __commonJS({
-  "node_modules/zod/index.cjs"(exports) {
+  "deploy/qas-offline/node_modules/zod/index.cjs"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -24712,24 +24712,44 @@ var require_zod = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.z = void 0;
-    var z2 = __importStar(require_external());
-    exports.z = z2;
+    var z3 = __importStar(require_external());
+    exports.z = z3;
     __exportStar(require_external(), exports);
-    exports.default = z2;
+    exports.default = z3;
   }
 });
 
-// ../../supabase/functions/sap-login/index.ts
+// supabase/functions/sap-login/index.ts
 var import_cors = __toESM(require_cors(), 1);
 var import_supabase_js_2 = __toESM(require_dist(), 1);
+var import_npm_zod_32 = __toESM(require_zod(), 1);
+
+// supabase/functions/_shared/sapUserManagement.ts
 var import_npm_zod_3 = __toESM(require_zod(), 1);
-var Body = import_npm_zod_3.z.object({ user: import_npm_zod_3.z.string().trim().min(1).max(40), password: import_npm_zod_3.z.string().min(1).max(100) });
+var SapAppMetadata = import_npm_zod_3.z.object({
+  sapUser: import_npm_zod_3.z.string().min(1),
+  sapRoles: import_npm_zod_3.z.array(import_npm_zod_3.z.string()).default([]),
+  sapActivities: import_npm_zod_3.z.array(import_npm_zod_3.z.string()).default([])
+});
+var buildSapAppMetadata = (session) => ({
+  sapUser: session.user,
+  sapRoles: session.roles,
+  sapActivities: session.activities
+});
+async function sapAppEmail(user) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.trim().toUpperCase()));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `sap-${hex.slice(0, 40)}@plantwise.local`;
+}
+
+// supabase/functions/sap-login/index.ts
+var Body = import_npm_zod_32.z.object({ user: import_npm_zod_32.z.string().trim().min(1).max(40), password: import_npm_zod_32.z.string().min(1).max(100) });
 var RENDER_PROXY_URL = "https://mb21sapapis.onrender.com/proxy";
 var pick = (own, global3) => own && own.trim() ? own : global3 || "";
 var isLoginAddress = (r) => r.status === "Active" && String(r.method).toUpperCase() === "POST" && /\/(?:dam|pr)\/login\/login\/?(?:\?|$)/i.test(String(r.endpoint_path || "").trim());
 var hasLoginKey = (r) => /"LOGIN"\s*:/i.test(String(r.body_template || ""));
 var isConfirmedAddress = (r) => /\/pr\/login\/login/i.test(String(r.endpoint_path || ""));
-var CONTRACT = 2;
+var CONTRACT = 3;
 var readProblem = (label, error) => error ? `${label}: ${String(error.message || error.code || "could not be read").slice(0, 160)}` : "";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: import_cors.corsHeaders });
@@ -24795,7 +24815,48 @@ Deno.serve(async (req) => {
       }
     } catch {
     }
-    return json({ status, body });
+    let appSession;
+    try {
+      const parsedBody = JSON.parse(body);
+      const row = Array.isArray(parsedBody) ? parsedBody[0] : parsedBody;
+      const user = String(row?.USER ?? "").trim();
+      const active = String(row?.STATUS ?? "").trim().toUpperCase() === "ACTIVE";
+      const roles = /* @__PURE__ */ new Set();
+      const activities = /* @__PURE__ */ new Set();
+      for (const plant of Array.isArray(row?.PLANTS) ? row.PLANTS : []) {
+        for (const role of Array.isArray(plant?.ROLES) ? plant.ROLES : []) {
+          const code = String(role?.ROLE ?? "").trim().toUpperCase();
+          if (code) roles.add(code);
+          for (const activity of Array.isArray(role?.ACTIVITIES) ? role.ACTIVITIES : []) {
+            const value = String(typeof activity === "object" && activity ? activity.ACTIVITY : activity ?? "").trim().toUpperCase();
+            if (value) activities.add(value);
+          }
+        }
+      }
+      if (user && active && !roles.has("ADMIN")) {
+        const appPassword = crypto.randomUUID() + crypto.randomUUID();
+        const email = await sapAppEmail(user);
+        const appMetadata = buildSapAppMetadata({ user, roles: [...roles], activities: [...activities] });
+        const { data: list2 } = await db.auth.admin.listUsers({ page: 1, perPage: 1e3 });
+        const existing = list2?.users.find((u) => u.email === email);
+        let userId;
+        if (existing) {
+          userId = existing.id;
+          const { error: error2 } = await db.auth.admin.updateUserById(userId, { password: appPassword, app_metadata: appMetadata });
+          if (error2) throw error2;
+        } else {
+          const { data, error: error2 } = await db.auth.admin.createUser({ email, password: appPassword, email_confirm: true, app_metadata: appMetadata });
+          if (error2 || !data.user) throw error2 ?? new Error("No application user");
+          userId = data.user.id;
+        }
+        await db.from("user_roles").upsert({ user_id: userId, role: "user" }, { onConflict: "user_id,role", ignoreDuplicates: true });
+        const anon = (0, import_supabase_js_2.createClient)(dbUrl, Deno.env.get("SUPABASE_ANON_KEY"), { auth: { persistSession: false } });
+        const { data: signIn, error } = await anon.auth.signInWithPassword({ email, password: appPassword });
+        if (!error && signIn.session) appSession = { access_token: signIn.session.access_token, refresh_token: signIn.session.refresh_token };
+      }
+    } catch {
+    }
+    return json({ status, body, appSession });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Could not reach SAP." }, 502);
   }

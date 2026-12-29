@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +17,7 @@ test('all worker and JWT tests pass with empty Deno cache and network permission
     const result = spawnSync('deno', ['test', '--no-config', '--no-lock', '--no-npm', '--no-remote', '--cached-only',
       '--no-check', '--allow-env', `--allow-read=${staged}`, path.join(here, 'worker.test.mjs'), path.join(here, 'router.test.mjs')], {
       encoding: 'utf8', env: { PATH: process.env.PATH, HOME: cache, DENO_DIR: cache,
-        SUPABASE_URL: 'http://qas-test.invalid', SUPABASE_SERVICE_ROLE_KEY: 'local-test-only', SAP_MIDDLEWARE_URL: '',
+        SUPABASE_URL: 'http://qas-test.invalid', SUPABASE_ANON_KEY: 'offline-anon-test-only', SUPABASE_SERVICE_ROLE_KEY: 'local-test-only', SAP_MIDDLEWARE_URL: '',
         VERIFY_JWT: 'true', JWT_SECRET: 'local-test-only-not-a-real-key-32bytes', QAS_ROUTER_ROOT: staged },
     });
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
@@ -43,5 +44,22 @@ test('staging refuses an unexpected router instead of weakening security', () =>
     writeFileSync(path.join(temporary, 'index.ts'), "import * as jose from 'jsr:@panva/jose@5';");
     const result = spawnSync('python3', [path.join(here, 'prepare.py'), '--main-dir', temporary, '--output', path.join(temporary, 'stage')]);
     assert.notEqual(result.status, 0);
+  } finally { rmSync(temporary, { recursive: true, force: true }); }
+});
+test('manifest includes current login and role service sources with intact staged artifacts', () => {
+  const manifest = JSON.parse(readFileSync(path.join(here, 'manifest.json'), 'utf8'));
+  const temporary = mkdtempSync(path.join(tmpdir(), 'dam-qas-integrity-'));
+  const hash = content => createHash('sha256').update(content).digest('hex');
+  try {
+    const staged = path.join(temporary, 'functions');
+    const result = spawnSync('python3', [path.join(here, 'prepare.py'), '--main-dir', path.join(here, 'test-fixtures/main'), '--output', staged], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    for (const name of ['sap-login', 'user-management-roles']) {
+      const relative = `${name}/index.ts`;
+      assert.equal(manifest.files[relative].sourceSha256, hash(readFileSync(path.join(here, '../../supabase/functions', relative))));
+    }
+    for (const [relative, metadata] of Object.entries(manifest.files)) {
+      assert.equal(hash(readFileSync(path.join(staged, relative))), metadata.sha256);
+    }
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 });

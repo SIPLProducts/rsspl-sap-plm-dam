@@ -13,7 +13,7 @@ def run(*arguments, **options):
 
 def smoke(functions):
     functions = Path(functions).resolve()
-    for required in ['main/index.ts', 'main/events/index.ts', 'sap-login/index.ts', '_vendor/jose.js']:
+    for required in ['main/index.ts', 'main/events/index.ts', 'sap-login/index.ts', 'user-management-roles/index.ts', '_vendor/jose.js']:
         if not (functions / required).is_file():
             raise ValueError('Complete staged QAS main, including its actual event worker, is required.')
     key = 'offline-smoke-only-not-a-real-key-32bytes'
@@ -55,10 +55,10 @@ def smoke(functions):
             raise RuntimeError('Missing-authorization rejection failed.')
         if request('POST', 'sap-login') != 400:
             raise RuntimeError('Bundled SAP login failed its input-validation startup check.')
-        for name in ['sap-login', 'demo-admin-session', 'sharvi-ai']:
+        for name in ['sap-login', 'user-management-roles', 'demo-admin-session', 'sharvi-ai']:
             if request('OPTIONS', name) != 200:
                 raise RuntimeError(f'{name} failed to bootstrap offline.')
-        print('v1.76.2 main/event and all three bundled workers passed cold offline startup; missing authorization rejected. Real QAS login still requires QAS connectivity.')
+        print('v1.76.2 main/event and all four bundled workers passed cold offline startup; missing authorization rejected. Real QAS login still requires QAS connectivity.')
     finally:
         run('docker', 'rm', '-f', container)
 

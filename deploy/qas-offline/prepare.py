@@ -42,7 +42,7 @@ def prepare(main_dir, output):
         destination = output / 'main' / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(text)
-    for name in ['_vendor', 'sap-login', 'demo-admin-session', 'sharvi-ai']:
+    for name in ['_vendor', 'sap-login', 'user-management-roles', 'demo-admin-session', 'sharvi-ai']:
         shutil.copytree(HERE / 'functions' / name, output / name)
     shutil.copyfile(HERE / 'manifest.json', output / 'manifest.json')
     print('QAS update staged. Only the jose import changes in main; JWT policy and worker dispatch remain unchanged.')
