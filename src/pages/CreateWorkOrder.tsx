@@ -1350,15 +1350,17 @@ const CreateWorkOrder = () => {
   return (
     <div className={`work-order-screen work-order-modern min-w-0 space-y-3 ${isDisplayMode ? 'work-order-mode-display' : isEditMode ? 'work-order-mode-change' : 'work-order-mode-create'}`}>
       <div>
-      <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="work-order-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" role={isEditMode && !isDisplayMode ? 'region' : undefined} aria-label={isEditMode && !isDisplayMode ? 'Change Work Order header' : undefined}>
         <div className="min-w-0">
           <p className="work-order-kicker">{isDisplayMode ? 'Display Maintenance Order' : isEditMode ? 'Change Maintenance Order' : 'Create Maintenance Order'}</p>
           <h1><span className="work-order-number">{decodedOrderNumber || 'New'}</span>{String(headerValue('KTEXT') ?? '').trim() && <span className="work-order-title-text">{String(headerValue('KTEXT'))}</span>}</h1>
           {notificationPrefill?.NotificationNumber && <p className="text-xs text-muted-foreground">Pre-filled from Notification {notificationPrefill.NotificationNumber.replace(/^0+/, '') || notificationPrefill.NotificationNumber} — review and save to create the Work Order.</p>}
           <dl className="work-order-facts">
-            {[['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']].map(([label, key]) => {
+            {(isEditMode && !isDisplayMode
+              ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
+              : [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']]).map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
-              return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
+              return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
             })}
           </dl>
         </div>
