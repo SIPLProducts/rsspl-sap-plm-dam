@@ -1251,6 +1251,8 @@ const CreateWorkOrder = () => {
     <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
       // Organization presentation only; preserve PROCESS_GROUP data and mappings.
       if (slot.aliases.includes('PROCESS_GROUP')) return null;
+      // Control presentation only; retain NETWORK_PROFILE values and SAP mappings.
+      if (slot.aliases.includes('NETWORK_PROFILE')) return null;
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="flex flex-wrap items-center gap-2">
         {slot.kind !== 'radio' && <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>}
@@ -1290,7 +1292,10 @@ const CreateWorkOrder = () => {
         {lookupFeedback(draftKey)}
       </div>;
   };
-  const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
+  const renderSapSection = (section: typeof workOrderSapSections[number]) => {
+    // Control presentation only; retain the section and RSORD binding metadata.
+    if (section.key === 'sap-reservations') return null;
+    return section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !(isEditMode && !isDisplayMode) && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       // Change presentation only: hide Plant while retaining VAWRK values, defaults and SAP mappings.
@@ -1309,6 +1314,7 @@ const CreateWorkOrder = () => {
       return renderSapSlot(section, slot, index);
     })}</fieldset>
   </section>;
+  };
   const renderSapTable = (table: typeof workOrderSapTables[number]) => {
     const rowsRaw = pickByAliases(liveSource, table.aliases);
     const liveRows = sapTableRows(rowsRaw);
