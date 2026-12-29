@@ -160,11 +160,11 @@ const App = () => {
 
             {/* Notifications */}
             <Route path="/notifications" element={<Notifications />} />
-            <Route path="/notifications/create" element={<CreateNotification />} />
+            <Route path="/notifications/create" element={<CreateNotification key="notification-create" />} />
             <Route path="/notifications/edit" element={<NotificationNumberEntry mode="edit" />} />
             <Route path="/notifications/display" element={<NotificationNumberEntry mode="display" />} />
-            <Route path="/notifications/:notificationNumber/display" element={<CreateNotification />} />
-            <Route path="/notifications/:notificationNumber" element={<CreateNotification />} />
+            <Route path="/notifications/:notificationNumber/display" element={<CreateNotification key="notification-display" />} />
+            <Route path="/notifications/:notificationNumber" element={<CreateNotification key="notification-change" />} />
 
             {/* Calibration */}
             <Route path="/calibration" element={<Calibration />} />
