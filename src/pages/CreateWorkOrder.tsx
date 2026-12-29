@@ -1245,7 +1245,7 @@ const CreateWorkOrder = () => {
   </section>;
   const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
-    <div className="work-order-section-grid">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
+    <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
       // Hide Previous Call visually only; retain slot metadata and SAP values/mappings.
       if (slot.aliases.includes('PREV_CALL')) return null;
       const field = fieldForAliases(slot.aliases);
@@ -1270,7 +1270,7 @@ const CreateWorkOrder = () => {
         <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />
         {lookupFeedback(draftKey)}
       </div>;
-    })}</div>
+    })}</fieldset>
   </section>;
   const renderSapTable = (table: typeof workOrderSapTables[number]) => {
     const rowsRaw = pickByAliases(liveSource, table.aliases);

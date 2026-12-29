@@ -524,3 +524,11 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   padding-right: 4rem;
   background: linear-gradient(105deg, hsl(var(--primary)) 0%, hsl(var(--primary)) calc(100% - 3.5rem), hsl(45 100% 50%) calc(100% - 3.35rem), hsl(45 100% 50%) 100%);
 }
+
+/* Keep the locked Change-only card values readable in every theme. */
+.work-order-mode-change section:is([aria-label='Damage'], [aria-label='Notif. dates']) :is(input, button):disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: hsl(var(--muted-foreground));
+  background-color: hsl(var(--muted) / .45);
+}
