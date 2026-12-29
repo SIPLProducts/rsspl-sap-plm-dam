@@ -533,20 +533,20 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   background-color: hsl(var(--muted) / .45);
 }
 
-/* Create/Change summary labels only; values and editable fields keep their sizing. */
-.work-order-screen:is(.work-order-mode-create, .work-order-mode-change) .work-order-page-heading :is(.work-order-facts, .work-order-reference) dt {
+/* Create/Change/Display summary labels only; values and editable fields keep their sizing. */
+.work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) .work-order-page-heading :is(.work-order-facts, .work-order-reference) dt {
   font-size: .875rem;
   line-height: 1.4;
 }
 
-/* Change header only: aligned summary rows and side-by-side status fields. */
-.work-order-mode-change .work-order-page-heading {
+/* Change/Display headers: aligned summary rows and side-by-side status fields. */
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 1rem 1.5rem;
 }
-.work-order-mode-change .work-order-page-heading h1 {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -554,96 +554,97 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   margin: .25rem 0 .75rem;
   overflow-wrap: anywhere;
 }
-.work-order-mode-change .work-order-page-heading .work-order-number { white-space: nowrap; }
-.work-order-mode-change .work-order-page-heading .work-order-title-text { min-width: 0; }
-.work-order-mode-change .work-order-page-heading .work-order-facts {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-number { white-space: nowrap; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-title-text { min-width: 0; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas: 'AUART PRIOK BUKRS EQUNR' 'SWERK IWERK GEWRK TPLNR' 'TXT04 TXT04 STATUS STATUS';
   gap: .75rem 1.25rem;
   margin: 0;
 }
-.work-order-mode-change .work-order-page-heading .work-order-facts > div {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts > div {
   display: grid;
   align-items: start;
   align-content: start;
   gap: .125rem;
   min-width: 0;
 }
-.work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) {
   align-content: start;
   grid-template-columns: 7rem minmax(0, 1fr);
   gap: .75rem;
 }
-.work-order-mode-change .work-order-page-heading :is(.work-order-facts, .work-order-reference) dd { overflow-wrap: anywhere; }
-.work-order-mode-change .work-order-page-heading [data-header-field='AUART'] { grid-area: AUART; }
-.work-order-mode-change .work-order-page-heading [data-header-field='PRIOK'] { grid-area: PRIOK; }
-.work-order-mode-change .work-order-page-heading [data-header-field='BUKRS'] { grid-area: BUKRS; }
-.work-order-mode-change .work-order-page-heading [data-header-field='EQUNR'] { grid-area: EQUNR; }
-.work-order-mode-change .work-order-page-heading [data-header-field='SWERK'] { grid-area: SWERK; }
-.work-order-mode-change .work-order-page-heading [data-header-field='IWERK'] { grid-area: IWERK; }
-.work-order-mode-change .work-order-page-heading [data-header-field='GEWRK'] { grid-area: GEWRK; }
-.work-order-mode-change .work-order-page-heading [data-header-field='TPLNR'] { grid-area: TPLNR; }
-.work-order-mode-change .work-order-page-heading [data-header-field='TXT04'] { grid-area: TXT04; }
-.work-order-mode-change .work-order-page-heading [data-header-field='STATUS'] { grid-area: STATUS; }
-.work-order-mode-change .work-order-page-heading .work-order-heading-actions {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading :is(.work-order-facts, .work-order-reference) dd { overflow-wrap: anywhere; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='AUART'] { grid-area: AUART; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='PRIOK'] { grid-area: PRIOK; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='BUKRS'] { grid-area: BUKRS; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='EQUNR'] { grid-area: EQUNR; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='SWERK'] { grid-area: SWERK; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='IWERK'] { grid-area: IWERK; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='GEWRK'] { grid-area: GEWRK; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='TPLNR'] { grid-area: TPLNR; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='TXT04'] { grid-area: TXT04; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading [data-header-field='STATUS'] { grid-area: STATUS; }
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-heading-actions {
   width: auto;
   justify-content: flex-end;
 }
-.work-order-mode-change .work-order-page-heading .work-order-heading-actions > div {
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-heading-actions > div {
+  min-width: 5.5rem;
   flex-direction: column;
   align-items: stretch;
   gap: .5rem;
 }
 @media (max-width: 1100px) {
-  .work-order-mode-change .work-order-page-heading { grid-template-columns: minmax(0, 1fr) auto; }
-  .work-order-mode-change .work-order-page-heading > .min-w-0 { grid-column: 1; grid-row: 1; }
-  .work-order-mode-change .work-order-page-heading .work-order-heading-actions { grid-column: 2; grid-row: 1; }
-  .work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading > .min-w-0 { grid-column: 1; grid-row: 1; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-heading-actions { grid-column: 2; grid-row: 1; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
 }
 @media screen and (min-width: 641px) and (max-width: 1100px) {
-  .work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='SWERK'], [data-header-field='IWERK'], [data-header-field='GEWRK'], [data-header-field='TPLNR']) dt {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts > :is([data-header-field='SWERK'], [data-header-field='IWERK'], [data-header-field='GEWRK'], [data-header-field='TPLNR']) dt {
     min-height: 2.8em;
   }
 }
 @media (max-width: 640px) {
-  .work-order-mode-change .work-order-page-heading { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .work-order-mode-change .work-order-page-heading .work-order-facts {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: 'AUART PRIOK' 'BUKRS EQUNR' 'SWERK IWERK' 'GEWRK TPLNR' 'TXT04 TXT04' 'STATUS STATUS';
   }
-  .work-order-mode-change .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
-  .work-order-mode-change .work-order-page-heading .work-order-heading-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
-  .work-order-mode-change .work-order-page-heading .work-order-heading-actions > div { flex-direction: row; flex-wrap: wrap; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-facts > :is([data-header-field='TXT04'], [data-header-field='STATUS']) { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-heading-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading .work-order-heading-actions > div { flex-direction: row; flex-wrap: wrap; }
 }
 
-/* Separate only the Change screen's two top cards; printed forms stay unchanged. */
+/* Separate the Change and Display screens' two top cards; printed forms stay unchanged. */
 @media screen {
-  .work-order-screen.work-order-mode-change .work-order-page-heading,
-  .work-order-screen.work-order-mode-change .work-order-central-header {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading,
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-header {
     border: 1px solid hsl(var(--primary) / .28);
     border-radius: 12px;
     box-shadow: 0 3px 12px -5px hsl(var(--foreground) / .14);
   }
-  .work-order-screen.work-order-mode-change .work-order-page-heading {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading {
     margin-bottom: .5rem;
     box-shadow: inset 3px 0 0 hsl(var(--primary) / .5), 0 4px 16px -7px hsl(var(--primary) / .2);
   }
-  .work-order-screen.work-order-mode-change .work-order-central-header {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-header {
     padding: .5rem .875rem;
     background-image: linear-gradient(hsl(var(--primary) / .025), hsl(var(--primary) / .025));
   }
-  html.glass .work-order-screen.work-order-mode-change .work-order-page-heading,
-  html.glass .work-order-screen.work-order-mode-change .work-order-central-header {
+  html.glass .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-page-heading,
+  html.glass .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-header {
     border-color: hsl(var(--primary) / .38);
   }
 }
 @media screen and (max-width: 1023px) {
-  .work-order-mode-change .work-order-central-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .work-order-mode-change .work-order-central-fields .work-order-description { grid-column: 1 / -1; }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-fields .work-order-description { grid-column: 1 / -1; }
 }
 @media screen and (max-width: 640px) {
-  .work-order-mode-change .work-order-central-fields { grid-template-columns: minmax(0, 1fr); }
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-central-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Change-only responsibility pairs: each box keeps the width it has today and
