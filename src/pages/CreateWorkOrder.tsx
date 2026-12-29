@@ -1256,9 +1256,7 @@ const CreateWorkOrder = () => {
     })}</div>
   </section>;
   const renderPrioritySelect = (id: string, value: unknown, onChange: (value: string) => void) => <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={id}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent>{value && !['1', '2', '3', '4'].includes(String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}<SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>;
-  const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
-    <h2 className="work-order-section-title">{section.title}</h2>
-    <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
+  const renderSapSlot = (section: typeof workOrderSapSections[number], slot: typeof section.slots[number], index: number) => {
       // Hide Previous Call visually only; retain slot metadata and SAP values/mappings.
       if (slot.aliases.includes('PREV_CALL')) return null;
       const field = fieldForAliases(slot.aliases);
@@ -1283,6 +1281,26 @@ const CreateWorkOrder = () => {
         {isEditMode && !isDisplayMode && draftKey === 'PRIOK' ? renderPrioritySelect(id, uiFields[draftKey] ?? shown, value => changeUiField(draftKey, value)) : <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />}
         {lookupFeedback(draftKey)}
       </div>;
+  };
+  const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
+    <h2 className="work-order-section-title">{section.title}</h2>
+    <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
+      if (section.key === 'sap-person' && isEditMode && !isDisplayMode && index < 4) {
+        if (index % 2) return null;
+        const pairLabel = index === 0 ? 'Planner Group / Planning Plant' : 'Work Centre / Plant';
+        const required = section.slots.slice(index, index + 2).some(item => fieldForAliases(item.aliases)?.required);
+        return <div key={`${section.key}-pair-${index}`} role="group" aria-label={pairLabel} className="work-order-person-compact-pair">
+          <div className="work-order-person-pair-first">
+            <span aria-hidden="true" className="work-order-person-pair-label">{pairLabel}{required ? ' *' : ''}</span>
+            {renderSapSlot(section, slot, index)}
+          </div>
+          <div className="work-order-person-pair-second">
+            <span aria-hidden="true" className="work-order-person-pair-separator">/</span>
+            {renderSapSlot(section, section.slots[index + 1], index + 1)}
+          </div>
+        </div>;
+      }
+      return renderSapSlot(section, slot, index);
     })}</fieldset>
   </section>;
   const renderSapTable = (table: typeof workOrderSapTables[number]) => {

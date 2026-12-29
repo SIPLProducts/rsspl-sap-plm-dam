@@ -19,8 +19,8 @@ async function open() {
 }
 it('retains distinct plant values and existing manual and work center search bindings', async () => {
  const card = await open();
- const planner = card;
- const work = card;
+ const planner = within(card).getByRole('group', { name: 'Planner Group / Planning Plant' });
+ const work = within(card).getByRole('group', { name: 'Work Centre / Plant' });
  expect(within(planner).getByLabelText('Planner Group')).toHaveValue('OPR');
  expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3750');
  expect(within(work).getByLabelText('Main Work Center')).toHaveValue('3750OP');
