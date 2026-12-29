@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Align Equipment and Functional Location side by side in the Change Work Order header. Controlled Light/Dark/Glass checks at 1280/889/390px verify aligned labels/values, long/missing references, unchanged Create/Display and no SAP writes; focused regressions and compilation pass. No QAS deployment.
 - [x] Reset Notification Create on navigation from Change/Display using isolated screen identities. All 42 focused tests and controlled desktop/phone sidebar checks pass, including cleared rows, fresh dates, delayed-read isolation, QR prefill and draft retention across tabs; compilation clean. No live SAP writes or QAS deployment.
 - [x] Align Work Order/Notification Change and Display entry buttons in a 75% Open / 25% Cancel row. All 24 controlled desktop/phone theme checks and 53 navigation tests pass; compilation clean. No live SAP writes or QAS deployment.
 - [x] Increase only Create/Change top-header summary and reference labels to 14px. Controlled Light/Dark/Glass checks at 1280/889/390px verify alignment, unchanged value sizes, controls and Display; 19 focused tests and compilation pass. No live SAP writes or QAS deployment.

@@ -542,7 +542,7 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
 /* Change header only: aligned summary rows, with full-width status text. */
 .work-order-mode-change .work-order-page-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem) auto;
   align-items: start;
   gap: 1rem 1.5rem;
 }
@@ -574,8 +574,17 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   gap: .75rem;
 }
 .work-order-mode-change .work-order-page-heading :is(.work-order-facts, .work-order-reference) dd { overflow-wrap: anywhere; }
-.work-order-mode-change .work-order-page-heading .work-order-reference { min-width: 0; gap: .875rem; }
-.work-order-mode-change .work-order-page-heading .work-order-reference > div { display: grid; gap: .125rem; }
+.work-order-mode-change .work-order-page-heading .work-order-reference {
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .125rem 1.25rem;
+}
+.work-order-mode-change .work-order-page-heading .work-order-reference > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  min-width: 0;
+}
 .work-order-mode-change .work-order-page-heading .work-order-heading-actions {
   width: auto;
   justify-content: flex-end;
