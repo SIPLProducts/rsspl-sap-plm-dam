@@ -756,3 +756,44 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   }
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) .work-order-person-pair-field { flex: 0 0 100%; min-height: 2.9375rem; }
 }
+
+
+/* SAP Planning indicator: compact vertical radio choices, scoped to this card only. */
+.work-order-screen .work-order-planning-indicator .work-order-planning-options {
+  display: grid;
+  gap: .375rem;
+  padding: .125rem 0 .25rem;
+}
+.work-order-screen .work-order-planning-indicator .work-order-planning-option {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 1.5rem;
+  color: hsl(var(--foreground));
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+.work-order-screen .work-order-planning-indicator .work-order-planning-option input[type='radio'] {
+  width: .875rem;
+  height: .875rem;
+  min-width: .875rem;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: hsl(var(--primary));
+  cursor: pointer;
+}
+.work-order-screen .work-order-planning-indicator .work-order-planning-option:has(input:disabled) {
+  cursor: default;
+}
+.work-order-screen .work-order-planning-indicator .work-order-planning-option input[type='radio']:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  .work-order-screen .work-order-tab-content > section[aria-label='Planning indicator'] { grid-column: span 3; }
+  .work-order-screen .work-order-planning-indicator .work-order-planning-option { white-space: nowrap; }
+}

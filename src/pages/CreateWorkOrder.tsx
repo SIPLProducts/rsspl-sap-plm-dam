@@ -1216,6 +1216,7 @@ const CreateWorkOrder = () => {
       const value = raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw).trim();
       const onChange = (next: string) => updateConfiguredValue('header', key, next);
       if (choice?.kind === 'select') return <select id={id} aria-label={label} value={['1', '2'].includes(value) ? value : ''} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-48 rounded-md border border-input bg-background px-2"><option value="" />{choice.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
+      if (choice?.kind === 'radio') return <div role="radiogroup" aria-label={label} className="work-order-planning-options">{choice.options.map(option => <label key={option.value} className="work-order-planning-option"><input type="radio" name={id} value={option.value} checked={value === option.value} disabled={isDisplayMode} onChange={() => onChange(option.value)} />{option.label}</label>)}</div>;
       return <Input id={id} aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-32" />;
     }
     const mapped = field && !field.path.startsWith('ui.');
@@ -1246,7 +1247,7 @@ const CreateWorkOrder = () => {
     if (draftKey.toUpperCase() === 'QMNUM' && shownValue) return <span className="work-order-notification-value inline-flex items-center gap-1">{input}{notificationEyeButton(shownValue)}</span>;
     return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></span> : input;
   };
-  const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
+  const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className={`work-order-section work-order-sap-box${section.key === 'sap-planning-indicator' ? ' work-order-planning-indicator' : ''}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
       // Organization presentation only; preserve PROCESS_GROUP data and mappings.
