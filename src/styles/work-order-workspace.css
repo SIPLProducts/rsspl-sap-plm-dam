@@ -710,6 +710,17 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
     column-gap: .375rem !important;
   }
 }
+/* Keep the Change Notification eye beside the existing input without resizing either control. */
+@media (min-width: 1024px) {
+  .work-order-screen.work-order-mode-change section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value {
+    gap: 0 !important;
+  }
+  .work-order-screen.work-order-mode-change section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value > input {
+    flex: 0 0 calc(100% - 2rem) !important;
+    width: calc(100% - 2rem) !important;
+  }
+}
+
 /* Beat the split-row header rule that fixes every section field to a label column. */
 .work-order-screen.work-order-mode-change .work-order-sap-box .work-order-person-compact-pair .work-order-person-pair-field .work-order-field {
   grid-template-columns: minmax(0, 1fr) !important;

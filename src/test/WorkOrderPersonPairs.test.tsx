@@ -53,6 +53,7 @@ it('compacts the Notification label without changing its value or display naviga
  const notification = within(card).getByLabelText('Notification Number');
  expect(notification).toHaveValue('110000000518');
  expect(notification.closest('.work-order-field')).toHaveClass('work-order-notification-field');
+ expect(notification.parentElement).toHaveClass('work-order-notification-value');
  fireEvent.click(within(card).getByRole('button', { name: 'View notification' }));
  expect(await screen.findByText('Notification display destination')).toBeInTheDocument();
 });

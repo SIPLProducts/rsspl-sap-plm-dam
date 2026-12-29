@@ -1236,7 +1236,7 @@ const CreateWorkOrder = () => {
       : <Input id={id} aria-label={label} value={inputValue} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={inputClass} />;
     const f4 = readOnlyText || isDisplayMode ? null : workOrderF4Field(draftKey);
     const shownValue = inputValue.trim();
-    if (draftKey.toUpperCase() === 'QMNUM' && shownValue) return <span className="inline-flex items-center gap-1">{input}{notificationEyeButton(shownValue)}</span>;
+    if (draftKey.toUpperCase() === 'QMNUM' && shownValue) return <span className="work-order-notification-value inline-flex items-center gap-1">{input}{notificationEyeButton(shownValue)}</span>;
     return f4 ? <span className="inline-flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onChange} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></span> : input;
   };
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className="work-order-section work-order-sap-box" aria-label={section.title}>
@@ -1371,7 +1371,7 @@ const CreateWorkOrder = () => {
                     (() => { const input = fieldInputType(field) === 'time'
                       ? <SapTimeInput id={`work-order-${instance || field.path}`} aria-label={displayFieldLabel(field.label)} value={displayFieldValue(field, value)} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} />
                       : <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />;
-                    const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onF4Select} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
+                    const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="work-order-notification-value flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onF4Select} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
                   )}
                   {lookupFeedback(field.key)}
                 </div>
