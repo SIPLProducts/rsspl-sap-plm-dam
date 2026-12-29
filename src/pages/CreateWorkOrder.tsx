@@ -1373,10 +1373,13 @@ const CreateWorkOrder = () => {
           {notificationPrefill?.NotificationNumber && <p className="text-xs text-muted-foreground">Pre-filled from Notification {notificationPrefill.NotificationNumber.replace(/^0+/, '') || notificationPrefill.NotificationNumber} — review and save to create the Work Order.</p>}
           <dl className="work-order-facts">
             {(isEditMode && !isDisplayMode
-              ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Equipment', 'EQUNR'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Functional Location', 'TPLNR'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
+              ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Equipment', 'EQUNR'], ['Maintenance Plant', 'SWERK'], ['Planning Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Functional Location', 'TPLNR'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
               : [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']]).map(([label, key]) => {
               const isChangeWorkCenter = isEditMode && !isDisplayMode && key === 'GEWRK';
-              const v = isChangeWorkCenter ? mainWorkCenterValue : String(headerValue(key) ?? '').trim();
+              const isChangePlanningPlant = isEditMode && !isDisplayMode && key === 'IWERK';
+              // Do not use the normalized PlanningPlant or template hydration: either can originate from PLANT.
+              const planningPlant = 'IWERK' in hydrationOverlays.current ? configuredPayload.IWERK : pickByAliases(liveDetails, ['IWERK']);
+              const v = isChangeWorkCenter ? mainWorkCenterValue : String((isChangePlanningPlant ? planningPlant : headerValue(key)) ?? '').trim();
               return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}{isChangeWorkCenter && mainWorkCenterDescription ? <span className="block text-muted-foreground">{mainWorkCenterDescription}</span> : null}</dd></div> : null;
             })}
           </dl>
