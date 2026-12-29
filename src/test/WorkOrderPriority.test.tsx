@@ -23,6 +23,9 @@ describe('Priority dropdown', () => {
     fixture.key=key; fixture.priority='2'; await open();
     const select=screen.getByRole('combobox', { name: 'Priority' });
     expect(select).toHaveTextContent('2 - High');
+    const summary = screen.getByRole('region', { name: 'Change Work Order header' }).querySelector('[data-header-field="PRIOK"] dd');
+    if (key) expect(summary).toHaveTextContent('2 - High');
+    else expect(summary).not.toBeInTheDocument();
     fireEvent.keyDown(select, { key: 'Enter' });
     await screen.findByRole('option', { name: '1 - Very High' });
     expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['1 - Very High','2 - High','3 - Medium','4 - Low']);
@@ -35,12 +38,17 @@ describe('Priority dropdown', () => {
   it.each(['','9'])('preserves blank or nonstandard loaded Priority %s', async priority => {
     fixture.key='priok';fixture.priority=priority;await open();
     expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveTextContent(priority || 'Select priority');
+    const summary = screen.getByRole('region', { name: 'Change Work Order header' }).querySelector('[data-header-field="PRIOK"] dd');
+    if (priority) expect(summary).toHaveTextContent(priority);
+    else expect(summary).not.toBeInTheDocument();
   });
   it('keeps Create blank and Display lowercase read-only', async () => {
     fixture.key='PRIOK';fixture.priority='2';await open('create');
     expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveTextContent('Select priority');
     cleanup();fixture.key='priok';await open('42/display');
     expect(screen.getByLabelText('Priority')).toBeDisabled();
+    expect(screen.getByLabelText('Priority')).toHaveValue('2 - High');
+    expect(screen.getByRole('region', { name: 'Display Work Order header' }).querySelector('[data-header-field="PRIOK"] dd')).toHaveTextContent('2 - High');
   });
 });
 describe('existing Priority request bindings', () => {

@@ -62,6 +62,7 @@ const OPERATION_SAP_KEYS: Partial<Record<keyof Operation, string>> = {
 const COMPONENT_SAP_KEYS: Partial<Record<keyof Component, string>> = {
   ItemNumber: 'ITEMNO', ComponentNumber: 'MATNR', Description: 'MATXT', Quantity: 'MENGE', Unit: 'EINHEIT', ProductType: 'PRODUCTTYPE', StorageLocation: 'LGORT',
 };
+import { PRIORITY_LABELS } from '@/types/sap';
 import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/types/sap';
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import { applyMainWorkCenterToOperations, applyEquipmentPlantToOperations } from '@/lib/workOrderOperationWorkCenter';
@@ -74,6 +75,12 @@ const emptyWorkOrderForm: WorkOrderForm = {
   OrderNumber: '', NotificationNumber: '', OrderType: '', Description: '', Priority: '' as Priority, Status: '' as OrderStatus,
   PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '',
   StartDate: '', EndDate: '', CreatedDate: '', MaintenanceActivityType: '',
+};
+
+const formatWorkOrderPriority = (value: unknown): string => {
+  const code = String(value ?? '').trim();
+  const description = PRIORITY_LABELS[code as Priority];
+  return description ? `${code} - ${description}` : code;
 };
 
 const blankLeaves = (value: unknown): unknown => {
@@ -1275,10 +1282,11 @@ const CreateWorkOrder = () => {
       const raw = uiFields[slot.aliases[0].toUpperCase()] ?? (isEditMode && section.tab === 'planning' ? pickByAliases(liveDetails, slot.aliases) : undefined) ?? pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
       const draftKey = slot.aliases[0].toUpperCase();
+      const shownValue = uiFields[draftKey] ?? shown;
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className={`work-order-field${section.key === 'sap-person' && draftKey === 'QMNUM' ? ' work-order-notification-field' : ''}`}>
         <Label htmlFor={id} className="text-xs">{slot.label}{!isDisplayMode && isBreakdownRequiredKey(form.OrderType, draftKey) ? ' *' : ''}</Label>
-        {isEditMode && !isDisplayMode && draftKey === 'PRIOK' ? renderPrioritySelect(id, uiFields[draftKey] ?? shown, value => changeUiField(draftKey, value)) : <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />}
+        {isEditMode && !isDisplayMode && draftKey === 'PRIOK' ? renderPrioritySelect(id, shownValue, value => changeUiField(draftKey, value)) : <WorkOrderDraftInput id={id} label={slot.label} value={isDisplayMode && draftKey === 'PRIOK' ? formatWorkOrderPriority(shownValue) : shownValue} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />}
         {lookupFeedback(draftKey)}
       </div>;
   };
@@ -1368,9 +1376,10 @@ const CreateWorkOrder = () => {
                   ) : field.key === 'AUART' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${instance || field.path}`}><SelectValue placeholder="Select order type" /></SelectTrigger><SelectContent>{value && !WORK_ORDER_ORDER_TYPES.some(t => t.code === String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}{WORK_ORDER_ORDER_TYPES.map(t => <SelectItem key={t.code} value={t.code}>{t.code} - {t.description}</SelectItem>)}</SelectContent></Select>
                   ) : (
-                    (() => { const input = fieldInputType(field) === 'time'
+                    (() => { const shownValue = isDisplayMode && field.key.toUpperCase() === 'PRIOK' ? formatWorkOrderPriority(value) : displayFieldValue(field, value);
+                      const input = fieldInputType(field) === 'time'
                       ? <SapTimeInput id={`work-order-${instance || field.path}`} aria-label={displayFieldLabel(field.label)} value={displayFieldValue(field, value)} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} />
-                      : <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={displayFieldValue(field, value)} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />;
+                      : <Input id={`work-order-${instance || field.path}`} type={fieldInputType(field)} value={shownValue} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(field.key)} />;
                     const f4 = isDisplayMode ? null : workOrderF4Field(field.key); if (field.key.toUpperCase() === 'QMNUM' && String(value ?? '').trim()) return <div className="work-order-notification-value flex items-center gap-1">{input}{notificationEyeButton(String(value).trim())}</div>; return f4 ? <div className="flex items-center gap-1">{input}<SapF4PickerButton field={f4} label={workOrderF4Label(f4)} onSelect={onF4Select} allowedValues={f4 === 'ilart' ? orderTypeActivities : null} /></div> : input; })()
                   )}
                   {lookupFeedback(field.key)}
@@ -1396,7 +1405,8 @@ const CreateWorkOrder = () => {
               // Do not use the normalized PlanningPlant or template hydration: either can originate from PLANT.
               const planningPlant = 'IWERK' in hydrationOverlays.current ? configuredPayload.IWERK : pickByAliases(liveDetails, ['IWERK']);
               const v = isChangeWorkCenter ? mainWorkCenterValue : String((isChangePlanningPlant ? planningPlant : headerValue(key)) ?? '').trim();
-              return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}{isChangeWorkCenter && mainWorkCenterDescription ? <span className="block text-muted-foreground">{mainWorkCenterDescription}</span> : null}</dd></div> : null;
+              const displayValue = isEditMode && key === 'PRIOK' ? formatWorkOrderPriority(v) : v;
+              return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{displayValue}{isChangeWorkCenter && mainWorkCenterDescription ? <span className="block text-muted-foreground">{mainWorkCenterDescription}</span> : null}</dd></div> : null;
             })}
           </dl>
         </div>

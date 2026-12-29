@@ -78,6 +78,7 @@ describe('Display Work Order header', () => {
     expect(keys).toEqual(['AUART', 'PRIOK', 'BUKRS', 'EQUNR', 'SWERK', 'IWERK', 'GEWRK', 'TPLNR', 'TXT04', 'STATUS']);
     expect(header.querySelector('.work-order-reference')).not.toBeInTheDocument();
     expect(within(header).getByText('Planning Plant', { exact: true })).toBeInTheDocument();
+    expect(header.querySelector('[data-header-field="PRIOK"] dd')).toHaveTextContent('2 - High');
     expect(header.querySelector('[data-header-field="IWERK"] dd')).toHaveTextContent('3751');
     expect(header.querySelector('[data-header-field="GEWRK"] dd')).toHaveTextContent('3750OP');
     expect(header.querySelector('[data-header-field="EQUNR"] dd')).toHaveTextContent('100000065');
