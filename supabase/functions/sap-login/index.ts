@@ -2,6 +2,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
+import { buildSapAppMetadata, sapAppEmail } from '../_shared/sapUserManagement.ts'
 
 const Body = z.object({ user: z.string().trim().min(1).max(40), password: z.string().min(1).max(100) })
 const RENDER_PROXY_URL = 'https://mb21sapapis.onrender.com/proxy'
@@ -11,7 +12,7 @@ const hasLoginKey = (r: any) => /"LOGIN"\s*:/i.test(String(r.body_template || ''
 // SAP ABAP confirmed /pr/login/login; a saved /dam/login/login row is used only when no /pr row exists.
 const isConfirmedAddress = (r: any) => /\/pr\/login\/login/i.test(String(r.endpoint_path || ''))
 /** Bumped whenever the app relies on new behaviour here, so the app can tell an outdated copy of this service. */
-const CONTRACT = 2
+const CONTRACT = 3
 const readProblem = (label: string, error: any) => (error ? `${label}: ${String(error.message || error.code || 'could not be read').slice(0, 160)}` : '')
 
 Deno.serve(async (req) => {
@@ -64,7 +65,52 @@ Deno.serve(async (req) => {
     const text = await res.text()
     let status = res.status, body = text
     try { const j = JSON.parse(text); if (j && typeof j.status === 'number' && 'body' in j) { status = j.status; body = typeof j.body === 'string' ? j.body : JSON.stringify(j.body) } } catch { /* raw */ }
-    return json({ status, body })
+    let appSession: { access_token: string; refresh_token: string } | undefined
+    try {
+      const parsedBody = JSON.parse(body)
+      const row = (Array.isArray(parsedBody) ? parsedBody[0] : parsedBody) as Record<string, any> | undefined
+      const user = String(row?.USER ?? '').trim()
+      const active = String(row?.STATUS ?? '').trim().toUpperCase() === 'ACTIVE'
+      const roles = new Set<string>()
+      const activities = new Set<string>()
+      for (const plant of (Array.isArray(row?.PLANTS) ? row.PLANTS : [])) {
+        for (const role of (Array.isArray(plant?.ROLES) ? plant.ROLES : [])) {
+          const code = String(role?.ROLE ?? '').trim().toUpperCase()
+          if (code) roles.add(code)
+          for (const activity of (Array.isArray(role?.ACTIVITIES) ? role.ACTIVITIES : [])) {
+            const value = String(typeof activity === 'object' && activity ? activity.ACTIVITY : activity ?? '').trim().toUpperCase()
+            if (value) activities.add(value)
+          }
+        }
+      }
+      // Admin keeps the existing demo-admin sign-in path. Other SAP users receive
+      // a normal, non-admin application session for settings and role reads.
+      if (user && active && !roles.has('ADMIN')) {
+        const appPassword = crypto.randomUUID() + crypto.randomUUID()
+        const email = await sapAppEmail(user)
+        const appMetadata = buildSapAppMetadata({ user, roles: [...roles], activities: [...activities] })
+        const { data: list } = await db!.auth.admin.listUsers({ page: 1, perPage: 1000 })
+        const existing = list?.users.find(u => u.email === email)
+        let userId: string
+        if (existing) {
+          userId = existing.id
+          const { error } = await db!.auth.admin.updateUserById(userId, { password: appPassword, app_metadata: appMetadata })
+          if (error) throw error
+        } else {
+          const { data, error } = await db!.auth.admin.createUser({ email, password: appPassword, email_confirm: true, app_metadata: appMetadata })
+          if (error || !data.user) throw error ?? new Error('No application user')
+          userId = data.user.id
+        }
+        await db!.from('user_roles').upsert({ user_id: userId, role: 'user' }, { onConflict: 'user_id,role', ignoreDuplicates: true })
+        const anon = createClient(dbUrl!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false } })
+        const { data: signIn, error } = await anon.auth.signInWithPassword({ email, password: appPassword })
+        if (!error && signIn.session) appSession = { access_token: signIn.session.access_token, refresh_token: signIn.session.refresh_token }
+      }
+    } catch {
+      // SAP authentication itself remains successful; the User Management screen
+      // reports a missing application session instead of silently losing roles.
+    }
+    return json({ status, body, appSession })
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'Could not reach SAP.' }, 502)
   }

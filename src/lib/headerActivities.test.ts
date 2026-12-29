@@ -23,4 +23,14 @@ describe('header role-scoped screens', () => {
   it('falls back to saved role screens when SAP sends none', () => {
     expect(activeActivities(acts, { plants: ['3210'], role: 'PLANNER' }, { PLANNER: ['DASHBOARD', 'REPORTS'] })).toEqual(['DASHBOARD', 'REPORTS']);
   });
+  it('uses saved role permissions when SAP activities conflict', () => {
+    const saved = { USER: ['DASHBOARD', 'USER_MANAGEMENT'] };
+    const selected = activeActivities(acts, { plants: ['3703'], role: 'USER' }, saved);
+    expect(selected).toEqual(['DASHBOARD', 'USER_MANAGEMENT']);
+    expect(sapScreenAccess('/user-management', { roles: [], activities: selected })).toBe(true);
+    expect(sapScreenAccess('/work-orders', { roles: [], activities: selected })).toBe(false);
+  });
+  it('does not restore SAP screens removed from a saved role', () => {
+    expect(activeActivities(acts, { plants: ['3703'], role: 'USER' }, { USER: [] })).toEqual([]);
+  });
 });

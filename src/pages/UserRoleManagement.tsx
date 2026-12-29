@@ -49,12 +49,22 @@ const UserRoleManagement = () => {
   };
   const loadUsers = useCallback(async (notify: boolean) => {
     setLoading(true);
-    const [res, saved] = await Promise.all([fetchUsers(), loadSavedRoles().catch(() => null)]);
+    const [res, saved] = await Promise.all([
+      fetchUsers(),
+      loadSavedRoles().then(roles => ({ roles, error: '' })).catch(e => ({ roles: [] as UmRole[], error: e instanceof Error ? e.message : 'Roles could not be loaded.' })),
+    ]);
     setLoading(false);
-    if (saved) setRoles(rs => mergeSapRoleCodes(saved.length || !rs.length ? saved : rs, res.ok ? res.users.flatMap(u => u.plantRoles.map(p => p.role)) : []));
-    if (!res.ok) { if (notify || res.connected) Swal.fire({ icon: 'error', title: 'Users not loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' }); return; }
-    setRoles(rs => { setUsers(res.users.map(r => toUmUser(r, rs))); return rs; });
-    if (notify) Swal.fire({ icon: 'success', title: 'Users loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
+    setRoles(rs => {
+      const next = saved.error ? [] : mergeSapRoleCodes(saved.roles.length || !rs.length ? saved.roles : rs, res.ok ? res.users.flatMap(u => u.plantRoles.map(p => p.role)) : []);
+      if (res.ok) setUsers(res.users.map(r => toUmUser(r, next)));
+      return next;
+    });
+    if (!res.ok || saved.error) {
+      const text = [!res.ok ? res.message : '', saved.error].filter(Boolean).join(' ');
+      if (notify || res.connected || saved.error) Swal.fire({ icon: 'error', title: 'User Management could not be loaded', text, confirmButtonColor: 'hsl(var(--primary))' });
+      if (!res.ok) return;
+    }
+    if (notify && !saved.error) Swal.fire({ icon: 'success', title: 'Users loaded', text: res.message, confirmButtonColor: 'hsl(var(--primary))' });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { loadUsers(false); }, [loadUsers]);
@@ -162,9 +172,16 @@ const UserRoleManagement = () => {
         <TabsContent value="roles"><RolesTab roles={roles} users={users} onSave={async role => {
           const exists = roles.some(r => r.id === role.id);
           setRoles(current => exists ? current.map(r => r.id === role.id ? role : r) : [...current, role]);
-          try { const stored = await upsertSavedRole(role); setRoles(current => current.map(r => r.id === role.id ? stored : r)); }
-          catch (e) { Swal.fire({ icon: 'warning', title: 'Role not stored', text: `SAP accepted the role, but the app could not keep it for later: ${(e as Error).message}` }); }
-          log(exists ? 'Edit Role' : 'Create Role', role.name);
+          try {
+            const stored = await upsertSavedRole(role);
+            setRoles(current => current.map(r => r.id === role.id ? stored : r));
+            log(exists ? 'Edit Role' : 'Create Role', role.name);
+            return true;
+          } catch (e) {
+            setRoles(current => exists ? current.map(r => r.id === role.id ? roles.find(x => x.id === role.id) ?? r : r) : current.filter(r => r.id !== role.id));
+            Swal.fire({ icon: 'warning', title: 'Role not stored', text: `SAP accepted the role, but the app could not keep it for later: ${(e as Error).message}` });
+            return false;
+          }
         }} onDelete={deleteRole} /></TabsContent>
         <TabsContent value="audit"><AuditHistory entries={audit} /></TabsContent>
       </Tabs>

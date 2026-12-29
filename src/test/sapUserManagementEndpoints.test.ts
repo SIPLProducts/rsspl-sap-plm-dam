@@ -122,7 +122,7 @@ describe('server-side login parity', () => {
   });
   it('answers a version check without calling SAP and names the address it will use', async () => {
     const { call, fetch } = loadWorker({ ...settings, sap_api_configs: [loginRow('pr')] });
-    expect((await call({ probe: true })).json).toEqual({ service: 'sap-login', contract: 2, settings: { readable: true, problem: '', apis: 1, loginApi: true, loginApiAddress: '/pr/login/login', sapSystem: true, middleware: true } });
+    expect((await call({ probe: true })).json).toEqual({ service: 'sap-login', contract: 3, settings: { readable: true, problem: '', apis: 1, loginApi: true, loginApiAddress: '/pr/login/login', sapSystem: true, middleware: true } });
     expect(fetch).not.toHaveBeenCalled();
   });
   it('reports a settings read failure as such instead of "no Login API"', async () => {

@@ -4,6 +4,7 @@ import { isSapLoginEndpoint, preferConfirmedConfig } from './sapLoginEndpoint';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface SapSession { user: string; firstName: string; lastName: string; email: string; plants: string[]; roles: string[]; activities: string[]; plantRoles?: { werks: string; role: string }[]; roleActivities?: { werks: string; role: string; activities: string[] }[] }
+export interface SapAppSession { access_token: string; refresh_token: string }
 export const SAP_SESSION_KEY = 'sap_session';
 
 const bodyOf = (c: SapApiConfig): unknown => {
@@ -53,7 +54,7 @@ export function parseLoginReply(body: string): { ok: boolean; message: string; s
   } };
 }
 
-export async function sapLogin(user: string, password: string): Promise<{ ok: boolean; message: string; session?: SapSession }> {
+export async function sapLogin(user: string, password: string): Promise<{ ok: boolean; message: string; session?: SapSession; appSession?: SapAppSession }> {
   try {
     const { data, error } = await supabase.functions.invoke('sap-login', { body: { user: user.trim(), password } });
     if (error) {
@@ -64,7 +65,7 @@ export async function sapLogin(user: string, password: string): Promise<{ ok: bo
     if (data?.error) return { ok: false, message: data.error };
     const reply = parseLoginReply(String(data?.body ?? ''));
     if (!reply.ok && (data?.status < 200 || data?.status >= 300)) return { ok: false, message: reply.message || `SAP request failed (${data?.status}).` };
-    return reply;
+    return { ...reply, appSession: data?.appSession };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : 'Could not reach SAP.' };
   }

@@ -31,9 +31,12 @@ export interface RoleActivities { werks: string; role: string; activities: strin
 export function activeActivities(roleActs: RoleActivities[], sel: HeaderSelection, savedScreens: Record<string, string[]>): string[] {
   if (!sel.role) return [];
   if (sel.role.trim().toUpperCase() === 'ADMIN') return ['*'];
+  const key = sel.role.trim().toUpperCase();
+  // Saved role permissions are authoritative when the role has been configured.
+  // SAP activities remain the fallback for roles that have no saved entry.
+  if (Object.prototype.hasOwnProperty.call(savedScreens, key)) return [...new Set(savedScreens[key])];
   const out = new Set<string>();
   for (const r of roleActs) if (sel.plants.includes(r.werks) && r.role === sel.role) r.activities.forEach(a => out.add(a));
-  if (!out.size) (savedScreens[sel.role.trim().toUpperCase()] ?? []).forEach(a => out.add(a));
   return [...out];
 }
 export const readHeaderActivities = (): string[] | null => {

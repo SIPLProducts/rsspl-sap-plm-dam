@@ -8,7 +8,7 @@ import { roleScreens } from '@/lib/userManagementRoles';
 import { RoleDialog } from './RoleDialog';
 
 export const RolesTab = ({ roles, onSave, onDelete }: {
-  roles: UmRole[]; users: UmUser[]; onSave: (role: UmRole) => void; onDelete: (role: UmRole) => void;
+  roles: UmRole[]; users: UmUser[]; onSave: (role: UmRole) => void | boolean | Promise<void | boolean>; onDelete: (role: UmRole) => void;
 }) => {
   const [dialog, setDialog] = useState<{ role?: UmRole } | null>(null);
   return <>

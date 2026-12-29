@@ -165,6 +165,17 @@ const Login = () => {
       const admin = sap.roles.includes('ADMIN');
       setCurrentRole(admin ? 'ADMIN' : 'PLANNER');
       if (admin) await ensureDemoAdminSession(true).catch(() => false);
+      else if (res.appSession) {
+        const { error } = await supabase.auth.setSession(res.appSession);
+        if (error) {
+          await supabase.auth.signOut();
+          await Swal.fire({ icon: 'warning', title: 'Limited sign-in', text: 'SAP sign-in succeeded, but the application session could not be started. User Management may be unavailable; please sign in again.', confirmButtonColor: 'hsl(var(--primary))' });
+        }
+      } else {
+        // Never leave a previous Admin application session attached to a
+        // non-admin SAP login when the limited session is unavailable.
+        await supabase.auth.signOut();
+      }
       const name = [sap.firstName, sap.lastName].filter(Boolean).join(' ') || sap.user;
       await Swal.fire({ icon: 'success', title: `Welcome, ${name}`, text: res.message || 'Login successful.', confirmButtonColor: 'hsl(var(--primary))' });
       navigate(firstAllowedScreen());
