@@ -1,0 +1,44 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { afterEach, expect, it, vi } from 'vitest';
+import CreateWorkOrder from '@/pages/CreateWorkOrder';
+const fixture = vi.hoisted(() => ({ plant: '3750', maintenance: '3751' }));
+function config() {
+  return { id: 'pairs', name: 'Create Work Order', method: 'POST', status: 'Active', bodyTemplate: JSON.stringify({ AUFNR: '', KTEXT: '', INGPR: '', VAPLZ: '', IWERK: '', SWERK: '' }), fields: ['AUFNR', 'KTEXT', 'INGPR', 'VAPLZ', 'IWERK', 'SWERK'].map(sapParameter => ({ sapParameter, uiFieldName: ({ INGPR: 'Planner Group', VAPLZ: 'Main Work Center', IWERK: 'Planning Plant', SWERK: 'Maintenance Plant', KTEXT: 'Description' } as Record<string, string>)[sapParameter] ?? 'Order Number' })) };
+}
+vi.mock('@/lib/sapConfig', async original => ({ ...await original<typeof import('@/lib/sapConfig')>(), fetchSapConfigs: vi.fn(async () => [config()]), fetchSapSystems: vi.fn(async () => []), fetchMiddlewareSettings: vi.fn(async () => ({})) }));
+vi.mock('@/lib/sapWorkOrderLookup', () => ({ fetchWorkOrderLookupData: vi.fn(async () => ({ row: { OrderNumber: '42', Description: 'Paired fields order', WorkCenter: '3750OP', PlannerGroup: 'OPR', PlanningPlant: fixture.plant, SapResponse: { AUFNR: '42', KTEXT: 'Paired fields order', INGPR: 'OPR', VAPLZ: '3750OP', IWERK: fixture.plant, SWERK: fixture.maintenance, VAWRK: '9999' }, Operations: [], Components: [] }, fields: [] })) }));
+vi.mock('@/lib/sapWorkOrderChange', async original => ({ ...await original<typeof import('@/lib/sapWorkOrderChange')>(), getChangeWorkOrderConfig: vi.fn(async () => ({ ...config(), method: 'PUT' })) }));
+vi.mock('@/components/shared/SapF4PickerButton', async original => ({ ...await original<typeof import('@/components/shared/SapF4PickerButton')>(), SapF4PickerButton: ({ field, onSelect }: { field: string; onSelect: (code: string, text: string) => void }) => <button onClick={() => onSelect('3750CI', 'Civil')}>Choose {field}</button> }));
+afterEach(() => { cleanup(); fixture.plant = '3750'; fixture.maintenance = '3751'; });
+async function open() {
+ render(<TooltipProvider><MemoryRouter initialEntries={['/work-orders/42']}><Routes><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter></TooltipProvider>);
+ await waitFor(() => expect(screen.getByLabelText('Description')).toHaveValue('Paired fields order'));
+ return screen.getByRole('region', { name: 'Person responsible' });
+}
+it('retains distinct plant values and existing manual and work center search bindings', async () => {
+ const card = await open();
+ const planner = within(card).getByRole('group', { name: 'Planner Group / Planning Plant' });
+ const work = within(card).getByRole('group', { name: 'Work Centre / Plant' });
+ expect(within(planner).getByLabelText('Planner Group')).toHaveValue('OPR');
+ expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3750');
+ expect(within(work).getByLabelText('Main Work Center')).toHaveValue('3750OP');
+ expect(within(work).getByLabelText('Maintenance Plant')).toHaveValue('3751');
+ fireEvent.change(within(planner).getByLabelText('Planner Group'), { target: { value: 'ELE' } });
+ expect(within(planner).getByLabelText('Planner Group')).toHaveValue('ELE');
+ fireEvent.change(within(planner).getByLabelText('Planning Plant'), { target: { value: '3752' } });
+ expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3752');
+ expect(within(work).getByLabelText('Maintenance Plant')).toHaveValue('3751');
+ fireEvent.click(within(work).getByRole('button', { name: 'Choose arbpl' }));
+ expect(within(work).getByLabelText('Main Work Center')).toHaveValue('3750CI');
+ fireEvent.change(within(work).getByLabelText('Maintenance Plant'), { target: { value: '3753' } });
+ expect(within(work).getByLabelText('Maintenance Plant')).toHaveValue('3753');
+ expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3752');
+});
+it.each(['', 'ZZZZ'])('retains Planning Plant blanks and existing Maintenance Plant defaulting', async value => {
+ fixture.plant = value; fixture.maintenance = value;
+ const card = await open();
+ expect(within(card).getByLabelText('Planning Plant')).toHaveValue(value);
+ expect(within(card).getByLabelText('Maintenance Plant')).toHaveValue(value || '9999');
+});

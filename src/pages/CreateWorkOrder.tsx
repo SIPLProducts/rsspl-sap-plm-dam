@@ -24,6 +24,7 @@ import { SapF4PickerButton, workOrderF4Field, workOrderF4Label } from '@/compone
 import { prefetchWorkOrderF4 } from '@/lib/sapWorkOrderF4';
 import { WorkOrderUnitField } from '@/components/work-orders/WorkOrderUnitField';
 import { WorkOrderDraftInput } from '@/components/work-orders/WorkOrderDraftInput';
+import { getPlantName } from '@/lib/sapPlantMaster';
 import { SapTimeInput } from '@/components/shared/SapDateTimeInputs';
 import { OperationExternalDialog, servicesForOperation } from '@/components/work-orders/OperationExternalDialog';
 import { Button } from '@/components/ui/button';
@@ -1256,9 +1257,33 @@ const CreateWorkOrder = () => {
     })}</div>
   </section>;
   const renderPrioritySelect = (id: string, value: unknown, onChange: (value: string) => void) => <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={id}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent>{value && !['1', '2', '3', '4'].includes(String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}<SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>;
+  const renderPersonPair = (section: typeof workOrderSapSections[number], index: number) => {
+    const slots = section.slots.slice(index, index + 2);
+    const label = index === 0 ? 'Planner Group / Planning Plant' : 'Work Centre / Plant';
+    const description = getPlantName(slotIO(slots[1].aliases).value);
+    return <div key={`${section.key}-pair-${index}`} className="work-order-person-pair" role="group" aria-label={label}>
+      <div className="work-order-person-pair-label">{label}{slots.some(slot => fieldForAliases(slot.aliases)?.required) ? ' *' : ''}</div>
+      {slots.map((slot, offset) => {
+        const field = fieldForAliases(slot.aliases);
+        const id = `work-order-sap-${section.key}-${index + offset}`;
+        const draftKey = slot.aliases[0].toUpperCase();
+        const raw = uiFields[draftKey] ?? pickByAliases(liveSource, slot.aliases);
+        const control = field ? renderHeaderField(field, `${section.key}-${index + offset}`) : <div className="work-order-field">
+          <Label htmlFor={id} className="text-xs">{slot.label}</Label>
+          <WorkOrderDraftInput id={id} label={slot.label} value={raw} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />
+          {lookupFeedback(draftKey)}
+        </div>;
+        return <div key={id} className={`work-order-person-pair-control work-order-person-pair-${offset === 0 ? 'code' : 'plant'}`}>
+          {offset === 1 ? <span className="work-order-person-pair-separator" aria-hidden="true">/</span> : null}{control}
+        </div>;
+      })}
+      <span className="work-order-person-pair-description">{description}</span>
+    </div>;
+  };
   const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
+      if (isEditMode && !isDisplayMode && section.key === 'sap-person' && index < 4) return index % 2 === 0 ? renderPersonPair(section, index) : null;
       // Hide Previous Call visually only; retain slot metadata and SAP values/mappings.
       if (slot.aliases.includes('PREV_CALL')) return null;
       const field = fieldForAliases(slot.aliases);
