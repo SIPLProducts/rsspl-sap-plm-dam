@@ -25,8 +25,10 @@ export default function WorkOrderNumberEntry({ mode }: { mode: 'edit' | 'display
         <Label htmlFor="work-order-number-entry" className="text-xs">Work order number</Label>
         <Input id="work-order-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter work order number" />
       </div>
-      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
-      <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-2">
+        <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
+        <Button type="button" variant="outline" className="w-full px-2" onClick={returnToPrevious}>Cancel</Button>
+      </div>
     </form>
   </div>;
 }

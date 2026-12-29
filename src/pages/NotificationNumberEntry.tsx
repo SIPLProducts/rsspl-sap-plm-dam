@@ -26,8 +26,10 @@ export default function NotificationNumberEntry({ mode }: { mode: 'edit' | 'disp
         <Label htmlFor="notification-number-entry" className="text-xs">Notification number</Label>
         <Input id="notification-number-entry" value={number} onChange={event => setNumber(event.target.value)} placeholder="Enter notification number" />
       </div>
-      <Button type="button" variant="outline" onClick={returnToPrevious}>Cancel</Button>
-      <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-2">
+        <Button type="submit" className="w-full" disabled={!number.trim()}>Open</Button>
+        <Button type="button" variant="outline" className="w-full px-2" onClick={returnToPrevious}>Cancel</Button>
+      </div>
     </form>
   </div>;
 }
