@@ -17,7 +17,7 @@ vi.mock('@/lib/sapWorkOrderChange', async original => ({ ...await original<typeo
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: vi.fn(() => ({ select: vi.fn(() => ({ order: vi.fn(async () => ({ data: [], error: null })), eq: vi.fn(async () => ({ data: [], error: null })), then: (resolve: any) => resolve({ data: [], error: null }) })) })) } }));
 afterEach(cleanup);
 function open(path: string) {
-  render(<TooltipProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /></Routes></MemoryRouter></TooltipProvider>);
+  render(<TooltipProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/work-orders/create" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber" element={<CreateWorkOrder />} /><Route path="/work-orders/:orderNumber/display" element={<CreateWorkOrder />} /></Routes></MemoryRouter></TooltipProvider>);
 }
 describe('Change Work Order read-only notification cards', () => {
   it.each([true, false])('disables configured=%s card controls while retaining values and neighboring editing', async configured => {
@@ -47,7 +47,7 @@ describe('Change Work Order read-only notification cards', () => {
   });
   it('retains Display read-only controls and loaded values', async () => {
     fixture.configured = false;
-    open('/work-orders/42?mode=display');
+    open('/work-orders/42/display');
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Live order'));
     for (const title of ['Damage', 'Notif. dates']) {
       screen.getByRole('region', { name: title }).querySelectorAll('input, button').forEach(control => expect(control).toBeDisabled());

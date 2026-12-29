@@ -1243,6 +1243,7 @@ const CreateWorkOrder = () => {
       </div>;
     })}</div>
   </section>;
+  const renderPrioritySelect = (id: string, value: unknown, onChange: (value: string) => void) => <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={id}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent>{value && !['1', '2', '3', '4'].includes(String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}<SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>;
   const renderSapSection = (section: typeof workOrderSapSections[number]) => section.layout === 'sap-rows' ? renderSapRows(section) : <section key={section.key} className={`work-order-section work-order-sap-box work-order-cols-${section.cols ?? 2}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
     <fieldset disabled={isEditMode && !isDisplayMode && ['sap-damage', 'sap-notif-dates'].includes(section.key)} className="work-order-section-grid m-0 min-w-0 border-0">{(section.key === 'sap-person' && !section.slots.some(slot => slot.aliases.includes('VAWRK')) ? [...section.slots, { label: 'Work Center Plant', aliases: ['VAWRK'] }] : section.slots).map((slot, index) => {
@@ -1267,7 +1268,7 @@ const CreateWorkOrder = () => {
       const id = `work-order-sap-${section.key}-${index}`;
       return <div key={id} className="work-order-field">
         <Label htmlFor={id} className="text-xs">{slot.label}{!isDisplayMode && isBreakdownRequiredKey(form.OrderType, draftKey) ? ' *' : ''}</Label>
-        <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />
+        {isEditMode && !isDisplayMode && draftKey === 'PRIOK' ? renderPrioritySelect(id, uiFields[draftKey] ?? shown, value => changeUiField(draftKey, value)) : <WorkOrderDraftInput id={id} label={slot.label} value={uiFields[draftKey] ?? shown} onChange={value => changeUiField(draftKey, value)} onKeyDown={lookupKeyDown(draftKey)} />}
         {lookupFeedback(draftKey)}
       </div>;
     })}</fieldset>
@@ -1330,12 +1331,10 @@ const CreateWorkOrder = () => {
     return (
                 <div key={field.path} className={`work-order-field ${field.key === 'KTEXT' ? 'work-order-description' : ''}`}>
                   <Label htmlFor={`work-order-${instance || field.path}`} className="text-xs">{displayFieldLabel(field.label)}{field.required || (!isDisplayMode && isBreakdownRequiredKey(form.OrderType, field.key)) ? ' *' : ''}</Label>
-                  {isEditMode && (uiOnly || ['AUART', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
+                  {field.key.toUpperCase() === 'PRIOK' && (!isDisplayMode || field.key === 'PRIOK') ? renderPrioritySelect(`work-order-${instance || field.path}`, value, onChange) : isEditMode && (uiOnly || ['AUART', 'IWERK', 'INGPR'].includes(field.key)) ? <WorkOrderDraftInput id={`work-order-${instance || field.path}`} label={field.label} value={value} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} /> : field.key === 'KTEXT' ? (
                     <Textarea id={`work-order-${instance || field.path}`} rows={3} value={String(value ?? '')} onChange={event => onChange(event.target.value)} />
                   ) : field.key === 'AUART' ? (
                     <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${instance || field.path}`}><SelectValue placeholder="Select order type" /></SelectTrigger><SelectContent>{value && !WORK_ORDER_ORDER_TYPES.some(t => t.code === String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}{WORK_ORDER_ORDER_TYPES.map(t => <SelectItem key={t.code} value={t.code}>{t.code} - {t.description}</SelectItem>)}</SelectContent></Select>
-                  ) : field.key === 'PRIOK' ? (
-                    <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={`work-order-${instance || field.path}`}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent>{value && !['1', '2', '3', '4'].includes(String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}<SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>
                   ) : (
                     (() => { const input = fieldInputType(field) === 'time'
                       ? <SapTimeInput id={`work-order-${instance || field.path}`} aria-label={displayFieldLabel(field.label)} value={displayFieldValue(field, value)} onChange={onChange} onKeyDown={lookupKeyDown(field.key)} />
