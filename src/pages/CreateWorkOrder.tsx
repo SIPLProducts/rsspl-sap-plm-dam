@@ -1357,14 +1357,14 @@ const CreateWorkOrder = () => {
           {notificationPrefill?.NotificationNumber && <p className="text-xs text-muted-foreground">Pre-filled from Notification {notificationPrefill.NotificationNumber.replace(/^0+/, '') || notificationPrefill.NotificationNumber} — review and save to create the Work Order.</p>}
           <dl className="work-order-facts">
             {(isEditMode && !isDisplayMode
-              ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
+              ? [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['Company Code', 'BUKRS'], ['Equipment', 'EQUNR'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK'], ['Functional Location', 'TPLNR'], ['System Status', 'TXT04'], ['User Status', 'STATUS']]
               : [['Order Type', 'AUART'], ['Priority', 'PRIOK'], ['System Status', 'TXT04'], ['User Status', 'STATUS'], ['Company Code', 'BUKRS'], ['Maintenance Plant', 'SWERK'], ['Plant', 'IWERK'], ['Main Work Center', 'GEWRK']]).map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
               return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{v}</dd></div> : null;
             })}
           </dl>
         </div>
-        {(String(headerValue('EQUNR') ?? '').trim() || String(headerValue('TPLNR') ?? '').trim()) && (
+        {(!isEditMode || isDisplayMode) && (String(headerValue('EQUNR') ?? '').trim() || String(headerValue('TPLNR') ?? '').trim()) && (
           <dl className="work-order-reference">
             {[['Equipment', 'EQUNR'], ['Functional Location', 'TPLNR']].map(([label, key]) => {
               const v = String(headerValue(key) ?? '').trim();
