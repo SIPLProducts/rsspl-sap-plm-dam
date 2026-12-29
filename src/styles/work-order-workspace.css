@@ -691,6 +691,17 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   flex: 0 0 var(--pair-box-width);
   min-width: 0;
 }
+
+/* Change Person responsible: even rows after removing the lower-right Plant field. */
+.work-order-screen.work-order-mode-change section.work-order-sap-box[aria-label='Person responsible'] .work-order-section-grid {
+  row-gap: .375rem;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .work-order-screen.work-order-mode-change section.work-order-sap-box[aria-label='Person responsible'] .work-order-section-grid {
+    column-gap: 1rem;
+  }
+}
 /* Beat the split-row header rule that fixes every section field to a label column. */
 .work-order-screen.work-order-mode-change .work-order-sap-box .work-order-person-compact-pair .work-order-person-pair-field .work-order-field {
   grid-template-columns: minmax(0, 1fr) !important;

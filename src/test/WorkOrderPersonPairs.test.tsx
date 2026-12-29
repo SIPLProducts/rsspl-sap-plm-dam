@@ -25,6 +25,11 @@ it('retains distinct plant values and existing manual and work center search bin
  expect(within(planner).getByLabelText('Planning Plant')).toHaveValue('3750');
  expect(within(work).getByLabelText('Main Work Center')).toHaveValue('3750OP');
  expect(within(work).getByLabelText('Maintenance Plant')).toHaveValue('3751');
+ expect(within(card).queryByLabelText('Plant', { exact: true })).not.toBeInTheDocument();
+ expect(within(card).queryByLabelText('Work Center Plant', { exact: true })).not.toBeInTheDocument();
+ expect(within(card).getByLabelText('Person Responsible')).toBeInTheDocument();
+ expect(within(card).getByLabelText('Notification Number')).toBeInTheDocument();
+ expect(within(card).getByLabelText('Maintenance Activity Type')).toBeInTheDocument();
  fireEvent.change(within(planner).getByLabelText('Planner Group'), { target: { value: 'ELE' } });
  expect(within(planner).getByLabelText('Planner Group')).toHaveValue('ELE');
  fireEvent.change(within(planner).getByLabelText('Planning Plant'), { target: { value: '3752' } });
