@@ -1,4 +1,5 @@
 import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -38,16 +39,28 @@ export function isValidCompleteReference(ref?: Partial<NotificationCompleteRefer
     && +t.slice(0, 2) < 24 && +t.slice(2, 4) < 60 && +t.slice(4, 6) < 60;
 }
 
-export function buildNotificationCompletePayload(notificationNumber: string, reference: NotificationCompleteReference = currentCompleteReference()) {
+const currentNotificationCompleteUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireNotificationCompleteUser = () => {
+  const user = currentNotificationCompleteUser();
+  if (!user) throw new Error('Sign in with your SAP account before completing a Notification.');
+  return user;
+};
+
+export function buildNotificationCompletePayload(notificationNumber: string, reference: NotificationCompleteReference = currentCompleteReference(), userId = '') {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
   if (!isValidCompleteReference(reference)) throw new Error('Enter a valid Reference date and time. No Complete request was sent.');
-  return { ACTION: 'COMPLETE', QMNUM: number.padStart(12, '0'), REFDATE: reference.refDate, REFTIME: reference.refTime };
+  const user = userId.trim();
+  if (!user) throw new Error('Sign in with your SAP account before completing a Notification.');
+  return { ACTION: 'COMPLETE', QMNUM: number.padStart(12, '0'), REFDATE: reference.refDate, REFTIME: reference.refTime, ZUSER_ID: user };
 }
 
 export async function callCompleteNotification(config: SapApiConfig, notificationNumber: string, reference?: NotificationCompleteReference) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Complete requires a configured PUT API.');
-  const body = buildNotificationCompletePayload(notificationNumber, reference);
+  const body = buildNotificationCompletePayload(notificationNumber, reference, requireNotificationCompleteUser());
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
