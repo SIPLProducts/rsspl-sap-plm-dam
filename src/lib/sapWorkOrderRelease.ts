@@ -1,4 +1,5 @@
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -26,7 +27,18 @@ export const selectWorkOrderReleaseConfig = (configs: SapApiConfig[], system: st
   return candidates[0];
 };
 
-export const buildWorkOrderReleasePayload = (config: SapApiConfig, orderNumber: string) => {
+const currentWorkOrderReleaseUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+
+const requireWorkOrderReleaseUser = () => {
+  const user = currentWorkOrderReleaseUser();
+  if (!user) throw new Error('Sign in with your SAP account before releasing a Work Order.');
+  return user;
+};
+
+export const buildWorkOrderReleasePayload = (config: SapApiConfig, orderNumber: string, userId = '') => {
   const order = orderNumber.trim();
   if (!order) throw new Error('Select a Work Order first');
   const payload = buildRequestBody(config);
@@ -35,7 +47,9 @@ export const buildWorkOrderReleasePayload = (config: SapApiConfig, orderNumber: 
   const release = releaseKey ? record(root[releaseKey]) : {};
   const orderKey = keyFor(release, 'AUFNR');
   if (!releaseKey || !orderKey) throw new Error('The Work Order Release API must configure release.aufnr in its request body');
+  const userKey = keyFor(release, 'ZUSER_ID') || 'ZUSER_ID';
   release[orderKey] = order;
+  release[userKey] = userId.trim();
   return { ...root, [releaseKey]: release };
 };
 
@@ -79,10 +93,11 @@ export const getSapWorkOrderReleaseBusinessResult = (body: unknown): WorkOrderRe
 };
 
 export const releaseWorkOrder = async (orderNumber: string) => {
+  const user = requireWorkOrderReleaseUser();
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = selectWorkOrderReleaseConfig(getActiveConfigs('POST'), getActiveSapSystem());
   if (!config) throw new Error('No active Work Order Release POST API is configured for this SAP system');
-  const result = await callSapViaProxy(config, buildWorkOrderReleasePayload(config, orderNumber));
+  const result = await callSapViaProxy(config, buildWorkOrderReleasePayload(config, orderNumber, user));
   if (result.status < 200 || result.status >= 300) {
     throw new Error(result.body || `Work Order Release failed (${result.status})`);
   }
