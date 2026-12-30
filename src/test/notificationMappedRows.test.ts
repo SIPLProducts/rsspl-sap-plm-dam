@@ -43,9 +43,8 @@ describe('Notification new task defaults', () => {
     const saved = [{ ITEM_SORT_NO: '0004', TASK_SORT_NO: '0007' }, { ITEM_SORT_NO: '0008', TASK_SORT_NO: '0001' }];
     const rows = prepareNotificationTasks([saved[1], { ITEM_SORT_NO: '', TASK_SORT_NO: '', TASK_CODE: 'A' }]);
     expect(rows.map(row => [row.ITEM_SORT_NO, row.TASK_SORT_NO])).toEqual([['0008', '0001'], ['9', '1']]);
-    for (const build of [buildNotificationTaskReleasePayload, buildNotificationTaskCompletePayload]) {
-      expect(build('456', rows[0].TASK_SORT_NO, rows[0].ITEM_SORT_NO).TASKS).toEqual([{ ITEM_SORT_NO: '0008', TASK_SORT_NO: '0001' }]);
-    }
+    expect(buildNotificationTaskReleasePayload('456', rows[0].TASK_SORT_NO, rows[0].ITEM_SORT_NO, 'MAPPED_TEST').TASKS).toEqual([{ ITEM_SORT_NO: '0008', TASK_SORT_NO: '0001' }]);
+    expect(buildNotificationTaskCompletePayload('456', rows[0].TASK_SORT_NO, rows[0].ITEM_SORT_NO).TASKS).toEqual([{ ITEM_SORT_NO: '0008', TASK_SORT_NO: '0001' }]);
   });
 });
 

@@ -1,4 +1,5 @@
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 import { chooseNotificationReleaseConfig, getNotificationReleaseConfigs, notificationReleaseActionOf } from '@/lib/sapNotificationReleaseConfig';
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -15,21 +16,33 @@ export function selectNotificationTaskReleaseConfig(configs?: SapApiConfig[], se
   return chooseNotificationReleaseConfig(getNotificationTaskReleaseConfigs(configs), selectedId);
 }
 
-export function buildNotificationTaskReleasePayload(notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
+const currentNotificationTaskReleaseUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireNotificationTaskReleaseUser = () => {
+  const user = currentNotificationTaskReleaseUser();
+  if (!user) throw new Error('Sign in with your SAP account before releasing a task.');
+  return user;
+};
+
+export function buildNotificationTaskReleasePayload(notificationNumber: string, taskSortNumber: string, itemSortNumber: string, userId = '') {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
   const task = taskSortNumber.trim();
   if (!/^\d{1,4}$/.test(task) || !sameId(task)) throw new Error('Select a valid SAP task number.');
   const item = String(itemSortNumber ?? '').trim();
   if (!/^\d{1,4}$/.test(item) || !sameId(item)) throw new Error('Select a task with a valid SAP item number.');
-  return { ACTION: 'TASK_RELEASE', QMNUM: number.padStart(12, '0'), TASKS: [{ ITEM_SORT_NO: item, TASK_SORT_NO: task }] };
+  const user = userId.trim();
+  if (!user) throw new Error('Sign in with your SAP account before releasing a task.');
+  return { ACTION: 'TASK_RELEASE', QMNUM: number.padStart(12, '0'), ZUSER_ID: user, TASKS: [{ ITEM_SORT_NO: item, TASK_SORT_NO: task }] };
 }
 
 export async function callReleaseNotificationTask(config: SapApiConfig, notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Task Release requires a configured PUT API.');
   const configuredAction = notificationReleaseActionOf(config);
   if (configuredAction === undefined || (configuredAction && configuredAction !== 'TASK_RELEASE')) throw new Error('The selected API does not support Task Release. No request was sent.');
-  const body = buildNotificationTaskReleasePayload(notificationNumber, taskSortNumber, itemSortNumber);
+  const body = buildNotificationTaskReleasePayload(notificationNumber, taskSortNumber, itemSortNumber, requireNotificationTaskReleaseUser());
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
