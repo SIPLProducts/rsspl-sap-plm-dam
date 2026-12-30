@@ -1,5 +1,6 @@
 import { buildRequestBody, callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, getActiveConfigs, getActiveSapSystem, type SapApiConfig } from '@/lib/sapConfig';
 import { isValidCompleteReference, type NotificationCompleteReference } from '@/lib/sapNotificationComplete';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -13,6 +14,17 @@ const parseTemplate = (config: Pick<SapApiConfig, 'bodyTemplate'>): Record<strin
   } catch {
     return {};
   }
+};
+
+const currentWorkOrderTechCompleteUser = () => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+
+const requireWorkOrderTechCompleteUser = () => {
+  const user = currentWorkOrderTechCompleteUser();
+  if (!user) throw new Error('Sign in with your SAP account before technically completing a Work Order.');
+  return user;
 };
 
 /** The Technical Completion API shares the /dam/workorder/order endpoint with the Work Order
@@ -33,7 +45,7 @@ export type WorkOrderTechCompleteInput = {
   reference: NotificationCompleteReference;
 };
 
-export const buildWorkOrderTechCompletePayload = (config: SapApiConfig, input: WorkOrderTechCompleteInput) => {
+export const buildWorkOrderTechCompletePayload = (config: SapApiConfig, input: WorkOrderTechCompleteInput, userId = '') => {
   const order = input.orderNumber.trim();
   const notification = input.notificationNumber.trim();
   if (!order) throw new Error('Select a Work Order first');
@@ -49,6 +61,7 @@ export const buildWorkOrderTechCompletePayload = (config: SapApiConfig, input: W
     TECO_REF_DATE: input.reference.refDate,
     TECO_REF_TIME: input.reference.refTime,
     QMNUM: notification,
+    ZUSER_ID: userId.trim(),
   };
   for (const [name, value] of Object.entries(values)) tech[keyFor(tech, name) || name] = value;
   return { ...root, [techKey]: tech };
@@ -94,10 +107,11 @@ export const getSapWorkOrderTechCompleteBusinessResult = (body: unknown): WorkOr
 };
 
 export const technicallyCompleteWorkOrder = async (input: WorkOrderTechCompleteInput) => {
+  const user = requireWorkOrderTechCompleteUser();
   await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
   const config = selectWorkOrderTechCompleteConfig(getActiveConfigs('PUT'), getActiveSapSystem());
   if (!config) throw new Error('No active Work Order Technical Completion PUT API is configured for this SAP system');
-  const result = await callSapViaProxy(config, buildWorkOrderTechCompletePayload(config, input));
+  const result = await callSapViaProxy(config, buildWorkOrderTechCompletePayload(config, input, user));
   if (result.status < 200 || result.status >= 300) {
     throw new Error(result.body || `Work Order Technical Completion failed (${result.status})`);
   }
