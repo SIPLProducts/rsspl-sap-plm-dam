@@ -1,4 +1,5 @@
 import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -27,15 +28,27 @@ export function selectNotificationResetDeletionFlagConfig(configs = getActiveCon
   return generic[0];
 }
 
-export function buildNotificationResetDeletionFlagPayload(notificationNumber: string) {
+const currentNotificationResetDeletionFlagUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireNotificationResetDeletionFlagUser = () => {
+  const user = currentNotificationResetDeletionFlagUser();
+  if (!user) throw new Error('Sign in with your SAP account before resetting a Notification deletion flag.');
+  return user;
+};
+
+export function buildNotificationResetDeletionFlagPayload(notificationNumber: string, userId = '') {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
-  return { ACTION: 'RESET_DELETE_FLAG', QMNUM: number.padStart(12, '0') };
+  const user = userId.trim();
+  if (!user) throw new Error('Sign in with your SAP account before resetting a Notification deletion flag.');
+  return { ACTION: 'RESET_DELETE_FLAG', QMNUM: number.padStart(12, '0'), ZUSER_ID: user };
 }
 
 export async function callResetNotificationDeletionFlag(config: SapApiConfig, notificationNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Reset Deletion Flag requires a configured PUT API.');
-  const body = buildNotificationResetDeletionFlagPayload(notificationNumber);
+  const body = buildNotificationResetDeletionFlagPayload(notificationNumber, requireNotificationResetDeletionFlagUser());
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {

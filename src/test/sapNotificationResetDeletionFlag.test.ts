@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildNotificationResetDeletionFlagPayload, callResetNotificationDeletionFlag, selectNotificationResetDeletionFlagConfig } from '@/lib/sapNotificationResetDeletionFlag';
 import { callSapViaProxy, type SapApiConfig } from '@/lib/sapConfig';
 
@@ -11,12 +11,14 @@ const config: SapApiConfig = {
 };
 const csrf = { status: 200, headers: { 'X-CSRF-Token': 'test-token', 'set-cookie': 'session=test; Path=/' }, body: '' };
 const data = { status: 'TRUE', message: 'SAP flagged the selected notification.', action: 'RESET_DELETE_FLAG', notificationNumber: '987654321', notificationStatus: 'ATCO, NOCO, DLFL', systemStatus: '', userStatus: '' };
-afterEach(() => vi.resetAllMocks());
+beforeEach(() => localStorage.setItem('sap_session', JSON.stringify({ user: 'TEST_USER' })));
+afterEach(() => { vi.resetAllMocks(); localStorage.removeItem('sap_session'); });
 
 describe('Notification Reset Deletion Flag', () => {
-  it('uses the selected ID with only the top-level action contract', () => {
-    expect(buildNotificationResetDeletionFlagPayload('987654321')).toEqual({ ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321' });
-    for (const id of ['', '000', 'abc', '1234567890123']) expect(() => buildNotificationResetDeletionFlagPayload(id)).toThrow();
+  it('uses the selected ID with the top-level action and signed-in user contract', () => {
+    expect(buildNotificationResetDeletionFlagPayload('987654321', ' TEST_USER ')).toEqual({ ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321', ZUSER_ID: 'TEST_USER' });
+    for (const id of ['', '000', 'abc', '1234567890123']) expect(() => buildNotificationResetDeletionFlagPayload(id, 'TEST_USER')).toThrow();
+    expect(() => buildNotificationResetDeletionFlagPayload('123', '')).toThrow('Sign in with your SAP account');
   });
   it('prefers its dedicated API without borrowing another action or changing templates', () => {
     const dedicated = { ...config, id: 'flag', bodyTemplate: '{"ACTION":"RESET_DELETE_FLAG","QMNUM":""}' };
@@ -36,8 +38,30 @@ describe('Notification Reset Deletion Flag', () => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
     expect(await callResetNotificationDeletionFlag(config, data.notificationNumber)).toMatchObject({ success: true, message: data.message, data });
     expect(callSapViaProxy).toHaveBeenNthCalledWith(1, { ...config, method: 'GET', bodyTemplate: '' });
-    expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT', _csrfToken: 'test-token', _csrfCookie: 'session=test' }), { ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321', ZUSER_ID: 'TEST_USER' });
     expect(callSapViaProxy).toHaveBeenCalledTimes(2);
+  });
+  it('uses the current signed-in SAP user for each request', async () => {
+    vi.mocked(callSapViaProxy)
+      .mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) })
+      .mockResolvedValueOnce(csrf).mockResolvedValueOnce({ status: 200, headers: {}, body: JSON.stringify(data) });
+    localStorage.setItem('sap_session', JSON.stringify({ user: 'FIRST_USER' }));
+    await callResetNotificationDeletionFlag(config, data.notificationNumber);
+    localStorage.setItem('sap_session', JSON.stringify({ user: 'SECOND_USER' }));
+    await callResetNotificationDeletionFlag(config, data.notificationNumber);
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(2, expect.objectContaining({ method: 'PUT' }), { ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321', ZUSER_ID: 'FIRST_USER' });
+    expect(callSapViaProxy).toHaveBeenNthCalledWith(4, expect.objectContaining({ method: 'PUT' }), { ACTION: 'RESET_DELETE_FLAG', QMNUM: '000987654321', ZUSER_ID: 'SECOND_USER' });
+  });
+  it.each([
+    { name: 'missing', value: null },
+    { name: 'blank', value: JSON.stringify({ user: '   ' }) },
+    { name: 'malformed', value: 'not-json' },
+    { name: 'non-string', value: JSON.stringify({ user: 42 }) },
+  ])('blocks $name SAP sessions before any request without a connection-user fallback', async ({ value }) => {
+    localStorage.removeItem('sap_session');
+    if (value !== null) localStorage.setItem('sap_session', value);
+    await expect(callResetNotificationDeletionFlag({ ...config, username: 'CONNECTION_USER' }, '123')).rejects.toThrow('Sign in with your SAP account before resetting a Notification deletion flag.');
+    expect(callSapViaProxy).not.toHaveBeenCalled();
   });
   it.each([{ ...csrf, headers: {} }, { ...csrf, status: 403 }, { ...csrf, headers: { 'x-csrf-token': 'Required' } }])('does not write after an invalid handshake', async handshake => {
     vi.mocked(callSapViaProxy).mockResolvedValueOnce(handshake);
