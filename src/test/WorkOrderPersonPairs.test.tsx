@@ -45,14 +45,13 @@ it.each([['/work-orders/create', false], ['/work-orders/42/display', true]])('sh
  const card = await open(path);
  expect(within(card).getByRole('group', { name: 'Planner Group / Planning Plant' })).toBeInTheDocument();
  expect(within(card).getByRole('group', { name: 'Work Centre / Plant' })).toBeInTheDocument();
- const plant = within(card).getByLabelText('Work Center Plant', { exact: true });
- expect(plant).toBeInTheDocument();
- expect(plant).toHaveValue(display ? '9999' : '');
- if (display) expect(plant).toBeDisabled();
- else {
-   expect(plant).toBeEnabled();
-   fireEvent.change(plant, { target: { value: '3752' } });
-   expect(plant).toHaveValue('3752');
+ expect(within(card).queryByLabelText('Plant', { exact: true })).not.toBeInTheDocument();
+ expect(within(card).queryByLabelText('Work Center Plant', { exact: true })).not.toBeInTheDocument();
+ expect(within(card).getByLabelText('Planning Plant')).toBeInTheDocument();
+ expect(within(card).getByLabelText('Maintenance Plant')).toBeInTheDocument();
+ if (display) {
+   expect(within(card).getByLabelText('Planning Plant')).toHaveValue('3750');
+   expect(within(card).getByLabelText('Maintenance Plant')).toHaveValue('3751');
  }
  const notification = within(card).getByLabelText('Notification Number');
  expect(notification.closest('.work-order-field')).toHaveClass('work-order-notification-field');
