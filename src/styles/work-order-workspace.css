@@ -709,9 +709,7 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   }
 }
 
-/* Notification shares the neighboring fields' label column and value alignment. */
-/* Narrow the responsibility card without resizing its existing value controls.
-   Container units retain the former 3:6:3 row's half-card field widths. */
+/* Narrow the responsibility card and align the three single fields with the pairs. */
 @media (min-width: 1024px) {
   .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:has(> .work-order-split-row) {
     container-type: inline-size;
@@ -720,22 +718,34 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] {
     width: min(calc(50cqw - 6px), max(420px, calc(25cqw + 10px)));
     max-width: 100%;
+    --pair-label-width: 10.5rem;
+    --pair-box-width: 92px;
+    --person-single-box-width: var(--pair-box-width);
+  }
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible']:has(.work-order-person-compact-pair button) {
+    /* Paired F4 controls reserve a 28px button plus its 4px gap inside the same box width. */
+    --person-single-box-width: calc(var(--pair-box-width) - 2rem);
   }
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
-    width: calc(25cqw - 32px);
+    width: 100%;
   }
-  html.glass .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
-    width: calc(25cqw - 26px);
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field .work-order-field {
+    grid-template-columns: var(--pair-label-width) max-content !important;
+    column-gap: .375rem !important;
+  }
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field .work-order-field > :is(div, span) {
+    width: max-content !important;
+  }
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field .work-order-field :is(input:not([type='checkbox']):not([type='radio']), [role='combobox']) {
+    flex: 0 0 var(--person-single-box-width) !important;
+    width: var(--person-single-box-width) !important;
+    min-width: 0;
   }
 }
-/* Keep the Notification eye beside the existing input without resizing either control. */
+/* Keep the Notification eye immediately beside its compact input. */
 @media (min-width: 1024px) {
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value {
     gap: 0 !important;
-  }
-  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value > input {
-    flex: 0 0 calc(100% - 2rem) !important;
-    width: calc(100% - 2rem) !important;
   }
 }
 
