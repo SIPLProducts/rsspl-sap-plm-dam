@@ -5,8 +5,13 @@ vi.mock('@/lib/sapConfig', () => ({ getActiveConfigs: () => [], callSapViaProxy:
 import { callCompleteNotificationTask } from '@/lib/sapNotificationTaskComplete';
 describe('SAP message only', () => {
   it('shows exactly the message SAP returned on failure', async () => {
-    const r = await callCompleteNotificationTask({ method: 'PUT' } as never, '120000000055', '1', '2');
-    expect(r.success).toBe(false);
-    expect(r.message).toBe('Task is already completed.');
+    localStorage.setItem('sap_session', JSON.stringify({ user: 'TASK_COMPLETE_TEST' }));
+    try {
+      const r = await callCompleteNotificationTask({ method: 'PUT' } as never, '120000000055', '1', '2');
+      expect(r.success).toBe(false);
+      expect(r.message).toBe('Task is already completed.');
+    } finally {
+      localStorage.removeItem('sap_session');
+    }
   });
 });

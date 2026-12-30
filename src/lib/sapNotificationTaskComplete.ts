@@ -1,4 +1,5 @@
 import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -30,19 +31,31 @@ export function selectNotificationTaskCompleteConfig(configs = getActiveConfigs(
   return generic[0];
 }
 
-export function buildNotificationTaskCompletePayload(notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
+const currentNotificationTaskCompleteUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireNotificationTaskCompleteUser = () => {
+  const user = currentNotificationTaskCompleteUser();
+  if (!user) throw new Error('Sign in with your SAP account before completing a task.');
+  return user;
+};
+
+export function buildNotificationTaskCompletePayload(notificationNumber: string, taskSortNumber: string, itemSortNumber: string, userId = '') {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
   const task = taskSortNumber.trim();
   if (!/^\d{1,4}$/.test(task) || !sameId(task)) throw new Error('Select a valid SAP task number.');
   const item = String(itemSortNumber ?? '').trim();
   if (!/^\d{1,4}$/.test(item) || !sameId(item)) throw new Error('Select a task with a valid SAP item number.');
-  return { ACTION: 'TASK_COMPLETE', QMNUM: number.padStart(12, '0'), TASKS: [{ ITEM_SORT_NO: item, TASK_SORT_NO: task }] };
+  const user = userId.trim();
+  if (!user) throw new Error('Sign in with your SAP account before completing a task.');
+  return { ACTION: 'TASK_COMPLETE', QMNUM: number.padStart(12, '0'), ZUSER_ID: user, TASKS: [{ ITEM_SORT_NO: item, TASK_SORT_NO: task }] };
 }
 
 export async function callCompleteNotificationTask(config: SapApiConfig, notificationNumber: string, taskSortNumber: string, itemSortNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Task Complete requires a configured PUT API.');
-  const body = buildNotificationTaskCompletePayload(notificationNumber, taskSortNumber, itemSortNumber);
+  const body = buildNotificationTaskCompletePayload(notificationNumber, taskSortNumber, itemSortNumber, requireNotificationTaskCompleteUser());
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = String(field(csrf.headers, 'x-csrf-token') ?? '').trim();
   if (csrf.status < 200 || csrf.status >= 300 || !token || token.toLowerCase() === 'required') {
