@@ -692,7 +692,13 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   min-width: 0;
 }
 
-/* Person responsible: even rows after removing the lower-right Plant field in Change. */
+/* Individual responsibility fields share the left column without widening controls. */
+.work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
+  grid-column: 1;
+  min-width: 0;
+}
+
+/* Person responsible: consistent compact spacing between the aligned rows. */
 .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-section-grid {
   row-gap: .375rem;
   align-items: center;

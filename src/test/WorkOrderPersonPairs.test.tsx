@@ -66,7 +66,23 @@ it.each(['', 'ZZZZ'])('retains Planning Plant blanks and existing Maintenance Pl
  expect(within(card).getByLabelText('Maintenance Plant')).toHaveValue(value || '9999');
 });
 
-it('compacts the Notification label without changing its value or display navigation', async () => {
+it.each(['/work-orders/create', '/work-orders/42', '/work-orders/42/display'])('places Notification after Maintenance Activity without changing bindings in %s', async path => {
+ const card = await open(path);
+ const person = within(card).getByLabelText('Person Responsible');
+ const activity = within(card).getByLabelText('Maintenance Activity Type');
+ const notification = within(card).getByLabelText('Notification Number');
+ expect(person.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(activity.compareDocumentPosition(notification) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ for (const input of [person, activity, notification]) expect(input.closest('.work-order-person-single-field')).not.toBeNull();
+ if (path === '/work-orders/create') {
+   fireEvent.change(notification, { target: { value: '110000000519' } });
+   expect(notification).toHaveValue('110000000519');
+   fireEvent.change(notification, { target: { value: '' } });
+   expect(notification).toHaveValue('');
+ }
+});
+
+it('preserves the Notification value and display navigation', async () => {
  const card = await open();
  const notification = within(card).getByLabelText('Notification Number');
  expect(notification).toHaveValue('110000000518');
