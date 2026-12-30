@@ -720,11 +720,12 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
     max-width: 100%;
     --pair-label-width: 10.5rem;
     --pair-box-width: 92px;
-    --person-single-box-width: var(--pair-box-width);
+    /* Span both paired boxes, the / separator and the two surrounding gaps. */
+    --person-single-box-width: calc(var(--pair-box-width) + var(--pair-box-width) + 1rem);
   }
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible']:has(.work-order-person-compact-pair button) {
-    /* Paired F4 controls reserve a 28px button plus its 4px gap inside the same box width. */
-    --person-single-box-width: calc(var(--pair-box-width) - 2rem);
+    /* With paired F4 buttons, the second visible input is 28px plus a 4px gap narrower than its wrapper. */
+    --person-single-box-width: calc(var(--pair-box-width) + var(--pair-box-width) - 1rem);
   }
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
     width: 100%;
