@@ -281,3 +281,5 @@
 
 - [x] Refresh Notification header card title/actions and compact summary styling. Seven focused tests and controlled Chromium Create/Change/Display/completed-record checks pass across Light/Dark/Glass at 1280/889/390px, including long descriptions, QR and Save validation. Three unrelated older assertions remain (two expect no companyCode from the unchanged helper; one expects a removed Change button). SAP behavior unchanged; no publishing or QAS deployment.
 - [x] Fix the API Settings Mass Fetch success message so multi-row replies never display `[object Object]`.
+
+- [x] Align Work Order Person responsible in Create/Change/Display: Notification follows Maintenance Activity in the same left column; nine focused tests and 18 controlled-response desktop/phone checks across Light/Dark/Glass pass, including unchanged dimensions, editing/clearing, Display read-only and compact eye placement. SAP mappings untouched; no live SAP writes or QAS deployment.
