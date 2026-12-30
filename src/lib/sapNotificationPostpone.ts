@@ -1,4 +1,5 @@
 import { callSapViaProxy, getActiveConfigs, type SapApiConfig } from '@/lib/sapConfig';
+import { getSapSession } from '@/lib/sapLogin';
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -23,15 +24,27 @@ export function selectNotificationPostponeConfig(configs = getActiveConfigs('PUT
   return undefined;
 }
 
-export function buildPostponeNotificationPayload(notificationNumber: string) {
+const currentNotificationPostponeUser = (): string => {
+  const user = getSapSession()?.user;
+  return typeof user === 'string' ? user.trim() : '';
+};
+const requireNotificationPostponeUser = () => {
+  const user = currentNotificationPostponeUser();
+  if (!user) throw new Error('Sign in with your SAP account before postponing a Notification.');
+  return user;
+};
+
+export function buildPostponeNotificationPayload(notificationNumber: string, userId = '') {
   const number = notificationNumber.trim();
   if (!/^\d{1,12}$/.test(number) || !sameId(number)) throw new Error('Select a valid SAP notification number.');
-  return { ACTION: 'POSTPONE', QMNUM: number.padStart(12, '0') };
+  const user = userId.trim();
+  if (!user) throw new Error('Sign in with your SAP account before postponing a Notification.');
+  return { ACTION: 'POSTPONE', QMNUM: number.padStart(12, '0'), ZUSER_ID: user };
 }
 
 export async function callPostponeNotification(config: SapApiConfig, notificationNumber: string) {
   if (config.method.toUpperCase() !== 'PUT') throw new Error('Postpone requires a configured PUT API.');
-  const body = buildPostponeNotificationPayload(notificationNumber);
+  const body = buildPostponeNotificationPayload(notificationNumber, requireNotificationPostponeUser());
   const csrf = await callSapViaProxy({ ...config, method: 'GET', bodyTemplate: '' });
   const token = field(csrf.headers, 'x-csrf-token');
   if (csrf.status < 200 || csrf.status >= 300 || !token || String(token).toLowerCase() === 'required') {
