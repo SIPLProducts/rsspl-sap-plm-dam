@@ -6,6 +6,24 @@ import type { InspectionCharacteristic } from '@/components/calibration/calibrat
 afterEach(cleanup);
 const rows: InspectionCharacteristic[] = ['10', '20'].map(number => ({ number, characteristics: `Pressure ${number}`, specifications: '4 ± 0.04', inspect: '2', inspected: '2', values: [{ number: 'UP', unit: 'UP', measuredValue: '0', originalValue: '0', valuation: 'A', description: '' }] }));
 describe('read-only Display split controls', () => {
+  it.each(['display', 'view'])('formats every inspection unit in the %s without changing SAP codes', location => {
+    const record = { ...rows[0], values: ['A', 'R', '', null].map((valuation, index) => ({
+      ...rows[0].values[0], number: String(index + 1), valuation: valuation as string,
+    })) };
+    const original = structuredClone(record);
+    render(location === 'display' ? <CalibrationDisplayCharacteristics rows={[record]} /> : <CalibrationCharacteristics rows={[record]} readOnly />);
+    fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+    expect(screen.getByText('A Accepted (OK)', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText('R Rejected (not OK)', { exact: true })).toBeInTheDocument();
+    expect(screen.getAllByText('Not valuated', { exact: true })).toHaveLength(2);
+    expect(record).toEqual(original);
+  });
+  it('leaves editable recording valuation codes unchanged', () => {
+    render(<CalibrationCharacteristics rows={[rows[0]]} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+    expect(screen.getByText('A', { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText('A Accepted (OK)', { exact: true })).toBeNull();
+  });
   it.each([true, false])('formats only read-only popup measurements (readOnly=%s)', readOnly => {
     const record = { ...rows[0], values: [
       { ...rows[0].values[0], number: '1', measuredValue: '4.400', originalValue: '4.400' },

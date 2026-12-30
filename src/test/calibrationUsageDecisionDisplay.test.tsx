@@ -84,6 +84,9 @@ describe('Usage Decision Display', () => {
     for (const input of within(screen.getByRole('region', { name: 'Usage decision details' })).getAllByRole('textbox')) expect(input).toHaveAttribute('readonly');
     expect(within(units).getAllByText('0')).toHaveLength(2);
     expect(within(units).getByText('4.02')).toBeInTheDocument();
+    expect(within(units).getByText('A Accepted (OK)', { exact: true })).toBeInTheDocument();
+    expect(within(units).getByText('R Rejected (not OK)', { exact: true })).toBeInTheDocument();
+    expect(characteristics.CHAR[0].UNITS.map(unit => unit.VALUATION)).toEqual(['A', 'R']);
     expect(within(units).queryByRole('textbox')).toBeNull();
     for (const name of ['Save', 'Submit', 'Change Mode']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(sap.call.mock.calls.map(call => call[1])).toEqual([{ LIST: { PLANT: '3750', FROM_DATE: '', TO_DATE: '' } }, { DETAIL: { INSPLOT: saved.INSPLOT } }, { GET: { INSPLOT: saved.INSPLOT } }]);

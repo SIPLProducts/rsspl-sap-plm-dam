@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { InspectionCharacteristic } from './calibrationRecordingData';
 import { inspectionToleranceResult } from './calibrationRecordingData';
+import { formatCalibrationValuation } from '@/lib/calibrationValuation';
 
 /** Format only the displayed value; retain SAP precision in the loaded record. */
 export function formatMeasuredValue(value: string): string {
@@ -39,7 +40,7 @@ export function CalibrationDisplayCharacteristics({ rows, loading, info }: {
               <TableCell>{unit.number}</TableCell>
               <TableCell><span className="flex min-h-10 min-w-32 items-center rounded-md border border-input bg-muted/50 px-3 py-2">{formatMeasuredValue(unit.measuredValue)}</span></TableCell>
               <TableCell>{unit.originalValue}</TableCell>
-              <TableCell>{withinTolerance === null ? unit.valuation : <span role="img" aria-label={label} title={label}>{withinTolerance ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}</span>}</TableCell>
+              <TableCell><span className="inline-flex items-center gap-2">{formatCalibrationValuation(unit.valuation)}{withinTolerance !== null && <span role="img" aria-label={label} title={label}>{withinTolerance ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}</span>}</span></TableCell>
               <TableCell>{unit.unit}</TableCell><TableCell>{unit.description}</TableCell>
             </TableRow>;
           }) : <TableRow><TableCell colSpan={6} className="text-muted-foreground">No recorded split values.</TableCell></TableRow>}</TableBody>
