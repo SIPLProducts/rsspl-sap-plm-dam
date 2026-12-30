@@ -146,12 +146,22 @@ export const splitCreateOperations = (payload: Record<string, unknown>): { paylo
   const rows = Array.isArray(payload.OPERATIONS) ? payload.OPERATIONS as Record<string, unknown>[] : [];
   return { payload: Array.isArray(payload.OPERATIONS) ? { ...payload, OPERATIONS: [] } : payload, templateRow: rows[0] && typeof rows[0] === 'object' ? rows[0] : {} };
 };
+/** Create screen: Components start empty; Add reuses the first template row's hidden SAP-only fields. */
+export const splitCreateComponents = (payload: Record<string, unknown>): { payload: Record<string, unknown>; templateRow: Record<string, unknown> } => {
+  const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
+  return { payload: Array.isArray(payload.COMPONENTS) ? { ...payload, COMPONENTS: [] } : payload, templateRow: rows[0] && typeof rows[0] === 'object' ? rows[0] : {} };
+};
 /** Builds a new Create operation row from the template row with screen defaults (PM01, H/H). */
 export const buildNewCreateOperationRow = (templateRow: Record<string, unknown>, num: string): Record<string, unknown> => ({
   ...((blankVisibleRowValues({ OPERATIONS: [templateRow] }).OPERATIONS as Record<string, unknown>[])[0]),
   ACTIVITY: num, LTXA1: '', LARNT: '', WORKHOURS: '', ANZZL: '', ARBEH: DEFAULT_WORK_ORDER_OPERATION_UNIT,
   ...(Object.keys(templateRow).some(k => ['DAUNORE', 'DURATION_NORMAL_UNIT'].includes(k.toUpperCase())) ? {} : { DAUNE: DEFAULT_WORK_ORDER_OPERATION_UNIT }),
 });
+export const buildNewCreateComponentRow = (templateRow: Record<string, unknown>, num: string): Record<string, unknown> => ({
+  ...((blankVisibleRowValues({ COMPONENTS: [templateRow] }).COMPONENTS as Record<string, unknown>[])[0]),
+  ITEMNO: num, MATNR: '', MATXT: '', MENGE: '', EINHEIT: '', PRODUCTTYPE: '', LGORT: '',
+});
+
 const blankOrNumber = (v: unknown) => (v === '' || v === null || v === undefined ? '' : Number(v)) as number;
 const hasValues = (row: Record<string, unknown>) => Object.values(row).some(v => v !== '' && v !== null && v !== undefined);
 
@@ -400,9 +410,14 @@ const CreateWorkOrder = () => {
     }
   };
   const savedWorkOrder = passedWorkOrder;
-  const createTemplateSplit = useMemo(() => splitCreateOperations(blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>)), []);
+  const createTemplateSplit = useMemo(() => {
+    const operations = splitCreateOperations(blankVisibleRowValues(blankLeaves(loadCreateWorkOrderTemplate()) as Record<string, unknown>));
+    const components = splitCreateComponents(operations.payload);
+    return { payload: components.payload, templateRow: operations.templateRow, componentTemplateRow: components.templateRow };
+  }, []);
   const createTemplate = createTemplateSplit.payload;
   const operationTemplateRow = useRef<Record<string, unknown>>(createTemplateSplit.templateRow);
+  const componentTemplateRow = useRef<Record<string, unknown>>(createTemplateSplit.componentTemplateRow);
 
   const [form, setForm] = useState<WorkOrderForm>(() => savedWorkOrder ? {
     OrderNumber: savedWorkOrder.OrderNumber,
@@ -495,14 +510,16 @@ const CreateWorkOrder = () => {
       const root = template && typeof template === 'object' && !Array.isArray(template)
         ? template as Record<string, unknown>
         : {};
-      const split = splitCreateOperations(blankVisibleRowValues(rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
+      const operationSplit = splitCreateOperations(blankVisibleRowValues(rootKey && root[rootKey] && typeof root[rootKey] === 'object' && !Array.isArray(root[rootKey])
         ? root[rootKey] as Record<string, unknown>
         : root));
-      const payload = split.payload;
-      operationTemplateRow.current = split.templateRow;
+      const componentSplit = splitCreateComponents(operationSplit.payload);
+      const payload = componentSplit.payload;
+      operationTemplateRow.current = operationSplit.templateRow;
+      componentTemplateRow.current = componentSplit.templateRow;
       const nextForm = withDefaultWorkOrderDates(applyWorkOrderPrefill(createFormFromCreatePayload(payload), notificationPrefill));
       const nextOperations = createOperationsFromPayload(payload);
-      const nextComponents = createComponentsFromPayload(payload);
+      const nextComponents = touchedComponents.current ? componentsRef.current : createComponentsFromPayload(payload);
       touchedForm.current.forEach(key => Object.assign(nextForm, { [key]: formRef.current[key] }));
       formRef.current = nextForm;
       operationsRef.current = nextOperations;
@@ -510,7 +527,11 @@ const CreateWorkOrder = () => {
       setForm(nextForm);
       setOperations(nextOperations);
       setComponents(nextComponents);
-      setConfiguredPayload({ ...payload, ...hydrationOverlays.current });
+      setConfiguredPayload(previous => ({
+        ...payload,
+        ...hydrationOverlays.current,
+        ...(touchedComponents.current ? { COMPONENTS: Array.isArray(previous.COMPONENTS) ? previous.COMPONENTS : [] } : {}),
+      }));
     }).catch(error => console.error('Failed to load Create Work Order configuration:', error));
     return () => { active = false; };
   }, [isEditMode]);
@@ -796,7 +817,8 @@ const CreateWorkOrder = () => {
     setConfiguredPayload(previous => {
       const payload = JSON.parse(JSON.stringify(previous)) as Record<string, unknown>;
       const rows = Array.isArray(payload.COMPONENTS) ? payload.COMPONENTS as Record<string, unknown>[] : [];
-      payload.COMPONENTS = [...rows, { ...((blankVisibleRowValues({ COMPONENTS: [rows[0] || {}] }).COMPONENTS as Record<string, unknown>[])[0]), ITEMNO: num, MATNR: '', MATXT: '', MENGE: '', EINHEIT: '', PRODUCTTYPE: '', LGORT: '' }];
+      const templateRow = isEditMode ? (rows[0] || {}) : (rows[0] || componentTemplateRow.current);
+      payload.COMPONENTS = [...rows, buildNewCreateComponentRow(templateRow, num)];
       return payload;
     });
   };
