@@ -283,3 +283,5 @@
 - [x] Fix the API Settings Mass Fetch success message so multi-row replies never display `[object Object]`.
 
 - [x] Align Work Order Person responsible in Create/Change/Display: Notification follows Maintenance Activity in the same left column; nine focused tests and 18 controlled-response desktop/phone checks across Light/Dark/Glass pass, including unchanged dimensions, editing/clearing, Display read-only and compact eye placement. SAP mappings untouched; no live SAP writes or QAS deployment.
+
+- [x] Narrow Person responsible in Create/Change/Display without resizing controls or changing field order, alignment or SAP bindings. Eleven focused tests and 27 controlled-response browser checks at 1280/1920/390px across Light/Dark/Glass pass; no introduced overflow, existing Light/Dark phone overflow unchanged. No live SAP writes or QAS deployment.

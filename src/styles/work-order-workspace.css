@@ -710,6 +710,24 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
 }
 
 /* Notification shares the neighboring fields' label column and value alignment. */
+/* Narrow the responsibility card without resizing its existing value controls.
+   Container units retain the former 3:6:3 row's half-card field widths. */
+@media (min-width: 1024px) {
+  .work-order-screen [role='tabpanel'][data-state='active'].work-order-tab-content:has(> .work-order-split-row) {
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] {
+    width: min(calc(50cqw - 6px), max(420px, calc(25cqw + 10px)));
+    max-width: 100%;
+  }
+  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
+    width: calc(25cqw - 32px);
+  }
+  html.glass .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-person-single-field {
+    width: calc(25cqw - 26px);
+  }
+}
 /* Keep the Notification eye beside the existing input without resizing either control. */
 @media (min-width: 1024px) {
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value {
