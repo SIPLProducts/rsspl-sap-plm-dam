@@ -703,13 +703,7 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   }
 }
 
-/* Notification uses only its natural label width; the value keeps the remaining space. */
-@media (min-width: 641px) {
-  .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field {
-    grid-template-columns: max-content minmax(0, 1fr) !important;
-    column-gap: .375rem !important;
-  }
-}
+/* Notification shares the neighboring fields' label column and value alignment. */
 /* Keep the Notification eye beside the existing input without resizing either control. */
 @media (min-width: 1024px) {
   .work-order-screen:is(.work-order-mode-create, .work-order-mode-change, .work-order-mode-display) section.work-order-sap-box[aria-label='Person responsible'] .work-order-notification-field > .work-order-notification-value {
