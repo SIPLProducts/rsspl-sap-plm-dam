@@ -16,9 +16,8 @@ const choices = { INSPLOT: lot.PRUEFLOS, COMPLETION_DATE: '2026-12-31', UD_CODES
 const characteristics = { INSPLOT: lot.PRUEFLOS, CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure', SPECIFICATIONS: '', INSPECT: 1, INSPECTED: 1, UNITS: [{ NO: '1', MEASURED_VALUE: '4.02', VALUATION: 'R' }] }] };
 function open() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MemoryRouter><CalibrationUsageDecisionChange /></MemoryRouter></QueryClientProvider>); }
 async function select() {
-  fireEvent.change(screen.getByLabelText('Plant', { selector: '#display-plant' }), { target: { value: '3750' } });
+  fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: lot.PRUEFLOS } });
   fireEvent.click(screen.getByRole('button', { name: /^Get Details$/ }));
-  fireEvent.click(await screen.findByRole('button', { name: /^View$/ }));
   await waitFor(() => expect(screen.getByLabelText('UD Code')).toBeEnabled());
 }
 beforeEach(() => {
@@ -45,7 +44,7 @@ it('edits only live UD Code while keeping saved date and other details read-only
   expect(screen.getByLabelText('UD Code')).toHaveValue('R');
   expect(screen.getByLabelText('Completion Date')).toHaveValue('16-12-2026');
   expect(screen.queryByRole('button', { name: /^Save$/ })).toBeNull();
-  expect(sap.call.mock.calls.slice(0, 3).map(c => c[1])).toEqual([{ LIST: { PLANT: '3750', FROM_DATE: '', TO_DATE: '' } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
+  expect(sap.call.mock.calls.slice(0, 2).map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
 });
 it('sends the existing SAVE then SUBMIT payloads using the saved date, not the Create date', async () => {
   open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'R' } });
@@ -81,13 +80,47 @@ it('defers read-only Result Recording View and Split without SAP SPLIT or writes
   expect(sap.call.mock.calls.filter(c => c[1].GET).map(c => c[1])).toEqual([{ GET: { INSPLOT: lot.PRUEFLOS } }]);
   expect(sap.call.mock.calls.some(c => c[1].SPLIT || c[1].SAVE || c[1].SUBMIT)).toBe(false);
 });
-it('clears the selected decision on filter changes and ignores late replies', async () => {
+it('clears the selected decision on input changes and ignores late replies', async () => {
   let finish: (value: unknown) => void;
   sap.call.mockImplementation(async (_config, payload) => payload.LIST ? { status: 200, body: [lot] } : new Promise(resolve => { finish = resolve; }));
-  open(); fireEvent.change(screen.getByLabelText('Plant', { selector: '#display-plant' }), { target: { value: '3750' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Get Details' })); fireEvent.click(await screen.findByRole('button', { name: /^View$/ }));
+  open(); fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: lot.PRUEFLOS } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   await screen.findByText('Usage Decision Details — Loading…');
-  fireEvent.change(screen.getByLabelText('From Date'), { target: { value: '01-12-2026' } });
+  fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: 'different-lot' } });
   await act(async () => { finish!({ status: 200, body: { STATUS_CODE: 101, INFO: 'No data' } }); });
   expect(screen.getByLabelText('UD Code')).toHaveValue(''); expect(screen.getByRole('button', { name: 'UD Submit' })).toBeDisabled();
+});
+
+it('shows only Inspection Lot at the top and blocks blank entry without any SAP request', () => {
+  open();
+  const entry = screen.getByRole('region', { name: 'Inspection lot entry' });
+  expect(within(entry).getAllByRole('textbox')).toHaveLength(1);
+  expect(within(entry).queryByLabelText('Plant')).toBeNull();
+  expect(screen.queryByLabelText('From Date')).toBeNull();
+  expect(screen.queryByLabelText('To Date')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Inspection Lot is required.');
+  expect(sap.call).not.toHaveBeenCalled();
+});
+it('loads the entered lot directly with no LIST request and retains View', async () => {
+  open(); await select();
+  expect(sap.call.mock.calls.map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
+  expect(screen.getByRole('button', { name: /^View$/ })).toBeEnabled();
+  expect(screen.getByLabelText('Plant', { selector: '#saved-Plant' })).toHaveValue('3750');
+  fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: 'new-lot' } });
+  expect(screen.getByRole('button', { name: 'UD Submit' })).toBeDisabled();
+  expect(screen.getByLabelText('Completion Date')).toHaveValue('');
+  expect(screen.queryByRole('button', { name: /^View$/ })).toBeNull();
+});
+it.each([
+  [{ ...saved, INSPLOT: 'different-lot' }, 'different inspection lot'],
+  [{ STATUS_CODE: 101, INFO: 'No saved decision' }, 'No saved decision'],
+])('does not enable a decision from mismatched or no-data replies', async (reply, message) => {
+  sap.call.mockResolvedValue({ status: 200, body: reply });
+  open();
+  fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: lot.PRUEFLOS } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  await screen.findAllByText(new RegExp(message));
+  expect(screen.getByRole('button', { name: 'UD Submit' })).toBeDisabled();
+  expect(sap.call).toHaveBeenCalledTimes(1);
 });
