@@ -11,7 +11,7 @@ vi.mock('sweetalert2', () => ({ default: { fire: sap.alert } }));
 vi.mock('@/lib/userManagementService', () => ({ fetchPlants: async () => ({ ok: true, plants: [] }) }));
 vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: sap.call, fetchSapConfigs: async () => [], fetchSapSystems: async () => [], fetchMiddlewareSettings: async () => ({}), getActiveSapSystem: () => 'QAS', loadSapConfigs: () => [] }));
 const lot = { WERKS: '3750', PRUEFLOS: '140000000026', AUFNR: '240000000034', EQUNR: '100000136', EQKTX: 'Pressure transmitter', STATUS: 'UD ICCO' };
-const saved = { INSPLOT: lot.PRUEFLOS, WERKS: lot.WERKS, AUFNR: lot.AUFNR, EQUNR: lot.EQUNR, EQKTX: lot.EQKTX, UD_MADE_CODE: 'A', UD_MADE_DATE: '2026-12-16', UD_MADE_VALUATION_LABEL: 'A Accepted (OK)' };
+const saved = { INSPLOT: lot.PRUEFLOS, WERKS: lot.WERKS, AUFNR: lot.AUFNR, EQUNR: lot.EQUNR, EQKTX: lot.EQKTX, UD_MADE_CODE: 'A', UD_MADE_DATE: '2026-12-16', UD_MADE_VALUATION_LABEL: 'A Accepted (OK)', STATUS: 'UD ICCO', UD_CODES: [{ CODE: 'A', DESCRIPTION: 'Accepted', VALUATION_CODE: 'A', VALUATION_LABEL: 'A Accepted (OK)' }, { CODE: 'R', DESCRIPTION: 'Rejected', VALUATION_CODE: 'R', VALUATION_LABEL: 'R Rejected (not OK)' }] };
 const choices = { INSPLOT: lot.PRUEFLOS, COMPLETION_DATE: '2026-12-31', UD_CODES: [{ CODE: 'A', TEXT: 'Accepted', VALUATION: 'A' }, { CODE: 'R', TEXT: 'Rejected', VALUATION: 'R' }] };
 const characteristics = { INSPLOT: lot.PRUEFLOS, CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure', SPECIFICATIONS: '', INSPECT: 1, INSPECTED: 1, UNITS: [{ NO: '1', MEASURED_VALUE: '4.02', VALUATION: 'R' }] }] };
 function open() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MemoryRouter><CalibrationUsageDecisionChange /></MemoryRouter></QueryClientProvider>); }
@@ -22,7 +22,7 @@ async function select() {
 }
 beforeEach(() => {
   sap.call.mockReset(); sap.alert.mockClear(); sap.failSave = false;
-  sap.call.mockImplementation(async (config, payload) => ({ status: 200, body: payload.LIST ? [lot] : payload.DETAIL ? (config.endpointPath.includes('usage_display') ? saved : choices) : payload.GET ? characteristics : payload.SAVE && sap.failSave ? { STATUS_CODE: 101, INFO: 'SAP refused the change' } : { STATUS_CODE: 200, INFO: 'Decision submitted' } }));
+  sap.call.mockImplementation(async (config, payload) => ({ status: 200, body: payload.LIST ? [lot] : payload.DETAIL ? saved : payload.GET ? characteristics : payload.SAVE && sap.failSave ? { STATUS_CODE: 101, INFO: 'SAP refused the change' } : { STATUS_CODE: 200, INFO: 'Decision submitted' } }));
 });
 afterEach(cleanup);
 it('inserts Change between Create and Display with an exact match and permission-list key', () => {
@@ -44,7 +44,7 @@ it('edits only live UD Code while keeping saved date and other details read-only
   expect(screen.getByLabelText('UD Code')).toHaveValue('R');
   expect(screen.getByLabelText('Completion Date')).toHaveValue('16-12-2026');
   expect(screen.queryByRole('button', { name: /^Save$/ })).toBeNull();
-  expect(sap.call.mock.calls.slice(0, 2).map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
+  expect(sap.call.mock.calls.slice(0, 1).map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
 });
 it('sends the existing SAVE then SUBMIT payloads using the saved date, not the Create date', async () => {
   open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'R' } });
@@ -65,7 +65,7 @@ it('blocks blank code without sending a write', async () => {
 });
 it('blocks missing saved date rather than silently using today', async () => {
   const original = sap.call.getMockImplementation()!;
-  sap.call.mockImplementation(async (config, payload) => payload.DETAIL && config.endpointPath.includes('usage_display') ? { status: 200, body: { ...saved, UD_MADE_DATE: '' } } : original(config, payload));
+  sap.call.mockImplementation(async (config, payload) => payload.DETAIL && config.endpointPath.includes('usage_change') ? { status: 200, body: { ...saved, UD_MADE_DATE: '' } } : original(config, payload));
   open(); await select(); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
   await waitFor(() => expect(sap.alert).toHaveBeenCalledWith(expect.objectContaining({ icon: 'error', text: expect.stringContaining('saved Completion Date') })));
   expect(sap.call.mock.calls.some(c => c[1].SAVE)).toBe(false);
@@ -104,8 +104,10 @@ it('shows only Inspection Lot at the top and blocks blank entry without any SAP 
 });
 it('loads the entered lot directly with no LIST request and retains View', async () => {
   open(); await select();
-  expect(sap.call.mock.calls.map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }, { DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
+  expect(sap.call.mock.calls.map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
   expect(screen.getByRole('button', { name: /^View$/ })).toBeEnabled();
+  expect(sap.call.mock.calls[0][0].endpointPath).toBe('/dam_cal/usage_change/udc?sap-client=300');
+  expect(screen.getByRole('region', { name: 'Inspection lots' })).toHaveTextContent('UD ICCO');
   expect(screen.getByLabelText('Plant', { selector: '#saved-Plant' })).toHaveValue('3750');
   fireEvent.change(screen.getByLabelText('Inspection Lot', { selector: '#change-inspection-lot' }), { target: { value: 'new-lot' } });
   expect(screen.getByRole('button', { name: 'UD Submit' })).toBeDisabled();

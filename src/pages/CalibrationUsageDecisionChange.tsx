@@ -4,7 +4,7 @@ import { CalibrationDisplayCharacteristics } from '@/components/calibration/Cali
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Swal from 'sweetalert2';
-import { fetchUsageDecisionDetail, submitUsageDecisionWithSave } from '@/lib/sapCalibrationRecording';
+import { submitUsageDecisionWithSave } from '@/lib/sapCalibrationRecording';
 import { CalibrationRecordingActions } from '@/components/calibration/CalibrationCharacteristics';
 import { ArrowLeft, Download, Eye, Pencil, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { filterCalibrationLots, decisionColumns, type CalibrationLot } from '@/components/calibration/calibrationRecordingData';
 import { fetchRecordingDisplayCharacteristics } from '@/lib/sapCalibrationRecordingDisplay';
-import { fetchUsageDisplayDetail } from '@/lib/sapCalibrationUsageDecisionDisplay';
+import { fetchUsageChangeDetail } from '@/lib/sapCalibrationUsageDecisionChange';
 import { getActiveSapSystem } from '@/lib/sapConfig';
 import { calDate } from '@/lib/sapCalibration';
 
@@ -32,14 +32,7 @@ export default function CalibrationUsageDecisionChange() {
   const [viewLot, setViewLot] = useState('');
   const openLot = (value: string) => { if (writeBusy.current) return; setDraft(null); setWriteError(''); setViewLot(''); setLot(value); };
   const decision = useQuery({ queryKey: ['usage-change-detail', lot, request, system], enabled: !!lot && !!request && request.system === system,
-    queryFn: async () => {
-      const saved = await fetchUsageDisplayDetail(lot, system);
-      if (!saved.detail) return { ...saved, codes: [] };
-      const choices = await fetchUsageDecisionDetail(lot);
-      if (getActiveSapSystem() !== system) throw new Error('SAP environment changed. Get Details again.');
-      if (choices.unmappedCodes) throw new Error('SAP returned usage decision codes with undocumented fields. Please provide a complete usage decision detail response.');
-      return { ...saved, codes: choices.codes };
-    }, retry: false, refetchOnWindowFocus: false });
+    queryFn: () => fetchUsageChangeDetail(lot, system), retry: false, refetchOnWindowFocus: false });
   const detail = useQuery({ queryKey: ['usage-change-characteristics', lot, request, system], enabled: !!lot && viewLot === lot && !!decision.data?.detail && request?.system === system,
     queryFn: () => fetchRecordingDisplayCharacteristics(lot, system), retry: false, refetchOnWindowFocus: false });
   const update = (key: string, value: string) => {
@@ -50,7 +43,7 @@ export default function CalibrationUsageDecisionChange() {
   const columns = decisionColumns;
   const error = decision.error || detail.error;
   const saved = request?.system === system && request.lot === lot ? decision.data?.detail : null;
-  const loadedRows: CalibrationLot[] = saved ? [{ ...saved, lotStatus: '', lotCreatedDate: '', orderDescription: '', testEquipment: '', characteristics: [] }] : [];
+  const loadedRows: CalibrationLot[] = saved ? [{ ...saved, lotCreatedDate: '', orderDescription: '', testEquipment: '', characteristics: [] }] : [];
   const rows = filterCalibrationLots(loadedRows, params.get('query') || '');
   const getDetails = () => {
     if (writeBusy.current || decision.isFetching) return;

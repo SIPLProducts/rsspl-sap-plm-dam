@@ -1,0 +1,40 @@
+{
+    "INSPLOT": "140000000039",
+    "AUFNR": "240000000047",
+    "EQUNR": "100000136",
+    "EQKTX": "BOILERFLUE GASDRAFT PRESSURE TRANSMITTER",
+    "WERKS": "3750",
+    "COMPLETION_DATE": "2026-12-31",
+    "UD_DONE": "X",
+    "UD_MADE_CODE": "A",
+    "UD_MADE_CODE_TEXT": "Can be used",
+    "UD_MADE_DATE": "2026-12-29",
+    "UD_MADE_VALUATION": "A",
+    "UD_MADE_VALUATION_LABEL": "A Accepted (OK)",
+    "STATUS": "UD ICCO",
+    "END_DATE": "2027-12-01",
+    "UD_CODE_GROUP": "14",
+    "QUALITY_SCORE": "100",
+    "FOLLOWUP_ACTION": "QM_PM",
+    "FOLLOWUP_ACTION_TEXT": "Update Maintenance Data",
+    "UD_CODES": [
+        {
+            "CODE": "A",
+            "DESCRIPTION": "Can be used",
+            "VALUATION_CODE": "A",
+            "VALUATION_LABEL": "A Accepted (OK)"
+        },
+        {
+            "CODE": "R1",
+            "DESCRIPTION": "Adjustment required",
+            "VALUATION_CODE": "R",
+            "VALUATION_LABEL": "R Rejected (not OK)"
+        },
+        {
+            "CODE": "R2",
+            "DESCRIPTION": "Cannot be used",
+            "VALUATION_CODE": "R",
+            "VALUATION_LABEL": "R Rejected (not OK)"
+        }
+    ]
+}
