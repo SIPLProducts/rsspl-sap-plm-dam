@@ -233,7 +233,7 @@ const Notifications = () => {
     };
     return fields.map((f, i) => ({ f, i, r: rank(f) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.f);
   }, [notifications, displayFieldMappings]);
-  const tableColumnCount = displayFields.length + 2;
+  const tableColumnCount = displayFields.length + 1;
   // Freeze columns from Select up to and including Short Text while scrolling sideways.
   const frozenLastIndex = useMemo(() => displayFields.findIndex(field => {
     const key = String(field.sapParameter || '').replace(/\[\]$/g, '').split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
@@ -271,6 +271,7 @@ const Notifications = () => {
   const shortNum = (v: string) => (v || '').replace(/^0+/, '') || v;
   const selectedNotification = !loading && !error ? paginatedData.find(row => row.NotificationNumber === selectedId && row.SapResponse) : undefined;
   const visibleSelectionId = selectedNotification?.NotificationNumber;
+  const selectedDisplayNumber = selectedNotification ? shortNum(selectedNotification.NotificationNumber) : '';
   useEffect(() => {
     if (!visibleSelectionId) setSelectedId(null);
   }, [visibleSelectionId]);
@@ -511,6 +512,15 @@ const Notifications = () => {
             return { ...result, refreshMessage: refresh.success ? undefined : `SAP confirmed the deletion flag reset, but the table could not be refreshed: ${refresh.message}` };
           }}
         />
+        <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center" role="group" aria-label="Quick Actions">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:w-28 sm:shrink-0">Quick Actions</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" className="h-8 px-2.5 text-[11px]" disabled={!selectedNotification} title="Display" aria-label={`Display notification ${selectedDisplayNumber}`} onClick={() => selectedNotification && navigate(`/notifications/${selectedNotification.NotificationNumber}/display`)}><Eye className="h-3.5 w-3.5 mr-1" /> Display</Button>
+            {hasAccess('/notifications/edit') && <Button variant="outline" size="sm" className="h-8 px-2.5 text-[11px]" disabled={!selectedNotification} title="Change" aria-label={`Change notification ${selectedDisplayNumber}`} onClick={() => selectedNotification && navigate(`/notifications/${selectedNotification.NotificationNumber}`)}><Pencil className="h-3.5 w-3.5 mr-1" /> Change</Button>}
+            {hasAccess('/work-orders/create') && <Button variant="outline" size="sm" className="h-8 px-2.5 text-[11px]" disabled={!selectedNotification || hasWorkOrder(selectedNotification)} title={selectedNotification && hasWorkOrder(selectedNotification) ? `Work order already created: ${selectedNotification.OrderNumber}` : 'Convert to Work Order'} onClick={() => selectedNotification && convertToWorkOrder(selectedNotification)}><Wrench className="h-3.5 w-3.5 mr-1" /> Work Order</Button>}
+            <Button variant="outline" size="sm" className="h-8 px-2.5 text-[11px]" disabled={!selectedNotification} title="More actions" aria-label={`Open quick actions for ${selectedDisplayNumber}`} onClick={() => selectedNotification && setDrawerRow(selectedNotification)}><PanelRightOpen className="h-3.5 w-3.5 mr-1" /> More</Button>
+          </div>
+        </div>
         <CardContent className="p-0 [&>div]:max-h-[65vh] [&>div]:min-h-[320px]">
           <Table className="notification-actions-table">
             <TableHeader className="sticky top-0 z-20 [&_th]:sticky [&_th]:top-0 [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]">
@@ -521,7 +531,6 @@ const Notifications = () => {
                     {displayFieldLabel(field.uiFieldName || String(field.sapParameter || ''))}
                   </TableHead>
                 ))}
-                <TableHead className="text-[10px] uppercase text-right whitespace-nowrap">Quick Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -632,14 +641,6 @@ const Notifications = () => {
                         </TableCell>
                       );
                     })}
-                    <TableCell className="text-right whitespace-nowrap" onClick={event => event.stopPropagation()}>
-                      <div className="inline-flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Display" aria-label={`Display notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}/display`)}><Eye className="h-3.5 w-3.5" /></Button>
-                        {hasAccess('/notifications/edit') && <Button variant="ghost" size="icon" className="h-7 w-7" title="Change" aria-label={`Change notification ${displayNum}`} onClick={() => navigate(`/notifications/${n.NotificationNumber}`)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                        {hasAccess('/work-orders/create') && <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" disabled={hasWorkOrder(n)} title={hasWorkOrder(n) ? `Work order already created: ${n.OrderNumber}` : "Convert to Work Order"} onClick={() => convertToWorkOrder(n)}><Wrench className="h-3 w-3 mr-1" /> Work Order</Button>}
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="More actions" aria-label={`Open quick actions for ${displayNum}`} onClick={() => setDrawerRow(n)}><PanelRightOpen className="h-3.5 w-3.5" /></Button>
-                      </div>
-                    </TableCell>
                   </TableRow>
                   );
                 })
