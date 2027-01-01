@@ -36,6 +36,7 @@ const Calibration = lazy(() => import("./pages/Calibration"));
 const CalibrationCertificate = lazy(() => import("./pages/CalibrationCertificate"));
 const CalibrationResultsRecording = lazy(() => import("./pages/CalibrationResultsRecording"));
 const CalibrationResultsRecordingDisplay = lazy(() => import("./pages/CalibrationResultsRecordingDisplay"));
+const CalibrationResultsRecordingChange = lazy(() => import("./pages/CalibrationResultsRecordingChange"));
 const CalibrationUsageDecision = lazy(() => import("./pages/CalibrationUsageDecision"));
 const CalibrationUsageDecisionChange = lazy(() => import("./pages/CalibrationUsageDecisionChange"));
 const CalibrationUsageDecisionDisplay = lazy(() => import("./pages/CalibrationUsageDecisionDisplay"));
@@ -171,6 +172,7 @@ const App = () => {
             <Route path="/calibration" element={<Calibration />} />
             <Route path="/calibration/certificate" element={<CalibrationCertificate />} />
             <Route path="/calibration/results-recording" element={<CalibrationResultsRecording />} />
+            <Route path="/calibration/results-recording-change" element={<CalibrationResultsRecordingChange />} />
             <Route path="/calibration/results-recording-display" element={<CalibrationResultsRecordingDisplay />} />
             <Route path="/calibration/usage-decision" element={<CalibrationUsageDecision />} />
             <Route path="/calibration/usage-decision-change" element={<CalibrationUsageDecisionChange />} />

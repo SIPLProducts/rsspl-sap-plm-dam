@@ -1,0 +1,70 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import CalibrationResultsRecordingChange from '@/pages/CalibrationResultsRecordingChange';
+import { CalibrationChangeCharacteristics } from '@/components/calibration/CalibrationChangeCharacteristics';
+import { parseRecordingDisplayCharacteristics } from '@/lib/sapCalibrationRecordingDisplay';
+
+const sap = vi.hoisted(() => ({ call: vi.fn(), hydrate: vi.fn().mockResolvedValue([]), system: 'QAS' }));
+vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: sap.hydrate, fetchMiddlewareSettings: sap.hydrate, getActiveSapSystem: () => sap.system, loadSapConfigs: () => [] }));
+vi.mock('@/lib/userManagementService', () => ({ fetchPlants: async () => ({ ok: true, connected: true, message: '', plants: [] }) }));
+const detail = (lot = '42') => ({ INSPLOT: lot, CHAR: [{ CHARNO: '10', CHARACTERISTICS: 'Pressure', INSPECT: '1', INSPECTED: '1', UNITS: [{ NO: '01', ORIGINAL_VALUE: '4.012345', VALUATION: 'A', INSP_UNIT_NO: 'UP', INSP_DESCRIPTION: 'Upwards' }] }] });
+const lot = (id: string) => ({ WERKS: '3750', PRUEFLOS: id, AUFNR: id, EQKTX: 'Instrument' });
+beforeEach(() => { sap.call.mockReset(); sap.system = 'QAS'; });
+afterEach(cleanup);
+function mount() {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><CalibrationResultsRecordingChange /></MemoryRouter></QueryClientProvider>);
+}
+it('edits only measured values, including explicit blanks, without mutating loaded metadata or precision', () => {
+  const rows = parseRecordingDisplayCharacteristics(detail(), '42').characteristics;
+  const baseline = structuredClone(rows);
+  render(<CalibrationChangeCharacteristics rows={rows} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+  const table = screen.getByRole('table', { name: 'Split values 10' });
+  const input = within(table).getByRole('textbox', { name: 'Measured Value 10 01' });
+  expect(input).toHaveValue('4.012345');
+  expect(within(table).getAllByRole('textbox')).toHaveLength(1);
+  fireEvent.change(input, { target: { value: '5.1234567' } });
+  expect(input).toHaveValue('5.1234567');
+  expect(within(table).getByText('4.012345')).toBeInTheDocument();
+  expect(within(table).getByText('A Accepted (OK)')).toBeInTheDocument();
+  expect(within(table).getByText('Upwards')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+  expect(screen.getByRole('textbox')).toHaveValue('5.1234567');
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+  expect(screen.getByRole('textbox')).toHaveValue('');
+  expect(rows).toEqual(baseline);
+});
+it('reuses only LIST and GET, resets drafts on lot changes and reloading, and exposes no write actions', async () => {
+  sap.call.mockImplementation(async (_config, payload) => ({ status: 200, body: payload.LIST ? [lot('42'), lot('43')] : detail(payload.GET.INSPLOT) }));
+  mount();
+  expect(screen.getByText(/edits are temporary/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  fireEvent.click((await screen.findAllByRole('button', { name: 'View' }))[0]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Measured Value 10 01' }), { target: { value: '8' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'View' })[1]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  expect(screen.getByRole('textbox', { name: 'Measured Value 10 01' })).toHaveValue('4.012345');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Measured Value 10 01' }), { target: { value: '9' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  expect(screen.queryByRole('textbox', { name: 'Measured Value 10 01' })).toBeNull();
+  fireEvent.click((await screen.findAllByRole('button', { name: 'View' }))[1]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  expect(screen.getByRole('textbox', { name: 'Measured Value 10 01' })).toHaveValue('4.012345');
+  for (const name of ['Save', 'Submit']) expect(screen.queryByRole('button', { name })).toBeNull();
+  expect(sap.call.mock.calls.every(([, body]) => Object.keys(body).length === 1 && (body.LIST || body.GET))).toBe(true);
+});
+it('preserves required-Plant validation and displays SAP read errors', async () => {
+  mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  expect(await screen.findByText('Plant is required.')).toBeInTheDocument();
+  expect(sap.call).not.toHaveBeenCalled();
+  sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: 400, INFO: 'SAP read refused' } });
+  fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  expect(await screen.findByText('SAP read refused')).toBeInTheDocument();
+});
