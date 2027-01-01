@@ -1193,7 +1193,7 @@ const CreateWorkOrder = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plantForSwerk, isDisplayMode]);
   const fieldForAliases = (aliases: string[]) => {
-    const locationAliases = isDisplayMode ? aliases : aliases[0] === 'ABCKZ' ? [...aliases, 'ABCINDIC'] : aliases[0] === 'EQFNR' ? [...aliases, 'SORTFIELD'] : aliases;
+    const locationAliases = aliases[0] === 'ABCKZ' ? [...aliases, 'ABCINDIC', 'ABCIND'] : isDisplayMode ? aliases : aliases[0] === 'EQFNR' ? [...aliases, 'SORTFIELD'] : aliases;
     return headerFields.find(field => workOrderFieldGroup(field) !== 'central' && locationAliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   };
   const mainWorkCenterField = fieldForAliases(['VAPLZ', 'GEWRK', 'MWRK_CENT']);
@@ -1244,7 +1244,7 @@ const CreateWorkOrder = () => {
   };
   const collectLocationValues = () => ({ ABCINDIC: locationInputValue(['ABCKZ']), SORTFIELD: locationInputValue(['EQFNR']) });
   if (isEditMode) headerFields.forEach(field => {
-    if (Object.values(workOrderFetchDisplayFields).some(mapping => mapping.key === field.key.toUpperCase())) slottedPaths.add(field.path);
+    if (Object.values(workOrderFetchDisplayFields).some(mapping => mapping.key === field.key.toUpperCase()) || field.key.toUpperCase() === 'ABCIND') slottedPaths.add(field.path);
   });
   const placedPaths = new Set<string>();
   const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false, choice?: { kind: 'radio' | 'select'; options: { value: string; label: string }[] }) => {

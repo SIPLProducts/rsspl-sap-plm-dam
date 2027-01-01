@@ -14,6 +14,15 @@ const shapes = [
 ];
 
 describe('Authorized Work Order Location payload values', () => {
+  it.each(shapes)('verifies ABCINDIC priority in $name readback without changing writes', shape => {
+    const config = { bodyTemplate: JSON.stringify(shape.template), bodyRootKey: shape.root };
+    const edits = { header: { ABCKZ: 'A' } };
+    const payload = buildChangeWorkOrderPayload(config, { Edits: edits, Location: location });
+    expect(verifyChangeWorkOrderApplied(edits, payload, { ABCINDIC: 'A', ABCIND: 'B' }).applied).toBe(true);
+    expect(verifyChangeWorkOrderApplied(edits, payload, { abcindic: 'A' }).applied).toBe(true);
+    expect(verifyChangeWorkOrderApplied(edits, payload, { ABCINDIC: 'B', ABCIND: 'A' }).mismatched).toContain('ABCINDIC');
+    expect(verifyChangeWorkOrderApplied(edits, payload, { ABCINDIC: '', ABCIND: 'A' }).applied).toBe(false);
+  });
   it.each(['1', '2', '3', 'A', 'B', 'C', ''])('sends the exact selected ABC Indicator code %s in Create and every Change shape', code => {
     const selected = { ...location, ABCINDIC: code };
     expect(buildCreateWorkOrderPayload({ bodyTemplate: '{}' }, { Location: selected })).toMatchObject(selected);

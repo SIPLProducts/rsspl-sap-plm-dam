@@ -62,7 +62,7 @@ export const workOrderAbcIndicatorOptions = [
 ];
 // Fetch-only aliases: keep configured write keys and Create presentation separate.
 export const workOrderFetchDisplayFields: Record<string, { key: string; label: string }> = {
-  ABCKZ: { key: 'ABCIND', label: 'ABC Indicator' },
+  ABCKZ: { key: 'ABCINDIC', label: 'ABC Indicator' },
   EQFNR: { key: 'SORTFIELD', label: 'Sort Field' },
   AUTYP: { key: 'CATEGORY_IND', label: 'Category Ind' },
   MAINT_PROFILE: { key: 'PROFWOC', label: 'Maint. Profile' },
@@ -72,7 +72,7 @@ export const workOrderFetchDisplayFields: Record<string, { key: string; label: s
 
 export function workOrderFetchDisplayValue(response: Record<string, unknown>, aliases: string[]): string {
   const mapping = workOrderFetchDisplayFields[aliases[0]];
-  const candidates = mapping ? [mapping.key, ...aliases] : aliases;
+  const candidates = aliases[0] === 'ABCKZ' ? ['ABCINDIC', 'ABCIND', ...aliases] : mapping ? [mapping.key, ...aliases] : aliases;
   for (const alias of candidates) {
     const key = Object.keys(response).find(key => key.toUpperCase() === alias.toUpperCase());
     if (key !== undefined) {

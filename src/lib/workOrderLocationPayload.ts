@@ -21,6 +21,6 @@ export function applyWorkOrderLocation(target: Record<string, unknown>, values?:
 
 export function verifyWorkOrderLocation(edits: Record<string, unknown>, sent: Record<string, unknown>, live: Record<string, unknown>) {
   return Object.entries(aliases).filter(([, names]) => read(edits, names) !== undefined)
-    .filter(([key, names]) => (read(sent, [key]) ?? '').trim() !== (read(live, key === 'ABCINDIC' ? ['ABCIND', ...names] : names) ?? '').trim())
+    .filter(([key, names]) => (read(sent, [key]) ?? '').trim() !== (read(live, names) ?? '').trim())
     .map(([key]) => key);
 }

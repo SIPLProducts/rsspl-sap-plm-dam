@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
+import { workOrderFetchDisplayValue } from '@/components/work-orders/workOrderPresentation';
 
 const fixture = vi.hoisted(() => {
   const sapResponse = {
@@ -158,5 +159,32 @@ describe('Editable ABC Indicator dropdown', () => {
     expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(code);
     await chooseAbc('Clear selection');
     expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(/^$/);
+  });
+});
+
+describe('ABCINDIC Fetch response binding', () => {
+  for (const mode of ['Change', 'Display']) it.each(['ABCINDIC', 'abcindic'])(`shows %s in existing Location field in ${mode}`, async key => {
+    fixture.values = { [key]: 'A', SORTFIELD: 'SAP-SORT' };
+    await openHeader(mode);
+    await openTab('Location');
+    expectField(mode, 'ABC Indicator', 'A');
+    expect(screen.getAllByLabelText(/^ABC Indicator$/)).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: /^Sort Field$/ })).toHaveValue('SAP-SORT');
+    if (mode === 'Change') {
+      await chooseAbc('B - Medium Critical');
+      await openTab('Control'); await openTab('Location');
+      expectField(mode, 'ABC Indicator', 'B');
+      await chooseAbc('Clear selection');
+      await openTab('Control'); await openTab('Location');
+      expectField(mode, 'ABC Indicator', '');
+    }
+  });
+  it.each([
+    [{ ABCINDIC: 'A', ABCIND: 'B', ABCKZ: 'C' }, 'A'],
+    [{ abcindic: 'C' }, 'C'], [{ ABCINDIC: 1 }, '1'],
+    [{ ABCINDIC: '', ABCIND: 'B' }, ''], [{ ABCINDIC: null, ABCIND: 'B' }, ''],
+    [{ ABCIND: 'B', ABCKZ: 'C' }, 'B'], [{ ABCKZ: 'C' }, 'C'], [{}, ''],
+  ])('resolves SAP keys without losing preferred blanks: %j', (response, expected) => {
+    expect(workOrderFetchDisplayValue(response, ['ABCKZ'])).toBe(expected);
   });
 });
