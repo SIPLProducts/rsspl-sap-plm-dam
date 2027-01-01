@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import response from './fixtures/usageDecisionChange.json';
-import { buildUsageChangeDetailPayload, fetchUsageChangeDetail, missingUsageChangeConfigs, parseUsageChangeDetail, selectUsageChangeConfig, USAGE_CHANGE_CONFIG, USAGE_CHANGE_ENDPOINT } from '@/lib/sapCalibrationUsageDecisionChange';
+import { buildUsageChangeSubmitPayload, parseUsageChangeSubmit, submitUsageChange, buildUsageChangeDetailPayload, fetchUsageChangeDetail, missingUsageChangeConfigs, parseUsageChangeDetail, selectUsageChangeConfig, USAGE_CHANGE_CONFIG, USAGE_CHANGE_ENDPOINT } from '@/lib/sapCalibrationUsageDecisionChange';
 import type { SapApiConfig } from '@/lib/sapConfig';
 const sap = vi.hoisted(() => ({ call: vi.fn(), hydrate: vi.fn().mockResolvedValue([]), system: 'QAS', configs: [] as SapApiConfig[] }));
 vi.mock('@/lib/sapConfig', () => ({ callSapViaProxy: sap.call, fetchSapConfigs: sap.hydrate, fetchSapSystems: sap.hydrate, fetchMiddlewareSettings: sap.hydrate, getActiveSapSystem: () => sap.system, loadSapConfigs: () => sap.configs }));
@@ -69,4 +69,58 @@ it('rejects HTTP failure and environment changes before or after forwarding', as
   expect(sap.call).not.toHaveBeenCalled();
   sap.system = 'QAS'; sap.call.mockImplementation(async () => { sap.system = 'DEV'; return { status: 200, body: response }; });
   await expect(fetchUsageChangeDetail(response.INSPLOT, 'QAS')).rejects.toThrow('environment changed');
+});
+
+const submitReply = { NUMBER: '200', MSG: 'UD changed from A to R1 successfully', UD_BY: 'SARVIINFO4', UD_DATE: '2027-01-01', UD_TIME: '12:05:37', UD_CODE: 'R1', VALUATION_CODE: 'R', VALUATION_TEXT: 'Rejected', VALUATION_LABEL: 'R Rejected (not OK)', STATUS_CODE: 200, INFO: 'UD changed from A to R1 successfully' };
+it('builds exact dynamic SUBMIT and validates blanks before transport', async () => {
+  expect(buildUsageChangeSubmitPayload(' 0014000000039 ', ' R1 ')).toEqual({ SUBMIT: { INSPLOT: '0014000000039', UD_CODE: 'R1' } });
+  await expect(submitUsageChange('', 'R1')).rejects.toThrow('Inspection Lot');
+  await expect(submitUsageChange('140000000039', '')).rejects.toThrow('UD Code');
+  expect(sap.call).not.toHaveBeenCalled(); expect(sap.hydrate).not.toHaveBeenCalled();
+});
+it('maps supplied response metadata and chooses one actual SAP message', () => {
+  expect(parseUsageChangeSubmit(JSON.stringify({ DATA: { D: [submitReply] } }), '140000000039', 'R1')).toEqual({ message: submitReply.MSG, udCode: 'R1', user: 'SARVIINFO4', date: '2027-01-01', time: '12:05:37', valuationCode: 'R', valuationText: 'Rejected', valuationLabel: 'R Rejected (not OK)' });
+  expect(parseUsageChangeSubmit({ ...submitReply, MSG: '', INFO: 'Actual fallback' }, '140000000039', 'R1').message).toBe('Actual fallback');
+});
+it.each([
+  [{ ...submitReply, STATUS_CODE: 400, MSG: 'Not allowed' }, 'Not allowed'],
+  [{ ...submitReply, STATUS_CODE: undefined }, submitReply.MSG],
+  [{ ...submitReply, SUCCESS: false }, submitReply.MSG],
+  [{ ...submitReply, STATUS: 'ERROR' }, submitReply.MSG],
+  [{ ...submitReply, UD_CODE: 'A' }, 'different usage decision code'],
+  [{ ...submitReply, INSPLOT: 'different' }, 'different inspection lot'],
+  ['invalid JSON', 'invalid'], [{}, 'did not confirm'],
+])('rejects unconfirmed or mismatched results', (reply, message) => {
+  expect(() => parseUsageChangeSubmit(reply, '140000000039', 'R1')).toThrow(message);
+});
+it('separates DETAIL and SUBMIT settings without names or template sample leakage', async () => {
+  const detail = { ...USAGE_CHANGE_CONFIG, system: 'QAS' };
+  const submit = { ...detail, id: 'submit', name: 'Change UserDecision', bodyTemplate: JSON.stringify({ SUBMIT: { INSPLOT: 'old', UD_CODE: 'old' } }) };
+  sap.configs = [detail, submit]; sap.call.mockResolvedValue({ status: 200, body: submitReply });
+  expect(selectUsageChangeConfig(sap.configs, 'QAS')).toBe(detail);
+  await submitUsageChange('140000000039', 'R1');
+  expect(sap.call).toHaveBeenCalledExactlyOnceWith(submit, { SUBMIT: { INSPLOT: '140000000039', UD_CODE: 'R1' } });
+  expect(() => selectUsageChangeConfig([detail, { ...submit, status: 'Inactive' }], 'QAS', 'SUBMIT')).toThrow('No active');
+  expect(() => selectUsageChangeConfig([detail, submit, { ...submit, id: 'duplicate' }], 'QAS', 'SUBMIT')).toThrow('Multiple active');
+});
+it('reuses the sole existing shared endpoint config for SUBMIT', async () => {
+  sap.configs = [{ ...USAGE_CHANGE_CONFIG, system: 'QAS' }]; sap.call.mockResolvedValue({ status: 200, body: submitReply });
+  await submitUsageChange('140000000039', 'R1');
+  expect(sap.call).toHaveBeenCalledExactlyOnceWith(sap.configs[0], { SUBMIT: { INSPLOT: '140000000039', UD_CODE: 'R1' } });
+});
+it('preserves HTTP SAP error messages and never retries failed writes', async () => {
+  sap.call.mockResolvedValue({ status: 500, body: { MSG: 'SAP locked the lot' } });
+  await expect(submitUsageChange('140000000039', 'R1')).rejects.toThrow('SAP locked the lot');
+  expect(sap.call).toHaveBeenCalledTimes(1);
+  sap.call.mockReset().mockRejectedValue(new Error('Connection lost'));
+  await expect(submitUsageChange('140000000039', 'R1')).rejects.toThrow('Connection lost');
+  expect(sap.call).toHaveBeenCalledTimes(1);
+});
+it('blocks environment changes before sending and treats post-write changes as uncertain', async () => {
+  sap.hydrate.mockImplementationOnce(async () => { sap.system = 'DEV'; return []; });
+  await expect(submitUsageChange('140000000039', 'R1', 'QAS')).rejects.toThrow('environment changed');
+  expect(sap.call).not.toHaveBeenCalled();
+  sap.system = 'QAS'; sap.call.mockImplementation(async () => { sap.system = 'DEV'; return { status: 200, body: submitReply }; });
+  await expect(submitUsageChange('140000000039', 'R1', 'QAS')).rejects.toThrow('Verify the decision');
+  expect(sap.call).toHaveBeenCalledTimes(1);
 });

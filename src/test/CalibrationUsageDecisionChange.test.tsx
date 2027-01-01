@@ -22,7 +22,7 @@ async function select() {
 }
 beforeEach(() => {
   sap.call.mockReset(); sap.alert.mockClear(); sap.failSave = false;
-  sap.call.mockImplementation(async (config, payload) => ({ status: 200, body: payload.LIST ? [lot] : payload.DETAIL ? saved : payload.GET ? characteristics : payload.SAVE && sap.failSave ? { STATUS_CODE: 101, INFO: 'SAP refused the change' } : { STATUS_CODE: 200, INFO: 'Decision submitted' } }));
+  sap.call.mockImplementation(async (config, payload) => ({ status: 200, body: payload.LIST ? [lot] : payload.DETAIL ? saved : payload.GET ? characteristics : payload.SUBMIT && sap.failSave ? { STATUS_CODE: 101, INFO: 'SAP refused the change' } : { STATUS_CODE: 200, MSG: 'Decision submitted', UD_CODE: payload.SUBMIT?.UD_CODE } }));
 });
 afterEach(cleanup);
 it('inserts Change between Create and Display with an exact match and permission-list key', () => {
@@ -46,29 +46,52 @@ it('edits only live UD Code while keeping saved date and other details read-only
   expect(screen.queryByRole('button', { name: /^Save$/ })).toBeNull();
   expect(sap.call.mock.calls.slice(0, 1).map(c => c[1])).toEqual([{ DETAIL: { INSPLOT: lot.PRUEFLOS } }]);
 });
-it('sends the existing SAVE then SUBMIT payloads using the saved date, not the Create date', async () => {
+it('sends only Change SUBMIT with the selected code and refreshes details', async () => {
   open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'R' } });
   fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
   await waitFor(() => expect(sap.alert).toHaveBeenCalledWith({ icon: 'success', text: 'Decision submitted' }));
-  expect(sap.call.mock.calls.filter(c => c[1].SAVE || c[1].SUBMIT).map(c => c[1])).toEqual([{ SAVE: { INSPLOT: lot.PRUEFLOS, UD_CODE: 'R', COMPLETION_DATE: '2026-12-16' } }, { SUBMIT: { INSPLOT: lot.PRUEFLOS } }]);
+  await waitFor(() => expect(sap.call.mock.calls.filter(c => c[1].DETAIL)).toHaveLength(2));
+  expect(sap.call.mock.calls.filter(c => c[1].SAVE || c[1].SUBMIT).map(c => c[1])).toEqual([{ SUBMIT: { INSPLOT: lot.PRUEFLOS, UD_CODE: 'R' } }]);
+  expect(sap.call.mock.calls.find(c => c[1].SUBMIT)![0].endpointPath).toBe('/dam_cal/usage_change/udc?sap-client=300');
 });
-it('does not SUBMIT when SAP refuses SAVE', async () => {
-  sap.failSave = true; open(); await select(); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
+it('shows SAP refusal once and does not replay SUBMIT or clear the draft', async () => {
+  sap.failSave = true; open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'R' } }); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
   await waitFor(() => expect(sap.alert).toHaveBeenCalledWith({ icon: 'error', text: 'SAP refused the change' }));
-  expect(sap.call.mock.calls.filter(c => c[1].SAVE)).toHaveLength(1);
-  expect(sap.call.mock.calls.filter(c => c[1].SUBMIT)).toHaveLength(0);
+  expect(sap.call.mock.calls.filter(c => c[1].SAVE)).toHaveLength(0);
+  expect(sap.call.mock.calls.filter(c => c[1].SUBMIT)).toHaveLength(1);
+  expect(sap.alert).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('UD Code')).toHaveValue('R');
 });
 it('blocks blank code without sending a write', async () => {
   open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: '' } }); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
-  await waitFor(() => expect(sap.alert).toHaveBeenCalledWith(expect.objectContaining({ icon: 'error', text: 'Select a UD Code before saving.' })));
+  await waitFor(() => expect(sap.alert).toHaveBeenCalledWith(expect.objectContaining({ icon: 'error', text: 'Select a UD Code before submitting.' })));
   expect(sap.call.mock.calls.some(c => c[1].SAVE)).toBe(false);
 });
-it('blocks missing saved date rather than silently using today', async () => {
+it('does not require or send a saved date for Change SUBMIT', async () => {
   const original = sap.call.getMockImplementation()!;
-  sap.call.mockImplementation(async (config, payload) => payload.DETAIL && config.endpointPath.includes('usage_change') ? { status: 200, body: { ...saved, UD_MADE_DATE: '' } } : original(config, payload));
+  sap.call.mockImplementation(async (config, payload) => payload.DETAIL ? { status: 200, body: { ...saved, UD_MADE_DATE: '' } } : original(config, payload));
   open(); await select(); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
-  await waitFor(() => expect(sap.alert).toHaveBeenCalledWith(expect.objectContaining({ icon: 'error', text: expect.stringContaining('saved Completion Date') })));
-  expect(sap.call.mock.calls.some(c => c[1].SAVE)).toBe(false);
+  await waitFor(() => expect(sap.alert).toHaveBeenCalledWith({ icon: 'success', text: 'Decision submitted' }));
+  expect(sap.call.mock.calls.filter(c => c[1].SUBMIT).map(c => c[1])).toEqual([{ SUBMIT: { INSPLOT: lot.PRUEFLOS, UD_CODE: 'A' } }]);
+});
+it('keeps confirmed success separate from failed readback and preserves selection', async () => {
+  const original = sap.call.getMockImplementation()!; let reads = 0;
+  sap.call.mockImplementation(async (config, payload) => payload.DETAIL && ++reads > 1 ? { status: 503, body: '' } : original(config, payload));
+  open(); await select(); fireEvent.change(screen.getByLabelText('UD Code'), { target: { value: 'R' } }); fireEvent.click(screen.getByRole('button', { name: 'UD Submit' }));
+  await screen.findByText(/SAP confirmed the change, but refreshed details/);
+  expect(sap.alert).toHaveBeenCalledTimes(1);
+  expect(sap.alert).toHaveBeenCalledWith({ icon: 'success', text: 'Decision submitted' });
+  expect(sap.call.mock.calls.filter(c => c[1].SUBMIT)).toHaveLength(1);
+  expect(screen.getByLabelText('UD Code')).toHaveValue('R');
+});
+it('serializes repeated clicks while a write is pending', async () => {
+  const original = sap.call.getMockImplementation()!; let finish: (v: unknown) => void;
+  sap.call.mockImplementation(async (config, payload) => payload.SUBMIT ? new Promise(resolve => { finish = resolve; }) : original(config, payload));
+  open(); await select(); const button = screen.getByRole('button', { name: 'UD Submit' });
+  fireEvent.click(button); fireEvent.click(button);
+  await waitFor(() => expect(sap.call.mock.calls.filter(c => c[1].SUBMIT)).toHaveLength(1));
+  await act(async () => { finish!({ status: 200, body: { STATUS_CODE: 200, UD_CODE: 'A', MSG: 'Changed' } }); });
+  await waitFor(() => expect(sap.alert).toHaveBeenCalledTimes(1));
 });
 it('defers read-only Result Recording View and Split without SAP SPLIT or writes', async () => {
   open(); await select(); expect(sap.call.mock.calls.some(c => c[1].GET)).toBe(false);
