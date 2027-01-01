@@ -826,3 +826,22 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   .work-order-screen .work-order-tab-content > section[aria-label='Planning indicator'] { grid-column: span 3; }
   .work-order-screen .work-order-planning-indicator .work-order-planning-option { white-space: nowrap; }
 }
+
+/* Response-only inspection lot shares Equipment's existing header position. */
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-equipment-lot {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: .5rem;
+  margin: 0;
+}
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-equipment-lot > div {
+  min-width: 0;
+  display: grid;
+  gap: .125rem;
+}
+@media (max-width: 1100px) {
+  .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-equipment-lot { grid-template-columns: minmax(0, 1fr); }
+}
+
+.work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-equipment-lot dd { white-space: nowrap; }

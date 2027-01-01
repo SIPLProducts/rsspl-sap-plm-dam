@@ -1441,6 +1441,13 @@ const CreateWorkOrder = () => {
               const planningPlant = 'IWERK' in hydrationOverlays.current ? configuredPayload.IWERK : pickByAliases(liveDetails, ['IWERK']);
               const v = isChangeWorkCenter ? mainWorkCenterValue : String((isChangePlanningPlant ? planningPlant : headerValue(key)) ?? '').trim();
               const displayValue = isEditMode && key === 'PRIOK' ? formatWorkOrderPriority(v) : v;
+              // Response-only metadata: never source the inspection lot from a write template or draft.
+              const lot = isEditMode && key === 'EQUNR' ? liveDetails.LOT_NO : undefined;
+              const lotNumber = typeof lot === 'string' || typeof lot === 'number' ? String(lot).trim() : '';
+              if (lotNumber) return <div key={key} data-header-field={key}><dl className="work-order-equipment-lot">
+                {v && <div><dt>{label}</dt><dd>{displayValue}</dd></div>}
+                <div data-header-field="LOT_NO"><dt>Inspection Lot</dt><dd>{lotNumber}</dd></div>
+              </dl></div>;
               return v ? <div key={key} data-header-field={key}><dt>{label}</dt><dd>{displayValue}{isChangeWorkCenter && mainWorkCenterDescription ? <span className="block text-muted-foreground">{mainWorkCenterDescription}</span> : null}</dd></div> : null;
             })}
           </dl>
