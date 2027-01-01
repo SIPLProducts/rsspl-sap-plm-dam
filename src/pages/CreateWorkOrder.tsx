@@ -1329,7 +1329,7 @@ const CreateWorkOrder = () => {
   };
   const renderSapRows = (section: typeof workOrderSapSections[number]) => <section key={section.key} className={`work-order-section work-order-sap-box${section.key === 'sap-planning-indicator' ? ' work-order-planning-indicator' : ''}`} aria-label={section.title}>
     <h2 className="work-order-section-title">{section.title}</h2>
-    <div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
+    <fieldset disabled={!isDisplayMode && ['sap-admin', 'sap-parameters'].includes(section.key)} className="m-0 min-w-0 border-0 p-0"><div className={section.key === 'sap-cockpit' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : section.rowCols === 2 ? 'grid gap-1.5 md:grid-cols-2 md:gap-x-8' : 'grid gap-1.5'}>{section.slots.map((slot, index) => {
       // Organization presentation only; preserve PROCESS_GROUP data and mappings.
       if (slot.aliases.includes('PROCESS_GROUP')) return null;
       // Control presentation only; retain NETWORK_PROFILE values and SAP mappings.
@@ -1344,7 +1344,7 @@ const CreateWorkOrder = () => {
         {slot.inline && <><Label htmlFor={`${id}-inline`} className="text-xs ml-4">{slot.inline.label}</Label>{sapSlotControl(slot.inline.aliases, slot.inline.label, `${id}-inline`, slot.inline.size ?? 'xs')}</>}
         {lookupFeedback(slot.aliases[0].toUpperCase())}
       </div>;
-    })}</div>
+    })}</div></fieldset>
   </section>;
   const renderPrioritySelect = (id: string, value: unknown, onChange: (value: string) => void) => <Select value={String(value ?? '')} onValueChange={onChange}><SelectTrigger id={id}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent>{value && !['1', '2', '3', '4'].includes(String(value)) ? <SelectItem value={String(value)}>{String(value)}</SelectItem> : null}<SelectItem value="1">1 - Very High</SelectItem><SelectItem value="2">2 - High</SelectItem><SelectItem value="3">3 - Medium</SelectItem><SelectItem value="4">4 - Low</SelectItem></SelectContent></Select>;
   const renderSapSlot = (section: typeof workOrderSapSections[number], slot: typeof section.slots[number], index: number) => {

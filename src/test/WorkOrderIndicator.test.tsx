@@ -35,14 +35,18 @@ describe('Work Order Indicator', () => {
     expect(screen.getByRole('radio', { name: label })).toBeChecked();
     expect(screen.getByRole('radiogroup', { name: 'Indicator' })).toBeInTheDocument();
   });
-  for (const mode of ['create', '240000000036']) it(`synchronizes both controls and retains edits across tabs in ${mode}`, async () => {
+  for (const mode of ['create', '240000000036']) it(`synchronizes both controls and retains indicator edits across tabs in ${mode}`, async () => {
     await open(mode);
-    fireEvent.change(screen.getByLabelText('Order Planning ID', { exact: true }), { target: { value: '2' } });
+    const orderPlanningId = screen.getByLabelText('Order Planning ID', { exact: true });
+    expect(orderPlanningId).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Unplanned order' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Unplanned order' }));
+    expect(orderPlanningId).toHaveValue('2');
     expect(screen.getByRole('radio', { name: 'Unplanned order' })).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'Immediate order' }));
-    expect(screen.getByLabelText('Order Planning ID', { exact: true })).toHaveValue('3');
+    expect(orderPlanningId).toHaveValue('3');
     fireEvent.click(screen.getByRole('radio', { name: 'Planned order' }));
-    expect(screen.getByLabelText('Order Planning ID', { exact: true })).toHaveValue('1');
+    expect(orderPlanningId).toHaveValue('1');
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Planning$/ }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole('tab', { name: /^Control$/ }), { button: 0, ctrlKey: false });
     expect(screen.getByRole('radio', { name: 'Planned order' })).toBeChecked();

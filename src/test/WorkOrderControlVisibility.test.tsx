@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -54,4 +54,16 @@ it.each(['/work-orders/create', '/work-orders/42', '/work-orders/42/display'])('
   expect(screen.getByRole('region', { name: 'Parameters' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Administrative data' })).toBeInTheDocument();
   expect(screen.getByLabelText('Costing Sheet')).toBeInTheDocument();
+});
+
+
+it.each(['/work-orders/create', '/work-orders/42'])('disables Administrative data and Parameters without disabling Planning indicator in %s', async path => {
+  await open(path);
+  for (const name of ['Administrative data', 'Parameters']) {
+    const region = screen.getByRole('region', { name });
+    const controls = within(region).getAllByRole('textbox');
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) expect(control).toBeDisabled();
+  }
+  expect(screen.getByRole('radio', { name: 'Planned order' })).toBeEnabled();
 });
