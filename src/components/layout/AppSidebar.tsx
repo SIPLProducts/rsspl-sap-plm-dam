@@ -41,7 +41,7 @@ const workOrderChildren: NavChild[] = [
 ];
 
 const calibrationChildren: NavChild[] = [
-  { title: 'Results Recording', url: '/calibration/results-recording', icon: ListChecks, match: p => p === '/calibration/results-recording' },
+  { title: 'Result Recording Create', url: '/calibration/results-recording', icon: ListChecks, match: p => p === '/calibration/results-recording' },
   { title: 'Result Recording Display', url: '/calibration/results-recording-display', icon: Eye, match: p => p === '/calibration/results-recording-display' },
   { title: 'Usage Decision Create', url: '/calibration/usage-decision', icon: ClipboardList, match: p => p === '/calibration/usage-decision' },
   { title: 'Usage Decision Change', url: '/calibration/usage-decision-change', icon: Pencil, match: p => p === '/calibration/usage-decision-change' },
