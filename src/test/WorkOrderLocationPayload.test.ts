@@ -14,6 +14,14 @@ const shapes = [
 ];
 
 describe('Authorized Work Order Location payload values', () => {
+  it.each(['1', '2', '3', 'A', 'B', 'C', ''])('sends the exact selected ABC Indicator code %s in Create and every Change shape', code => {
+    const selected = { ...location, ABCINDIC: code };
+    expect(buildCreateWorkOrderPayload({ bodyTemplate: '{}' }, { Location: selected })).toMatchObject(selected);
+    for (const shape of shapes) {
+      const payload = buildChangeWorkOrderPayload({ bodyTemplate: JSON.stringify(shape.template), bodyRootKey: shape.root }, { Location: selected });
+      expect(shape.header(payload)).toMatchObject(selected);
+    }
+  });
   it.each(['', 'CREATE'])('adds only two Location keys to the existing Create header root %s', root => {
     const header = { AUART: 'ZM01', KTEXT: 'Order', untouched: 'KEEP', OPERATIONS: [], COMPONENTS: [] };
     const config = { bodyTemplate: JSON.stringify(root ? { [root]: header } : header), bodyRootKey: root };

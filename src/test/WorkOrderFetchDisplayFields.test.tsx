@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import CreateWorkOrder from '@/pages/CreateWorkOrder';
 
 const fixture = vi.hoisted(() => {
@@ -56,6 +56,9 @@ vi.mock('@/lib/sapWorkOrderChange', async original => ({
   getChangeWorkOrderConfig: vi.fn(async () => ({ ...fixture.config, method: 'PUT' })),
 }));
 
+const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+beforeAll(() => { HTMLElement.prototype.scrollIntoView = vi.fn(); });
+afterAll(() => { HTMLElement.prototype.scrollIntoView = originalScrollIntoView; });
 afterEach(() => { cleanup(); fixture.lot = undefined; fixture.equipment = '100000065'; fixture.values = {}; });
 
 async function openHeader(mode: string) {
@@ -79,6 +82,19 @@ const fields = [
   ['PROFEXT', 'EXT_PROFILE', 'Extern. Profile', 'Control'],
   ['PROFMAT', 'MAT_PROFILE', 'Mat. Profile', 'Control'],
 ];
+function expectField(mode: string, label: string, value: string) {
+  if (mode === 'Change' && label === 'ABC Indicator') {
+    expect(screen.getByRole('combobox', { name: label }).textContent).toBe(value);
+  } else {
+    const input = screen.getByRole('textbox', { name: label });
+    expect(input).toHaveValue(value);
+    if (mode === 'Display') expect(input).toBeDisabled();
+  }
+}
+async function chooseAbc(label: string) {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'ABC Indicator' }), { key: 'ArrowDown' });
+  fireEvent.click(await screen.findByRole('option', { name: label }));
+}
 async function openTab(tab: string) {
   fireEvent.mouseDown(screen.getByRole('tab', { name: tab }), { button: 0, ctrlKey: false });
   await waitFor(() => expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('data-state', 'active'));
@@ -91,9 +107,7 @@ describe('Work Order fetched Location and Control values', () => {
     for (const tab of ['Location', 'Control']) {
       await openTab(tab);
       for (const [index, [, , label, section]] of fields.entries()) if (section === tab) {
-        const input = screen.getByRole('textbox', { name: label });
-        expect(input).toHaveValue(`000${index}`);
-        if (mode === 'Display') expect(input).toBeDisabled();
+        expectField(mode, label, `000${index}`);
       }
     }
   });
@@ -103,19 +117,19 @@ describe('Work Order fetched Location and Control values', () => {
     await openHeader(mode);
     for (const tab of ['Location', 'Control']) {
       await openTab(tab);
-      for (const [, , label, section] of fields) if (section === tab) expect(screen.getByRole('textbox', { name: label })).toHaveValue(value === '   ' ? '   ' : '');
+      for (const [, , label, section] of fields) if (section === tab) expectField(mode, label, value === '   ' ? '   ' : '');
     }
   });
   it('retains legacy response values when new keys are absent and retains Change edits', async () => {
     fixture.values = Object.fromEntries(fields.map(([, legacy]) => [legacy, 'LEGACY']));
     await openHeader('Change');
     await openTab('Location');
-    const input = screen.getByRole('textbox', { name: 'ABC Indicator' });
-    expect(input).toHaveValue('LEGACY');
-    fireEvent.change(input, { target: { value: 'EDITED' } });
-    expect(input).toHaveValue('EDITED');
-    fireEvent.change(input, { target: { value: '' } });
-    expect(input).toHaveValue('');
+    const input = screen.getByRole('combobox', { name: 'ABC Indicator' });
+    expect(input).toHaveTextContent('LEGACY');
+    await chooseAbc('A - High Critical');
+    expect(input).toHaveTextContent('A');
+    await chooseAbc('Clear selection');
+    expect(input).toHaveTextContent(/^$/);
     await openTab('Control');
     for (const [, , label, section] of fields) if (section === 'Control') expect(screen.getByRole('textbox', { name: label })).toHaveValue('LEGACY');
   });
@@ -124,5 +138,25 @@ describe('Work Order fetched Location and Control values', () => {
     await openTab('Control');
     expect(screen.getByRole('textbox', { name: 'MaintProfile' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Maint. Profile' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Editable ABC Indicator dropdown', () => {
+  for (const mode of ['Create', 'Change']) it.each([
+    ['1', '1 - High'], ['2', '2 - Medium'], ['3', '3 - Low'],
+    ['A', 'A - High Critical'], ['B', 'B - Medium Critical'], ['C', 'C - Low Critical'],
+  ])(`selects %s and allows clearing in ${mode}`, async (code, label) => {
+    fixture.values = { ABCIND: '2' };
+    await openHeader(mode);
+    await openTab('Location');
+    const input = screen.getByRole('combobox', { name: 'ABC Indicator' });
+    if (mode === 'Change') expect(input).toHaveTextContent('2');
+    await chooseAbc(label);
+    expect(input).toHaveTextContent(code);
+    await openTab('Control');
+    await openTab('Location');
+    expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(code);
+    await chooseAbc('Clear selection');
+    expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(/^$/);
   });
 });

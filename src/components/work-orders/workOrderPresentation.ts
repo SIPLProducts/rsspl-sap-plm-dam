@@ -52,6 +52,14 @@ export const workOrderGroups = [
 export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; inline?: { label: string; aliases: string[]; size?: 'xs' | 'sm' | 'md' | 'lg' }; kind?: 'checkbox' | 'radio' | 'select'; options?: { value: string; label: string }[]; size?: 'xs' | 'sm' | 'md' | 'lg' }
 export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows'; rowCols?: 2 }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
+export const workOrderAbcIndicatorOptions = [
+  { value: '1', label: '1 - High' },
+  { value: '2', label: '2 - Medium' },
+  { value: '3', label: '3 - Low' },
+  { value: 'A', label: 'A - High Critical' },
+  { value: 'B', label: 'B - Medium Critical' },
+  { value: 'C', label: 'C - Low Critical' },
+];
 // Fetch-only aliases: keep configured write keys and Create presentation separate.
 export const workOrderFetchDisplayFields: Record<string, { key: string; label: string }> = {
   ABCKZ: { key: 'ABCIND', label: 'ABC Indicator' },

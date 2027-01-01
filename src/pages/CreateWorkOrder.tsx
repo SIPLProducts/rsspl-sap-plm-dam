@@ -67,7 +67,7 @@ import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/t
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import { applyMainWorkCenterToOperations, applyEquipmentPlantToOperations } from '@/lib/workOrderOperationWorkCenter';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
-import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows, workOrderFetchDisplayFields, workOrderFetchDisplayValue } from '@/components/work-orders/workOrderPresentation';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows, workOrderFetchDisplayFields, workOrderFetchDisplayValue, workOrderAbcIndicatorOptions } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -1285,6 +1285,14 @@ const CreateWorkOrder = () => {
       : String(mapped ? displayFieldValue(field, liveAlt ?? raw) : value);
     const inputValue = isTime && !mapped ? shownInputValue.replace(/^(\d{2})(\d{2})(\d{2})$/, '$1:$2:$3') : shownInputValue;
     const inputClass = `h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`;
+    if (!isDisplayMode && draftKey === 'ABCKZ') return <Select value={inputValue === '' ? '__blank__' : inputValue} onValueChange={next => onChange(next === '__blank__' ? '' : next)}>
+      <SelectTrigger id={id} aria-label={label} className={inputClass}><SelectValue><span>{inputValue}</span></SelectValue></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__blank__">Clear selection</SelectItem>
+        {inputValue && !workOrderAbcIndicatorOptions.some(option => option.value === inputValue) ? <SelectItem value={inputValue}>{inputValue}</SelectItem> : null}
+        {workOrderAbcIndicatorOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+      </SelectContent>
+    </Select>;
     const input = isTime
       ? <SapTimeInput id={id} aria-label={label} value={inputValue} onChange={onChange} onKeyDown={lookupKeyDown(draftKey)} className={inputClass} triggerClassName="h-7 w-7" />
       : <Input id={id} aria-label={label} value={inputValue} onChange={event => onChange(event.target.value)} onKeyDown={lookupKeyDown(draftKey)} className={inputClass} />;
