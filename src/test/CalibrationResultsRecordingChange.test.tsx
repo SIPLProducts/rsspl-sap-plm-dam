@@ -64,7 +64,8 @@ it('loads the entered lot through GET only and resets temporary edits on changes
   await screen.findByRole('button', { name: '0043' });
   fireEvent.click(screen.getByRole('button', { name: 'Split' }));
   expect(screen.getByRole('textbox', { name: 'Measured Value 10 01' })).toHaveValue('4.012345');
-  for (const name of ['Save', 'Submit']) expect(screen.queryByRole('button', { name })).toBeNull();
+  expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: /^Submit$/ })).toBeNull();
   expect(sap.call.mock.calls.every(([, body]) => Object.keys(body).length === 1 && body.GET)).toBe(true);
 });
 it('requires Inspection Lot without a request and displays SAP errors without a successful row', async () => {
@@ -160,4 +161,80 @@ it('suppresses late environment responses and their messages', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: 'View' })).toBeNull());
   expect(Swal.fire).not.toHaveBeenCalled();
   view.unmount();
+});
+
+async function editForSave() {
+  fireEvent.change(screen.getByLabelText('Inspection Lot'), { target: { value: '42' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Get\ Details$/ }));
+  await screen.findByRole('button', { name: /^View$/ });
+  fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+  fireEvent.change(screen.getByRole('textbox', { name: /^Measured\ Value\ 10\ 01$/ }), { target: { value: '4.02' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Save$/ })).toBeEnabled());
+}
+it('saves current edits once, blocks competing actions and refreshes without a second success popup', async () => {
+  let complete: (v: unknown) => void;
+  sap.call.mockImplementation((_config, body) => body.GET ? Promise.resolve({ status: 200, body: detail() }) : new Promise(resolve => { complete = resolve; }));
+  mount(); await editForSave();
+  fireEvent.click(screen.getByRole('button', { name: /^Close$/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Split$/ }));
+  expect(screen.getByRole('textbox', { name: /^Measured\ Value\ 10\ 01$/ })).toHaveValue('4.02');
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await waitFor(() => expect(sap.call).toHaveBeenCalledTimes(2));
+  expect(screen.getByLabelText('Inspection Lot')).toBeDisabled();
+  expect(screen.getByRole('button', { name: /^Get\ Details$/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /^Saving…$/ })).toBeDisabled();
+  expect(sap.call.mock.calls[1][1]).toEqual({ INSPLOT: '42', INSPOPER: '0010', RESVAL: [{ INSPCHAR: '0010', RES_NO: '0001', ORIGINAL_INPUT: '4.02', RES_VALUE: '4.02' }] });
+  complete!({ status: 200, body: { STATUS_CODE: 200, INFO: 'Results recording is successful', RESPONSE: { PRUEFLOS: 0 } } });
+  await waitFor(() => expect(Swal.fire).toHaveBeenLastCalledWith({ icon: 'success', text: 'Results recording is successful' }));
+  expect(sap.call).toHaveBeenCalledTimes(3); expect(Swal.fire).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled());
+  expect(screen.getByRole('button', { name: /^42$/ })).toBeInTheDocument();
+});
+it.each(['business', 'lost reply'])('retains drafts on %s without retrying Save', async kind => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: detail() });
+  if (kind === 'business') sap.call.mockResolvedValueOnce({ status: 200, body: { STATUS_CODE: 101, INFO: 'SAP Save refused' } });
+  else sap.call.mockRejectedValueOnce(new Error('Reply lost'));
+  mount(); await editForSave();
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await waitFor(() => expect(Swal.fire).toHaveBeenLastCalledWith({ icon: 'error', text: kind === 'business' ? 'SAP Save refused' : 'Reply lost' }));
+  expect(sap.call).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('textbox', { name: /^Measured\ Value\ 10\ 01$/ })).toHaveValue('4.02');
+});
+it('reports confirmed Save separately from failed refresh and preserves drafts', async () => {
+  sap.call.mockResolvedValueOnce({ status: 200, body: detail() }).mockResolvedValueOnce({ status: 200, body: { STATUS_CODE: 200, INFO: 'SAP saved' } }).mockResolvedValueOnce({ status: 200, body: { STATUS_CODE: 101, INFO: 'Read unavailable' } });
+  mount(); await editForSave();
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await screen.findByText(/Save was confirmed, but/);
+  expect(Swal.fire).toHaveBeenLastCalledWith({ icon: 'success', text: 'SAP saved' });
+  expect(Swal.fire).toHaveBeenCalledTimes(2); expect(sap.call).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole('textbox', { name: /^Measured\ Value\ 10\ 01$/ })).toHaveValue('4.02');
+  expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled();
+});
+it('suppresses late Save callbacks when the screen unmounts', async () => {
+  let complete: (v: unknown) => void;
+  sap.call.mockResolvedValueOnce({ status: 200, body: detail() }).mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
+  const view = mount(); await editForSave();
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await waitFor(() => expect(sap.call).toHaveBeenCalledTimes(2));
+  view.unmount(); complete!({ status: 200, body: { STATUS_CODE: 200, INFO: 'Saved after leaving' } });
+  await waitFor(() => expect(sap.call).toHaveBeenCalledTimes(2));
+  expect(Swal.fire).toHaveBeenCalledTimes(1);
+});
+it('suppresses late Save messages and refresh when the SAP environment changes', async () => {
+  let complete: (v: unknown) => void;
+  sap.call.mockResolvedValueOnce({ status: 200, body: detail() }).mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
+  mount(); await editForSave();
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await waitFor(() => expect(sap.call).toHaveBeenCalledTimes(2));
+  sap.system = 'PRD'; complete!({ status: 200, body: { STATUS_CODE: 200, INFO: 'Saved on previous environment' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled());
+  expect(sap.call).toHaveBeenCalledTimes(2); expect(Swal.fire).toHaveBeenCalledTimes(1);
+});
+it('shows blank-edit validation with Swal without sending Save', async () => {
+  sap.call.mockResolvedValue({ status: 200, body: detail() });
+  mount(); await editForSave();
+  fireEvent.change(screen.getByRole('textbox', { name: /^Measured Value 10 01$/ }), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+  await waitFor(() => expect(Swal.fire).toHaveBeenLastCalledWith({ icon: 'error', text: 'Changed Measured Values cannot be blank.' }));
+  expect(sap.call).toHaveBeenCalledTimes(1);
 });

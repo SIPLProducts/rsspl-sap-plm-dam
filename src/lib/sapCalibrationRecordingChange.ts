@@ -111,3 +111,57 @@ export async function fetchRecordingChangeDetail(lot: string, system = getActive
   }
   return parseRecordingChangeDetail(result.body, selectedLot);
 }
+
+export const recordingChangeValueKey = (characteristic: string, result: string) => `${identity(characteristic.trim())}:${identity(result.trim())}`;
+export function buildRecordingChangeSavePayload(lot: string, operation: string, rows: RecordingChangeCharacteristic[], drafts: Record<string, string>, editable: boolean) {
+  if (!lot.trim()) throw new Error('Select an inspection lot first.');
+  if (!editable) throw new Error('This inspection lot is not editable.');
+  if (!operation.trim()) throw new Error('SAP did not return an inspection operation. Get Details again.');
+  const seen = new Set<string>();
+  const chars = new Set<string>();
+  const RESVAL = rows.flatMap(row => {
+    const char = identity(row.number.trim());
+    if (chars.has(char)) throw new Error('SAP returned duplicate characteristic identities.');
+    chars.add(char);
+    return row.values.flatMap(unit => {
+      const key = recordingChangeValueKey(row.number, unit.number);
+      if (seen.has(key)) throw new Error('SAP returned duplicate result identities.');
+      seen.add(key);
+      if (drafts[key] === undefined || drafts[key] === unit.measuredValue) return [];
+      if (row.locked) throw new Error('A changed characteristic is locked. Get Details again.');
+      const value = drafts[key].trim();
+      if (!value) throw new Error('Changed Measured Values cannot be blank.');
+      return [{ INSPCHAR: row.number.trim().padStart(4, '0'), RES_NO: unit.number.trim().padStart(4, '0'), ORIGINAL_INPUT: value, RES_VALUE: value }];
+    });
+  });
+  if (Object.keys(drafts).some(key => !seen.has(key))) throw new Error('A changed result no longer matches the loaded inspection lot. Get Details again.');
+  if (!RESVAL.length) throw new Error('Change at least one Measured Value before saving.');
+  return { INSPLOT: lot.trim(), INSPOPER: operation.trim(), RESVAL };
+}
+export function selectRecordingChangeSaveConfig(configs: SapApiConfig[], system: string) {
+  const candidates = configs.filter(c => c.method.toUpperCase() === 'POST' && c.endpointPath.split('?')[0].replace(/\/$/, '').endsWith('/dam_cal/results_change/rrc'))
+    .filter(c => { try { return Object.keys(JSON.parse(c.bodyTemplate || '{}')).some(k => k.toUpperCase() === 'RESVAL'); } catch { return false; } });
+  if (!candidates.length) return selectRecordingChangeConfig(configs, system);
+  const active = candidates.filter(c => c.status === 'Active' && (!c.system || c.system === system));
+  const exact = active.filter(c => c.system === system);
+  const choices = exact.length ? exact : active;
+  if (choices.length > 1) throw new Error('Multiple active Result Recording Change Save APIs are configured for the selected SAP environment.');
+  if (!choices.length) throw new Error('No active Result Recording Change Save API is configured for the selected SAP environment.');
+  return choices[0];
+}
+export function parseRecordingChangeSaveResponse(body: unknown) {
+  const r = reply(body);
+  if (field(r, 'STATUS_CODE') !== '200') throw new Error(message(r) || 'SAP did not confirm the results were recorded. Verify the lot before saving again.');
+  return message(r) || 'Results recording is successful';
+}
+export async function saveRecordingChangeResults(payload: ReturnType<typeof buildRecordingChangeSavePayload>, system: string) {
+  await Promise.all([fetchSapConfigs(), fetchSapSystems(), fetchMiddlewareSettings()]);
+  if (getActiveSapSystem() !== system) throw new Error('SAP environment changed. Get Details again.');
+  const result = await callSapViaProxy(selectRecordingChangeSaveConfig(loadSapConfigs(), system), payload);
+  if (result.status < 200 || result.status >= 300) {
+    let msg = '';
+    try { msg = message(reply(result.body)); } catch (error) { msg = error instanceof Error ? error.message : ''; }
+    throw new Error(msg || `Save was not confirmed (HTTP ${result.status}). Verify the lot before saving again.`);
+  }
+  return parseRecordingChangeSaveResponse(result.body);
+}

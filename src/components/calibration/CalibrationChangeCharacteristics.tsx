@@ -6,12 +6,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { RecordingChangeCharacteristic } from '@/lib/sapCalibrationRecordingChange';
 import { inspectionToleranceResult } from './calibrationRecordingData';
 import { formatCalibrationValuation } from '@/lib/calibrationValuation';
+import { recordingChangeValueKey } from '@/lib/sapCalibrationRecordingChange';
 
-/** Change-only drafts gated by the returned lot permission and characteristic lock; no writes. */
-export function CalibrationChangeCharacteristics({ rows, loading, info, editable = false }: {
+/** Change-only drafts gated by the returned lot permission and characteristic lock. */
+export function CalibrationChangeCharacteristics({ rows, loading, info, editable = false, drafts: controlledDrafts, onDraftChange }: {
   rows: RecordingChangeCharacteristic[]; loading?: boolean; info?: string; editable?: boolean;
+  drafts?: Record<string, string>; onDraftChange?: (key: string, value: string) => void;
 }) {
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [localDrafts, setDrafts] = useState<Record<string, string>>({});
+  const drafts = controlledDrafts ?? localDrafts;
   const [expanded, setExpanded] = useState<number | null>(null);
   return <div className="overflow-x-auto rounded-md border border-border"><Table className="min-w-[1400px]">
     <TableHeader><TableRow>{['Char No', 'Characteristics', 'Specifications', 'Inspect', 'Inspected', 'Accept', 'Reject', 'Valuation', 'Status', 'Lock', 'Result', 'Defect Class', 'Action'].map(label => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
@@ -31,7 +34,7 @@ export function CalibrationChangeCharacteristics({ rows, loading, info, editable
             const label = withinTolerance ? 'Within tolerance' : 'Outside tolerance';
             return <TableRow key={`${unit.number}-${i}`}>
               <TableCell>{unit.number}</TableCell>
-              <TableCell><Input readOnly={!editable || row.locked} className="min-w-32" aria-label={`Measured Value ${row.number} ${unit.number || i + 1}`} value={drafts[`${index}:${i}`] ?? unit.measuredValue} onChange={event => { if (editable && !row.locked) setDrafts(previous => ({ ...previous, [`${index}:${i}`]: event.target.value })); }} /></TableCell>
+              <TableCell><Input readOnly={!editable || row.locked} className="min-w-32" aria-label={`Measured Value ${row.number} ${unit.number || i + 1}`} value={drafts[recordingChangeValueKey(row.number, unit.number)] ?? unit.measuredValue} onChange={event => { if (editable && !row.locked) { const key = recordingChangeValueKey(row.number, unit.number); if (onDraftChange) onDraftChange(key, event.target.value); else setDrafts(previous => ({ ...previous, [key]: event.target.value })); } }} /></TableCell>
               <TableCell>{unit.originalValue}</TableCell>
               <TableCell><span className="inline-flex items-center gap-2">{formatCalibrationValuation(unit.valuation)}{withinTolerance !== null && <span role="img" aria-label={label} title={label}>{withinTolerance ? <Check className="h-5 w-5 text-primary" aria-hidden="true" /> : <X className="h-5 w-5 text-destructive" aria-hidden="true" />}</span>}</span></TableCell>
               <TableCell>{unit.unit}</TableCell><TableCell>{unit.description}</TableCell>
