@@ -90,7 +90,7 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-notif-dates', tab: 'header', title: 'Notif. dates', subTab: 'notif-dates', cols: 2, slots: [s('Notif. date', 'QMDAT', 'NOTIF_DATE'), s('Time', 'MZEIT', 'NOTIFTIME'), s('Required start', 'STRMN', 'DESSTDATE'), s('Required end', 'LTRMN', 'DESENDDATE'), s('Reported by', 'QMNAM', 'REPORTEDBY')] },
   { key: 'sap-first-operation', tab: 'header', title: 'First operation', cols: 3, slots: [s('Operation', 'LTXA1'), s('Calc. key', 'INDET'), s('Acty Type', 'LARNT'), s('WkCtr/Plnt', 'ARBPL'), s('Ctrl key', 'STEUS'), s('Number', 'ANZZL'), s('Work durtn', 'ARBEI', 'WORKHOURS'), s('Oprtn dur.', 'DAUNO'), s('Person. no', 'OP_PERNR')] },
   { key: 'sap-costs', tab: 'costs', title: 'Costs', slots: [s('Estimated costs', 'USER4', 'ESTIMATED_COSTS'), s('Currency', 'WAERS')] },
-  { key: 'sap-organization', tab: 'additional', title: 'Organization', layout: 'sap-rows', slots: [
+  { key: 'sap-organization', tab: 'additional', title: 'Organization and Location', layout: 'sap-rows', slots: [
     { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'BUKRS_DESC'], size: 'xs' },
     { label: 'Controlling Area', aliases: ['KOKRS'], textAliases: ['KOKRS_TXT', 'KOKRS_TEXT', 'KOKRS_DESC'], size: 'xs' },
     { label: 'Responsible CCtr', aliases: ['KOSTV', 'RESPCCTR'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT', 'RESPCCTR_DESC'], size: 'sm' },
@@ -98,13 +98,7 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Object Class', aliases: ['SCOPE', 'CLAS', 'OBJECTCLASS'], textAliases: ['OBJCLS_DESC'], size: 'sm' },
     { label: 'Process Group', aliases: ['PROCESS_GROUP'], size: 'xs' },
     { label: 'Main Plant', aliases: ['MAIN_PLANT'], textAliases: ['MAIN_PLT_DESC'], size: 'xs' },
-  ] },
-  { key: 'sap-location', tab: 'additional', title: 'Location', layout: 'sap-rows', slots: [
-    { label: 'Controlling Area', aliases: ['KOKRS'], textAliases: ['KOKRS_TXT', 'KOKRS_TEXT', 'KOKRS_DESC'], size: 'xs' },
-    { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'BUKRS_DESC'], size: 'xs' },
-    { label: 'Profit Center', aliases: ['PRCTR'], textAliases: ['PRCTR_TXT', 'PRCTR_TEXT', 'PRCTR_DESC'], size: 'sm' },
     { label: 'Maintenance Plant', aliases: ['SWERK'], textAliases: ['SWERK_TXT', 'PLANT_NAME', 'NAME1'], size: 'xs' },
-    { label: 'Responsible Cost Center', aliases: ['KOSTV', 'RESPCCTR'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT', 'RESPCCTR_DESC'], size: 'sm' },
     { label: 'Cost Center', aliases: ['KOSTL'], textAliases: ['KOSTL_TXT', 'KOSTL_TEXT', 'KOSTL_DESC'], size: 'sm' },
     { label: 'ABC Indicator', aliases: ['ABCKZ'], textAliases: ['ABCTX', 'ABCKZ_TXT'], size: 'xs' },
     { label: 'Sort Field', aliases: ['EQFNR'], size: 'lg' },

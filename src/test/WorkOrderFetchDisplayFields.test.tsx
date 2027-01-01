@@ -231,19 +231,20 @@ describe('OpAct Increment initial default', () => {
 });
 
 
-describe('Location within Additional Data', () => {
-  it.each(['Create', 'Change', 'Display'])('shows only the eight requested fields in %s', async mode => {
-    fixture.values = { KOKRS: '1000', BUKRS: '3116', PRCTR: 'P1', SWERK: '3764', RESPCCTR: 'R1', KOSTL: 'C1', ABCINDIC: 'A', SORTFIELD: 'SAP-SORT', STORT: 'HIDDEN' };
+describe('Organization and Location within Additional Data', () => {
+  it.each(['Create', 'Change', 'Display'])('shows all unique fields in one combined card in %s', async mode => {
+    fixture.values = { KOKRS: '1000', BUKRS: '3116', PRCTR: 'P1', SWERK: '3764', RESPCCTR: 'R1', KOSTL: 'C1', ABCINDIC: 'A', SORTFIELD: 'SAP-SORT', OBJECTCLASS: 'OC', MAIN_PLANT: '3750', STORT: 'HIDDEN' };
     await openHeader(mode);
     expect(screen.queryByRole('tab', { name: 'Location' })).not.toBeInTheDocument();
     await openTab('Additional Data');
-    const section = screen.getByRole('region', { name: 'Location' });
+    const section = screen.getByRole('region', { name: 'Organization and Location' });
     const labels = Array.from(section.querySelectorAll('label')).map(label => label.textContent);
-    expect(labels).toEqual(['Controlling Area', 'Company Code', 'Profit Center', 'Maintenance Plant', 'Responsible Cost Center', 'Cost Center', 'ABC Indicator', 'Sort Field']);
-    expect(screen.getByRole('region', { name: 'Organization' })).toBeInTheDocument();
+    expect(labels).toEqual(['Company Code', 'Controlling Area', 'Responsible CCtr', 'Profit Center', 'Object Class', 'Main Plant', 'Maintenance Plant', 'Cost Center', 'ABC Indicator', 'Sort Field']);
+    expect(screen.queryByRole('region', { name: 'Organization' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Location' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Account assignment' })).not.toBeInTheDocument();
     if (mode !== 'Create') {
-      for (const [label, value] of [['Controlling Area', '1000'], ['Company Code', '3116'], ['Profit Center', 'P1'], ['Maintenance Plant', '3764'], ['Responsible Cost Center', 'R1'], ['Cost Center', 'C1'], ['Sort Field', 'SAP-SORT']]) {
+      for (const [label, value] of [['Company Code', '3116'], ['Controlling Area', '1000'], ['Responsible CCtr', 'R1'], ['Profit Center', 'P1'], ['Object Class', 'OC'], ['Main Plant', '3750'], ['Maintenance Plant', '3764'], ['Cost Center', 'C1'], ['Sort Field', 'SAP-SORT']]) {
         const input = within(section).getByRole('textbox', { name: label });
         expect(input).toHaveValue(value);
         if (mode === 'Display') expect(input).toBeDisabled();
@@ -252,7 +253,7 @@ describe('Location within Additional Data', () => {
     if (mode !== 'Display') {
       fireEvent.change(within(section).getByRole('textbox', { name: 'Sort Field' }), { target: { value: 'EDITED' } });
       await openTab('Control'); await openTab('Additional Data');
-      expect(within(screen.getByRole('region', { name: 'Location' })).getByRole('textbox', { name: 'Sort Field' })).toHaveValue('EDITED');
+      expect(within(screen.getByRole('region', { name: 'Organization and Location' })).getByRole('textbox', { name: 'Sort Field' })).toHaveValue('EDITED');
     }
   });
 });

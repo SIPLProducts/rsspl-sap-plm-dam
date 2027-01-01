@@ -23,7 +23,7 @@ import { workOrderSapSections, workOrderSapTables, pickByAliases } from '@/compo
 describe('SAP layout catalog', () => {
   it('covers every non-table SAP tab and reads values case-insensitively', () => {
     const tabs = new Set([...workOrderSapSections.map(s => s.tab), ...workOrderSapTables.map(t => t.tab)]);
-    ['header', 'costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].forEach(tab => expect(tabs.has(tab)).toBe(true));
+    ['header', 'costs', 'partner', 'objects', 'additional', 'planning', 'control'].forEach(tab => expect(tabs.has(tab)).toBe(true));
     expect(pickByAliases({ bukrs: '3116' }, ['BUKRS'])).toBe('3116');
     expect(pickByAliases({}, ['BUKRS'])).toBeUndefined();
   });
