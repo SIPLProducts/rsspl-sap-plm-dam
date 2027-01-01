@@ -438,14 +438,14 @@ const Notifications = () => {
       </Card>
 
       {/* Summary Count Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Card className="glass-card border-l-4 border-l-primary">
           <CardContent className="p-3">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
             <p className="text-2xl font-bold text-primary">{filtered.length}</p>
           </CardContent>
         </Card>
-        {(['OSNO', 'NOPR', 'NOCO', 'ORNO', 'NOPO'] as const).map(code => {
+        {(['OSNO', 'NOPR', 'NOCO', 'NOPO'] as const).map(code => {
           const count = filtered.filter(n => n.Status === code).length;
           return (
             <Card key={code} className="glass-card">
