@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import CalibrationResultsRecordingChange from '@/pages/CalibrationResultsRecordingChange';
@@ -37,34 +37,69 @@ it('edits only measured values, including explicit blanks, without mutating load
   expect(screen.getByRole('textbox')).toHaveValue('');
   expect(rows).toEqual(baseline);
 });
-it('reuses only LIST and GET, resets drafts on lot changes and reloading, and exposes no write actions', async () => {
-  sap.call.mockImplementation(async (_config, payload) => ({ status: 200, body: payload.LIST ? [lot('42'), lot('43')] : detail(payload.GET.INSPLOT) }));
+it('loads the entered lot through GET only and resets temporary edits on changes and reloads', async () => {
+  sap.call.mockImplementation(async (_config, payload) => ({ status: 200, body: { ...detail(payload.GET.INSPLOT), WERKS: '3750', AUFNR: '100', EQKTX: 'Instrument' } }));
   mount();
-  expect(screen.getByText(/edits are temporary/)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
+  const input = screen.getByLabelText('Inspection Lot');
+  fireEvent.change(input, { target: { value: ' 0042 ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
-  fireEvent.click((await screen.findAllByRole('button', { name: 'View' }))[0]);
-  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  expect(await screen.findByRole('button', { name: '0042' })).toBeInTheDocument();
+  expect(screen.getByText('Instrument')).toBeInTheDocument();
+  expect(sap.call.mock.calls[0][1]).toEqual({ GET: { INSPLOT: '0042' } });
+  fireEvent.click(screen.getByRole('button', { name: 'View' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Measured Value 10 01' }), { target: { value: '8' } });
-  fireEvent.click(screen.getAllByRole('button', { name: 'View' })[1]);
-  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  fireEvent.change(input, { target: { value: '0043' } });
+  expect(screen.queryByRole('textbox', { name: 'Measured Value 10 01' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '0042' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  await screen.findByRole('button', { name: '0043' });
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
   expect(screen.getByRole('textbox', { name: 'Measured Value 10 01' })).toHaveValue('4.012345');
   fireEvent.change(screen.getByRole('textbox', { name: 'Measured Value 10 01' }), { target: { value: '9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
-  expect(screen.queryByRole('textbox', { name: 'Measured Value 10 01' })).toBeNull();
-  fireEvent.click((await screen.findAllByRole('button', { name: 'View' }))[1]);
-  fireEvent.click(await screen.findByRole('button', { name: 'Split' }));
+  await screen.findByRole('button', { name: '0043' });
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }));
   expect(screen.getByRole('textbox', { name: 'Measured Value 10 01' })).toHaveValue('4.012345');
   for (const name of ['Save', 'Submit']) expect(screen.queryByRole('button', { name })).toBeNull();
-  expect(sap.call.mock.calls.every(([, body]) => Object.keys(body).length === 1 && (body.LIST || body.GET))).toBe(true);
+  expect(sap.call.mock.calls.every(([, body]) => Object.keys(body).length === 1 && body.GET)).toBe(true);
 });
-it('preserves required-Plant validation and displays SAP read errors', async () => {
+it('requires Inspection Lot without a request and displays SAP errors without a successful row', async () => {
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
-  expect(await screen.findByText('Plant is required.')).toBeInTheDocument();
+  expect(screen.getByText('Inspection Lot is required.')).toBeInTheDocument();
   expect(sap.call).not.toHaveBeenCalled();
   sap.call.mockResolvedValue({ status: 200, body: { STATUS_CODE: 400, INFO: 'SAP read refused' } });
-  fireEvent.change(screen.getByLabelText('Plant'), { target: { value: '3750' } });
+  fireEvent.change(screen.getByLabelText('Inspection Lot'), { target: { value: '42' } });
   fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
   expect(await screen.findByText('SAP read refused')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'View' })).toBeNull();
+});
+it.each([
+  [detail('43'), 'SAP returned details for a different inspection lot.'],
+  [{ CHAR: [] }, 'SAP did not return the selected inspection lot.'],
+  [{ STATUS_CODE: 101, INFO: 'No results available' }, 'No results available'],
+])('rejects wrong or missing identities and preserves unavailable results', async (body, message) => {
+  sap.call.mockResolvedValue({ status: 200, body });
+  mount();
+  fireEvent.change(screen.getByLabelText('Inspection Lot'), { target: { value: '42' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
+  expect(screen.queryByRole('button', { name: 'View' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Split' })).toBeNull();
+});
+it('ignores a late response after selecting a different lot', async () => {
+  let complete: (value: unknown) => void;
+  sap.call.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
+  sap.call.mockResolvedValue({ status: 200, body: detail('43') });
+  mount();
+  fireEvent.change(screen.getByLabelText('Inspection Lot'), { target: { value: '42' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  await waitFor(() => expect(sap.call).toHaveBeenCalledTimes(1));
+  fireEvent.change(screen.getByLabelText('Inspection Lot'), { target: { value: '43' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get Details' }));
+  await screen.findByRole('button', { name: '43' });
+  complete!({ status: 200, body: detail('42') });
+  await waitFor(() => expect(screen.queryByRole('button', { name: '42' })).toBeNull());
+  expect(screen.getByRole('button', { name: '43' })).toBeInTheDocument();
 });

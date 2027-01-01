@@ -89,3 +89,14 @@ export async function fetchRecordingDisplayCharacteristics(lot: string, system =
   if (!lot.trim()) throw new Error('Inspection Lot is required.');
   return parseRecordingDisplayCharacteristics(await read({ GET: { INSPLOT: lot.trim() } }, system), lot.trim());
 }
+/** Change-only direct lookup: retain header metadata from the same GET, never issue LIST. */
+export async function fetchRecordingChangeLot(lot: string, system = getActiveSapSystem()) {
+  const selectedLot = lot.trim();
+  if (!selectedLot) throw new Error('Inspection Lot is required.');
+  const body = await read({ GET: { INSPLOT: selectedLot } }, system);
+  const result = parseRecordingDisplayCharacteristics(body, selectedLot);
+  if (text(get(rec(body), 'STATUS_CODE')) === '101') return { ...result, lots: [] };
+  const lots = parseLotList(body);
+  if (lots.length !== 1 || lots[0].inspectionLot !== selectedLot) throw new Error('SAP did not return the selected inspection lot.');
+  return { ...result, lots };
+}
