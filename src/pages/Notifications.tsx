@@ -11,7 +11,7 @@ import { PageHeader, PriorityBadge, NotifStatusBadge } from '@/components/shared
 import { Plus, Search, RotateCcw, RefreshCw, Pencil, AlertTriangle, Eye, Wrench, PanelRightOpen } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { humanizeSapField, displayFieldLabel } from '@/lib/sapFieldLabels';
-import { workOrderPrefillFromNotification } from '@/lib/notificationToWorkOrder';
+import { isNotificationConversionField, workOrderPrefillFromNotification } from '@/lib/notificationToWorkOrder';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
 import { toast } from 'sonner';
@@ -217,7 +217,7 @@ const Notifications = () => {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const displayFields = useMemo(() => {
-    const fields = buildNotificationDisplayFields(notifications, displayFieldMappings).filter(field => !isMaintActField(field));
+    const fields = buildNotificationDisplayFields(notifications, displayFieldMappings).filter(field => !isMaintActField(field) && !isNotificationConversionField(String(field.sapParameter || ''), displayFieldLabel(field.uiFieldName || '')));
     // Display-only column order (matches the requested layout); unlisted SAP columns keep SAP order after these.
     const ORDER: string[][] = [
       ['notificationtype', 'qmart'],

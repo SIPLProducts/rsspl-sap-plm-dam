@@ -39,9 +39,10 @@ const makeRow = (number: string, description: string, date: string, maintAct = '
 const CurrentPath = () => <output aria-label="current path">{useLocation().pathname}</output>;
 const WorkOrderTarget = () => {
   const location = useLocation();
-  const state = location.state as { fromNotification?: { NotificationNumber?: string; MaintenanceActivityType?: string } } | null;
+  const state = location.state as { fromNotification?: { NotificationNumber?: string; MaintenanceActivityType?: string; Malfunction?: Record<string, string> } } | null;
   return <>
     <output aria-label="work-order-prefill">{state?.fromNotification?.NotificationNumber}</output>
+    <output aria-label="work-order-malfunction">{JSON.stringify(state?.fromNotification?.Malfunction)}</output>
     <output aria-label="work-order-maintenance-activity">{state?.fromNotification?.MaintenanceActivityType}</output>
   </>;
 };
@@ -150,4 +151,23 @@ describe('Notification Actions quick actions', () => {
     expect(within(quickActions()).queryByRole('button', { name: 'Change notification 2' })).not.toBeInTheDocument();
     expect(within(quickActions()).queryByRole('button', { name: 'Work Order' })).not.toBeInTheDocument();
   });
+});
+
+it.each(['quick actions', 'details panel'])('hides the seven source columns and transfers them through %s', async entry => {
+  const raw = { Breakdown: 'X', Strmlfndate: '2026-12-31', Endmlfndate: '2027-01-01', Strmlfntime: '14:08:27', Endmlfntime: '15:09:28', Downtime: 0, Unit: 'H' };
+  const row = makeRow('000000000001', 'First notification', '2026-12-30', '004');
+  Object.assign(row.SapResponse!, raw);
+  vi.mocked(fetchNotificationDisplayData).mockResolvedValue({ rows: [row], fields: [] });
+  renderPage();
+  await screen.findByText('First notification');
+  const headers = screen.getAllByRole('columnheader').map(header => header.textContent?.replace(/[^a-z0-9]/gi, '').toLowerCase());
+  for (const key of Object.keys(raw)) expect(headers).not.toContain(key.toLowerCase());
+  expect(row.SapResponse).toMatchObject(raw);
+  fireEvent.click(screen.getByText('First notification'));
+  if (entry === 'details panel') {
+    fireEvent.click(await within(quickActions()).findByRole('button', { name: 'Open quick actions for 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Convert to Work Order' }));
+  } else fireEvent.click(await within(quickActions()).findByRole('button', { name: 'Work Order' }));
+  expect(JSON.parse(screen.getByLabelText('work-order-malfunction').textContent!)).toEqual({ MSAUS: 'X', AUSVN: '2026-12-31', AUSBS: '2027-01-01', AUZTV: '14:08:27', AUZTB: '15:09:28', AUSZT: '0', MAUEH: 'H' });
+  expect(screen.getByLabelText('work-order-maintenance-activity')).toHaveTextContent('004');
 });

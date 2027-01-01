@@ -8,7 +8,7 @@ import { workOrderFieldLabel, humanizeSapField, displayFieldLabel } from '@/lib/
 import { OPERATION_COLUMNS, HIDDEN_OPERATION_KEYS } from '@/components/work-orders/workOrderOperationColumns';
 import { COMPONENT_COLUMNS, HIDDEN_COMPONENT_KEYS } from '@/components/work-orders/workOrderComponentColumns';
 import { withDefaultWorkOrderDates } from '@/lib/workOrderDefaultDates';
-import { applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
+import { applyNotificationMalfunctionPrefill, applyWorkOrderPrefill, type WorkOrderPrefill } from '@/lib/notificationToWorkOrder';
 import { applyWorkOrderComponentOperNos, unknownComponentOperNo } from '@/lib/workOrderComponentOperNo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -479,7 +479,10 @@ const CreateWorkOrder = () => {
   const [saving, setSaving] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(isEditMode);
   const [createConfig, setCreateConfig] = useState<SapApiConfig>();
-  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(isEditMode ? {} : createTemplate);
+  const notificationMalfunction = !isEditMode ? notificationPrefill?.Malfunction : undefined;
+  // UI-only edits made before configuration arrives must survive alias-based hydration.
+  const notificationMalfunctionEdits = useRef<Record<string, string>>({});
+  const [configuredPayload, setConfiguredPayload] = useState<Record<string, unknown>>(isEditMode ? {} : applyNotificationMalfunctionPrefill(createTemplate, notificationMalfunction));
   const [detailFields, setDetailFields] = useState<SapFieldMapping[]>([]);
   const createConfigRef = useRef<SapApiConfig>();
   const formRef = useRef(form);
@@ -528,7 +531,7 @@ const CreateWorkOrder = () => {
       setOperations(nextOperations);
       setComponents(nextComponents);
       setConfiguredPayload(previous => ({
-        ...payload,
+        ...applyNotificationMalfunctionPrefill(payload, notificationMalfunction ? { ...notificationMalfunction, ...notificationMalfunctionEdits.current } : undefined),
         ...hydrationOverlays.current,
         ...(touchedComponents.current ? { COMPONENTS: Array.isArray(previous.COMPONENTS) ? previous.COMPONENTS : [] } : {}),
       }));
@@ -1058,6 +1061,7 @@ const CreateWorkOrder = () => {
   const lookupFeedback = (key: string) => ['EQUNR', 'EQUIPMET'].includes(key.toUpperCase()) ? equipmentFeedback : isWorkCenterKey(key) ? controlKeyFeedback : null;
   const changeUiField = (key: string, value: string) => {
     noteField(key);
+    if (notificationMalfunction && key in notificationMalfunction) notificationMalfunctionEdits.current[key] = value;
     if (isEditMode && !isDisplayMode && ['VAPLZ', 'GEWRK', 'MWRK_CENT'].includes(key.toUpperCase())) setMainWorkCenterText(null);
     if (['EQUNR', 'EQUIPMET'].includes(key)) equipmentInput.current = value;
     setUiFields(previous => ({ ...previous, [key]: value }));
@@ -1202,13 +1206,13 @@ const CreateWorkOrder = () => {
     const field = fieldForAliases(list);
     if (!field) {
       const key = list[0].toUpperCase();
-      const raw = uiFields[key] ?? pickByAliases(liveSource, list);
+      const raw = uiFields[key] ?? pickByAliases(notificationMalfunction || {}, list) ?? pickByAliases(liveSource, list);
       return { value: raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw), set: (next: string) => changeUiField(key, next) };
     }
     const binding = headerBindings[field.key];
     const uiOnly = field.path.startsWith('ui.');
     const draftKey = field.key.toUpperCase();
-    let raw = uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(liveSource, [field.key]) : binding?.value ?? headerValue(field.key);
+    let raw = uiOnly ? uiFields[draftKey] ?? binding?.value ?? pickByAliases(notificationMalfunction || {}, list) ?? pickByAliases(liveSource, [field.key]) : binding?.value ?? headerValue(field.key);
     const malfunctionSlot = WORK_ORDER_MALFUNCTION_FIELDS.some(({ aliases }) => aliases.some(alias => list.includes(alias)));
     if (malfunctionSlot && isEditMode && !(field.key in hydrationOverlays.current) && !(draftKey in uiFields) && (raw === undefined || raw === null || String(raw).trim() === '')) {
       raw = list.map(alias => pickByAliases(liveDetails, [alias])).find(value => value !== undefined && value !== null && String(value).trim() !== '' && typeof value !== 'object') ?? raw;
@@ -1244,7 +1248,7 @@ const CreateWorkOrder = () => {
     const mapped = field && !field.path.startsWith('ui.');
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;
-    const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(liveSource, aliases);
+    const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(notificationMalfunction || {}, aliases) ?? pickByAliases(liveSource, aliases);
     const liveAlt = isEditMode && (raw === undefined || raw === null || String(raw).trim() === '') && !(field && field.key in hydrationOverlays.current)
       ? aliases.map(alias => pickByAliases(liveDetails, [alias])).find(v => v !== undefined && v !== null && String(v).trim() !== '' && typeof v !== 'object')
       : undefined;
@@ -1304,7 +1308,7 @@ const CreateWorkOrder = () => {
       const lockedText = slot.aliases.some(a => ['PLTXT', 'TPLNR_DESCRIPTION', 'EQKTX', 'EQUNR_DESCRIPTION'].includes(a.toUpperCase()));
       if (lockedText) return <fieldset key={`${section.key}-${index}`} disabled className="m-0 min-w-0 border-0 p-0 [&_input]:bg-muted [&_input]:opacity-100 [&_input]:cursor-not-allowed">{field ? renderHeaderField(field, `${section.key}-${index}`) : <div className="work-order-field"><Label htmlFor={`work-order-sap-${section.key}-${index}`} className="text-xs">{slot.label}</Label><WorkOrderDraftInput id={`work-order-sap-${section.key}-${index}`} label={slot.label} value={uiFields[slot.aliases[0].toUpperCase()] ?? (() => { const r = pickByAliases(liveSource, slot.aliases); return r === undefined || typeof r === 'object' ? '' : String(r); })()} onChange={() => undefined} /></div>}</fieldset>;
       if (field) return <div key={`${section.key}-${index}`}>{renderHeaderField(field, `${section.key}-${index}`, section.tab === 'planning' ? slot.aliases : undefined)}</div>;
-      const raw = uiFields[slot.aliases[0].toUpperCase()] ?? (isEditMode && section.tab === 'planning' ? pickByAliases(liveDetails, slot.aliases) : undefined) ?? pickByAliases(liveSource, slot.aliases);
+      const raw = uiFields[slot.aliases[0].toUpperCase()] ?? (isEditMode && section.tab === 'planning' ? pickByAliases(liveDetails, slot.aliases) : undefined) ?? pickByAliases(notificationMalfunction || {}, slot.aliases) ?? pickByAliases(liveSource, slot.aliases);
       const shown = raw === undefined || typeof raw === 'object' ? '' : String(raw);
       const draftKey = slot.aliases[0].toUpperCase();
       const shownValue = uiFields[draftKey] ?? shown;
