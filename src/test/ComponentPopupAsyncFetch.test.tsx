@@ -11,7 +11,7 @@ describe('Component popup fetched values', () => {
     rerender(<OperationExternalDialog {...props} drafts={values} componentFetchValues={values} />);
     expect(screen.getByLabelText('PREIS')).toHaveValue('80');
     expect(screen.getByLabelText('MATKL')).toHaveValue('ELEC_FABR');
-    expect(screen.getByLabelText('SAKTO')).toHaveValue('430000005');
+    expect(screen.getByLabelText('GL Account')).toHaveValue('430000005');
     expect(screen.getByLabelText('WAERS')).toHaveValue('');
   });
   it('retains a blank fetched currency and explicit saved edits on reopening', () => {

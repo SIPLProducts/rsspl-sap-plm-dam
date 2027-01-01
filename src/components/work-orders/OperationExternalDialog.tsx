@@ -97,7 +97,8 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
     setValues(previous => ({ ...previous, ...Object.fromEntries(Object.entries(componentFetchValues).filter(([key]) => !editedFields.current.has(key) && drafts[key] === componentFetchValues[key])) }));
   }, [open, componentFetchValues]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const box = (key: string, w = 'w-36') => <Input aria-label={key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => { editedFields.current.add(key); setValues(p => ({ ...p, [key]: e.target.value })); }} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
+  const accountLabel = hideServices && !readOnly ? 'GL Account' : 'Cost Element';
+  const box = (key: string, w = 'w-36') => <Input aria-label={key === 'SAKTO' && hideServices && !readOnly ? accountLabel : key} value={values[key] ?? ''} readOnly={readOnly} disabled={readOnly} title={readOnly ? (values[key] ?? '') : undefined} onChange={e => { editedFields.current.add(key); setValues(p => ({ ...p, [key]: e.target.value })); }} className={`h-6 ${w} px-1.5 text-xs${readOnly ? ' cursor-default bg-muted/40 disabled:cursor-default disabled:opacity-100' : ''}`} />;
   const row = (label: string, content: React.ReactNode) => <><span className="text-xs text-foreground">{label}</span><div className="flex items-center gap-1.5">{content}</div></>;
   const sep = <span className="text-xs text-muted-foreground">/</span>;
   const services = parseServices(values.SERVICES, sapRow, sapServices);
@@ -146,7 +147,7 @@ export function OperationExternalDialog({ open, onOpenChange, title, readOnly, s
               {row('Purchase Requisition', <><Input aria-label="Purchase Requisition" value={String(pickByAliases(sapRow, ['BANFN', 'PREQ_NO']) ?? '')} readOnly disabled className="h-6 w-36 cursor-default bg-muted/40 px-1.5 text-xs disabled:cursor-default disabled:opacity-100" />{sep}<Input aria-label="Requisition Item" value={String(pickByAliases(sapRow, ['BNFPO', 'PREQ_ITEM']) ?? '')} readOnly disabled className="h-6 w-16 cursor-default bg-muted/40 px-1.5 text-xs disabled:cursor-default disabled:opacity-100" /></>)}
             </div>
             <div className="grid grid-cols-[120px_1fr] items-center gap-x-2 gap-y-1.5">
-              {row('Cost Element', box('SAKTO'))}
+              {row(accountLabel, box('SAKTO'))}
               {row('Requisitioner', box('AFNAM'))}
               {row('Tracking Number', box('BEDNR'))}
               {!hideServices && row('FW Order', <>{box('FRAMEORDER', 'w-28')}{sep}{box('FRAMEITEM', 'w-16')}</>)}
