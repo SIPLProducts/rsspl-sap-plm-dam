@@ -1088,7 +1088,7 @@ const CreateWorkOrder = () => {
     return Array.from({ length: Math.max(configured.length, liveRows.length) }, (_, i) => ({ ...(liveRows[i] || {}), ...(configured[i] || {}) }));
   };
   // Work center and unit fields accept free text even when the configured sample value looks numeric.
-  const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE', 'UN_WORK', 'DURATION_NORMAL_UNIT'].includes(key.toUpperCase());
+  const isFreeTextKey = (key: string) => ['GEWRK', 'ARBEH', 'DAUNE', 'UN_WORK', 'DURATION_NORMAL_UNIT', 'OP_INCR', 'AUFKT'].includes(key.toUpperCase());
   const fieldInputType = (field: WorkOrderConfiguredField) => {
     if (isFreeTextKey(field.key)) return 'text';
     if (/date/i.test(field.dataType) || ['GSTRP', 'GLTRP', 'BDTER', 'AUSVN', 'STRMLFNDATE', 'AUSBS', 'ENDMLFNDATE', 'STRMN', 'DESSTDATE', 'LTRMN', 'DESENDDATE', 'QMDAT', 'NOTIF_DATE'].includes(field.key.toUpperCase())) return 'date';
@@ -1196,6 +1196,32 @@ const CreateWorkOrder = () => {
     const locationAliases = aliases[0] === 'ABCKZ' ? [...aliases, 'ABCINDIC', 'ABCIND'] : isDisplayMode ? aliases : aliases[0] === 'EQFNR' ? [...aliases, 'SORTFIELD'] : aliases;
     return headerFields.find(field => workOrderFieldGroup(field) !== 'central' && locationAliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
   };
+  const incrementInitialized = useRef(false);
+  useEffect(() => {
+    if (isDisplayMode || incrementInitialized.current || (isEditMode ? loadingDetails : !createConfig)) return;
+    const field = fieldForAliases(['OP_INCR', 'AUFKT']);
+    const key = field?.key ?? 'OP_INCR';
+    if (key in hydrationOverlays.current || 'OP_INCR' in uiFields) {
+      incrementInitialized.current = true;
+      return;
+    }
+    const current = isEditMode ? pickByAliases(liveDetails, ['OP_INCR', 'AUFKT']) ?? configuredPayload[key] : configuredPayload[key];
+    if (current != null && String(current).trim() !== '') {
+      incrementInitialized.current = true;
+      return;
+    }
+    let initial = '0010';
+    if (!isEditMode && createConfig) {
+      const body = buildRequestBody(createConfig) as Record<string, unknown>;
+      const rootKey = (createConfig.bodyRootKey || '').trim();
+      const source = rootKey && body?.[rootKey] && typeof body[rootKey] === 'object' ? body[rootKey] as Record<string, unknown> : body;
+      const configured = pickByAliases(source || {}, ['OP_INCR', 'AUFKT']);
+      if (configured != null && typeof configured !== 'object' && String(configured).trim()) initial = String(configured);
+    }
+    incrementInitialized.current = true;
+    if (field && !field.path.startsWith('ui.')) updateConfiguredValue('header', key, initial);
+    else changeUiField('OP_INCR', initial);
+  }, [isDisplayMode, isEditMode, loadingDetails, createConfig, configuredFields, liveDetails, configuredPayload, uiFields]);
   const mainWorkCenterField = fieldForAliases(['VAPLZ', 'GEWRK', 'MWRK_CENT']);
   // Match the Person responsible card's control, including its UI-only fallback and current edits.
   const mainWorkCenterRaw = mainWorkCenterField
@@ -1263,7 +1289,7 @@ const CreateWorkOrder = () => {
     const draftKey = aliases[0].toUpperCase();
     const binding = mapped ? headerBindings[field.key] : undefined;
     const raw = mapped ? binding?.value ?? headerValue(field.key) : uiFields[draftKey] ?? pickByAliases(notificationMalfunction || {}, aliases) ?? pickByAliases(liveSource, aliases);
-    const liveAlt = isEditMode && (raw === undefined || raw === null || String(raw).trim() === '') && !(field && field.key in hydrationOverlays.current)
+    const liveAlt = isEditMode && (raw === undefined || raw === null || String(raw).trim() === '') && !(field && field.key in hydrationOverlays.current) && !(draftKey === 'OP_INCR' && draftKey in uiFields)
       ? aliases.map(alias => pickByAliases(liveDetails, [alias])).find(v => v !== undefined && v !== null && String(v).trim() !== '' && typeof v !== 'object')
       : undefined;
     const rawText = liveAlt !== undefined ? String(liveAlt) : raw === undefined || raw === null || typeof raw === 'object' ? '' : String(raw);

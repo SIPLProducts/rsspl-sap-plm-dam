@@ -13,6 +13,22 @@ const shapes = [
   { name: 'itemized', template: itemized, root: '', header: (p: any) => p },
 ];
 
+describe('Existing OpAct Increment request mapping', () => {
+  it.each(['0010', '0030', ''])('preserves the exact mapped increment string %s', value => {
+    expect(buildCreateWorkOrderPayload({ bodyTemplate: '{"OP_INCR":""}' }, { ConfiguredPayload: { OP_INCR: value } })).toMatchObject({ OP_INCR: value });
+    for (const shape of shapes) {
+      const template = JSON.parse(JSON.stringify(shape.template));
+      shape.header(template).OP_INCR = '';
+      const result = buildChangeWorkOrderPayload({ bodyTemplate: JSON.stringify(template), bodyRootKey: shape.root }, { ConfiguredPayload: { OP_INCR: value }, Edits: { header: { OP_INCR: value } } });
+      expect(shape.header(result).OP_INCR).toBe(value);
+    }
+  });
+  it('does not add an increment write key to unmapped payloads', () => {
+    expect(buildCreateWorkOrderPayload({ bodyTemplate: '{}' }, { ConfiguredPayload: {} })).not.toHaveProperty('OP_INCR');
+    for (const shape of shapes) expect(shape.header(buildChangeWorkOrderPayload({ bodyTemplate: JSON.stringify(shape.template), bodyRootKey: shape.root }, {}))).not.toHaveProperty('OP_INCR');
+  });
+});
+
 describe('Authorized Work Order Location payload values', () => {
   it.each(shapes)('verifies ABCINDIC priority in $name readback without changing writes', shape => {
     const config = { bodyTemplate: JSON.stringify(shape.template), bodyRootKey: shape.root };

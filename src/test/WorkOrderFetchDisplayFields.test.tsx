@@ -27,8 +27,8 @@ const fixture = vi.hoisted(() => {
     status: 'Active',
     bodyTemplate: JSON.stringify(sapResponse),
     fields: [
-      { sapParameter: 'AUFNR', uiFieldName: 'Order Number' },
-      { sapParameter: 'KTEXT', uiFieldName: 'Description' },
+      { sapParameter: 'AUFNR', uiFieldName: 'Order Number', dataType: 'String' },
+      { sapParameter: 'KTEXT', uiFieldName: 'Description', dataType: 'String' },
     ],
   };
   return { sapResponse, config, lot: undefined as unknown, equipment: '100000065', values: {} as Record<string, unknown> };
@@ -60,7 +60,7 @@ vi.mock('@/lib/sapWorkOrderChange', async original => ({
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
 beforeAll(() => { HTMLElement.prototype.scrollIntoView = vi.fn(); });
 afterAll(() => { HTMLElement.prototype.scrollIntoView = originalScrollIntoView; });
-afterEach(() => { cleanup(); fixture.lot = undefined; fixture.equipment = '100000065'; fixture.values = {}; });
+afterEach(() => { cleanup(); fixture.lot = undefined; fixture.equipment = '100000065'; fixture.values = {}; fixture.config.fields = fixture.config.fields.filter(field => field.sapParameter !== 'OP_INCR'); fixture.config.bodyTemplate = JSON.stringify(fixture.sapResponse); });
 
 async function openHeader(mode: string) {
   render(
@@ -186,5 +186,46 @@ describe('ABCINDIC Fetch response binding', () => {
     [{ ABCIND: 'B', ABCKZ: 'C' }, 'B'], [{ ABCKZ: 'C' }, 'C'], [{}, ''],
   ])('resolves SAP keys without losing preferred blanks: %j', (response, expected) => {
     expect(workOrderFetchDisplayValue(response, ['ABCKZ'])).toBe(expected);
+  });
+});
+
+describe('OpAct Increment initial default', () => {
+  it.each(['Create', 'Change'])('keeps string zeros for a numeric-configured increment in %s', async mode => {
+    fixture.config.fields.push({ sapParameter: 'OP_INCR', uiFieldName: 'Op./act. incrmt', dataType: 'Integer' });
+    fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, OP_INCR: '' });
+    fixture.values = { OP_INCR: '' };
+    await openHeader(mode); await openTab('Control');
+    const input = screen.getByRole('textbox', { name: 'Op./act. incrmt' });
+    await waitFor(() => expect(input).toHaveValue('0010'));
+    fireEvent.change(input, { target: { value: '0030' } });
+    expect(input).toHaveValue('0030');
+  });
+  for (const mode of ['Create', 'Change']) it.each([undefined, null, ''])(`defaults a blank increment to 0010 in ${mode}: %s`, async value => {
+    fixture.values = value === undefined ? {} : { OP_INCR: value };
+    fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, OP_INCR: value });
+    await openHeader(mode);
+    await openTab('Control');
+    const input = screen.getByRole('textbox', { name: 'Op./act. incrmt' });
+    await waitFor(() => expect(input).toHaveValue('0010'));
+    fireEvent.change(input, { target: { value: '0020' } });
+    expect(input).toHaveValue('0020');
+    await openTab('Location'); await openTab('Control');
+    expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('0020');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Op./act. incrmt' }), { target: { value: '' } });
+    await openTab('Location'); await openTab('Control');
+    expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('');
+  });
+  it.each(['Create', 'Change', 'Display'])('preserves existing 0030 in %s', async mode => {
+    fixture.values = { OP_INCR: '0030' };
+    fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, OP_INCR: '0030' });
+    await openHeader(mode); await openTab('Control');
+    expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('0030');
+  });
+  it('does not invent a default in Display', async () => {
+    fixture.values = { OP_INCR: '' };
+    fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, OP_INCR: '' });
+    await openHeader('Display'); await openTab('Control');
+    expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toBeDisabled();
   });
 });
