@@ -7,7 +7,7 @@ import { fetchSapConfigs } from '@/lib/sapConfig';
 
 const fixture = vi.hoisted(() => {
   const planning = { PREV_CALL: '12', MNTPLAN: '200000000043', MAINTITEM: '50', CALL_NO: 13, PRODUCTION_FINISH_DATE: '2027-01-01', LAST_ORD: '240000000035', TASK_LIST_TYPE: 'A', TASK_LISTGRP: '93', GROUP_COUNTER: '01' };
-  const payload = { AUFNR: '240000000036', AUART: 'ZM04', KTEXT: 'Planning order', PLANNING: planning, OPERATIONS: [], COMPONENTS: [{ ITEMNO: '0010', MATNR: 'MAT-LIVE' }] };
+  const payload = { AUFNR: '240000000036', AUART: 'ZM04', KTEXT: 'Planning order', PLANNING: planning, OPERATIONS: [], COMPONENTS: [{ ITEMNO: '0010', MATNR: 'MAT-LIVE', EINHEIT: 'EA' }] };
   const config = { id: 'planning', name: 'Create Work Order', method: 'POST', status: 'Active', bodyTemplate: JSON.stringify({ AUFNR: '', AUART: '', KTEXT: '', WARPL: '', WAPOS: '', ABNUM: '', COMPL_DATE: '', PREV_CALL: 'template-call', OPERATIONS: [], COMPONENTS: [{ ITEMNO: '', MATNR: '', MENGE: '', MATXT: '', EINHEIT: '', BDTER: '20261230', Z_SAP_ONLY: 'retained' }, { ITEMNO: '', MATNR: '', MENGE: '', MATXT: '', EINHEIT: '', BDTER: '20261231', Z_SAP_ONLY: 'second-template' }] }), fields: [['MATNR', 'Material'], ['MENGE', 'Quantity'], ['MATXT', 'Description'], ['AUFNR', 'Order Number'], ['AUART', 'Order Type'], ['KTEXT', 'Description'], ['WARPL', 'MaintenancePlan'], ['WAPOS', 'MaintItem'], ['ABNUM', 'Call Number'], ['COMPL_DATE', 'Completion Date']].map(([sapParameter, uiFieldName]) => ({ sapParameter, uiFieldName, dataType: sapParameter === 'COMPL_DATE' ? 'date' : 'string' })) };
   const row = { OrderNumber: payload.AUFNR, Description: payload.KTEXT, NotificationNumber: '', OrderType: 'ZM04', Priority: '2', Status: 'REL', PlanningPlant: '', PlannerGroup: '', WorkCenter: '', FunctionalLocation: '', Equipment: '', StartDate: '', EndDate: '', CreatedDate: '', SapResponse: payload, Operations: [], Components: [{ ItemNumber: '0010', ComponentNumber: 'MAT-LIVE', Description: '', Quantity: 1, Unit: 'EA', ProductType: '', StorageLocation: '' }] };
   return { config, row, fetch: vi.fn() };
@@ -68,6 +68,34 @@ describe('Component lookup input order', () => {
     fireEvent.change(quantity, { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open services for component 1' }));
     expect(screen.getByLabelText('MENGE')).toHaveValue('3');
+  });
+  it.each([{ mode: 'create', label: 'Create' }, { mode: '42', label: 'Change' }])('uses current UM on opening and reopening in $label, including explicit clears', async ({ mode }) => {
+    await open(mode, mode === 'create');
+    const unit = screen.getByLabelText('Unit of Measure (EA, KG, M, etc.) 1', { exact: true });
+    if (mode !== 'create') expect(unit).toHaveValue('EA');
+    fireEvent.change(unit, { target: { value: 'KG' } });
+    fireEvent.change(screen.getByLabelText('Item Category 1', { exact: true }), { target: { value: 'N' } });
+    expect(await screen.findByLabelText('MEINS', { exact: true })).toHaveValue('KG');
+    expect(screen.getByLabelText('MEINS', { exact: true })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('OK'));
+    fireEvent.change(unit, { target: { value: 'M' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open services for component 1' }));
+    expect(screen.getByLabelText('MEINS', { exact: true })).toHaveValue('M');
+    fireEvent.click(screen.getByLabelText('OK'));
+    fireEvent.change(unit, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open services for component 1' }));
+    expect(screen.getByLabelText('MEINS', { exact: true })).toHaveValue('');
+  });
+  it.each(['create', '42'])('keeps each component popup UM isolated in %s', async mode => {
+    await open(mode, mode === 'create');
+    fireEvent.change(screen.getByLabelText('Unit of Measure (EA, KG, M, etc.) 1', { exact: true }), { target: { value: 'KG' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(screen.getByLabelText('Unit of Measure (EA, KG, M, etc.) 2', { exact: true }), { target: { value: 'NOS' } });
+    fireEvent.change(screen.getByLabelText('Item Category 2', { exact: true }), { target: { value: 'N' } });
+    expect(await screen.findByLabelText('MEINS', { exact: true })).toHaveValue('NOS');
+    fireEvent.click(screen.getByLabelText('OK'));
+    fireEvent.change(screen.getByLabelText('Item Category 1', { exact: true }), { target: { value: 'N' } });
+    expect(screen.getByLabelText('MEINS', { exact: true })).toHaveValue('KG');
   });
   it('does not replace a row added while the configuration is loading', async () => {
     let resolveConfigs: (value: any) => void = () => {};
