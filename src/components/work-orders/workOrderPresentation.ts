@@ -9,7 +9,6 @@ export const workOrderTabs = [
   { key: 'partner', label: 'Partner' },
   { key: 'objects', label: 'Objects' },
   { key: 'additional', label: 'Additional Data' },
-  { key: 'location', label: 'Location' },
   { key: 'planning', label: 'Planning' },
   { key: 'control', label: 'Control' },
 ] as const;
@@ -100,14 +99,15 @@ export const workOrderSapSections: WorkOrderSapSection[] = [
     { label: 'Process Group', aliases: ['PROCESS_GROUP'], size: 'xs' },
     { label: 'Main Plant', aliases: ['MAIN_PLANT'], textAliases: ['MAIN_PLT_DESC'], size: 'xs' },
   ] },
-  { key: 'sap-location', tab: 'location', title: 'Location data', layout: 'sap-rows', slots: [
-    { label: 'MaintPlant', aliases: ['SWERK'], textAliases: ['SWERK_TXT', 'PLANT_NAME', 'NAME1'], size: 'xs' },
+  { key: 'sap-location', tab: 'additional', title: 'Location', layout: 'sap-rows', slots: [
+    { label: 'Controlling Area', aliases: ['KOKRS'], textAliases: ['KOKRS_TXT', 'KOKRS_TEXT', 'KOKRS_DESC'], size: 'xs' },
+    { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'BUKRS_DESC'], size: 'xs' },
+    { label: 'Profit Center', aliases: ['PRCTR'], textAliases: ['PRCTR_TXT', 'PRCTR_TEXT', 'PRCTR_DESC'], size: 'sm' },
+    { label: 'Maintenance Plant', aliases: ['SWERK'], textAliases: ['SWERK_TXT', 'PLANT_NAME', 'NAME1'], size: 'xs' },
+    { label: 'Responsible Cost Center', aliases: ['KOSTV', 'RESPCCTR'], textAliases: ['KOSTV_TXT', 'KOSTV_TEXT', 'RESPCCTR_DESC'], size: 'sm' },
+    { label: 'Cost Center', aliases: ['KOSTL'], textAliases: ['KOSTL_TXT', 'KOSTL_TEXT', 'KOSTL_DESC'], size: 'sm' },
     { label: 'ABC Indicator', aliases: ['ABCKZ'], textAliases: ['ABCTX', 'ABCKZ_TXT'], size: 'xs' },
     { label: 'Sort Field', aliases: ['EQFNR'], size: 'lg' },
-  ] },
-  { key: 'sap-account', tab: 'location', title: 'Account assignment', layout: 'sap-rows', slots: [
-    { label: 'Company Code', aliases: ['BUKRS'], textAliases: ['BUTXT', 'BUKRS_TXT', 'ORT01'], size: 'xs' },
-    { label: 'CO Area', aliases: ['KOKRS'], size: 'xs' },
   ] },
   { key: 'sap-plan', tab: 'planning', title: 'Generating Maintenance Plan', slots: [s('MaintenancePlan', 'WARPL', 'MNTPLAN'), s('Previous Call', 'PREV_CALL'), s('Call Number', 'ABNUM', 'CALL_NO'), s('Order Reference', 'LAST_ORDER', 'LAST_ORD'), s('MaintItem', 'WAPOS', 'MAINTITEM'), s('Completion Date', 'COMPL_DATE', 'PRODUCTION_FINISH_DATE')] },
   { key: 'sap-tasklist', tab: 'planning', title: 'Task Lists', slots: [s('Task List Type', 'PLNTY', 'TASK_LIST_TYPE'), s('Task List Group', 'PLNNR', 'TASK_LISTGRP'), s('Group Counter', 'PLNAL', 'GROUP_COUNTER')] },

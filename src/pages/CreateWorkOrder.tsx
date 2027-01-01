@@ -1631,7 +1631,7 @@ const CreateWorkOrder = () => {
           </div>
         </section>}
         </TabsContent>
-        {['costs', 'partner', 'objects', 'additional', 'location', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
+        {['costs', 'partner', 'objects', 'additional', 'planning', 'control'].map(tab => <TabsContent key={tab} value={tab} className="work-order-tab-content">{renderGroups(tab)}</TabsContent>)}
         <TabsContent value="operations">
           <section className="work-order-section" aria-label="Operations">
             <div className="mb-4">

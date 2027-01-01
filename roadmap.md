@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Move Work Order Location into Additional Data with only the eight screenshot fields; preserve Organization, other tabs and SAP behavior. All 84 focused tests and six controlled desktop/phone Light/Glass checks pass; compilation clean. No live SAP writes or QAS deployment.
 - [x] Integrate Result Recording Change fetch-only POST API with dynamic metadata/measurements, SAP editing gates and single Swal outcomes. All 55 focused tests and controlled Light/Glass desktop/phone checks, including the supplied five-characteristic response, pass; compilation clean. No live SAP calls or QAS deployment.
 - [ ] Result Recording Change Save, Submit and characteristic unlock integration — waits on the remaining API contracts from the user.
 - [x] Replace Result Recording Change top filters with Inspection Lot-only GET loading; preserve returned header metadata, lower tables, temporary edits and other screens. All 33 focused tests and controlled desktop/phone light/Glass browser checks pass; compilation clean. No live SAP calls or QAS deployment.

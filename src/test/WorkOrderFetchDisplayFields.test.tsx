@@ -76,8 +76,8 @@ async function openHeader(mode: string) {
 
 
 const fields = [
-  ['ABCIND', 'ABCKZ', 'ABC Indicator', 'Location'],
-  ['SORTFIELD', 'EQFNR', 'Sort Field', 'Location'],
+  ['ABCIND', 'ABCKZ', 'ABC Indicator', 'Additional Data'],
+  ['SORTFIELD', 'EQFNR', 'Sort Field', 'Additional Data'],
   ['CATEGORY_IND', 'AUTYP', 'Category Ind', 'Control'],
   ['PROFWOC', 'MAINT_PROFILE', 'Maint. Profile', 'Control'],
   ['PROFEXT', 'EXT_PROFILE', 'Extern. Profile', 'Control'],
@@ -105,7 +105,7 @@ describe('Work Order fetched Location and Control values', () => {
     fixture.values = Object.fromEntries(fields.flatMap(([key, legacy], index) => [[key, `000${index}`], [legacy, 'OLD']]));
     fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, ...Object.fromEntries(fields.map(([, legacy]) => [legacy, 'TEMPLATE'])) });
     await openHeader(mode);
-    for (const tab of ['Location', 'Control']) {
+    for (const tab of ['Additional Data', 'Control']) {
       await openTab(tab);
       for (const [index, [, , label, section]] of fields.entries()) if (section === tab) {
         expectField(mode, label, `000${index}`);
@@ -116,7 +116,7 @@ describe('Work Order fetched Location and Control values', () => {
     fixture.values = Object.fromEntries(fields.flatMap(([key, legacy]) => value === undefined ? [] : [[key, value], [legacy, 'OLD']]));
     fixture.config.bodyTemplate = JSON.stringify({ ...fixture.sapResponse, ...Object.fromEntries(fields.map(([, legacy]) => [legacy, 'TEMPLATE'])) });
     await openHeader(mode);
-    for (const tab of ['Location', 'Control']) {
+    for (const tab of ['Additional Data', 'Control']) {
       await openTab(tab);
       for (const [, , label, section] of fields) if (section === tab) expectField(mode, label, value === '   ' ? '   ' : '');
     }
@@ -124,7 +124,7 @@ describe('Work Order fetched Location and Control values', () => {
   it('retains legacy response values when new keys are absent and retains Change edits', async () => {
     fixture.values = Object.fromEntries(fields.map(([, legacy]) => [legacy, 'LEGACY']));
     await openHeader('Change');
-    await openTab('Location');
+    await openTab('Additional Data');
     const input = screen.getByRole('combobox', { name: 'ABC Indicator' });
     expect(input).toHaveTextContent('LEGACY');
     await chooseAbc('A - High Critical');
@@ -149,13 +149,13 @@ describe('Editable ABC Indicator dropdown', () => {
   ])(`selects %s and allows clearing in ${mode}`, async (code, label) => {
     fixture.values = { ABCIND: '2' };
     await openHeader(mode);
-    await openTab('Location');
+    await openTab('Additional Data');
     const input = screen.getByRole('combobox', { name: 'ABC Indicator' });
     if (mode === 'Change') expect(input).toHaveTextContent('2');
     await chooseAbc(label);
     expect(input).toHaveTextContent(code);
     await openTab('Control');
-    await openTab('Location');
+    await openTab('Additional Data');
     expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(code);
     await chooseAbc('Clear selection');
     expect(screen.getByRole('combobox', { name: 'ABC Indicator' })).toHaveTextContent(/^$/);
@@ -166,16 +166,16 @@ describe('ABCINDIC Fetch response binding', () => {
   for (const mode of ['Change', 'Display']) it.each(['ABCINDIC', 'abcindic'])(`shows %s in existing Location field in ${mode}`, async key => {
     fixture.values = { [key]: 'A', SORTFIELD: 'SAP-SORT' };
     await openHeader(mode);
-    await openTab('Location');
+    await openTab('Additional Data');
     expectField(mode, 'ABC Indicator', 'A');
     expect(screen.getAllByLabelText(/^ABC Indicator$/)).toHaveLength(1);
     expect(screen.getByRole('textbox', { name: /^Sort Field$/ })).toHaveValue('SAP-SORT');
     if (mode === 'Change') {
       await chooseAbc('B - Medium Critical');
-      await openTab('Control'); await openTab('Location');
+      await openTab('Control'); await openTab('Additional Data');
       expectField(mode, 'ABC Indicator', 'B');
       await chooseAbc('Clear selection');
-      await openTab('Control'); await openTab('Location');
+      await openTab('Control'); await openTab('Additional Data');
       expectField(mode, 'ABC Indicator', '');
     }
   });
@@ -209,10 +209,10 @@ describe('OpAct Increment initial default', () => {
     await waitFor(() => expect(input).toHaveValue('0010'));
     fireEvent.change(input, { target: { value: '0020' } });
     expect(input).toHaveValue('0020');
-    await openTab('Location'); await openTab('Control');
+    await openTab('Additional Data'); await openTab('Control');
     expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('0020');
     fireEvent.change(screen.getByRole('textbox', { name: 'Op./act. incrmt' }), { target: { value: '' } });
-    await openTab('Location'); await openTab('Control');
+    await openTab('Additional Data'); await openTab('Control');
     expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('');
   });
   it.each(['Create', 'Change', 'Display'])('preserves existing 0030 in %s', async mode => {
@@ -227,5 +227,32 @@ describe('OpAct Increment initial default', () => {
     await openHeader('Display'); await openTab('Control');
     expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toHaveValue('');
     expect(screen.getByRole('textbox', { name: 'Op./act. incrmt' })).toBeDisabled();
+  });
+});
+
+
+describe('Location within Additional Data', () => {
+  it.each(['Create', 'Change', 'Display'])('shows only the eight requested fields in %s', async mode => {
+    fixture.values = { KOKRS: '1000', BUKRS: '3116', PRCTR: 'P1', SWERK: '3764', RESPCCTR: 'R1', KOSTL: 'C1', ABCINDIC: 'A', SORTFIELD: 'SAP-SORT', STORT: 'HIDDEN' };
+    await openHeader(mode);
+    expect(screen.queryByRole('tab', { name: 'Location' })).not.toBeInTheDocument();
+    await openTab('Additional Data');
+    const section = screen.getByRole('region', { name: 'Location' });
+    const labels = Array.from(section.querySelectorAll('label')).map(label => label.textContent);
+    expect(labels).toEqual(['Controlling Area', 'Company Code', 'Profit Center', 'Maintenance Plant', 'Responsible Cost Center', 'Cost Center', 'ABC Indicator', 'Sort Field']);
+    expect(screen.getByRole('region', { name: 'Organization' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Account assignment' })).not.toBeInTheDocument();
+    if (mode !== 'Create') {
+      for (const [label, value] of [['Controlling Area', '1000'], ['Company Code', '3116'], ['Profit Center', 'P1'], ['Maintenance Plant', '3764'], ['Responsible Cost Center', 'R1'], ['Cost Center', 'C1'], ['Sort Field', 'SAP-SORT']]) {
+        const input = within(section).getByRole('textbox', { name: label });
+        expect(input).toHaveValue(value);
+        if (mode === 'Display') expect(input).toBeDisabled();
+      }
+    }
+    if (mode !== 'Display') {
+      fireEvent.change(within(section).getByRole('textbox', { name: 'Sort Field' }), { target: { value: 'EDITED' } });
+      await openTab('Control'); await openTab('Additional Data');
+      expect(within(screen.getByRole('region', { name: 'Location' })).getByRole('textbox', { name: 'Sort Field' })).toHaveValue('EDITED');
+    }
   });
 });
