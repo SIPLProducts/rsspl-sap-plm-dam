@@ -15,7 +15,7 @@ vi.mock('@/lib/sapNotifications', async importOriginal => ({
   fetchNotificationDisplayData: vi.fn(),
 }));
 
-const makeRow = (number: string, description: string, date: string): SapNotification => ({
+const makeRow = (number: string, description: string, date: string, maintAct = ''): SapNotification => ({
   NotificationNumber: number,
   NotificationType: 'R1',
   Description: description,
@@ -33,14 +33,17 @@ const makeRow = (number: string, description: string, date: string): SapNotifica
   BreakdownIndicator: false,
   Notes: '',
   Items: [],
-  SapResponse: { QMNUM: number, QMTXT: description, QMART: 'R1', QMDAT: date },
+  SapResponse: { QMNUM: number, QMTXT: description, QMART: 'R1', QMDAT: date, ...(maintAct ? { maintAct } : {}) },
 });
 
 const CurrentPath = () => <output aria-label="current path">{useLocation().pathname}</output>;
 const WorkOrderTarget = () => {
   const location = useLocation();
-  const state = location.state as { fromNotification?: { NotificationNumber?: string } } | null;
-  return <output aria-label="work-order-prefill">{state?.fromNotification?.NotificationNumber}</output>;
+  const state = location.state as { fromNotification?: { NotificationNumber?: string; MaintenanceActivityType?: string } } | null;
+  return <>
+    <output aria-label="work-order-prefill">{state?.fromNotification?.NotificationNumber}</output>
+    <output aria-label="work-order-maintenance-activity">{state?.fromNotification?.MaintenanceActivityType}</output>
+  </>;
 };
 
 const renderPage = () => render(
@@ -108,6 +111,25 @@ describe('Notification Actions quick actions', () => {
     fireEvent.click(workOrder);
     expect(screen.getByLabelText('current path')).toHaveTextContent('/work-orders/create');
     expect(screen.getByLabelText('work-order-prefill')).toHaveTextContent('000000000002');
+  });
+
+  it.each(['quick actions', 'details panel'])('hides Maint Act and transfers it through %s', async entry => {
+    vi.mocked(fetchNotificationDisplayData).mockResolvedValue({
+      rows: [makeRow('000000000001', 'First notification', '2026-12-30', '004')],
+      fields: [],
+    });
+    renderPage();
+    await screen.findByText('First notification');
+    expect(screen.queryByRole('columnheader', { name: 'Maint Act' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('First notification'));
+    if (entry === 'details panel') {
+      fireEvent.click(await within(quickActions()).findByRole('button', { name: 'Open quick actions for 1' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Convert to Work Order' }));
+    } else {
+      fireEvent.click(await within(quickActions()).findByRole('button', { name: 'Work Order' }));
+    }
+    expect(screen.getByLabelText('current path')).toHaveTextContent('/work-orders/create');
+    expect(screen.getByLabelText('work-order-maintenance-activity')).toHaveTextContent('004');
   });
 
   it('opens the existing details panel from More', async () => {

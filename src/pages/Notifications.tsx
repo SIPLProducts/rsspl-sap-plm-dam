@@ -52,6 +52,16 @@ const statusLabels: Record<string, string> = { ORNO: 'Order Assigned', OSNO: 'Ou
 const priorityColors = ['hsl(var(--destructive))', 'hsl(var(--warning, 38 92% 50%))', 'hsl(var(--primary))', 'hsl(var(--muted-foreground))'];
 const priorityLabels: Record<string, string> = { '1': 'Very High', '2': 'High', '3': 'Medium', '4': 'Low' };
 
+/** Maint Act remains in SapResponse for conversion, but is not a Notification Actions column. */
+const isMaintActField = (field: SapFieldMapping): boolean => {
+  const normalize = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = String(field.sapParameter || '').replace(/\[\]$/g, '');
+  const leaf = path.split('.').pop() || path;
+  const key = normalize(leaf);
+  const label = normalize(displayFieldLabel(field.uiFieldName || ''));
+  return key === 'maintact' || key === 'mainact' || label === 'maintact' || label === 'mainact';
+};
+
 /* SAP response parsing + technical-key mapping lives in @/lib/sapNotifications */
 
 
@@ -207,7 +217,7 @@ const Notifications = () => {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginatedData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const displayFields = useMemo(() => {
-    const fields = buildNotificationDisplayFields(notifications, displayFieldMappings);
+    const fields = buildNotificationDisplayFields(notifications, displayFieldMappings).filter(field => !isMaintActField(field));
     // Display-only column order (matches the requested layout); unlisted SAP columns keep SAP order after these.
     const ORDER: string[][] = [
       ['notificationtype', 'qmart'],
