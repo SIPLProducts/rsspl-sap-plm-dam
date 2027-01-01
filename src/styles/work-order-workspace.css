@@ -832,7 +832,8 @@ html.glass .work-order-mode-change section:is([aria-label='Damage'], [aria-label
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: start;
-  gap: .5rem;
+  column-gap: 1.25rem;
+  row-gap: .75rem;
   margin: 0;
 }
 .work-order-screen:is(.work-order-mode-change, .work-order-mode-display) .work-order-equipment-lot > div {
