@@ -52,6 +52,28 @@ export const workOrderGroups = [
 export interface WorkOrderSapSlot { label: string; aliases: string[]; textAliases?: string[]; pairAliases?: string[]; inline?: { label: string; aliases: string[]; size?: 'xs' | 'sm' | 'md' | 'lg' }; kind?: 'checkbox' | 'radio' | 'select'; options?: { value: string; label: string }[]; size?: 'xs' | 'sm' | 'md' | 'lg' }
 export interface WorkOrderSapSection { key: string; tab: string; title: string; slots: WorkOrderSapSlot[]; cols?: 2 | 3; subTab?: string; layout?: 'sap-rows'; rowCols?: 2 }
 const s = (label: string, ...aliases: string[]): WorkOrderSapSlot => ({ label, aliases });
+// Fetch-only aliases: keep configured write keys and Create presentation separate.
+export const workOrderFetchDisplayFields: Record<string, { key: string; label: string }> = {
+  ABCKZ: { key: 'ABCIND', label: 'ABC Indicator' },
+  EQFNR: { key: 'SORTFIELD', label: 'Sort Field' },
+  AUTYP: { key: 'CATEGORY_IND', label: 'Category Ind' },
+  MAINT_PROFILE: { key: 'PROFWOC', label: 'Maint. Profile' },
+  EXT_PROFILE: { key: 'PROFEXT', label: 'Extern. Profile' },
+  MAT_PROFILE: { key: 'PROFMAT', label: 'Mat. Profile' },
+};
+
+export function workOrderFetchDisplayValue(response: Record<string, unknown>, aliases: string[]): string {
+  const mapping = workOrderFetchDisplayFields[aliases[0]];
+  const candidates = mapping ? [mapping.key, ...aliases] : aliases;
+  for (const alias of candidates) {
+    const key = Object.keys(response).find(key => key.toUpperCase() === alias.toUpperCase());
+    if (key !== undefined) {
+      const value = response[key];
+      return value == null || typeof value === 'object' ? '' : String(value);
+    }
+  }
+  return '';
+}
 export const workOrderSapSections: WorkOrderSapSection[] = [
   { key: 'sap-reference', tab: 'header', title: 'Technical Object', cols: 2, slots: [s('Functional Location', 'TPLNR', 'FUNCT_LOC'), s('Functional Location Description', 'PLTXT', 'TPLNR_DESCRIPTION'), s('Equipment', 'EQUNR', 'EQUIPMET'), s('Equipment Description', 'EQKTX', 'EQUNR_DESCRIPTION')] },
   { key: 'sap-person', tab: 'header', title: 'Person responsible', cols: 2, slots: [s('Planner Group', 'INGPR', 'INGRP', 'PLNGRP'), s('Planning Plant', 'IWERK'), s('Main Work Center', 'VAPLZ', 'GEWRK', 'MWRK_CENT'), s('Maintenance Plant', 'SWERK'), s('Person Responsible', 'VERAN', 'PERNR'), s('Notification Number', 'QMNUM'), s('Maintenance Activity Type', 'ILART')] },

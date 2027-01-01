@@ -67,7 +67,7 @@ import type { WorkOrder, Operation, Component, Priority, OrderStatus } from '@/t
 import { fetchWorkOrderLookupData } from '@/lib/sapWorkOrderLookup';
 import { applyMainWorkCenterToOperations, applyEquipmentPlantToOperations } from '@/lib/workOrderOperationWorkCenter';
 import type { SapWorkOrder } from '@/lib/sapWorkOrders';
-import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows } from '@/components/work-orders/workOrderPresentation';
+import { workOrderTabs, workOrderGroups, workOrderFieldGroup, workOrderSapSections, workOrderSapTables, pickByAliases, sapTableRows, workOrderFetchDisplayFields, workOrderFetchDisplayValue } from '@/components/work-orders/workOrderPresentation';
 
 type WorkOrderForm = Omit<WorkOrder, 'Operations' | 'Components'> & { MaintenanceActivityType: string };
 
@@ -1232,6 +1232,9 @@ const CreateWorkOrder = () => {
     breakdown: slotIO(BREAKDOWN_REQUIRED_SLOTS[2].aliases).value,
   });
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
+  if (isEditMode) headerFields.forEach(field => {
+    if (Object.values(workOrderFetchDisplayFields).some(mapping => mapping.key === field.key.toUpperCase())) slottedPaths.add(field.path);
+  });
   const placedPaths = new Set<string>();
   const sapSlotControl = (aliases: string[], label: string, id: string, size: string, readOnlyText = false, checkbox = false, choice?: { kind: 'radio' | 'select'; options: { value: string; label: string }[] }) => {
     const field = readOnlyText ? undefined : fieldForAliases(aliases);
@@ -1262,7 +1265,13 @@ const CreateWorkOrder = () => {
     if (choice?.kind === 'select') return <select id={id} aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="h-7 text-xs w-48 rounded-md border border-input bg-background px-2"><option value="" />{choice.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
     const width = { xs: 'w-20', sm: 'w-32', md: 'w-48', lg: 'w-72' }[size] ?? 'w-48';
     const isTime = mapped ? fieldInputType(field) === 'time' : /time/i.test(label);
-    const shownInputValue = String(mapped ? displayFieldValue(field, liveAlt ?? raw) : value);
+    const fetchDisplay = isEditMode && workOrderFetchDisplayFields[draftKey];
+    const fetchDisplayTouched = draftKey in uiFields || (field && field.key in hydrationOverlays.current);
+    const shownInputValue = fetchDisplay
+      ? !fetchDisplayTouched
+        ? workOrderFetchDisplayValue(liveDetails, aliases)
+        : String(mapped ? displayFieldValue(field, raw) : uiFields[draftKey] ?? '')
+      : String(mapped ? displayFieldValue(field, liveAlt ?? raw) : value);
     const inputValue = isTime && !mapped ? shownInputValue.replace(/^(\d{2})(\d{2})(\d{2})$/, '$1:$2:$3') : shownInputValue;
     const inputClass = `h-7 text-xs ${readOnlyText ? 'flex-1 min-w-[160px]' : width}`;
     const input = isTime
@@ -1281,9 +1290,10 @@ const CreateWorkOrder = () => {
       // Control presentation only; retain NETWORK_PROFILE values and SAP mappings.
       if (slot.aliases.includes('NETWORK_PROFILE')) return null;
       const id = `work-order-sap-${section.key}-${index}`;
+      const label = isEditMode ? workOrderFetchDisplayFields[slot.aliases[0]]?.label ?? slot.label : slot.label;
       return <div key={id} className="flex flex-wrap items-center gap-2">
-        {slot.kind !== 'radio' && <Label htmlFor={id} className="text-xs w-40 shrink-0">{slot.label}</Label>}
-        {sapSlotControl(slot.aliases, slot.label, id, slot.size ?? 'md', false, slot.kind === 'checkbox', (slot.kind === 'radio' || slot.kind === 'select') && slot.options ? { kind: slot.kind, options: slot.options } : undefined)}
+        {slot.kind !== 'radio' && <Label htmlFor={id} className="text-xs w-40 shrink-0">{label}</Label>}
+        {sapSlotControl(slot.aliases, label, id, slot.size ?? 'md', false, slot.kind === 'checkbox', (slot.kind === 'radio' || slot.kind === 'select') && slot.options ? { kind: slot.kind, options: slot.options } : undefined)}
         {slot.pairAliases && <><span className="text-xs text-muted-foreground">/</span>{sapSlotControl(slot.pairAliases, `${slot.label} operation`, `${id}-pair`, 'xs')}</>}
         {slot.textAliases && sapSlotControl(slot.textAliases, `${slot.label} description`, `${id}-text`, 'lg', true)}
         {slot.inline && <><Label htmlFor={`${id}-inline`} className="text-xs ml-4">{slot.inline.label}</Label>{sapSlotControl(slot.inline.aliases, slot.inline.label, `${id}-inline`, slot.inline.size ?? 'xs')}</>}
