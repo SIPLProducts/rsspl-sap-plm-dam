@@ -1490,12 +1490,13 @@ const CreateWorkOrder = () => {
           const prefix = `components.${idx}.ext.`;
           const savedDrafts = Object.fromEntries(Object.entries(uiFields).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v ?? '')]));
           const material = componentCellValue(idx, ['MATNR']).trim();
-          const drafts = isDisplayMode ? componentPopupDrafts(material, componentPopupFetches[idx], savedDrafts) : { ...savedDrafts, ...componentPurchasingDrafts(material, componentPopupFetches[idx], savedDrafts) };
+          const requirementQuantity = componentCellValue(idx, ['MENGE', 'BDMNG', 'REQUIREMENT_QUANTITY']);
+          const drafts = isDisplayMode ? componentPopupDrafts(material, componentPopupFetches[idx], savedDrafts) : { ...savedDrafts, ...componentPurchasingDrafts(material, componentPopupFetches[idx], savedDrafts), MENGE: requirementQuantity };
           const item = String(comp?.ItemNumber || pickByAliases(row, ['ITEMNO', 'POSNR']) || (idx + 1) * 10).padStart(4, '0');
           // Only the nine supported purchasing fields are submitted; other popup values stay screen-only.
           return <OperationExternalDialog open onOpenChange={o => { if (!o) setExternalCompIndex(null); }} readOnly={isDisplayMode}
             title={`${isDisplayMode ? 'Display' : isEditMode ? 'Change' : 'Create'} Maintenance Order${decodedOrderNumber ? ` ${decodedOrderNumber}` : ''}: External Processing – Component ${item}`}
-            shortText={String(comp?.Description ?? '')} quantity="" unit="" sapRow={row} sapServices={[]} drafts={drafts} hideServices
+            shortText={String(comp?.Description ?? '')} quantity={isDisplayMode ? '' : requirementQuantity} unit="" sapRow={row} sapServices={[]} drafts={drafts} hideServices
             componentFetchValues={componentPopupFetches[idx] ? (componentPopupFetches[idx]?.material === componentCellValue(idx, ['MATNR']).trim() ? componentPopupFetches[idx]?.values : {}) : undefined}
             onConfirm={(_text, values) => { setUiFields(previous => ({ ...previous, [`${prefix}_MATERIAL`]: componentCellValue(idx, ['MATNR']).trim(), ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}${k}`, v])) })); setExternalCompIndex(null); }} />;
         })()}

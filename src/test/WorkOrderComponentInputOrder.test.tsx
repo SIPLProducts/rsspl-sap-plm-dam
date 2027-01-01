@@ -55,6 +55,20 @@ describe('Component lookup input order', () => {
     expect(screen.getByLabelText('Item number 2', { exact: true })).toHaveValue('0020');
     expect(screen.getByRole('tab', { name: 'Components' }).textContent).toBe('Components (2)');
   });
+  it.each([{ mode: 'create', label: 'Create' }, { mode: '42', label: 'Change' }])('uses the latest table Required Quantity in the $label N Category popup', async ({ mode }) => {
+    await open(mode, mode === 'create');
+    const quantity = screen.getByLabelText('Requirement quantity 1', { exact: true });
+    fireEvent.change(quantity, { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Item Category 1', { exact: true }), { target: { value: 'N' } });
+    const popupQuantity = await screen.findByLabelText('MENGE');
+    expect(popupQuantity).toHaveValue('2');
+    fireEvent.change(popupQuantity, { target: { value: '9' } });
+    fireEvent.click(screen.getByLabelText('OK'));
+    expect(screen.queryByLabelText('MENGE')).not.toBeInTheDocument();
+    fireEvent.change(quantity, { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open services for component 1' }));
+    expect(screen.getByLabelText('MENGE')).toHaveValue('3');
+  });
   it('does not replace a row added while the configuration is loading', async () => {
     let resolveConfigs: (value: any) => void = () => {};
     vi.mocked(fetchSapConfigs).mockImplementationOnce(() => new Promise(resolve => { resolveConfigs = resolve; }));
