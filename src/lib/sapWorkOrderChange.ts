@@ -6,6 +6,7 @@ import { applyWorkOrderComponentOperNos } from './workOrderComponentOperNo';
 import { callSapViaProxy, fetchMiddlewareSettings, fetchSapConfigs, fetchSapSystems, type SapApiConfig } from '@/lib/sapConfig';
 import type { Component, Operation, WorkOrder } from '@/types/sap';
 import { getSapSession } from './sapLogin';
+import { applyWorkOrderLocation, verifyWorkOrderLocation, type WorkOrderLocationValues } from './workOrderLocationPayload';
 
 export type SapProxyResult = { status: number; headers: Record<string, string>; body: string };
 
@@ -18,6 +19,7 @@ export type ChangeWorkOrderEdits = Partial<Record<'header' | 'operations' | 'com
 type ChangeScreenValues = Partial<WorkOrder> & {
   MaintenanceActivityType?: unknown;
   ConfiguredPayload?: unknown;
+  Location?: WorkOrderLocationValues;
   Malfunction?: WorkOrderMalfunctionValues;
   SapResponse?: unknown;
   Operations?: Operation[];
@@ -250,6 +252,7 @@ const buildItemizedChangePayload = (template: Record<string, unknown>, screen: C
   });
   Object.keys(payload).forEach(key => { if (DATE_KEYS.test(key)) payload[key] = sapDate(payload[key]); });
   applyWorkOrderMalfunction(payload, screen.Malfunction);
+  applyWorkOrderLocation(payload, screen.Location, screen.Edits?.header, sap);
 
   const liveRows = (key: string) => {
     const fromSap = readCaseInsensitive(sap, key);
@@ -467,6 +470,7 @@ export const buildChangeWorkOrderPayload = (
   });
 
   applyWorkOrderMalfunction(row, screen.Malfunction);
+  applyWorkOrderLocation(row, screen.Location, screen.Edits?.header, sap);
   const shaped = isArray ? [row] : row;
   const payload = rootKey ? { ...asRecord(template), [rootKey]: shaped } : shaped;
   return withChangeWorkOrderUser(payload, rootKey, currentChangeWorkOrderUser());
@@ -562,6 +566,14 @@ export const verifyChangeWorkOrderApplied = (
   const sent = asRecord(Array.isArray(payload) ? payload[0] : payload);
   const liveRow = asRecord(Array.isArray(live) ? live[0] : live);
   const malfunctionMismatches = verifyWorkOrderMalfunction(edits?.header || {}, sent, liveRow);
+  // Resolve only the Location readback header through the configured envelope.
+  const locationHeader = (value: unknown): Record<string, unknown> => {
+    const row = asRecord(Array.isArray(value) ? value[0] : value);
+    if (Object.keys(row).some(key => ['ABCINDIC', 'SORTFIELD'].includes(key.toUpperCase()))) return row;
+    const nested = Object.values(row).find(value => value && typeof value === 'object');
+    return nested ? asRecord(Array.isArray(nested) ? nested[0] : nested) : row;
+  };
+  const locationMismatches = verifyWorkOrderLocation(edits?.header || {}, locationHeader(payload), liveRow);
   const liveValue = (key: string) => {
     const match = Object.keys(liveRow).find(k => k.toLowerCase() === key.toLowerCase());
     return match ? liveRow[match] : undefined;
@@ -575,7 +587,7 @@ export const verifyChangeWorkOrderApplied = (
       .map(key => key.toUpperCase())
       .filter(key => Object.values(CHANGE_WORK_ORDER_READBACK_KEYS).includes(key))
       .filter(key => comparableValue(sentValue(key)) !== comparableValue(liveValue(key)));
-    const mismatched = [...mismatchedSap, ...malfunctionMismatches];
+    const mismatched = [...mismatchedSap, ...malfunctionMismatches, ...locationMismatches];
     return { applied: mismatched.length === 0, mismatched };
   }
   const checked = new Set<string>();
@@ -586,7 +598,7 @@ export const verifyChangeWorkOrderApplied = (
   const mismatched = [...checked].filter(target =>
     comparableValue(sentValue(target)) !== comparableValue(liveValue(CHANGE_WORK_ORDER_READBACK_KEYS[target])))
     .map(target => CHANGE_WORK_ORDER_READBACK_KEYS[target]);
-  const allMismatched = [...mismatched, ...malfunctionMismatches];
+  const allMismatched = [...mismatched, ...malfunctionMismatches, ...locationMismatches];
   return { applied: allMismatched.length === 0, mismatched: allMismatched };
 };
 

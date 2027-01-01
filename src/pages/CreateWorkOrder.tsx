@@ -875,6 +875,7 @@ const CreateWorkOrder = () => {
       const payload = buildCreateWorkOrderPayload(createConfig, {
         ...latestForm,
         ConfiguredPayload: configuredPayload,
+        Location: collectLocationValues(),
         Malfunction: malfunction,
         Operations: latestOperations,
         Components: latestComponents,
@@ -929,6 +930,7 @@ const CreateWorkOrder = () => {
       // Compare against the order as SAP returned it, so lines added on screen are CREATE.
       SapResponse: Object.keys(liveDetails || {}).length ? liveDetails : configuredPayload,
       Edits: edits,
+      Location: collectLocationValues(),
       Malfunction: malfunction,
       Operations: latestOperations,
       Components: latestComponents,
@@ -1190,7 +1192,10 @@ const CreateWorkOrder = () => {
     updateConfiguredValue('header', 'SWERK', plantForSwerk);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plantForSwerk, isDisplayMode]);
-  const fieldForAliases = (aliases: string[]) => headerFields.find(field => workOrderFieldGroup(field) !== 'central' && aliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
+  const fieldForAliases = (aliases: string[]) => {
+    const locationAliases = isDisplayMode ? aliases : aliases[0] === 'ABCKZ' ? [...aliases, 'ABCINDIC'] : aliases[0] === 'EQFNR' ? [...aliases, 'SORTFIELD'] : aliases;
+    return headerFields.find(field => workOrderFieldGroup(field) !== 'central' && locationAliases.some(alias => alias.toUpperCase() === field.key.toUpperCase()));
+  };
   const mainWorkCenterField = fieldForAliases(['VAPLZ', 'GEWRK', 'MWRK_CENT']);
   // Match the Person responsible card's control, including its UI-only fallback and current edits.
   const mainWorkCenterRaw = mainWorkCenterField
@@ -1232,6 +1237,12 @@ const CreateWorkOrder = () => {
     breakdown: slotIO(BREAKDOWN_REQUIRED_SLOTS[2].aliases).value,
   });
   const slottedPaths = new Set(workOrderSapSections.flatMap(section => section.slots.map(slot => fieldForAliases(slot.aliases)?.path).filter(Boolean) as string[]));
+  const locationInputValue = (aliases: string[]) => {
+    const field = fieldForAliases(aliases);
+    const touched = aliases[0] in uiFields || (field && field.key in hydrationOverlays.current);
+    return isEditMode && !touched ? workOrderFetchDisplayValue(liveDetails, aliases) : slotIO(aliases).value;
+  };
+  const collectLocationValues = () => ({ ABCINDIC: locationInputValue(['ABCKZ']), SORTFIELD: locationInputValue(['EQFNR']) });
   if (isEditMode) headerFields.forEach(field => {
     if (Object.values(workOrderFetchDisplayFields).some(mapping => mapping.key === field.key.toUpperCase())) slottedPaths.add(field.path);
   });
@@ -1267,7 +1278,7 @@ const CreateWorkOrder = () => {
     const isTime = mapped ? fieldInputType(field) === 'time' : /time/i.test(label);
     const fetchDisplay = isEditMode && workOrderFetchDisplayFields[draftKey];
     const fetchDisplayTouched = draftKey in uiFields || (field && field.key in hydrationOverlays.current);
-    const shownInputValue = fetchDisplay
+    const shownInputValue = !isDisplayMode && ['ABCKZ', 'EQFNR'].includes(draftKey) ? locationInputValue(aliases) : fetchDisplay
       ? !fetchDisplayTouched
         ? workOrderFetchDisplayValue(liveDetails, aliases)
         : String(mapped ? displayFieldValue(field, raw) : uiFields[draftKey] ?? '')

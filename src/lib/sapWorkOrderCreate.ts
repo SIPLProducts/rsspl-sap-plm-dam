@@ -1,4 +1,5 @@
 import { getSapSession } from './sapLogin';
+import { applyWorkOrderLocation, type WorkOrderLocationValues } from './workOrderLocationPayload';
 import { serviceWriteFields, withServiceLineNumbers } from './workOrderServiceFields';
 import { collectSapReplyMessages } from './sapReplyMessages';
 import { applyWorkOrderMalfunction, type WorkOrderMalfunctionValues } from './workOrderMalfunctionPayload';
@@ -198,6 +199,7 @@ export interface CreateWorkOrderScreenValues {
   EndDate?: unknown;
   MaintenanceActivityType?: unknown;
   ConfiguredPayload?: unknown;
+  Location?: WorkOrderLocationValues;
   Malfunction?: WorkOrderMalfunctionValues;
   Operations?: unknown[];
   Components?: unknown[];
@@ -365,6 +367,7 @@ export const buildCreateWorkOrderPayload = (
   if (services.length || externals.length) configured.SERVICES = services;
 
   configured.ZUSER_ID = currentCreateWorkOrderUser();
+  applyWorkOrderLocation(configured, screen.Location);
   applyWorkOrderMalfunction(configured, screen.Malfunction);
   const normalized = normalizeCreateWorkOrderPayload(configured);
   return rootKey ? { ...templateRecord, [rootKey]: normalized } : normalized;

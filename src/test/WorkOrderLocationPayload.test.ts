@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { buildCreateWorkOrderPayload } from '@/lib/sapWorkOrderCreate';
+import { buildChangeWorkOrderPayload, verifyChangeWorkOrderApplied } from '@/lib/sapWorkOrderChange';
+import { applyWorkOrderLocation } from '@/lib/workOrderLocationPayload';
+
+const location = { ABCINDIC: 'A', SORTFIELD: '000SORT' };
+const legacy = { number: '', text: '', untouched: 'KEEP' };
+const itemized = { AUFNR: '', KTEXT: '', untouched: 'KEEP', OPERATIONS: [], COMPONENTS: [] };
+const shapes = [
+  { name: 'row', template: legacy, root: '', header: (p: any) => p },
+  { name: 'array', template: [legacy], root: '', header: (p: any) => p[0] },
+  { name: 'rooted array', template: { CHANGE: [legacy] }, root: 'CHANGE', header: (p: any) => p.CHANGE[0] },
+  { name: 'itemized', template: itemized, root: '', header: (p: any) => p },
+];
+
+describe('Authorized Work Order Location payload values', () => {
+  it.each(['', 'CREATE'])('adds only two Location keys to the existing Create header root %s', root => {
+    const header = { AUART: 'ZM01', KTEXT: 'Order', untouched: 'KEEP', OPERATIONS: [], COMPONENTS: [] };
+    const config = { bodyTemplate: JSON.stringify(root ? { [root]: header } : header), bodyRootKey: root };
+    const before: any = buildCreateWorkOrderPayload(config, {});
+    const after: any = buildCreateWorkOrderPayload(config, { Location: location });
+    const base = root ? before[root] : before;
+    const actual = root ? after[root] : after;
+    expect(actual).toEqual({ ...base, ...location });
+  });
+  it('Create explicit blanks override stale template values', () => {
+    const actual = buildCreateWorkOrderPayload({ bodyTemplate: JSON.stringify({ ...location, ABCINDIC: 'STALE', SORTFIELD: 'STALE' }) }, { Location: { ABCINDIC: '', SORTFIELD: '' } });
+    expect(actual).toMatchObject({ ABCINDIC: '', SORTFIELD: '' });
+  });
+  for (const shape of shapes) {
+    const config = { bodyTemplate: JSON.stringify(shape.template), bodyRootKey: shape.root };
+    it(`adds current Location values without changing other ${shape.name} payload fields`, () => {
+      const before = shape.header(buildChangeWorkOrderPayload(config, { OrderNumber: '42', Description: 'Current' }));
+      const after = shape.header(buildChangeWorkOrderPayload(config, { OrderNumber: '42', Description: 'Current', Location: location }));
+      expect(after).toEqual({ ...before, ...location });
+    });
+    it(`preserves untouched live values and explicit clears in ${shape.name}`, () => {
+      const live = { ABCIND: 'B', SORTFIELD: '000LIVE' };
+      const actual = shape.header(buildChangeWorkOrderPayload(config, { SapResponse: live }));
+      expect(actual).toMatchObject({ ABCINDIC: 'B', SORTFIELD: '000LIVE' });
+      const cleared = shape.header(buildChangeWorkOrderPayload(config, { SapResponse: live, Edits: { header: { ABCKZ: '', EQFNR: '' } } }));
+      expect(cleared).toMatchObject({ ABCINDIC: '', SORTFIELD: '' });
+    });
+    it(`checks touched Location values against fetch aliases in ${shape.name}`, () => {
+      const edits = { header: { ABCKZ: 'A', EQFNR: '000SORT' } };
+      const payload = buildChangeWorkOrderPayload(config, { Location: location, Edits: edits });
+      expect(verifyChangeWorkOrderApplied(edits, payload, { ABCIND: 'A', SORTFIELD: '000SORT' })).toEqual({ applied: true, mismatched: [] });
+      expect(verifyChangeWorkOrderApplied(edits, payload, { ABCIND: 'B', SORTFIELD: 'OLD' })).toEqual({ applied: false, mismatched: ['ABCINDIC', 'SORTFIELD'] });
+    });
+  }
+  it('keeps existing write key casing and ignores unrelated drafts', () => {
+    const target = { abcindic: 'OLD', sortfield: 'OLD', OTHER: 'KEEP' };
+    applyWorkOrderLocation(target, undefined, { ABCKZ: 'C', EQFNR: '', OTHER: 'CHANGE' });
+    expect(target).toEqual({ abcindic: 'C', sortfield: '', OTHER: 'KEEP' });
+  });
+});
